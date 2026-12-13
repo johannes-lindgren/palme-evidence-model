@@ -1,12 +1,16 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Paper, Typography, type Theme } from '@mui/material'
+import { Box, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
 
-/** An operation (× 33, 1 ÷, Π) as a small solid chip, the same grey at every depth (card backgrounds alternate, chips do not); on a card it sits half over the top edge, where the arrow comes in. */
-export function OperationChip({ children, bg = 'action.hover', sx }: { children: ReactNode; bg?: string; sx?: object }) {
+/**
+ * An operation (× 33, 1 ÷, Π) as a small chip with a dashed dark outline on white, the same at every
+ * depth (card backgrounds alternate, chips do not): a value has a solid outline, an operation a dashed
+ * one. On a card it sits half over the top edge, where the arrow comes in.
+ */
+export function OperationChip({ children, sx }: { children: ReactNode; sx?: object }) {
   return (
     <Box
       component="span"
@@ -20,11 +24,11 @@ export function OperationChip({ children, bg = 'action.hover', sx }: { children:
         fontSize: '1.05rem',
         lineHeight: 1,
         whiteSpace: 'nowrap',
-        // Solid: the card's grey is see-through, so lay it over white, or the card's border would show through.
-        background: (t: Theme) =>
-          bg === 'action.hover' ? `linear-gradient(${t.palette.action.hover}, ${t.palette.action.hover}), ${t.palette.background.paper}` : t.palette.background.paper,
+        // Solid white, so the card's border does not show through.
+        bgcolor: 'background.paper',
         border: 1,
-        borderColor: 'divider',
+        borderStyle: 'dashed',
+        borderColor: 'text.secondary',
         borderRadius: 1,
         ...sx,
       }}
