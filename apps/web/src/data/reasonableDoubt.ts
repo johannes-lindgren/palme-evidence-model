@@ -24,9 +24,9 @@ export const BLACKSTONE_RATIO = 'https://en.wikipedia.org/wiki/Blackstone%27s_ra
 const ratio = (n: number) => n / (n + 1)
 
 export const DOUBT_THRESHOLDS: DoubtThreshold[] = [
-  { id: 'jurors', name: tx('Jurors', 'Jurymedlemmar'), p: 0.79, note: tx('survey, Simon & Mahan 1971', 'enkät, Simon & Mahan 1971'), url: SIMON_MAHAN },
+  { id: 'jurors', name: tx('Jurors (US)', 'Jurymedlemmar (USA)'), p: 0.79, note: tx('survey, Simon & Mahan 1971', 'enkät, Simon & Mahan 1971'), url: SIMON_MAHAN },
   { id: 'hale', name: tx('Hale', 'Hale'), p: ratio(5), note: tx('5 guilty go free per innocent', '5 skyldiga går fria per oskyldig'), url: BLACKSTONE_RATIO },
-  { id: 'judges', name: tx('Judges', 'Domare'), p: 0.9, note: tx('three US surveys, 89–90%', 'tre amerikanska enkäter, 89–90 %'), url: JUDICATURE },
+  { id: 'judges', name: tx('Judges (US)', 'Domare (USA)'), p: 0.9, note: tx('three US surveys, 89–90%', 'tre amerikanska enkäter, 89–90 %'), url: JUDICATURE },
   {
     id: 'blackstone',
     name: tx('Blackstone', 'Blackstone'),
