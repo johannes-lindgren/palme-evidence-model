@@ -245,6 +245,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       {
         // Into the fork a factor is a value going into Π, in words ("33× likelier"); elsewhere the arrow carries the factor.
         out: fork && !flattenTree(m.members).includes(PRIOR_STEPS) ? likelier(m) : groupValue(m),
+        // A factor applied to the value coming in is computed: on the arrow, clear of the card.
+        between: !isValue,
         node: (
           <TreeNode
             key={m.id}

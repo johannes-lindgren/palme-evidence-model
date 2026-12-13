@@ -6,17 +6,18 @@ import { cornerSx, Level, useNest } from './nest'
 const BADGE_HEIGHT = 26
 
 /**
- * A value, as a badge on the bottom edge of the box it comes from: half over the box, half below,
- * so you see where the value originates.
+ * A value, as a badge. On the bottom edge of the value card it comes from (half over the card, half
+ * below), so you see where the value originates; or, with `between`, on the arrow, clear of the card:
+ * a value an operation computed.
  */
-export function ValueBadge({ label }: { label: ReactNode }) {
+export function ValueBadge({ label, between }: { label: ReactNode; between?: boolean }) {
   return (
     <Typography
       component="div"
       sx={{
         position: 'relative',
         zIndex: 1,
-        mt: `${-BADGE_HEIGHT / 2}px`,
+        mt: between ? 0 : `${-BADGE_HEIGHT / 2}px`,
         height: BADGE_HEIGHT,
         boxSizing: 'border-box',
         display: 'flex',
@@ -50,13 +51,16 @@ export function ArrowHead() {
 
 /**
  * The way from one box to the next: the value it carries as a badge on the upper box's bottom edge,
- * then a line with an arrow. Without a head it ends at the badge: a result that goes nowhere further.
+ * then a line with an arrow. With `between` (the upper box is an operation, the value computed) the
+ * badge sits on the line instead, clear of the box. Without a head it ends at the badge: a result that
+ * goes nowhere further.
  */
-export function Connector({ label, head = true }: { label?: ReactNode; head?: boolean }) {
+export function Connector({ label, head = true, between }: { label?: ReactNode; head?: boolean; between?: boolean }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      {label ? <ValueBadge label={label} /> : <Box sx={{ width: 2, height: 28, bgcolor: 'text.secondary' }} />}
-      {label && head && <Box sx={{ width: 2, height: 22, bgcolor: 'text.secondary' }} />}
+      {label && between && <Box sx={{ width: 2, height: 14, bgcolor: 'text.secondary' }} />}
+      {label ? <ValueBadge label={label} between={between} /> : <Box sx={{ width: 2, height: 28, bgcolor: 'text.secondary' }} />}
+      {label && head && <Box sx={{ width: 2, height: between ? 14 : 22, bgcolor: 'text.secondary' }} />}
       {head && <ArrowHead />}
       {/* Room under a badge that ends the tree. */}
       {label && !head && <Box sx={{ height: 6 }} />}

@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
 import type { ChainResult, OperandValue, StepResult, TreeResult, Unit, Vector } from '@repo/calc'
-import { chainBlocks } from './blocks'
+import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
 import { operation } from './operation'
@@ -95,6 +95,8 @@ const refId = <L,>(s: StepResult<L>['step']): string | undefined => {
 export interface Block {
   node: ReactNode
   out?: string
+  /** The box is an operation, so its value is computed: drawn on the arrow, clear of the box, not on its edge. */
+  between?: boolean
 }
 
 /** The narrowest a branch may be, in pixels; below this the branches scroll sideways. */
@@ -108,7 +110,7 @@ export function Column({ blocks }: { blocks: Block[] }) {
     <Box sx={column}>
       {blocks.map((b, n) => (
         <Fragment key={n}>
-          {n > 0 && <Connector label={blocks[n - 1].out} />}
+          {n > 0 && <Connector label={blocks[n - 1].out} between={blocks[n - 1].between} />}
           {b.node}
         </Fragment>
       ))}
@@ -244,7 +246,7 @@ export function CalcTreeView<L>({
               {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
               {!hideResult && (
                 <Box sx={column}>
-                  <Connector label={ctx.format(result.value, result.unit)} head={false} />
+                  <Connector label={ctx.format(result.value, result.unit)} head={false} between={computes(result.steps[result.steps.length - 1])} />
                 </Box>
               )}
             </Box>
