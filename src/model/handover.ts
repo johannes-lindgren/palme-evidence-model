@@ -288,8 +288,8 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     const share = normalCdf(v.height_range_max, v.height_mean_cm, v.height_sd_cm) - normalCdf(v.height_range_min, v.height_mean_cm, v.height_sd_cm)
     return each((h) =>
       NAMED.has(h)
-        ? leaf(tx('Counted as inside 180–185 (provisional)', 'Räknas som inom 180–185 (preliminärt)'), 1)
-        : leaf(tx('Share of men inside 180–185: Φ((max−μ)/σ) − Φ((min−μ)/σ)', 'Andel män inom 180–185: Φ((max−μ)/σ) − Φ((min−μ)/σ)'), share, {
+        ? leaf(tx('Counted as inside the witnesses’ range (provisional)', 'Räknas som inom vittnenas spann (preliminärt)'), 1)
+        : leaf(tx('Share of men inside the range: Φ((max−μ)/σ) − Φ((min−μ)/σ)', 'Andel män inom spannet: Φ((max−μ)/σ) − Φ((min−μ)/σ)'), share, {
             input: ['height_range_min', 'height_range_max', 'height_mean_cm', 'height_sd_cm'],
           }),
     )
@@ -455,8 +455,8 @@ export const handoverModel: Model = {
       id: 'pessimistic',
       name: tx('Pessimistic', 'Pessimistiskt'),
       note: tx(
-        'Illegal-guns handover: .357s illegal 7 times as often (about 50), illegal guns 53% of those used in killings. evidence.json: wrongly cleared 0.05, borrowed 0.01, coat 0.83, Andersson owns no jacket. Handover §6: range timing 5%.',
-        'Överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta (ungefär 50), illegala vapen 53 % av dem vid dödligt våld. evidence.json: felaktigt avskrivet 0,05, lånat 0,01, rock 0,83, Andersson äger ingen jacka. Överlämningen §6: skjutbanetidpunkt 5 %.',
+        'More illegal .357s (illegal-guns handover: .357s illegal 7 times as often; illegal guns 53% of those used in killings). From evidence.json: likelier that a gun was wrongly cleared or borrowed, less likely a coat, and Andersson owns no jacket. Handover §6: likelier that an innocent male quits the range at that time.',
+        'Fler illegala .357:or (överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta; illegala vapen 53 % av dem vid dödligt våld). Från evidence.json: troligare att ett vapen avskrevs felaktigt eller lånades, mindre troligt en rock, och Andersson äger ingen jacka. Överlämningen §6: troligare att en oskyldig man slutar på skjutbanan just då.',
       ),
       values: {
         ...Object.fromEntries(Object.entries(withoutIllegal(data.presets.pessimistic)).map(([k, x]) => [k, typeof x === 'boolean' ? Number(x) : x])),

@@ -45,16 +45,17 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
   },
   illegal_357_stockholm: {
     label: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'),
-    sourceSv: '1989 års vapenutredning: illegala vapen ”några tiotusental” mot ~2 100 000 licensierade (1–2 %) tillämpat på 650; pessimistiskt 50 (gissning)',
+    sourceSv:
+      'Beräknas i appen, sätts inte här: SOU 1989:44 s. 11, 72, 195 (illegala ”några tiotusental”, tolkat som 20 000–40 000) och s. 315 (~2 100 000 licensierade, 1986) ger 1–2 %, tillämpat på de licensierade .357:orna. Pessimistiskt högre (gissning), för allmän osäkerhet, inte för att handeldvapen stjäls oftare (rapporten säger att jaktgevär stjäls mest). Se docs/handover-illegal-guns.md.',
   },
   test_clearance_error: {
     label: tx('Probability a tested gun was wrongly cleared', 'Sannolikhet att ett provskjutet vapen avskrevs felaktigt'),
-    sourceSv: 'chansen att ett avskrivet vapen avskrevs felaktigt; pessimistiskt 0,05',
+    sourceSv: 'chansen att ett avskrivet vapen avskrevs felaktigt',
   },
-  local_share_of_county: { label: tx('Local share of the county', 'Lokal andel av länet'), sourceSv: '100 000 / 1,6 miljoner' },
+  local_share_of_county: { label: tx('Local share of the county', 'Lokal andel av länet'), sourceSv: 'personer inom räckhåll / Stockholms läns folkmängd (~1,6 miljoner 1986, kontrollera)' },
   borrowed_357_chance: {
     label: tx('Probability a non-owner borrowed a .357', 'Sannolikhet att en icke-ägare lånade en .357'),
-    sourceSv: 'per icke-ägare; pessimistiskt 0,01',
+    sourceSv: 'per icke-ägare',
   },
   coat_prob: {
     label: tx('Probability that the killer wore a long coat rather than a padded jacket', 'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka'),
@@ -96,8 +97,8 @@ export const EXTRA_PARAMS: {
     value: 5000,
     status: 'guess',
     source: tx(
-      'Claude’s rough guess, no source: people within about five minutes’ walk of Sveavägen/Tunnelgatan at 23:21 on a Friday who were not at home: outdoors, in bars and restaurants, leaving cinemas, at work. A few thousand.',
-      'Claudes grova gissning, ingen källa: personer inom ungefär fem minuters gångavstånd från Sveavägen/Tunnelgatan kl. 23.21 en fredag som inte var hemma: utomhus, på barer och restauranger, på väg från biografer, på jobbet. Några tusen.',
+      'Claude’s rough guess, no source: people within about five minutes’ walk of Sveavägen/Tunnelgatan at 23:21 on a Friday who were not at home: outdoors, in bars and restaurants, leaving cinemas, at work.',
+      'Claudes grova gissning, ingen källa: personer inom ungefär fem minuters gångavstånd från Sveavägen/Tunnelgatan kl. 23.21 en fredag som inte var hemma: utomhus, på barer och restauranger, på väg från biografer, på jobbet.',
     ),
   },
   {
@@ -116,8 +117,8 @@ export const EXTRA_PARAMS: {
     value: 30000,
     status: 'rough',
     source: tx(
-      'SOU 1989:44, pp. 11, 72 and 195: “några tiotusental” (a few tens of thousands), the inquiry chair’s own estimate; the true number cannot be known. Read as 30,000 [interpretation, check].',
-      'SOU 1989:44, s. 11, 72 och 195: ”några tiotusental”, utredningsordförandens egen uppskattning; det verkliga antalet går inte att veta. Tolkat som 30 000 [tolkning, kontrollera].',
+      'SOU 1989:44, pp. 11, 72 and 195: “några tiotusental” (a few tens of thousands), the inquiry chair’s own estimate; the true number cannot be known. The number here is our reading of it [interpretation, check].',
+      'SOU 1989:44, s. 11, 72 och 195: ”några tiotusental”, utredningsordförandens egen uppskattning; det verkliga antalet går inte att veta. Talet här är vår tolkning [tolkning, kontrollera].',
     ),
   },
   {
@@ -145,10 +146,7 @@ export const EXTRA_PARAMS: {
     label: tx('Probability the killer hands in the murder weapon for test-firing', 'Sannolikhet att gärningsmannen lämnar in mordvapnet för provskjutning'),
     value: 0.01,
     status: 'guess',
-    source: tx(
-      'Your judgement: a killer would rarely hand in a gun he knew he had used; 1 in 100.',
-      'Din bedömning: en gärningsman skulle sällan lämna in ett vapen han visste att han hade använt; 1 på 100.',
-    ),
+    source: tx('Your judgement: a killer would rarely hand in a gun he knew he had used.', 'Din bedömning: en gärningsman skulle sällan lämna in ett vapen han visste att han hade använt.'),
   },
   {
     id: 'suicide_if_guilty',
@@ -175,7 +173,7 @@ export const EXTRA_PARAMS: {
     label: tx('Probability it was a plot', 'Sannolikhet att det var en konspiration'),
     value: 0,
     status: 'needed',
-    source: tx('Not in the handover (to-do 4). 0 until set.', 'Finns inte i överlämningen (att göra 4). 0 tills det sätts.'),
+    source: tx('Not in the handover (to-do 4). Off until set.', 'Finns inte i överlämningen (att göra 4). Av tills det sätts.'),
   },
   {
     id: 'p_andersson_in_plot',
@@ -253,7 +251,7 @@ export const EXTRA_PARAMS: {
     value: 1,
     unit: '0/1',
     status: 'check',
-    source: tx('evidence.json: "1.7 if coat (check)".', 'evidence.json: ”1,7 om rock (kontrollera)”.'),
+    source: tx('evidence.json: "check".', 'evidence.json: ”kontrollera”.'),
   },
   {
     id: 'engstrom_owns_jacket',
@@ -286,8 +284,8 @@ export const EXTRA_PARAMS: {
     unit: 'years',
     status: 'sourced',
     source: tx(
-      'Thorley et al. (2018, Psychology, Crime & Law 24:10), an archival study of 546 victims’ estimates of stranger offenders’ ages: off by 4.78 years on average. As a bell curve that is an SD of 4.78 × 1.25 = 6.0 (the same uncertainty, other unit). Every witness, “about 40” or “35–45”, is counted as one number (a range: its middle) with this uncertainty, once. The same for every witness until we know how close each one was.',
-      'Thorley m.fl. (2018, Psychology, Crime & Law 24:10), en arkivstudie av 546 brottsoffers bedömningar av okända gärningsmäns ålder: i snitt 4,78 år fel. Som klockkurva är det en SD på 4,78 × 1,25 = 6,0 (samma osäkerhet, annan enhet). Varje vittne, ”cirka 40” eller ”35–45”, räknas som ett tal (ett spann: dess mitt) med den här osäkerheten, en gång. Samma för alla vittnen tills vi vet hur nära var och en var.',
+      'Thorley et al. (2018, Psychology, Crime & Law 24:10), an archival study of 546 victims’ estimates of stranger offenders’ ages: off by 4.78 years on average. As a bell curve, the SD is this × √(π/2) (the same uncertainty, other unit; the age calculation shows it). Every witness, “about 40” or “35–45”, is counted as one number (a range: its middle) with this uncertainty, once. The same for every witness until we know how close each one was.',
+      'Thorley m.fl. (2018, Psychology, Crime & Law 24:10), en arkivstudie av 546 brottsoffers bedömningar av okända gärningsmäns ålder: i snitt 4,78 år fel. Som klockkurva är SD detta × √(π/2) (samma osäkerhet, annan enhet; åldersberäkningen visar den). Varje vittne, ”cirka 40” eller ”35–45”, räknas som ett tal (ett spann: dess mitt) med den här osäkerheten, en gång. Samma för alla vittnen tills vi vet hur nära var och en var.',
     ),
   },
   {
@@ -297,8 +295,8 @@ export const EXTRA_PARAMS: {
     unit: 'years',
     status: 'check',
     source: tx(
-      'The SD of what the seven witnesses said (a range: its middle). This is the part of each witness’s error that is their own; the rest of the 6 years they share. Rounding to “about 40” hides some disagreement, so this may be too low, which makes the result more cautious, not less.',
-      'SD för vad de sju vittnena sa (ett spann: dess mitt). Det är den del av varje vittnes fel som är deras egen; resten av de 6 åren delar de. Avrundning till ”cirka 40” döljer en del oenighet, så det här kan vara för lågt, vilket gör resultatet mer försiktigt, inte mindre.',
+      'The SD of what the witnesses said (a range: its middle). This is the part of each witness’s error that is their own; the rest of the uncertainty they share. Rounding to “about 40” hides some disagreement, so this may be too low, which makes the result more cautious, not less.',
+      'SD för vad vittnena sa (ett spann: dess mitt). Det är den del av varje vittnes fel som är deras egen; resten av osäkerheten delar de. Avrundning till ”cirka 40” döljer en del oenighet, så det här kan vara för lågt, vilket gör resultatet mer försiktigt, inte mindre.',
     ),
   },
   {
@@ -308,8 +306,8 @@ export const EXTRA_PARAMS: {
     unit: 'years',
     status: 'guess',
     source: tx(
-      'Judged by eye from his 1982 passport photo (wpu.nu); he was 29 or 30 then. The witnesses judged how old the gunman looked, so this, plus the 3.7 years from mid-1982 to the murder (about 37.7), is what is compared with them, not his real age (33 or 34). Later: have several people (with the journalist, on the street) or several AI age estimators judge the photo, and use their mean.',
-      'Bedömt med ögat från hans passfoto från 1982 (wpu.nu); han var då 29 eller 30. Vittnena bedömde hur gammal gärningsmannen såg ut, så det här, plus de 3,7 åren från mitten av 1982 till mordet (omkring 37,7), är det som jämförs med dem, inte hans verkliga ålder (33 eller 34). Senare: låt flera personer (med journalisten, på gatan) eller flera AI-verktyg för åldersbedömning bedöma fotot, och använd deras medelvärde.',
+      'Judged by eye from his 1982 passport photo (wpu.nu); he was 29 or 30 then. The witnesses judged how old the gunman looked, so this, plus the time from mid-1982 to the murder, is what is compared with them, not his real age (33 or 34). Later: have several people (with the journalist, on the street) or several AI age estimators judge the photo, and use their mean.',
+      'Bedömt med ögat från hans passfoto från 1982 (wpu.nu); han var då 29 eller 30. Vittnena bedömde hur gammal gärningsmannen såg ut, så det här, plus tiden från mitten av 1982 till mordet, är det som jämförs med dem, inte hans verkliga ålder (33 eller 34). Senare: låt flera personer (med journalisten, på gatan) eller flera AI-verktyg för åldersbedömning bedöma fotot, och använd deras medelvärde.',
     ),
   },
   {
@@ -318,7 +316,7 @@ export const EXTRA_PARAMS: {
     value: 52,
     unit: 'years',
     status: 'sourced',
-    source: tx('Born 26 February 1934 (estate inventory), so 52 on 28 February 1986.', 'Född 26 februari 1934 (bouppteckning), alltså 52 den 28 februari 1986.'),
+    source: tx('Born 26 February 1934 (estate inventory).', 'Född 26 februari 1934 (bouppteckning).'),
   },
   {
     id: 'pettersson_age',
@@ -326,7 +324,7 @@ export const EXTRA_PARAMS: {
     value: 38,
     unit: 'years',
     status: 'sourced',
-    source: tx('Born 23 April 1947 (Stockholms tingsrätt, DB 334), so 38 on 28 February 1986.', 'Född 23 april 1947 (Stockholms tingsrätt, DB 334), alltså 38 den 28 februari 1986.'),
+    source: tx('Born 23 April 1947 (Stockholms tingsrätt, DB 334).', 'Född 23 april 1947 (Stockholms tingsrätt, DB 334).'),
   },
 ]
 
@@ -368,8 +366,8 @@ export const SUSPECT_NAME: Record<string, string> = {
 export const ITEM_SUMMARY: Record<string, Text> = {
   pool: tx('Starting point: he is one of all the men who could have crossed the Palmes’ path that evening.', 'Utgångsläge: han är en av alla män som kan ha korsat makarna Palmes väg den kvällen.'),
   e_presence: tx('Starting point: he is one of the men who were outdoors near the scene at the time.', 'Utgångsläge: han är en av de män som var ute nära mordplatsen vid tidpunkten.'),
-  age: tx('Seven witnesses put the gunman at about 39.', 'Sju vittnen bedömde gärningsmannen till omkring 39 år.'),
-  height: tx('Witnesses put the killer at about 180–185 cm.', 'Vittnena bedömde gärningsmannen till omkring 180–185 cm.'),
+  age: tx('Witnesses estimated the gunman’s age.', 'Vittnen bedömde gärningsmannens ålder.'),
+  height: tx('Witnesses estimated the killer’s height.', 'Vittnena bedömde gärningsmannens längd.'),
   clothing: tx('Most witnesses saw a dark coat; Lisbeth Palme saw a padded jacket.', 'De flesta vittnen såg en mörk rock; Lisbeth Palme såg en täckjacka.'),
   weapon_type: tx('The bullets were fired from a .357 Magnum revolver.', 'Kulorna avfyrades med en .357 Magnum-revolver.'),
   a_untested_gun: tx('Andersson’s .357 was never test-fired and has never been found.', 'Anderssons .357 provsköts aldrig och har aldrig hittats.'),
@@ -385,19 +383,19 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
   },
   age: {
     andersson: tx(
-      'Seven witnesses put the gunman at about 39. He looked about 34 in a 1982 passport photo, so about 38 at the murder.',
-      'Sju vittnen bedömde gärningsmannen till omkring 39 år. Han såg ut att vara omkring 34 på ett passfoto från 1982, alltså omkring 38 vid mordet.',
+      'Witnesses estimated the gunman’s age. Compared with how old he looked in his 1982 passport photo, plus the years until the murder.',
+      'Vittnen bedömde gärningsmannens ålder. Jämförs med hur gammal han såg ut på passfotot från 1982, plus åren fram till mordet.',
     ),
-    engstrom: tx('Seven witnesses put the gunman at about 39. He was 52.', 'Sju vittnen bedömde gärningsmannen till omkring 39 år. Han var 52.'),
-    pettersson: tx('Seven witnesses put the gunman at about 39. He was 38.', 'Sju vittnen bedömde gärningsmannen till omkring 39 år. Han var 38.'),
+    engstrom: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
+    pettersson: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
   },
   height: {
-    andersson: tx('Witnesses put the killer at about 180–185 cm. His height fits.', 'Vittnena bedömde gärningsmannen till omkring 180–185 cm. Hans längd stämmer.'),
-    engstrom: tx('Witnesses put the killer at about 180–185 cm. He gave his height as 182 cm.', 'Vittnena bedömde gärningsmannen till omkring 180–185 cm. Han uppgav själv 182 cm.'),
-    pettersson: tx(
-      'Witnesses put the killer at about 180–185 cm. His height is not known, so it is assumed to fit.',
-      'Vittnena bedömde gärningsmannen till omkring 180–185 cm. Hans längd är okänd och antas stämma.',
+    andersson: tx('Witnesses estimated the killer’s height. His height is counted as fitting for now.', 'Vittnena bedömde gärningsmannens längd. Hans längd räknas som att den stämmer tills vidare.'),
+    engstrom: tx(
+      'Witnesses estimated the killer’s height. He gave his own height; it is counted as fitting for now.',
+      'Vittnena bedömde gärningsmannens längd. Han uppgav själv sin längd; den räknas som att den stämmer tills vidare.',
     ),
+    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it is assumed to fit.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd och antas stämma.'),
   },
   clothing: {
     andersson: tx('Most witnesses saw a dark coat. He owned one.', 'De flesta vittnen såg en mörk rock. Han ägde en.'),
@@ -470,7 +468,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Urval av möjliga ensamma gärningsmän (a priori)',
     description:
       'Alla som av en slump kunde ha korsat Palmes väg den kvällen: boende inom gångavstånd (hemma eller ute) plus besökare i stan. Paret Palme bestämde sig för bion samma kväll och hade inga livvakter. Avgränsat till män och män utan alibi. Åldern ingår inte i urvalet: den räknas en gång, i åldersbeviset.',
-    formula: 'urval = personer inom räckhåll × andel män × andel ensamboende ≈ 14 000. Varje man i urvalet får a priori-vikt 1.',
+    formula: 'urval = personer inom räckhåll × andel män × andel ensamboende. Varje man i urvalet får a priori-vikt 1.',
     comment: 'Detta sätter a priori. ”Inget alibi” är inbakat här och får inte räknas igen som eget bevis. Åldern räknas i åldersbeviset, inte här.',
   },
   no_alibi: {
@@ -483,25 +481,26 @@ export const ITEM_SV: Record<string, ItemSv> = {
   },
   age: {
     title: 'Åldern stämmer med vittnesbeskrivningen',
-    description: 'Vittnena beskrev en man på ungefär 30–50 (svenska Wikipedia), omkring 30–40 (debattartikel i Göteborgs-Posten) eller 30–45 (andra sammanfattningar). Arbetsspann 30–44.',
+    description:
+      'Vittnen på platsen angav gärningsmannens ålder (polisens förhör på wpu.nu), som ett tal eller ett spann. Var och en är en klockkurva kring vad de sa (ett spann: dess mitt), lika bred som hur fel ett vittne brukar ha, räknad en gång.',
     formula:
-      'P(åldern stämmer | misstänkt inom spannet) = 1; P(åldern stämmer | given man) = andel män 30–44, så LR = 1 / andel män 30–44 för en misstänkt inom spannet. Utanför spannet: graderad passform (Engströms åldersfaktor). Engström (52) ligger utanför; Andersson (33) och Pettersson (38) inom (åldrar ska bekräftas).',
+      'Per vittne: N(x; c, s), c = talet eller spannets mitt, s = σ för båda (spannet är vittnets egen osäkerhet, som σ redan rymmer), σ = age_witness_mean_error × √(π/2) (src/math). Vittnena delar en del av sitt fel (samma gata, samma man), så de multipliceras inte som oberoende: eget fel σ_o = deras spridning (age_witness_disagreement_sd), delat σ_s = √(σ² − σ_o²); tillsammans N(x; snittet av vad de sa, √(σ_s² + σ_o²/n)) (src/math combineShared). Rimlighet för en misstänkt som såg ut att vara x = det ÷ samma sak i snitt över Stockholms män efter ålder (SCB, 31 dec 1985). En given man har i snitt 1.',
     comment: 'Räknas bara här; urvalet är inte filtrerat på ålder.',
   },
   height: {
     title: 'Längden stämmer',
     description:
-      'De flesta vittnen bedömde gärningsmannen till 180–185 cm (bloggsammanfattning; kontrollera mot polisens sammanställning). Andersson 186 cm, Engström 182 cm, Pettersson okänd (antas inom spannet).',
+      'De flesta vittnen bedömde gärningsmannens längd till ett spann (bloggsammanfattning; kontrollera mot polisens sammanställning). Anderssons och Engströms längder är kända; Petterssons inte (antas inom spannet).',
     formula:
-      'Enkel: LR = 1 / [Φ((185−μ)/σ) − Φ((180−μ)/σ)] ≈ 1/0,26 ≈ 3,8 med μ=179 (gissning), σ=6,5. Planerad: LR = N(182,5; h, σ_w) / N(182,5; μ, √(σ²+σ_w²)) så att 1 cm utanför kostar lite och 10 cm utanför mycket.',
+      'Enkel: LR = 1 / [Φ((max−μ)/σ) − Φ((min−μ)/σ)], μ och σ för mäns längd. Planerad: LR = N(mitt; h, σ_w) / N(mitt; μ, √(σ²+σ_w²)), mitt = spannets mitt, så att lite utanför kostar lite och långt utanför mycket.',
     comment:
-      'Andersson med 186 ligger 1 cm utanför; får full faktor tills vidare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
+      'Andersson ligger strax utanför spannet; får full faktor tills vidare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
   },
   clothing: {
     title: 'Klädsel (rock eller jacka)',
     description:
       'De flesta vittnen beskrev en mörk knälång rock som fladdrade när han sprang; några nämnde en mössa. Lisbeth Palme, det närmaste vittnet, sa en blå vadderad jacka (kanske chock, en händelse på sekunder, gatubelysningens färger eller att hon såg någon annan – eller så hade hon rätt).',
-    formula: 'c = sannolikheten för rock. LR =c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka. Med c=0,85: äger båda 2,0, bara rock 1,7, bara jacka 0,3.',
+    formula: 'c = sannolikheten för rock. LR =c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka.',
     comment:
       'Februarinatt: rockar nästan överallt, så svagt. Vittnen som säger ”rock” multipliceras bara om de är oberoende (samma ögonblick, samma ljus, kan ha pratat med varandra), så i praktiken mycket mindre.',
   },
@@ -510,31 +509,31 @@ export const ITEM_SV: Record<string, ItemSv> = {
     description:
       'Den som dödar en politiker kan ha haft ett politiskt agg. Palmes genomsnittliga gillande 1985 +11 (−50..+50); −19 bland väljare klart till höger; −16 bland moderater; dec 1984: 26 % ”stort förtroende”.',
     formula:
-      'Möjliga ersättningsmått: röstade mot S (~45 % S 1985, kontrollera → LR ~1,8) eller placerar sig klart till höger. Täljaren är inte ~1: Anna Lindhs mördare var psykiskt sjuk och styrdes av röster.',
-    comment: 'Satt till 1 för alla tills det finns basfrekvenser för angripares motiv. Anderssons fientlighet är bättre dokumenterad (tv-skottet, kusinen) än Engströms (uppgivet agg).',
+      'Möjliga ersättningsmått: röstade mot S (~45 % S 1985, kontrollera) eller placerar sig klart till höger. Täljaren är inte ~1: Anna Lindhs mördare var psykiskt sjuk och styrdes av röster.',
+    comment: 'Räknas inte för någon tills det finns basfrekvenser för angripares motiv. Anderssons fientlighet är bättre dokumenterad (tv-skottet, kusinen) än Engströms (uppgivet agg).',
   },
   weapon_type: {
     title: 'Vapentyp: .357 Magnum-revolver',
     description:
       'Två kulor hittades, Winchester-Western .357 Magnum. Räfflingen pekar på en revolver av Smith & Wesson-typ; inga hylsor hittades, vilket stämmer med en revolver. Polisen känner till typen, inte det specifika vapnet.',
     formula:
-      'P(E | Andersson skyldig) ≈ 1; kalibern ~0 fel; liten felterm för märket. För Engström och Pettersson är det ett krav i deras hypotes: P(hade en .357) = illegala .357:or/män i Stockholm + chans att låna ≈ 1 på 55 000 (+ lånat).',
+      'P(E | Andersson skyldig) ≈ 1; kalibern ~0 fel; liten felterm för märket. För Engström och Pettersson är det ett krav i deras hypotes: P(hade en .357) = illegala .357:or/män i Stockholm + chans att låna.',
     comment:
-      'Att äga är inte att bära: licensinnehavare fick i regel bara transportera vapnen till skjutbanan. Väntat antal illegala .357:or bland de ~2 000 männen på gatan ≈ 0,04 (omkring 1 på 27 att någon av dem hade en). ~2 ägare av någon .357 bland dem.',
+      'Att äga är inte att bära: licensinnehavare fick i regel bara transportera vapnen till skjutbanan. Väntat antal illegala .357:or bland männen på gatan = illegala .357:or per man × männen på gatan.',
   },
   a_untested_gun: {
     title: 'Hans .357 provsköts aldrig och försvann',
     description:
-      'Registrerad ägare till en Smith & Wesson .357 Magnum. Struntade i minst två påminnelser om provskjutning; utredningen noterade först i augusti 1993 att den inte var provskjuten; aldrig hittad; inte sedd efter mordet. Granskningskommissionen 1999 beskrev en man i innerstaden som gjort sig av med en aldrig återfunnen revolver av mordvapentypen. Påstående: hans var den enda oprovskjutna av ~650 (ifrågasatt av Gunnar Wall).',
+      'Registrerad ägare till en Smith & Wesson .357 Magnum. Struntade i minst två påminnelser om provskjutning; utredningen noterade först i augusti 1993 att den inte var provskjuten; aldrig hittad; inte sedd efter mordet. Granskningskommissionen 1999 beskrev en man i innerstaden som gjort sig av med en aldrig återfunnen revolver av mordvapentypen. Påstående: hans var den enda oprovskjutna (ifrågasatt av Gunnar Wall).',
     formula:
-      'Om oskyldig: P(hans vapen bland de k oprovskjutna av N) ≈ k/N. Om skyldig ≈ 1. Andra lokala ägare behöver en felaktig avskrivning (testfel) eller vara bland de andra oprovskjutna. Lokala ägare ≈ 650 × 6 % × 28 % ≈ 10.',
+      'Om oskyldig: P(hans vapen bland de k oprovskjutna av N) ≈ k/N. Om skyldig ≈ 1. Andra lokala ägare behöver en felaktig avskrivning (testfel) eller vara bland de andra oprovskjutna. Lokala ägare = licensierade .357:or × lokal andel × andel ensamboende.',
     comment:
       'Driver nästan hela resultatet. Samlar vapen + ammunition + försvunnet vapen + aldrig sett igen. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
   },
   a_range_quit: {
     title: 'Slutade gå till skjutbanan',
     description: 'Han slutade delta i skytteklubbens verksamhet runt tiden för mordet.',
-    formula: 'Om han ändå skulle ha slutat någon gång inom ~5 år: P(tidpunkten inom en månad eller två | oskyldig) ≈ 2–3 %; pessimistiskt 5 % → LR ≈ 20 (pessimistiskt).',
+    formula: 'Om han ändå skulle ha slutat någon gång inom ~5 år: P(tidpunkten inom en månad eller två | oskyldig) är liten (range_quit_timing); LR = 1 / den.',
     comment: 'Överlappar med det försvunna vapnet; finns inte i det första skriptet.',
   },
   a_lived_nearby: {
@@ -612,7 +611,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
   e_presence: {
     title: 'På platsen (medgivet)',
     description: 'Stämplade ut från Skandia 23.19, två minuter före skotten, och medger att han var på platsen.',
-    formula: 'Hanteras som ett urval: han är en av de ~2 000 männen ute på gatan → urval/gaturval jämfört med huvudurvalet.',
+    formula: 'Hanteras som ett urval: han är en av männen ute på gatan → urval/gaturval jämfört med huvudurvalet.',
     comment: 'Han hade varit där vare sig han var skyldig eller inte, så närvaron väger lätt.',
   },
   e_gun: {

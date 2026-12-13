@@ -43,11 +43,11 @@ export const workedExample: Model = {
             }
           : (v) => {
               const share = normalCdf(v.height_range_max, v.height_mean_cm, v.height_sd_cm) - normalCdf(v.height_range_min, v.height_mean_cm, v.height_sd_cm)
-              const inside = leaf(tx('Counted as inside 180–185', 'Räknas som inom 180–185'), 1)
+              const inside = leaf(tx('Counted as inside the witnesses’ range', 'Räknas som inom vittnenas spann'), 1)
               return {
                 andersson_alone: inside,
                 engstrom_alone: inside,
-                someone_else_lone: leaf(tx('Share of men inside 180–185', 'Andel män inom 180–185'), share, {
+                someone_else_lone: leaf(tx('Share of men inside the range', 'Andel män inom spannet'), share, {
                   input: ['height_range_min', 'height_range_max', 'height_mean_cm', 'height_sd_cm'],
                 }),
               }
