@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Box, Divider, Stack, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
 import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
@@ -10,6 +10,7 @@ import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember,
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
 import { ParamRow, ParamSummary } from './ParamField'
+import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
@@ -304,27 +305,13 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
         <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
         {/* One box holding every input his probability depends on, with one arrow into the tree. */}
-        <TreeNode
-          value
-          startCollapsed
-          title={ui.frame.inputs}
-          description={ui.frame.inputsText(used.length, model.inputs.length, personName)}
-          toggleLabel={ctx.toggleLabel}
-          // Folded at first. Open: the scenario on top (it sets every value below), a divider, then the inputs.
-          inside={
-            <Stack spacing={0.75} sx={{ textAlign: 'left', width: '100%', mt: 1 }}>
-              {scenario && (
-                <>
-                  <Box sx={{ display: 'flex', justifyContent: 'center', pt: 0.5 }}>{scenario}</Box>
-                  <Divider sx={{ my: 1 }} />
-                </>
-              )}
-              {used.map((input) => (
-                <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
-              ))}
-            </Stack>
-          }
-        />
+        <ParamsCard title={ui.frame.inputs} description={ui.frame.inputsText(used.length, model.inputs.length, personName)} scenario={scenario}>
+          <Stack spacing={0.75}>
+            {used.map((input) => (
+              <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
+            ))}
+          </Stack>
+        </ParamsCard>
         <Connector />
         {body.node}
         {/* The result on the arrow after the last operation, into the output. */}

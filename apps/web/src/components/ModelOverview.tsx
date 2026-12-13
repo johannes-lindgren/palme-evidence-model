@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Box, Divider, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { Connector, Fork, NestRoot, Tex, TreeNode } from '@repo/calc-view'
 import { useI18n } from '../i18n'
+import ParamsCard from './ParamsCard'
 import type { Result } from '../model/bayes'
 import type { Model, Status } from '../model/types'
 
@@ -25,26 +26,11 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
       </Typography>
       <NestRoot>
         <Box sx={{ maxWidth: 760, mx: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <TreeNode
-            value
-            title={o.inputs}
-            description={o.inputsText}
-            // Folded at first. Open: the scenario on top (it sets every input), a divider, then the inputs by source quality.
-            startCollapsed
-            inside={
-              <Box sx={{ width: '100%', mt: 1 }}>
-                {scenario && (
-                  <>
-                    <Box sx={{ display: 'flex', justifyContent: 'center', pt: 0.5 }}>{scenario}</Box>
-                    <Divider sx={{ my: 1.5 }} />
-                  </>
-                )}
-                <Typography variant="body2" color="text.secondary">
-                  {counts.map(([s, n]) => `${n} ${ui.status[s]}`).join(' · ')}
-                </Typography>
-              </Box>
-            }
-          />
+          <ParamsCard title={o.inputs} description={o.inputsText} scenario={scenario}>
+            <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+              {counts.map(([s, n]) => `${n} ${ui.status[s]}`).join(' · ')}
+            </Typography>
+          </ParamsCard>
           <Connector />
           <TreeNode
             exit
