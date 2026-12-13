@@ -128,12 +128,13 @@ describe('formula display', () => {
   const r = evaluateTrees(formulaTrees, values)
   const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
 
-  it('draws a tree marked as a formula as its formula, numbers filled in, and its symbols, keeping its boxes hidden', () => {
+  it('draws a tree marked as a formula as its formula, its symbols, then its value, keeping its boxes hidden', () => {
     const s = draw('h')
     // KaTeX keeps the LaTeX in its MathML annotation.
     expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
-    expect(s).toContain('\\displaystyle H = \\frac{100{,}000 \\cdot 1}{0.5}')
-    expect(s).toContain('\\approx \\text{200000 guns}')
+    // No line with the numbers filled in: the "where" list has them, and the value comes last.
+    expect(s).not.toContain('\\frac{100{,}000')
+    expect(s.lastIndexOf('H \\approx \\text{200000 guns}')).toBeGreaterThan(s.lastIndexOf('inputs:men'))
     // The boxes stay on the page, hidden, so switching back keeps them as they were.
     expect(s).toContain('Within reach')
     expect(s).toContain('aria-pressed="true"')

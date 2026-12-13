@@ -15,8 +15,8 @@ export function Tex({ latex, display }: { latex: string; /** Full-size fractions
 const defaultNumber = (x: number) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString('en-GB')
 
 /**
- * A chain as one formula instead of boxes: the formula in symbols, the same with the numbers filled in,
- * and under it what each symbol stands for (an input with its value, or another tree with its result).
+ * A chain as one formula instead of boxes: the formula in symbols, under it what each symbol stands for
+ * (an input with its value, or another tree with its result), and last what the formula comes to.
  */
 export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: ViewContext<L>; /** The chain's own symbol, for the left of the formula. */ symbol?: string }) {
   const nest = useNest('background.paper')
@@ -28,18 +28,10 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
   const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })
   // The result as the app writes it everywhere else (14,000 handguns), so the two never disagree.
   const result = ctx.format(r.value, r.unit).replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
-  const inNumbers = `\\displaystyle ${left}${toLatex(expr, { variable: (v) => number(v.value), number })}`
   return (
     <Paper variant="outlined" sx={{ textAlign: 'center', bgcolor: nest.bg, px: { xs: 1, sm: 1.5 }, py: 1 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
         <Tex latex={inSymbols} display />
-      </Box>
-      {/* The numbers, then the result; in a narrow box the result goes on a line of its own. */}
-      <Box sx={{ color: 'text.secondary', fontSize: '0.85rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: '0.3em', rowGap: 0.5, my: 0.5 }}>
-        <Box sx={{ maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
-          <Tex latex={inNumbers} />
-        </Box>
-        <Tex latex={`\\approx \\text{${result}}`} />
       </Box>
       {vars.length > 0 && (
         <Box sx={{ textAlign: 'left', mt: 1 }}>
@@ -64,6 +56,10 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
           ))}
         </Box>
       )}
+      {/* Last, what it comes to. */}
+      <Box sx={{ textAlign: 'left', mt: 1, overflowX: 'auto', overflowY: 'hidden' }}>
+        <Tex latex={`${symbol ? `${symbol} ` : ''}\\approx \\text{${result}}`} />
+      </Box>
     </Paper>
   )
 }
