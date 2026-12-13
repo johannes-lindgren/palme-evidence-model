@@ -145,6 +145,13 @@ describe('formula display', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
+  it('draws only boxes, with no switch, where formulas are not offered (an overview)', () => {
+    const s = renderToStaticMarkup(<CalcTreeView result={r.h} ctx={{ ...ctx, formulas: false }} />)
+    expect(s).toContain('Within reach')
+    expect(s).not.toContain('katex')
+    expect(s).not.toContain('aria-pressed')
+  })
+
   it('mixes: one branch as a formula that names another tree by its symbol, the other as boxes', () => {
     const s = draw('mixed')
     expect(s).toContain('H \\cdot 0.5')

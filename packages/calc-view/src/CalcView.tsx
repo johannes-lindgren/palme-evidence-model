@@ -30,6 +30,8 @@ export interface ViewContext<L> {
   onRef?: (id: string) => void
   /** The tooltip of a link to another tree's definition. */
   refLabel?: string
+  /** Offer formulas (default). false: boxes only, with no boxes/formula switch, e.g. in an overview where the maths is in a detailed view. */
+  formulas?: boolean
   /** A vector (a list of numbers given as data): what it is and where it comes from. Defaults to its title and how many entries it has. */
   vector?: (v: Vector<L>) => ReactNode
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
@@ -39,21 +41,24 @@ export interface ViewContext<L> {
 const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
 
 /**
- * A chain drawn as boxes or as one formula, switched by the button in its node's corner. The model's
+ * A chain drawn as boxes or as one formula, switched by the button in its node's corner (boxes only when ctx.formulas is false). The model's
  * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
  * brings back every nested box as it was left (collapsed, or itself switched to a formula).
  */
 function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
-  const [formula, setFormula] = useState(r.chain.display === 'formula')
+  const offered = ctx.formulas !== false
+  const [formula, setFormula] = useState(offered && r.chain.display === 'formula')
   const label = ctx.displayLabel ?? defaultDisplayLabel
   return {
     formula,
     // A single step is the same either way: no switch.
     action:
-      r.steps.length > 1 || r.steps.some((s) => s.branches) ? (
+      offered && (r.steps.length > 1 || r.steps.some((s) => s.branches)) ? (
         <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
       ) : undefined,
-    body: (
+    body: !offered ? (
+      <Column blocks={chainBlocks(r, ctx)} />
+    ) : (
       <>
         <Box sx={{ display: formula ? 'none' : 'block' }}>
           <Column blocks={chainBlocks(r, ctx)} />
@@ -149,7 +154,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} body={body} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average'} body={body} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -182,7 +187,8 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <TreeNode
         title={b.chain.title && ctx.label(b.chain.title)}
-        corner={ctx.format(b.value, b.unit)}
+        // A value: its badge is on the arrow just below.
+        value
         inside={d.body}
         actions={d.action}
         exit
@@ -221,7 +227,10 @@ export function CalcTreeView<L>({
         title={ctx.label(tree.title)}
         description={tree.description && ctx.label(tree.description)}
         links={ctx.treeLinks?.(tree.id)}
-        corner={corner ?? ctx.format(result.value, result.unit)}
+        // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the
+        // arrow below when hideResult (shown in the corner only for a tree that stands alone, so it shows folded).
+        corner={corner ?? (hideResult ? undefined : ctx.format(result.value, result.unit))}
+        value={!corner}
         exit={hideResult}
         startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}

@@ -40,18 +40,21 @@ const TREE: TreeMember[] = [
     id: 'description',
     title: tx('How well the witness description fits him', 'Hur väl vittnenas signalement stämmer på honom'),
     description: COMBINED('Age, height and clothing', 'Ålder, längd och klädsel'),
+    short: tx('Age, height and clothing.', 'Ålder, längd och klädsel.'),
     members: ['age', 'height', 'clothing'],
   },
   {
     id: 'gun',
     title: tx('How well the gun evidence fits him', 'Hur väl vapenbevisningen stämmer på honom'),
     description: COMBINED('The weapon type and the untested gun', 'Vapentypen och det oprovskjutna vapnet'),
+    short: tx('The weapon type and the untested gun.', 'Vapentypen och det oprovskjutna vapnet.'),
     members: ['weapon_type', 'a_untested_gun'],
   },
   {
     id: 'behaviour',
     title: tx('How well the behaviour after the murder fits him', 'Hur väl beteendet efter mordet stämmer på honom'),
     description: COMBINED('The board-meeting absence and the suicide', 'Frånvaron från styrelsemötena och självmordet'),
+    short: tx('The board-meeting absence and the suicide.', 'Frånvaron från styrelsemötena och självmordet.'),
     members: ['a_board_absence', 'a_suicide'],
   },
 ]
@@ -88,6 +91,7 @@ function otherSuspects(s: string): TreeMember[] {
       `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was.`,
       `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det.`,
     ),
+    short: tx(`Whatever points to ${NAME[t]} points away from him.`, `Det som pekar mot ${NAME[t]} pekar bort från honom.`),
     members: ownItems(t),
     collapsed: true,
   }))
@@ -100,6 +104,7 @@ function otherSuspects(s: string): TreeMember[] {
         'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was. The probability is multiplied by it.',
         'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det. Sannolikheten multipliceras med det.',
       ),
+      short: tx('Evidence about each of the others.', 'Bevisning om var och en av de andra.'),
       members: nodes,
       collapsed: true,
     },
