@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Box, Divider, Paper, Typography } from '@mui/material'
+import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 
 const VALUE_HEIGHT = 28
@@ -66,28 +66,27 @@ export function OpChip({ children, straddle = true }: { children: ReactNode; str
 
 /**
  * What the two marks mean: the grey pill is an operation, the outlined badge a value. In a box of its own,
- * apart from the trees, with a line between the two.
+ * apart from the trees, one entry under the other.
  */
 export function ValueLegend({ op, value }: { op: { example: string; text: ReactNode }; value: { example: string; text: ReactNode } }) {
-  const row = { display: 'flex', alignItems: 'center', gap: 1 } as const
+  // One entry per row: the mark in the left column (centred, so both marks line up), its meaning to the right.
   return (
     <Paper
       variant="outlined"
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, width: 'fit-content', maxWidth: '100%', px: 1.5, py: 1, mb: 3 }}
+      sx={{ display: 'grid', gridTemplateColumns: 'auto auto', alignItems: 'center', justifyItems: 'start', columnGap: 1.5, rowGap: 1, width: 'fit-content', maxWidth: '100%', px: 1.5, py: 1, mb: 3 }}
     >
-      <Box sx={row}>
+      <Box sx={{ justifySelf: 'center' }}>
         <OpChip straddle={false}>{op.example}</OpChip>
-        <Typography variant="body2" color="text.secondary">
-          {op.text}
-        </Typography>
       </Box>
-      <Divider orientation="vertical" flexItem />
-      <Box sx={row}>
+      <Typography variant="body2" color="text.secondary">
+        {op.text}
+      </Typography>
+      <Box sx={{ justifySelf: 'center' }}>
         <ValueBadge straddle={false}>{value.example}</ValueBadge>
-        <Typography variant="body2" color="text.secondary">
-          {value.text}
-        </Typography>
       </Box>
+      <Typography variant="body2" color="text.secondary">
+        {value.text}
+      </Typography>
     </Paper>
   )
 }
