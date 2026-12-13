@@ -325,7 +325,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
     <NestRoot>
       <Stack sx={{ alignItems: 'center', maxWidth: 900, mx: 'auto' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
-        <Legend title={ui.legendTitle} labels={ui.legend} sx={{ alignSelf: 'flex-start', mb: 3 }} />
+        <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
         <Column
           blocks={[
             ...body,

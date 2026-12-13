@@ -3,7 +3,7 @@ export { CalcTreeView, Column, StepBox, type Block, type ViewContext } from './C
 export { chainBlocks } from './blocks'
 export { ArrowHead, Connector, NestRoot, NodeCard, ValueBadge } from './parts'
 export { OperationChip, TreeNode } from './node'
-export { Legend } from './Legend'
+export { Legend, type OperatorInfo } from './Legend'
 export { cornerSx, useNest } from './nest'
 export { operation } from './operation'
 export { ChainFormula, Tex } from './Formula'
