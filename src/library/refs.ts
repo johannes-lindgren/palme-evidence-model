@@ -8,6 +8,8 @@ export const INPUT_REFS: Record<string, string[]> = {
   licensed_handguns_sweden: ['illegal-guns', 'swedishprepper-2015'],
   licensed_357_stockholm: ['sou-1999-88'],
   untested_licensed_357: ['sou-1999-88'],
+  leader_attacks: ['plot-base-rate', 'assassination-cases'],
+  leader_attacks_plots: ['plot-base-rate', 'assassination-cases'],
 }
 
 export const ITEM_REFS: Record<string, string[]> = {
@@ -19,4 +21,5 @@ export const ITEM_REFS: Record<string, string[]> = {
 
 export const TREE_REFS: Record<string, string[]> = {
   illegal_357_per_man: ['illegal-guns', 'sou-1989-44'],
+  plot: ['plot-base-rate', 'assassination-cases', 'jones-olken-2009', 'fein-vossekuil-1998'],
 }

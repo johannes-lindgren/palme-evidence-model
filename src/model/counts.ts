@@ -145,30 +145,34 @@ export const illegal357: CalcTree<Text> = {
 }
 
 /**
- * The probability it was a plot: how often attacks on well-known leaders in established democracies
- * were planned by more than one person. Every tab uses it: the lone killers are × (1 − it), the unknown assassin starts from it.
+ * The probability it was a plot: how often attacks like Palme's were planned by more than one person.
+ * The 123 cases in docs/research/assassinations/cases.csv, narrowed to those like Palme's (write-up "plot-base-rate").
+ * Every tab uses it: the lone killers are × (1 − it), the unknown assassin starts from it.
  */
 export const plot: CalcTree<Text> = {
   id: 'plot',
   title: tx('Probability it was a plot', 'Sannolikhet att det var en konspiration'),
   description: tx(
-    'How often attacks on well-known leaders in established democracies were planned by more than one person, rather than by one person alone. A quick count of well-known cases, to be replaced by a full search.',
-    'Hur ofta attacker mot välkända ledare i etablerade demokratier planerades av fler än en person, snarare än av en person ensam. En snabb räkning av välkända fall, som ska ersättas av en fullständig sökning.',
+    'How often attacks like Palme’s were planned by more than one person, rather than by one person alone: attacks since 1900 on well-known people in Western democracies, on foot in a public place, with little or no guard, with a gun. Counted from a list of attacks on well-known people worldwide; see the write-up for the list, the other subsets and the disputed cases.',
+    'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
   ),
   steps: [
     {
       op: 'start',
       title: tx('Plots', 'Konspirationer'),
-      line: tx('Attacks with more than one person behind them.', 'Attacker med fler än en person bakom.'),
+      line: tx(
+        'Attacks with more than one person behind them: an organised group, a state, a hired killer, or helpers who knew.',
+        'Attacker med fler än en person bakom: en organiserad grupp, en stat, en inhyrd mördare eller medhjälpare som visste.',
+      ),
       value: { input: 'leader_attacks_plots' },
       unit: 'attacks',
     },
     {
       op: 'divide',
-      title: tx('Out of all the attacks', 'Av alla attacker'),
+      title: tx('Out of all the attacks like Palme’s', 'Av alla attacker som den mot Palme'),
       line: tx(
-        'Serving or former heads of state or government, plus Anna Lindh, killed or shot at, since 1945. Palme left out.',
-        'Sittande eller tidigare stats- eller regeringschefer, plus Anna Lindh, dödade eller beskjutna, sedan 1945. Palme utelämnad.',
+        'Western democracy, on foot in a public place, little or no guard, a gun, since 1900. Palme left out.',
+        'Västerländsk demokrati, till fots på allmän plats, lite eller inget skydd, skjutvapen, sedan 1900. Palme utelämnad.',
       ),
       by: { input: 'leader_attacks' },
       unit: 'probability',
@@ -190,7 +194,7 @@ export const plotHandgun: CalcTree<Text> = {
       op: 'divide',
       title: tx('Out of all the attacks on leaders', 'Av alla attacker mot ledare'),
       line: tx('All of them, not only the plots, which are too few to count on their own.', 'Alla, inte bara konspirationerna, som är för få för att räknas för sig.'),
-      by: { input: 'leader_attacks' },
+      by: { input: 'weapon_attacks' },
       unit: 'probability',
     },
   ],
@@ -249,7 +253,7 @@ export function plotGunCalc(): ItemCalc {
 }
 
 /** The same numbers as the trees, for the model. */
-export const plotHandgunShare = (v: Values) => v.leader_attacks_handgun / v.leader_attacks
+export const plotHandgunShare = (v: Values) => v.leader_attacks_handgun / v.weapon_attacks
 export const stockholmHandgunCount = (v: Values) => (v.men_stockholm / v.share_men / v.sweden_population) * v.licensed_handguns_sweden
 export const plotUsedAnderssonsGun = (v: Values) => (plotHandgunShare(v) * v.plot_uses_registered_gun) / stockholmHandgunCount(v)
 
