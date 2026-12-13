@@ -4,7 +4,7 @@
  * set-A items are written out here, by item id, following the "formula" text in the JSON.
  */
 import data from '../../docs/evidence.json'
-import { ASSUMPTIONS, BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT, STATUS_SV } from '../data/texts'
+import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT, STATUS_SV } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
@@ -474,7 +474,6 @@ export const handoverModel: Model = {
   treeTitles: TREE_TITLES,
   likelihoodTitles: LIKELIHOOD_TITLES,
   items,
-  assumptions: ASSUMPTIONS,
 }
 
 /** All leaves for one suspect, e.g. Andersson alone + Andersson hired. */

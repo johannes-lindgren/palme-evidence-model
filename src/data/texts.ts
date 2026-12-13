@@ -690,15 +690,3 @@ export const ITEM_SV: Record<string, ItemSv> = {
     comment: 'Bara bakgrund.',
   },
 }
-
-/** What the result rests on (handover §11). */
-export const ASSUMPTIONS: Text[] = [
-  tx('The weapon was a .357 revolver.', 'Vapnet var en .357-revolver.'),
-  tx(
-    'The number of untested guns. This drives almost everything, and the "only one" claim is disputed.',
-    'Antalet oprovskjutna vapen. Det driver nästan allt, och påståendet ”bara en” är ifrågasatt.',
-  ),
-  tx('No large hidden pool of untraceable .357s.', 'Ingen stor dold mängd ospårbara .357:or.'),
-  tx('Lone gunman only; the plot branch is set to 0 until there is a source.', 'Bara ensam gärningsman; konspirationsgrenen är satt till 0 tills det finns en källa.'),
-  tx('The pool definition.', 'Hur urvalet är avgränsat.'),
-]

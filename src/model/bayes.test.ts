@@ -18,7 +18,6 @@ const toy: Model = {
   inputs: [],
   presets: [],
   prior: () => leaves({ a: 0.2, b: 0.3, c: 0.5 }),
-  assumptions: [],
   items: [
     { id: 'e1', short: 'X', title: 'X', description: '', formula: '', comment: '', appliesTo: 'shared' as const, overlaps: [], sources: [], status: '', inputs: [], set: 'A', breakdown: () => leaves({ a: 0.9, b: 0.5, c: 0.1 }) },
     { id: 'e2', short: 'X', title: 'X', description: '', formula: '', comment: '', appliesTo: 'shared' as const, overlaps: [], sources: [], status: '', inputs: [], set: 'A', breakdown: () => leaves({ a: 0.5, b: 0.4, c: 0.2 }) },

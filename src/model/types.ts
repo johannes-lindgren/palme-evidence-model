@@ -137,6 +137,4 @@ export interface Model {
   /** Prior P(H) as a breakdown per hypothesis. Must sum to 1. */
   prior: (v: Values) => PerHypothesisTerm
   items: EvidenceItem[]
-  /** What the result rests on, shown next to it. */
-  assumptions: Text[]
 }

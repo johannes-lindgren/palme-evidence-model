@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material'
+import { Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom } from '../calc'
 import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, TreeNode, type Block } from '../calc-view'
 import { useI18n } from '../i18n'
@@ -235,20 +235,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
                   <Typography variant="h5" sx={{ fontWeight: 700 }}>
                     {f.chance(Object.entries(result.posterior).reduce((s, [id, p]) => (id === h.id ? s : s + p), 0))}
                   </Typography>
-                  {model.assumptions.length > 0 && (
-                    <>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {ui.restsOnHeading}
-                      </Typography>
-                      <Box component="ol" sx={{ m: 0, pl: 3 }}>
-                        {model.assumptions.map((a, i) => (
-                          <Typography key={i} component="li" variant="body2">
-                            {t(a)}
-                          </Typography>
-                        ))}
-                      </Box>
-                    </>
-                  )}
                 </NodeCard>
               ),
             },
