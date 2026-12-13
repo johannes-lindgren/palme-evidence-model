@@ -12,6 +12,7 @@ import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '@repo/math'
 import { and, leaf, or, rest, type Term } from './terms'
+import { REFERENCE } from './personGraph'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
 
 /**
@@ -520,6 +521,7 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
 })
 
 export const handoverModel: Model = {
+  reference: REFERENCE,
   branches: data.hypotheses
     .map((h) => h.branch)
     .filter((b, i, all) => all.indexOf(b) === i)

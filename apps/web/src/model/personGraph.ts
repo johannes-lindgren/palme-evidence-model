@@ -53,6 +53,7 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
   const enabled = new Set(result.items.map((r) => r.id))
+  const reference = model.reference ?? REFERENCE
   const lik = (item: string, h: string) => result.items.find((r) => r.id === item)!.likelihood[h]
 
   const members = (h: string): TreeMember[] => {
@@ -76,7 +77,7 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
         fold: true,
         inputs: [
           { id: nodeId.likelihood(m, h), title: w.ifHim, value: lik(m, h), unit: 'likelihood', view: 'likelihood' },
-          { id: nodeId.reference(m, h), title: w.ifReference, value: lik(m, REFERENCE), unit: 'likelihood', view: 'reference' },
+          { id: nodeId.reference(m, h), title: w.ifReference, value: lik(m, reference), unit: 'likelihood', view: 'reference' },
         ],
       }
     }

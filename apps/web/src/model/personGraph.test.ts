@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateGraph, graphNodes } from '@repo/calc'
+import { evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
 import { personGraph, personResult, plainWords } from './personGraph'
@@ -41,5 +41,21 @@ describe('person graph', () => {
     expect(g.inputs?.[0].op).toBe('sum')
     expect(g.inputs?.[0].inputs?.map((x) => x.id)).toEqual(['start:andersson_alone', 'start:andersson_hired'])
     for (const r of result.items) expect(r.likelihood.andersson_hired).toBe(r.likelihood.andersson_alone)
+  })
+})
+
+describe('one number, one source', () => {
+  it('every factor the app shows is the graph’s: start × evidence against the same reference', () => {
+    for (const r of result.items) for (const h of m.hypotheses) expect(r.lr[h.id]).toBeCloseTo(r.likelihood[h.id] / r.likelihood[m.reference!], 12)
+  })
+
+  it('every starting probability equals the start chain its card draws', () => {
+    const v = m.derive ? m.derive(valuesOf(m)) : valuesOf(m)
+    const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
+    for (const h of m.hypotheses) {
+      const chain = m.start?.(h.id, v)
+      if (!chain) continue
+      expect(evaluateChain(chain, v, refsFrom(facts)).value, h.id).toBeCloseTo(result.prior[h.id], 12)
+    }
   })
 })

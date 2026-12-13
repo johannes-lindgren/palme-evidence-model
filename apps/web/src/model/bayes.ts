@@ -8,9 +8,9 @@ export interface ItemResult {
   /** P(E | H) per hypothesis. */
   likelihood: PerHypothesis
   /**
-   * LR for each H against "not H", where "not H" is the other hypotheses
-   * weighted by their probabilities just before this item. Shown for intuition;
-   * the posterior is computed exactly by normalising.
+   * The factor for each H: P(E | H) over P(E | the model's reference case), so the same evidence shows the
+   * same factor everywhere and factors multiply exactly. Without a reference: against "not H", the other
+   * hypotheses weighted by their probabilities just before this item. The posterior is computed by normalising.
    */
   lr: PerHypothesis
   /** True when the likelihoods are densities, so they are shown as numbers rather than fractions. */
@@ -101,7 +101,7 @@ export function evaluate(model: Model, input: Values, enabled?: Set<string>): Re
       id: item.id,
       terms,
       likelihood,
-      lr: lrAgainstRest(current, likelihood),
+      lr: model.reference ? Object.fromEntries(ids.map((h) => [h, likelihood[h] / likelihood[model.reference!]])) : lrAgainstRest(current, likelihood),
       density: item.density?.(values) ?? false,
       before: current,
       after,

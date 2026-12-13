@@ -140,4 +140,10 @@ export interface Model {
   /** Prior P(H) as a breakdown per hypothesis. Must sum to 1. */
   prior: (v: Values) => PerHypothesisTerm
   items: EvidenceItem[]
+  /**
+   * The case every factor compares with (e.g. someone with an illegal .357). Against one fixed case the factors
+   * multiply exactly and their order means nothing; every view shows the same factor for the same evidence.
+   * Missing: each factor is against everyone else, weighted by their probabilities just before it.
+   */
+  reference?: string
 }
