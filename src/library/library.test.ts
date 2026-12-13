@@ -82,4 +82,8 @@ describe('the list of attacks', () => {
     expect(like).toHaveLength(input('leader_attacks'))
     expect(like.filter(isPlot)).toHaveLength(input('leader_attacks_plots'))
   })
+
+  it('has country, role and note in Swedish for every attack', () => {
+    for (const c of CASES) expect([c.country_sv, c.role_sv, c.note_sv].every(Boolean), c.target).toBe(true)
+  })
 })

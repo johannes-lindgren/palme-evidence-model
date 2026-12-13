@@ -23,6 +23,10 @@ export interface AttackCase {
   cert: string
   alt: string
   note: string
+  /** The same in Swedish. */
+  country_sv: string
+  role_sv: string
+  note_sv: string
 }
 
 const [head, ...rows] = csv.trim().split(/\r?\n/).map((l) => l.split('|'))

@@ -15,5 +15,6 @@ Columns:
 - `cert`: H courts, inquiries and historians agree; M a serious alternative exists; L genuinely open
 - `alt`: the alternative class for M and L cases, used for the ranges
 - `note`
+- `country_sv`, `role_sv`, `note_sv`: the same in Swedish, shown in the Swedish view
 
 Included: attacks actually carried out (fired, thrown, set off, stabbed, or trigger pulled). Left out: foiled plots, coups, deaths in war or custody, unsettled causes of death, local officials, Palme.
