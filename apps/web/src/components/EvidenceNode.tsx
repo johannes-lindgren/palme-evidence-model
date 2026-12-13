@@ -23,6 +23,8 @@ interface Props {
   inputs?: string[]
   /** Shared calculations: the node's inside, drawn above its inputs; the minus hides them. */
   calcs?: ReactNode
+  /** A value card (dark outline); its number is then listed elsewhere, e.g. in the comparison below. */
+  value?: boolean
   /** The box's value, in its top left corner (shown only when counted). */
   corner?: ReactNode
   /** Shown at the bottom of the box, e.g. a note on the value. */
@@ -40,7 +42,7 @@ interface Props {
  * value in the corner. Clicking it opens the evidence, where the inputs can be changed. A shared
  * calculation behind it is its inside. Switched off, it stays in the tree, greyed.
  */
-export default function EvidenceNode({ item, model, values, on, onOpen, title, line, inputs = item.inputs, calcs, corner, factor, footer }: Props) {
+export default function EvidenceNode({ item, model, values, on, onOpen, title, line, inputs = item.inputs, calcs, corner, value, factor, footer }: Props) {
   const { t, ui } = useI18n()
   const ctx = useCalcContext(model, values, onOpen)
   const dim = { opacity: on ? 1 : 0.55 }
@@ -54,6 +56,7 @@ export default function EvidenceNode({ item, model, values, on, onOpen, title, l
       title={t(title ?? item.short)}
       description={<Box sx={dim}>{t(line ?? item.summary ?? item.description)}</Box>}
       corner={on ? corner : undefined}
+      value={value}
       inside={calcs ? <Box sx={dim}>{calcs}</Box> : undefined}
       exit={!!calcs && !hasBody}
       // Folded at first: the tree reads as its pieces of evidence and their values; the plus shows how each was worked out.

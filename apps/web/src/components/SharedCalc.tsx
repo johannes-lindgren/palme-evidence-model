@@ -15,6 +15,7 @@ export default function SharedCalc({
   hideResult,
   corner,
   startCollapsed,
+  formulas,
 }: {
   treeId: string
   model: Model
@@ -26,8 +27,11 @@ export default function SharedCalc({
   corner?: string
   /** Start folded: only the title and the value. */
   startCollapsed?: boolean
+  /** false: boxes only, no formulas (the suspect's tree). */
+  formulas?: boolean
 }) {
-  const ctx = useCalcContext(model, values, onOpen)
+  const base = useCalcContext(model, values, onOpen)
+  const ctx = formulas === undefined ? base : { ...base, formulas }
   const r = sharedResults(model, values)[treeId]
   if (!r) return null
   return <CalcTreeView result={r} ctx={ctx} hideResult={hideResult} corner={corner} startCollapsed={startCollapsed} />

@@ -1,6 +1,32 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Paper, Typography } from '@mui/material'
+import { Box, IconButton, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, useNest } from './nest'
+
+/** An operation (× 33, 1 ÷, Π) as a small solid chip; on a card it sits half over the top edge, where the arrow comes in. */
+export function OperationChip({ children, bg = 'action.hover', sx }: { children: ReactNode; bg?: string; sx?: object }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'inline-block',
+        px: 1,
+        fontWeight: 700,
+        fontSize: '1.05rem',
+        lineHeight: 1.5,
+        whiteSpace: 'nowrap',
+        // Solid: the card's grey is see-through, so lay it over white, or the card's border would show through.
+        background: (t: Theme) =>
+          bg === 'action.hover' ? `linear-gradient(${t.palette.action.hover}, ${t.palette.action.hover}), ${t.palette.background.paper}` : t.palette.background.paper,
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 1,
+        ...sx,
+      }}
+    >
+      {children}
+    </Box>
+  )
+}
 
 /** A small round button in a node's top right corner: minus to collapse, plus to expand. */
 function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
@@ -40,6 +66,8 @@ export function TreeNode({
   body,
   exit,
   startCollapsed,
+  stacked,
+  value,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
   actions,
   onClick,
@@ -51,8 +79,13 @@ export function TreeNode({
   description?: ReactNode
   /** Links under the description, e.g. to a write-up. */
   links?: ReactNode
-  /** The node's value, in its top left corner (× 483, ÷36, 1 in 14,000). */
+  /**
+   * What the node does to the value coming in (× 483, ÷ 36), on its top edge where the arrow lands.
+   * On a value node: its value, as a badge in the top left (only where no arrow below shows it).
+   */
   corner?: ReactNode
+  /** The node is a value, not an operation: drawn like the badges on the arrows, white with a dark outline. */
+  value?: boolean
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -60,6 +93,8 @@ export function TreeNode({
   /** The inside's last arrow leaves the node: a line runs from the last box out through the bottom edge. */
   exit?: boolean
   startCollapsed?: boolean
+  /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
+  stacked?: boolean
   toggleLabel?: (open: boolean) => string
   /** More buttons in the top right corner, left of the minus/plus (e.g. boxes or formula). */
   actions?: ReactNode
@@ -73,6 +108,9 @@ export function TreeNode({
   const [open, setOpen] = useState(!startCollapsed)
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
+  // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.
+  const onEdge = hasCorner && !value
+  const sideCorner = hasCorner && !onEdge
   const showInside = !!inside && open
   const clickable = onClick
     ? {
@@ -90,7 +128,12 @@ export function TreeNode({
     : {}
   // Room for the corner value and the toggle, on both sides of the title so it stays centred.
   // With the boxes/formula switch beside the toggle, a little more on narrow screens.
-  const side = hasCorner || inside ? { xs: actions ? 10.5 : 8, sm: 11.5 } : { xs: 0, sm: 0.5 }
+  const side = sideCorner
+    ? { xs: actions ? 10.5 : 8, sm: 11.5 }
+    : inside || actions
+      ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
+        { xs: actions ? 7 : 3.5, sm: actions ? 7.5 : 4 }
+      : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLElement>(null)
@@ -106,7 +149,7 @@ export function TreeNode({
     ro.observe(c)
     ro.observe(t)
     return () => ro.disconnect()
-  }, [hasCorner, !!title])
+  }, [sideCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
   return (
     <Paper
@@ -118,10 +161,12 @@ export function TreeNode({
         display: 'flex',
         flexDirection: 'column',
         textAlign: 'center',
-        bgcolor: nest.bg,
+        bgcolor: value ? 'background.paper' : nest.bg,
+        ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
-        pt: 1.25,
-        pb: showInside && exit && !body ? 0 : 1.25,
+        pt: onEdge ? 2 : 1.25,
+        // Room at the bottom for the value badge that may sit half over the edge.
+        pb: showInside && exit && !body ? 0 : 2,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },
@@ -133,7 +178,7 @@ export function TreeNode({
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
         {title && (
-          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: side, ...(below && { pt: '1.7em' }) }}>
+          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: stacked ? 0 : side, ...((below || stacked) && { pt: '1.7em' }) }}>
             {title}
           </Typography>
         )}
@@ -152,10 +197,15 @@ export function TreeNode({
       )}
       {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
-      {hasCorner && (
-        <Box component="span" ref={cornerRef} sx={cornerSx}>
+      {sideCorner && (
+        <Box component="span" ref={cornerRef} sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
           {corner}
         </Box>
+      )}
+      {onEdge && (
+        <OperationChip bg={nest.bg} sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+          {corner}
+        </OperationChip>
       )}
       {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
       {actions && (

@@ -1,3 +1,6 @@
+import type { Vector } from '@repo/calc'
+import { tx, type Text } from '../i18n'
+
 /**
  * Men living in Stockholm municipality on 31 December 1985, by age: index 0 is age 0, the last is
  * 100 and over. Statistics Sweden (SCB), table BE0101A/BefolkningNy, region 0180 Stockholm, men,
@@ -10,3 +13,14 @@ export const MEN_BY_AGE_1985 = [
 ]
 
 export const MEN_BY_AGE_SOURCE = 'https://www.statistikdatabasen.scb.se/pxweb/sv/ssd/START__BE__BE0101__BE0101A/BefolkningNy/'
+
+/** The same, as a vector for the calculation trees: keyed by age, at the middle of each year of age (37.5 for those aged 37). */
+export const MEN_BY_AGE_VECTOR: Vector<Text> = {
+  id: 'men_by_age',
+  title: tx('Men in Stockholm by age (SCB, 1985)', 'Män i Stockholm efter ålder (SCB, 1985)'),
+  unit: 'men',
+  symbol: 'n',
+  key: { title: tx('Age', 'Ålder'), unit: 'years', symbol: 'a' },
+  entries: MEN_BY_AGE_1985.map((value, age) => ({ key: age + 0.5, value })),
+  source: MEN_BY_AGE_SOURCE,
+}

@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import type { ChainResult, StepResult, TreeResult, Unit } from '@repo/calc'
+import type { ChainResult, OperandValue, StepResult, TreeResult, Unit, Vector } from '@repo/calc'
 import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -9,6 +9,7 @@ import { ChainFormula } from './Formula'
 import { DEF_ATTR } from './jump'
 import { RefLink } from './RefLink'
 import { DisplayToggle } from './DisplayToggle'
+import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
 export interface ViewContext<L> {
@@ -29,6 +30,10 @@ export interface ViewContext<L> {
   onRef?: (id: string) => void
   /** The tooltip of a link to another tree's definition. */
   refLabel?: string
+  /** Offer formulas (default). false: boxes only, with no boxes/formula switch, e.g. in an overview where the maths is in a detailed view. */
+  formulas?: boolean
+  /** A vector (a list of numbers given as data): what it is and where it comes from. Defaults to its title and how many entries it has. */
+  vector?: (v: Vector<L>) => ReactNode
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
 }
@@ -36,21 +41,24 @@ export interface ViewContext<L> {
 const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
 
 /**
- * A chain drawn as boxes or as one formula, switched by the button in its node's corner. The model's
+ * A chain drawn as boxes or as one formula, switched by the button in its node's corner (boxes only when ctx.formulas is false). The model's
  * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
  * brings back every nested box as it was left (collapsed, or itself switched to a formula).
  */
 function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
-  const [formula, setFormula] = useState(r.chain.display === 'formula')
+  const offered = ctx.formulas !== false
+  const [formula, setFormula] = useState(offered && r.chain.display === 'formula')
   const label = ctx.displayLabel ?? defaultDisplayLabel
   return {
     formula,
     // A single step is the same either way: no switch.
     action:
-      r.steps.length > 1 || r.steps.some((s) => s.branches) ? (
+      offered && (r.steps.length > 1 || r.steps.some((s) => s.branches)) ? (
         <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
       ) : undefined,
-    body: (
+    body: !offered ? (
+      <Column blocks={chainBlocks(r, ctx)} />
+    ) : (
       <>
         <Box sx={{ display: formula ? 'none' : 'block' }}>
           <Column blocks={chainBlocks(r, ctx)} />
@@ -62,6 +70,20 @@ function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) 
     ),
   }
 }
+
+/** A number a step used, when it is another tree's result: its title (a link to it) and value. */
+function RefValue<L>({ o, id, ctx, label }: { o: OperandValue; id?: string; ctx: ViewContext<L>; label?: string }) {
+  if (!o.ref) return null
+  return (
+    <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+      {label}
+      {o.ref.oneMinus && '1 − '}
+      {o.ref.title !== undefined && (id ? <RefLink id={id} ctx={ctx}>{ctx.label(o.ref.title as L)}</RefLink> : ctx.label(o.ref.title as L))}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
+    </Typography>
+  )
+}
+
+const opRef = (o: unknown): string | undefined => (typeof o === 'object' && o !== null && 'ref' in o ? (o as { ref: string }).ref : undefined)
 
 /** The operand of a step, when it is another tree's result or a named step's value: its id. */
 const refId = <L,>(s: StepResult<L>['step']): string | undefined => {
@@ -121,16 +143,18 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
           {ctx.label(l.text)}
         </Typography>
       ))}
-      {r.ref && (
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-          {r.ref.oneMinus && '1 − '}
-          {r.ref.title !== undefined && (refId(s) ? <RefLink id={refId(s)!} ctx={ctx}>{ctx.label(r.ref.title)}</RefLink> : ctx.label(r.ref.title))}: <b>{ctx.format(r.ref.value, r.ref.unit)}</b>
-        </Typography>
+      {r.ref && <RefValue o={{ value: r.operand ?? NaN, ref: r.ref }} id={refId(s)} ctx={ctx} />}
+      {s.op === 'average' && <VectorInfo v={s.over} ctx={ctx} />}
+      {s.op === 'normal' && r.parts && (
+        <>
+          <RefValue o={r.parts.centre} id={opRef(s.centre)} ctx={ctx} />
+          <RefValue o={r.parts.sd} id={opRef(s.sd)} ctx={ctx} />
+        </>
       )}
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} body={body} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average'} body={body} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -163,7 +187,8 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <TreeNode
         title={b.chain.title && ctx.label(b.chain.title)}
-        corner={ctx.format(b.value, b.unit)}
+        // A value: its badge is on the arrow just below.
+        value
         inside={d.body}
         actions={d.action}
         exit
@@ -202,7 +227,10 @@ export function CalcTreeView<L>({
         title={ctx.label(tree.title)}
         description={tree.description && ctx.label(tree.description)}
         links={ctx.treeLinks?.(tree.id)}
-        corner={corner ?? ctx.format(result.value, result.unit)}
+        // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the
+        // arrow below when hideResult (shown in the corner only for a tree that stands alone, so it shows folded).
+        corner={corner ?? (hideResult ? undefined : ctx.format(result.value, result.unit))}
+        value={!corner}
         exit={hideResult}
         startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}

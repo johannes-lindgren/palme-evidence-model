@@ -1,4 +1,4 @@
-import type { CalcTree, Chain, ChainResult, Operand, RefLookup, Step, StepResult, TreeResult, Unit } from './types'
+import type { CalcTree, Chain, ChainResult, Operand, RefLookup, Step, StepResult, TreeResult, Unit, Vector } from './types'
 
 type Values = Record<string, number>
 
@@ -6,8 +6,13 @@ const noRefs: RefLookup = (id) => {
   throw new Error(`Unknown tree: ${id}`)
 }
 
-function operand(o: Operand, values: Values, refs: RefLookup): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string } } {
+function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string } } {
   if (typeof o === 'number') return { value: o, inputs: [] }
+  if ('constant' in o) return { value: o.constant, inputs: [] }
+  if ('each' in o) {
+    if (each === undefined) throw new Error('{ each: true } is only allowed inside an average')
+    return { value: each, inputs: [] }
+  }
   if ('ref' in o) {
     const r = refs(o.ref)
     const value = o.oneMinus ? 1 - r.value : r.value
@@ -17,49 +22,96 @@ function operand(o: Operand, values: Values, refs: RefLookup): { value: number; 
   return { value: o.oneMinus ? 1 - x : x, inputs: [o.input] }
 }
 
-function apply(op: 'times' | 'divide' | 'plus' | 'minus', a: number, b: number): number {
+function apply(op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max', a: number, b: number): number {
+  if (op === 'min') return Math.min(a, b)
+  if (op === 'max') return Math.max(a, b)
   if (op === 'times') return a * b
   if (op === 'divide') return a / b
   if (op === 'plus') return a + b
   return a - b
 }
 
-/** Runs a chain top to bottom. A chain must begin with 'start' or 'sum'. */
-export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLookup = noRefs): ChainResult<L> {
+/** The bell curve at x: 1 at the centre ('fit'), or the density. */
+export function normal(x: number, centre: number, sd: number, form: 'fit' | 'density' = 'fit'): number {
+  const f = Math.exp(-0.5 * ((x - centre) / sd) ** 2)
+  return form === 'fit' ? f : f / (sd * Math.sqrt(2 * Math.PI))
+}
+
+/** The points and weights an average runs over: keys weighted by their values, or the values, each once. */
+export const averagePoints = <L>(v: Vector<L>): { x: number; w: number }[] =>
+  v.key ? v.entries.map((e) => ({ x: e.key ?? NaN, w: e.value })) : v.entries.map((e) => ({ x: e.value, w: 1 }))
+
+const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'average'
+
+/**
+ * Runs a chain top to bottom. A chain must begin with 'start', 'sum' or 'average'. A step can use the value
+ * of an earlier named step of the same chain (or of an earlier branch) through { ref: id }. each is the
+ * entry an average is at, for { each: true }.
+ */
+export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLookup = noRefs, each?: number, local: Map<string, StepResult<L>> = new Map()): ChainResult<L> {
+  const outer = refs
+  refs = (id) => {
+    const s = local.get(id)
+    return s ? { value: s.value, unit: s.unit, title: s.step.title, symbol: chain.symbols?.[id] } : outer(id)
+  }
   const steps: StepResult<L>[] = []
   let value = NaN
   let unit: Unit = ''
+  const push = (r: StepResult<L>) => {
+    steps.push(r)
+    if (r.step.id) local.set(r.step.id, r)
+  }
   chain.steps.forEach((step: Step<L>, n) => {
     const show = step.show ?? []
-    if (n === 0 && step.op !== 'start' && step.op !== 'sum') throw new Error('A chain must begin with start or sum')
-    if (n > 0 && (step.op === 'start' || step.op === 'sum')) throw new Error('start and sum can only begin a chain')
-    if (step.op === 'start') {
-      const o = operand(step.value, values, refs)
+    if (n === 0 && !begins(step.op)) throw new Error('A chain must begin with start, sum or average')
+    if (n > 0 && begins(step.op)) throw new Error('start, sum and average can only begin a chain')
+    if (step.op === 'average') {
+      const points = averagePoints(step.over)
+      const f = (x: number) => (step.of ? evaluateChain(step.of, values, refs, x).value : x)
+      const total = points.reduce((s, p) => s + p.w, 0)
+      value = points.reduce((s, p) => s + p.w * f(p.x), 0) / total
+      unit = step.unit
+      const inner = step.of && points.length > 0 ? evaluateChain(step.of, values, refs, points[0].x) : undefined
+      push({ step, value, unit, inputs: [...new Set([...(inner?.steps.flatMap((x) => x.inputs) ?? []), ...show])], inner })
+    } else if (step.op === 'normal') {
+      const c = operand(step.centre, values, refs, each)
+      const d = operand(step.sd, values, refs, each)
+      value = normal(value, c.value, d.value, step.form)
+      unit = step.unit ?? ''
+      push({
+        step,
+        value,
+        unit,
+        inputs: [...c.inputs, ...d.inputs, ...show],
+        parts: { centre: { value: c.value, ref: c.ref }, sd: { value: d.value, ref: d.ref } },
+      })
+    } else if (step.op === 'start') {
+      const o = operand(step.value, values, refs, each)
       value = o.value
       unit = step.unit
-      steps.push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
+      push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
     } else if (step.op === 'sum') {
-      const branches = step.branches.map((b) => evaluateChain(b, values, refs))
-      value = branches.reduce((s, b) => s + b.value, 0)
+      const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
+      value = branches.reduce((s, b) => (b.chain.negate ? s - b.value : s + b.value), 0)
       unit = step.unit ?? branches[0]?.unit ?? ''
-      steps.push({ step, value, unit, inputs: show, branches })
+      push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'square') {
       value = value * value
       unit = step.unit ?? unit
-      steps.push({ step, value, unit, inputs: show })
+      push({ step, value, unit, inputs: show })
     } else if (step.op === 'sqrt') {
       value = Math.sqrt(value)
       unit = step.unit ?? unit
-      steps.push({ step, value, unit, inputs: show })
+      push({ step, value, unit, inputs: show })
     } else if (step.op === 'reciprocal') {
       value = 1 / value
       unit = step.unit
-      steps.push({ step, value, unit, inputs: show })
+      push({ step, value, unit, inputs: show })
     } else {
-      const o = operand(step.by, values, refs)
+      const o = operand(step.by, values, refs, each)
       value = apply(step.op, value, o.value)
       unit = step.unit ?? unit
-      steps.push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
+      push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
     }
   })
   return { chain, steps, value, unit }

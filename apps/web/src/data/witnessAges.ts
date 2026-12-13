@@ -1,3 +1,4 @@
+import type { Vector } from '@repo/calc'
 import { tx, type Text } from '../i18n'
 
 /** A scene witness's estimate of the gunman's age, from the police records transcribed on wpu.nu. */
@@ -50,3 +51,15 @@ export const WITNESS_AGES: WitnessAge[] = [
     url: `${WPU}Yvonne_Nieminen`,
   },
 ]
+
+/** What a witness said, as one number: "about 40" is 40, a range its middle. */
+export const witnessCentre = (w: WitnessAge) => (w.about !== undefined ? w.about : (w.from! + w.to!) / 2)
+
+/** What each witness said, as one number each, with the police record it comes from: a vector for the calculation trees. */
+export const WITNESS_AGE_VECTOR: Vector<Text> = {
+  id: 'witness_ages',
+  title: tx('What each witness said', 'Vad varje vittne sa'),
+  unit: 'years',
+  symbol: 'w',
+  entries: WITNESS_AGES.map((w) => ({ label: `${w.name} (”${w.said}”)`, value: witnessCentre(w), source: w.url })),
+}

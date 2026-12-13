@@ -15,6 +15,8 @@ export interface Format {
   frac: (p: number) => string
   /** A multiplying factor: "×65,000", "×1.4", "÷19". */
   factor: (x: number) => string
+  /** A factor as a value, in words: "33× likelier", "50× less likely" (Swedish "33 ggr troligare"). */
+  likelier: (x: number) => string
   /** An input value as typed: "0.01" / "0,01", "550000". */
   value: (x: number) => string
   /** A chance in plain words: "1 in 3,600" when small, otherwise a percentage ("43%", "> 99.99%"). */
@@ -51,6 +53,12 @@ export function makeFormat(lang: Lang): Format {
     const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
     return x >= 1 ? `×${part(x)}` : `÷${part(1 / x)}`
   }
+  const likelier = (x: number) => {
+    if (!Number.isFinite(x) || x <= 0) return '–'
+    const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
+    if (lang === 'sv') return x >= 1 ? `${part(x)} ggr troligare` : `${part(1 / x)} ggr mindre troligt`
+    return x >= 1 ? `${part(x)}× likelier` : `${part(1 / x)}× less likely`
+  }
   const value = (x: number) => (Number.isFinite(x) ? dec(String(x)) : '')
   const times = (x: number) => {
     if (!Number.isFinite(x)) return '–'
@@ -65,7 +73,7 @@ export function makeFormat(lang: Lang): Format {
     if (p > 0.995) return percent(dec((p * 100).toFixed(2)))
     return percent(dec(String(Number((p * 100).toFixed(p < 0.1 ? 1 : 0)))))
   }
-  return { pct, num, frac, factor, value, chance, times }
+  return { pct, num, frac, factor, likelier, value, chance, times }
 }
 
 /** Parse a typed number; accepts a decimal comma and spaces between digit groups. */

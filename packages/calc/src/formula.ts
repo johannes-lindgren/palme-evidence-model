@@ -1,4 +1,4 @@
-import type { ChainResult, Operand, StepResult } from './types'
+import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
 
 /**
  * A chain written as one expression, so it can be drawn as a formula instead of boxes. Built from an
@@ -7,8 +7,20 @@ import type { ChainResult, Operand, StepResult } from './types'
  */
 export type Expr =
   | { kind: 'num'; value: number }
-  /** An input, or another tree's result (or a named step's value). value is before any 1 − it; a ref also has the other tree's symbol, title and unit. */
-  | { kind: 'var'; source: 'input' | 'ref'; id: string; value: number; symbol?: string; title?: unknown; unit?: string }
+  /**
+   * An input, another tree's result (or a named step's value), or a vector. value is before any 1 − it; a ref
+   * also has the other tree's symbol, title and unit; a vector has itself (for its entries and sources).
+   */
+  | { kind: 'var'; source: 'input' | 'ref' | 'vector'; id: string; value: number; symbol?: string; title?: unknown; unit?: string; vector?: Vector<unknown> }
+  /** A constant written its own way (√(π/2)). */
+  | { kind: 'const'; value: number; tex: string }
+  /** Inside an average: the entry it is at (aᵢ, or the key a). */
+  | { kind: 'each'; of: Extract<Expr, { kind: 'var' }> }
+  /** The average over a vector's entries of body (missing: the entry itself). */
+  | { kind: 'avg'; of: Extract<Expr, { kind: 'var' }>; body?: Expr; n: number }
+  /** The bell curve at x. */
+  | { kind: 'normal'; x: Expr; centre: Expr; sd: Expr; density: boolean }
+  | { kind: 'minmax'; fn: 'min' | 'max'; a: Expr; b: Expr }
   | { kind: 'oneMinus'; x: Expr }
   /** Factors over factors; an empty numerator is 1, an empty denominator is none. */
   | { kind: 'frac'; num: Expr[]; den: Expr[] }
@@ -22,14 +34,16 @@ export type Var = Extract<Expr, { kind: 'var' }>
 
 const num = (value: number): Expr => ({ kind: 'num', value })
 
-function leaf(o: Operand, r: StepResult<unknown>): Expr {
+function leaf(o: Operand, r: OperandValue, each?: Expr): Expr {
   if (typeof o === 'number') return num(o)
+  if ('constant' in o) return { kind: 'const', value: o.constant, tex: o.tex }
+  if ('each' in o) return each ?? num(NaN)
   if ('ref' in o) {
     const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref?.value ?? NaN, symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
     return o.oneMinus ? { kind: 'oneMinus', x: v } : v
   }
   // The step's operand is 1 − the input when oneMinus; the variable keeps the input itself.
-  const used = r.operand ?? NaN
+  const used = r.value
   const v: Expr = { kind: 'var', source: 'input', id: o.input, value: o.oneMinus ? 1 - used : used }
   return o.oneMinus ? { kind: 'oneMinus', x: v } : v
 }
@@ -57,19 +71,30 @@ function plus(a: Expr, b: Expr, minus?: boolean): Expr {
   return { kind: 'sum', terms: [...terms, { x: b, minus }] }
 }
 
-/** A chain as one expression. A sum step becomes the sum of its branches' expressions. */
-export function formulaOf<L>(r: ChainResult<L>): Expr {
+/** A vector as a variable of a formula. */
+const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: v.entries.length, symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
+
+/** A chain as one expression. A sum step becomes the sum of its branches' expressions. each: what { each: true } stands for, inside an average. */
+export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
   let e: Expr = num(NaN)
   for (const s of r.steps as StepResult<unknown>[]) {
     const step = s.step
-    if (step.op === 'start') e = leaf(step.value, s)
+    const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
+    if (step.op === 'start') e = leaf(step.value, used, each)
     else if (step.op === 'sum') {
-      const parts = (s.branches ?? []).map(formulaOf)
-      e = parts.length === 1 ? parts[0] : { kind: 'sum', terms: parts.map((x) => ({ x })) }
-    } else if (step.op === 'times') e = times(e, leaf(step.by, s))
-    else if (step.op === 'divide') e = divide(e, leaf(step.by, s))
-    else if (step.op === 'plus') e = plus(e, leaf(step.by, s))
-    else if (step.op === 'minus') e = plus(e, leaf(step.by, s), true)
+      const parts = (s.branches ?? []).map((b) => ({ x: formulaOf(b, each), minus: b.chain.negate }))
+      e = parts.length === 1 && !parts[0].minus ? parts[0].x : { kind: 'sum', terms: parts }
+    } else if (step.op === 'average') {
+      const of = vectorVar(step.over)
+      e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }), n: step.over.entries.length }
+    } else if (step.op === 'normal') {
+      const p = s.parts!
+      e = { kind: 'normal', x: e, centre: leaf(step.centre, p.centre, each), sd: leaf(step.sd, p.sd, each), density: step.form === 'density' }
+    } else if (step.op === 'min' || step.op === 'max') e = { kind: 'minmax', fn: step.op, a: e, b: leaf(step.by, used, each) }
+    else if (step.op === 'times') e = times(e, leaf(step.by, used, each))
+    else if (step.op === 'divide') e = divide(e, leaf(step.by, used, each))
+    else if (step.op === 'plus') e = plus(e, leaf(step.by, used, each))
+    else if (step.op === 'minus') e = plus(e, leaf(step.by, used, each), true)
     else if (step.op === 'reciprocal') e = divide(num(1), e)
     else if (step.op === 'square') e = { kind: 'square', x: e }
     else e = { kind: 'sqrt', x: e }
@@ -89,6 +114,9 @@ function tidy(e: Expr): Expr {
   }
   if (e.kind === 'sum') return { kind: 'sum', terms: e.terms.map((t) => ({ ...t, x: tidy(t.x) })) }
   if (e.kind === 'oneMinus' || e.kind === 'square' || e.kind === 'sqrt') return { ...e, x: tidy(e.x) }
+  if (e.kind === 'avg') return { ...e, body: e.body && tidy(e.body) }
+  if (e.kind === 'normal') return { ...e, x: tidy(e.x), centre: tidy(e.centre), sd: tidy(e.sd) }
+  if (e.kind === 'minmax') return { ...e, a: tidy(e.a), b: tidy(e.b) }
   return e
 }
 
@@ -106,6 +134,11 @@ export function variablesOf(e: Expr): Var[] {
     } else if (x.kind === 'frac') [...x.num, ...x.den].forEach(walk)
     else if (x.kind === 'sum') x.terms.forEach((t) => walk(t.x))
     else if (x.kind === 'oneMinus' || x.kind === 'square' || x.kind === 'sqrt') walk(x.x)
+    else if (x.kind === 'avg') {
+      walk(x.of)
+      if (x.body) walk(x.body)
+    } else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
+    else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
   }
   walk(e)
   return out
@@ -144,14 +177,38 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return `${power(x.x)}^{2}`
       case 'sqrt':
         return `\\sqrt{${go(x.x)}}`
+      case 'const':
+        return x.tex
+      case 'each': {
+        // The key (a) when the vector has keys, else its i-th value (wᵢ).
+        const key = (x.of.vector as Vector<unknown> | undefined)?.key
+        return key ? (key.symbol ?? 'a') : `${variable(x.of)}_{i}`
+      }
+      case 'avg': {
+        const v = variable(x.of)
+        const key = (x.of.vector as Vector<unknown> | undefined)?.key
+        if (key) {
+          const a = key.symbol ?? 'a'
+          const w = `${v}_{${a}}`
+          return `\\frac{\\sum_{${a}} ${w} \\cdot ${factor(x.body ?? { kind: 'each', of: x.of })}}{\\sum_{${a}} ${w}}`
+        }
+        return `\\frac{1}{${x.n}} \\sum_{i=1}^{${x.n}} ${factor(x.body ?? { kind: 'each', of: x.of })}`
+      }
+      case 'normal': {
+        const z = `\\left(\\frac{${go({ kind: 'sum', terms: [{ x: x.x }, { x: x.centre, minus: true }] })}}{${go(x.sd)}}\\right)^{2}`
+        const curve = `e^{-\\frac{1}{2}${z}}`
+        return x.density ? `\\frac{1}{${factor(x.sd)}\\sqrt{2\\pi}} ${curve}` : curve
+      }
+      case 'minmax':
+        return `\\${x.fn}\\left(${go(x.a)},\\ ${go(x.b)}\\right)`
     }
   }
   /** A factor in a product, or what follows a minus: a sum or 1 − x needs brackets. */
   const factor = (x: Expr): string => (x.kind === 'sum' || x.kind === 'oneMinus' ? paren(go(x)) : go(x))
   /** Factors joined by a dot; a single factor needs no brackets, as the fraction bar groups it. */
   const product = (xs: Expr[]): string => (xs.length === 1 ? go(xs[0]) : xs.map((x) => factor(x)).join(' \\cdot '))
-  /** The base of a power: anything but a single variable or number gets brackets. */
-  const power = (x: Expr): string => (x.kind === 'var' || (x.kind === 'num' && x.value >= 0) ? go(x) : paren(go(x)))
+  /** The base of a power: anything but a single variable, number or min/max gets brackets. */
+  const power = (x: Expr): string => (x.kind === 'var' || x.kind === 'minmax' || (x.kind === 'num' && x.value >= 0) ? go(x) : paren(go(x)))
   return go(e)
 }
 

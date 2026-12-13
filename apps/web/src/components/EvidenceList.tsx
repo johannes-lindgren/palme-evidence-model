@@ -1,5 +1,6 @@
 import { entry, INPUT_REFS, ITEM_REFS } from '../library'
 import { RefLinks } from './Library'
+import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Collapse, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
@@ -113,6 +114,8 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
             ))}
           </Stack>
         )}
+        {/* The full working, for one person: in the suspect's tree only the pieces and their values show. */}
+        {counts && hyps.length === 1 && <ItemCalcView model={model} values={values} item={item} hypId={hyps[0]} />}
         {countedIn && <Typography variant="body2">{ui.countedIn(countedIn)}</Typography>}
         {item.set === 'B' && <Typography variant="body2">{ui.notCountedNote}</Typography>}
 
