@@ -106,6 +106,8 @@ export default function App() {
   // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
+  // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
+  const scenario = <PresetBar builtIn={model.presets} defaults={defaults} values={values} onApply={setValues} />
 
   return (
     <OpenRefContext value={library.open}>
@@ -117,7 +119,7 @@ export default function App() {
           <Button size="small" onClick={() => library.open('all')}>
             {ui.library}
           </Button>
-          <PresetBar builtIn={model.presets} defaults={defaults} values={values} onApply={setValues} />
+          {scenario}
           <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
             {LANGS.map((l) => (
               <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
@@ -148,7 +150,7 @@ export default function App() {
         {/* How it works, first: one box of inputs, the model, the probability of each case. The result and the details follow. */}
         <Box sx={{ mb: 3 }}>
           <Section title={ui.overview.title}>
-            <ModelOverview model={model} result={full ?? undefined} />
+            <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
           </Section>
         </Box>
         {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
@@ -201,7 +203,7 @@ export default function App() {
               )}
               <Section title={ui.tree}>
                 <SetValueContext value={setValue}>
-                  <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+                  <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} scenario={scenario} />
                 </SetValueContext>
               </Section>
               {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}

@@ -102,7 +102,7 @@ const en = {
       'The model is one calculation. Numbers go in at the top, the probability of every case comes out at the bottom, and every step in between can be opened in the trees below.',
     inputs: 'Inputs',
     inputsText: (n: number) =>
-      `${n} numbers, each with where it comes from: counts, rates and estimates. The scenario at the top picks their values, and you can change any of them where it is used.`,
+      `${n} numbers, each with where it comes from: counts, rates and estimates. The scenario below picks their values, and you can change any of them where it is used.`,
     model: 'The model',
     start: 'Starting probability',
     startText: 'For each case, before any evidence: how many people could have done it, and how often attacks like this were plots.',
@@ -332,7 +332,7 @@ const sv: Ui = {
       'Modellen är en enda beräkning. Siffror går in överst, sannolikheten för varje fall kommer ut nederst, och varje steg däremellan kan öppnas i träden nedan.',
     inputs: 'Indata',
     inputsText: (n: number) =>
-      `${n} siffror, var och en med sin källa: antal, andelar och uppskattningar. Scenariot överst väljer deras värden, och du kan ändra vilken som helst där den används.`,
+      `${n} siffror, var och en med sin källa: antal, andelar och uppskattningar. Scenariot nedan väljer deras värden, och du kan ändra vilken som helst där den används.`,
     model: 'Modellen',
     start: 'Startsannolikhet',
     startText: 'För varje fall, före alla bevis: hur många som kunde ha gjort det, och hur ofta sådana attacker var komplotter.',

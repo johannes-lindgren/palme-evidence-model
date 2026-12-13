@@ -27,6 +27,8 @@ interface Props {
   onToggle: (id: string) => void
   /** Open a piece of evidence (its math and sources). */
   onOpen?: (itemId: string) => void
+  /** The scenario picker, shown in the Inputs box: a scenario is a set of values for the inputs. */
+  scenario?: ReactNode
 }
 
 /**
@@ -35,7 +37,7 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, hypId, values, onChange, onOpen }: Props) {
+export default function PersonTree({ model, result, hypId, values, onChange, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
   // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
   const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
@@ -295,6 +297,8 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
           startCollapsed
           title={ui.frame.inputs}
           description={ui.frame.inputsText(used.length, model.inputs.length, personName)}
+          // Shown folded or open: swapping scenario swaps every value below at once.
+          body={scenario && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>{scenario}</Box>}
           toggleLabel={ctx.toggleLabel}
           inside={
             <Stack spacing={0.75} sx={{ textAlign: 'left', width: '100%', mt: 1 }}>

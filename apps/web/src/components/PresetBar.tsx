@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Tooltip } from '@mui/material'
 import type { Preset, Values } from '../model/types'
 import { UI, useI18n } from '../i18n'
 
 const STORAGE_KEY = 'palme-bayes-presets'
+const CHANGED = 'palme-bayes-presets-changed'
 
 function loadSaved(): Preset[] {
   try {
@@ -34,9 +35,16 @@ export default function PresetBar({ builtIn, defaults, values, onApply }: Props)
   const current = all.find(matches)?.id ?? 'custom'
   const isSaved = saved.some((p) => p.id === current)
 
+  // The picker is shown in several places: one saving or deleting tells the others.
+  useEffect(() => {
+    const reload = () => setSaved(loadSaved())
+    window.addEventListener(CHANGED, reload)
+    return () => window.removeEventListener(CHANGED, reload)
+  }, [])
+
   const store = (next: Preset[]) => {
-    setSaved(next)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    window.dispatchEvent(new Event(CHANGED))
   }
 
   return (

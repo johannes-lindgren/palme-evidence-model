@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { Connector, Fork, NestRoot, TreeNode } from '@repo/calc-view'
 import { useI18n } from '../i18n'
@@ -11,7 +12,7 @@ const ORDER: Status[] = ['sourced', 'standin', 'rough', 'guess', 'check', 'neede
  * arrow per input), one arrow into the model (starting probability and evidence, joined by normalise),
  * one arrow out to an output box with the probability of each case. The counts come from the model, so they stay true.
  */
-export default function ModelOverview({ model, result }: { model: Model; result?: Result }) {
+export default function ModelOverview({ model, result, scenario }: { model: Model; result?: Result; scenario?: ReactNode }) {
   const { t, f, ui } = useI18n()
   const o = ui.overview
   const counts = ORDER.map((s) => [s, model.inputs.filter((i) => i.status === s).length] as const).filter(([, n]) => n > 0)
@@ -30,9 +31,13 @@ export default function ModelOverview({ model, result }: { model: Model; result?
             title={o.inputs}
             description={o.inputsText(model.inputs.length)}
             body={
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                {counts.map(([s, n]) => `${n} ${ui.status[s]}`).join(' · ')}
-              </Typography>
+              <>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  {counts.map(([s, n]) => `${n} ${ui.status[s]}`).join(' · ')}
+                </Typography>
+                {/* A scenario is a set of values for the inputs: pick one here. */}
+                {scenario && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>{scenario}</Box>}
+              </>
             }
           />
           <Connector />
