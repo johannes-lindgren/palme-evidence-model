@@ -23,6 +23,22 @@ export interface OpenQuestion {
 
 export const OPEN_QUESTIONS: OpenQuestion[] = [
   {
+    id: 'andersson_glasses',
+    question: tx(
+      'Did any witness at the scene say the gunman wore glasses, or say that he did not?',
+      'Sa något vittne på platsen att gärningsmannen bar glasögon, eller att han inte gjorde det?',
+    ),
+    why: tx(
+      'Andersson was short-sighted and wore glasses in 1986, by his brother’s and his shooting club’s accounts. If witnesses who saw the face describe no glasses, that counts against him, unless he had contact lenses.',
+      'Andersson var närsynt och bar glasögon 1986, enligt hans bror och hans skytteklubb. Om vittnen som såg ansiktet inte beskriver några glasögon talar det emot honom, om han inte hade kontaktlinser.',
+    ),
+    whoKnows: tx(
+      'The witness interviews in the case file on wpu.nu, read for the word “glasögon”; his optician or medical records, for contact lenses.',
+      'Vittnesförhören i förundersökningen på wpu.nu, genomlästa efter ordet ”glasögon”; hans optiker eller journaler, för kontaktlinser.',
+    ),
+    items: ['a_glasses'],
+  },
+  {
     id: 'survey_andersson_age',
     question: tx(
       'How old did Andersson look? Ask many people to guess his age from photos.',
@@ -46,8 +62,8 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
       'Varför ringdes 112-samtalet kl. 02.37 den 12 augusti 2008, och vem ringde?',
     ),
     why: tx(
-      'The caller was almost sure Andersson had taken his life, before the police came. The reason is blacked out in the police papers. If he had already said goodbye or done something earlier that night, his death had little to do with the police at the door, and the suicide evidence should count for less.',
-      'Den som ringde var nästan säker på att Andersson hade tagit sitt liv, innan polisen kom. Skälet är maskerat i polisens handlingar. Om han redan hade tagit farväl eller gjort något tidigare under natten hade hans död lite att göra med polisen vid dörren, och självmordsbeviset bör väga mindre.',
+      'The caller was almost sure Andersson had taken his life, before the police came. The reason is blacked out in the police papers. If he had already said goodbye or done something earlier that night, his death had little to do with the police at the door, and the suicide evidence should count for less. Part answer: his brother told police in November 2008 that on 11 or 12 August he got a letter from him with his burial wishes, couldn’t reach him and alerted the police (IVA 16644-D). So he had probably said goodbye before the police came, and the caller was probably his brother; the papers don’t say outright.',
+      'Den som ringde var nästan säker på att Andersson hade tagit sitt liv, innan polisen kom. Skälet är maskerat i polisens handlingar. Om han redan hade tagit farväl eller gjort något tidigare under natten hade hans död lite att göra med polisen vid dörren, och självmordsbeviset bör väga mindre. Delsvar: hans bror berättade för polisen i november 2008 att han den 11 eller 12 augusti fick ett brev från honom med önskemål om begravningen, inte fick tag på honom och larmade polisen (IVA 16644-D). Han hade alltså troligen redan tagit farväl innan polisen kom, och den som ringde var troligen brodern; handlingarna säger det inte rakt ut.',
     ),
     whoKnows: tx(
       'The Police Authority (an unmasked copy of the papers, see below); the caller, if they can be found and want to talk; relatives and friends; the journalist’s contacts.',
