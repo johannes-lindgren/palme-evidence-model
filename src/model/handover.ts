@@ -51,8 +51,8 @@ const TREE: TreeMember[] = [
   {
     id: 'behaviour',
     title: tx('How well the behaviour after the murder fits him', 'Hur väl beteendet efter mordet stämmer på honom'),
-    description: COMBINED('Quitting the range and the suicide', 'Att han slutade skjuta och självmordet'),
-    members: ['a_range_quit', 'a_suicide'],
+    description: COMBINED('The suicide', 'Självmordet'),
+    members: ['a_suicide'],
   },
 ]
 
@@ -506,13 +506,10 @@ export const handoverModel: Model = {
       id: 'pessimistic',
       name: tx('Pessimistic', 'Pessimistiskt'),
       note: tx(
-        'More illegal .357s (illegal-guns handover: .357s illegal 7 times as often; illegal guns 53% of those used in killings). From evidence.json: likelier that a gun was wrongly cleared or borrowed, less likely a coat, and Andersson owns no jacket. Handover §6: likelier that an innocent male quits the range at that time.',
-        'Fler illegala .357:or (överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta; illegala vapen 53 % av dem vid dödligt våld). Från evidence.json: troligare att ett vapen avskrevs felaktigt eller lånades, mindre troligt en rock, och Andersson äger ingen jacka. Överlämningen §6: troligare att en oskyldig man slutar på skjutbanan just då.',
+        'More illegal .357s (illegal-guns handover: .357s illegal 7 times as often; illegal guns 53% of those used in killings). From evidence.json: likelier that a gun was wrongly cleared or borrowed, less likely a coat, and Andersson owns no jacket.',
+        'Fler illegala .357:or (överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta; illegala vapen 53 % av dem vid dödligt våld). Från evidence.json: troligare att ett vapen avskrevs felaktigt eller lånades, mindre troligt en rock, och Andersson äger ingen jacka.',
       ),
-      values: {
-        ...Object.fromEntries(Object.entries(withoutIllegal(data.presets.pessimistic)).map(([k, x]) => [k, typeof x === 'boolean' ? Number(x) : x])),
-        range_quit_timing: 0.05,
-      },
+      values: Object.fromEntries(Object.entries(withoutIllegal(data.presets.pessimistic)).map(([k, x]) => [k, typeof x === 'boolean' ? Number(x) : x])) as Values,
     },
   ],
   prior,
