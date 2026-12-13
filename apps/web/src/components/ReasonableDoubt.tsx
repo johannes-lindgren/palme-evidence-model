@@ -13,6 +13,8 @@ const W = 1000
 const PAD = 24
 const ROW = 30
 const LABEL_GAP = 150
+/** Room left of 50% for suspects far below it. */
+const OUTSIDE = 110
 const pos = (chance: number, doubt: number) => Math.log10(chance / doubt)
 
 /** Whether a certainty p clears the bar t: yes, no, or on the line (doubts within about 10% of each other). */
@@ -40,37 +42,33 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     })
     .sort((a, b) => b.p - a.p)
 
-  // The range: at least 1 in 10 chance to 1 in 10,000 doubt, widened to whole steps until every suspect fits.
-  const at = people.map((s) => pos(s.p, s.doubt))
-  const lo = Math.min(-1, Math.floor(Math.min(...at)))
-  const hi = Math.max(4, Math.ceil(Math.max(...at)))
+  // The scale runs from 50% to at least 1 in 10,000 doubt, widened to whole steps if a suspect is surer still.
+  // Anyone below 50% is drawn in a zone left of a break mark, with an arrow: far outside, not to scale.
+  const hi = Math.max(4, Math.ceil(Math.max(...people.map((s) => pos(s.p, s.doubt)))))
+  const start = PAD + OUTSIDE
   // A little room past the last step on the right, so its labels can be centred too.
-  const xOf = (l: number) => PAD + ((l - lo) / (hi + 0.5 - lo)) * (W - 2 * PAD)
+  const xOf = (l: number) => start + (l / (hi + 0.5)) * (W - PAD - start)
+  const xOfPerson = (s: { p: number; doubt: number }) => (s.p < 0.5 ? PAD + 8 : xOf(pos(s.p, s.doubt)))
 
-  // Big ticks at 50%, 1 in 10, 1 in 100, … on both sides; small ticks at 2–9 within each step.
+  // Big ticks at 50%, then each step ten times less doubt; small ticks at 2–9 within each step.
   type Tick = { l: number; top?: string; bottom?: string; low?: boolean }
-  // Right of 50%: how sure, and below it the doubt left. Left of 50%: the chance it was him, every third step.
   const ticks: Tick[] = [{ l: 0, top: f.chance(0.5) }]
   for (let k = 1; k <= hi; k++) {
     const d = 10 ** -k
     ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d), bottom: ui.doubt.oneIn(f.times(1 / d)), low: k % 2 === 0 })
   }
-  for (let k = 1; k <= -lo; k++) {
-    const c = 10 ** -k
-    ticks.push(k % 3 === 0 ? { l: pos(c, 1 - c), top: f.chance(c) } : { l: pos(c, 1 - c) })
-  }
   const minor: number[] = []
-  for (let e = 1; e <= Math.max(hi, -lo); e++)
+  for (let e = 1; e <= hi; e++)
     for (let m = 2; m <= 9; m++) {
       const v = m * 10 ** -e
-      if (v < 0.5) minor.push(pos(1 - v, v), pos(v, 1 - v))
+      if (v < 0.5) minor.push(pos(1 - v, v))
     }
 
   // Suspect labels below the line, placed right to left; one that would overlap its right neighbour moves a row down,
   // so its pointer line passes left of the labels above it.
   const rowStarts: number[] = []
   const placed = people
-    .map((s) => ({ ...s, x: xOf(pos(s.p, s.doubt)) }))
+    .map((s) => ({ ...s, x: xOfPerson(s) }))
     .sort((a, b) => b.x - a.x)
     .map((s) => {
       let r = rowStarts.findIndex((start) => start - s.x >= LABEL_GAP)
@@ -122,9 +120,16 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             )
           })}
           {/* The scale, with minor ticks so the log spacing shows. */}
-          <line x1={PAD} x2={W - PAD} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
+          {/* Left of the break: everyone below 50%, far outside and not to scale. */}
+          <line x1={PAD} x2={start - 24} y1={axis} y2={axis} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
+          <line x1={start - 22} x2={start - 16} y1={axis + 8} y2={axis - 8} stroke={ink} strokeWidth={1.5} />
+          <line x1={start - 15} x2={start - 9} y1={axis + 8} y2={axis - 8} stroke={ink} strokeWidth={1.5} />
+          <line x1={start - 8} x2={W - PAD} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
+          <text x={(PAD + start - 24) / 2} y={axis + 22} fontSize={11} fill={muted} fontStyle="italic" textAnchor="middle">
+            {ui.doubt.outside}
+          </text>
           {minor
-            .filter((l) => l > lo && l < hi + 0.5)
+            .filter((l) => l < hi + 0.5)
             .map((l, i) => (
               <line key={i} x1={xOf(l)} x2={xOf(l)} y1={axis} y2={axis + 4} stroke={muted} />
             ))}
@@ -147,22 +152,24 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
               </g>
             )
           })}
-          {/* What each side counts. */}
-          <text x={PAD} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic">
-            {ui.doubt.chanceItWas}
-          </text>
+          {/* What the scale counts. */}
           <text x={W - PAD} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
             {ui.doubt.doubtItWasNot}
           </text>
           {/* The suspects: solid, below the scale. */}
           {placed.map((s) => {
             const x = s.x
-            const y = axis + 100 + s.row * 42
+            // Those far below 50% stack under the break, just below its label; the rest sit under their pointer line.
+            const y = s.p < 0.5 ? axis + 48 + s.row * 42 : axis + 100 + s.row * 42
             const anchor = x > W - 120 ? 'end' : x < 200 ? 'start' : 'middle'
             return (
               <g key={s.id}>
-                <circle cx={x} cy={axis} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
-                <line x1={x} x2={x} y1={axis + 72} y2={y - 15} stroke={ink} strokeWidth={1.5} />
+                {s.p < 0.5 ? (
+                  <path d={`M${x - 8},${axis} L${x + 6},${axis - 8} L${x + 6},${axis + 8} Z`} fill={theme.palette.primary.main} />
+                ) : (
+                  <circle cx={x} cy={axis} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
+                )}
+                {s.p >= 0.5 && <line x1={x} x2={x} y1={axis + 72} y2={y - 15} stroke={ink} strokeWidth={1.5} />}
                 <text x={x} y={y} fontSize={15} fontWeight={700} fill={ink} textAnchor={anchor}>
                   {s.name}
                 </text>
