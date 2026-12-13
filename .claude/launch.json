@@ -4,7 +4,7 @@
     {
       "name": "dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "web", "dev", "--port", "5173", "--strictPort"],
+      "runtimeArgs": ["--filter", "@repo/web", "dev", "--port", "5173", "--strictPort"],
       "port": 5173
     }
   ]
