@@ -206,8 +206,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             </TableRow>
           </TableHead>
           <TableBody>
-            {/* Only the most likely suspect: the others' probabilities add up to less than his doubt, so none can clear a bar above 50%. */}
-            {people.slice(0, 1).map((s) => (
+            {/* Every suspect, most likely first: if no one is above 50%, a column of ✗ shows that no one clears any bar. */}
+            {people.map((s) => (
               <TableRow key={s.id}>
                 <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
                   {name(s)}{' '}
