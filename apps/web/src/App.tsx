@@ -156,7 +156,7 @@ export default function App() {
         {/* How it works: one box of inputs, the model, the probability of each case. */}
         <Box sx={{ mb: 3 }}>
           <Section title={ui.overview.title}>
-            <ModelOverview model={model} result={full} />
+            <ModelOverview model={model} result={full ?? undefined} />
           </Section>
         </Box>
         {/* The counts the suspect tabs build on: who and what could have been involved. */}
