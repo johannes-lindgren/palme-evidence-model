@@ -171,11 +171,11 @@ export const EXTRA_PARAMS: {
   {
     id: 'suicide_at_door_if_guilty',
     label: tx('Probability he does it while police are at the door, if guilty', 'Sannolikhet att han gör det medan polisen står vid dörren, om skyldig'),
-    value: 0.05,
+    value: 0.02,
     status: 'guess',
     source: tx(
-      'Your judgement: he had no reason to expect police, so a knock and a shout of “Police” at 3 a.m. could well look like the Palme investigation coming for him. Set at 2.5 times the innocent value.',
-      'Din bedömning: han hade ingen anledning att vänta sig polisen, så en knackning och ropet ”Polisen” kl. 3 kunde mycket väl se ut som att Palmeutredningen kom för att hämta honom. Satt till 2,5 gånger värdet för en oskyldig.',
+      'Your judgement (December 2026): the same as if not guilty. His brother says a letter with his burial wishes arrived on 11 or 12 August, before the police came (IVA 16644-D), so he had decided before the knock, and the police at the door tell us little. Was 0.05, on the view that he had no reason to expect police.',
+      'Din bedömning (december 2026): samma som om inte skyldig. Hans bror säger att ett brev med önskemål om begravningen kom den 11 eller 12 augusti, innan polisen kom (IVA 16644-D), så han hade bestämt sig före knackningen, och polisen vid dörren säger lite. Var 0,05, utifrån att han inte hade anledning att vänta sig polisen.',
     ),
   },
   {
