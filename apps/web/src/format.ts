@@ -9,7 +9,7 @@ function sig2(x: number): number {
 export interface Format {
   /** Probability as a percentage, with more digits for small values. */
   pct: (p: number) => string
-  /** Compact number: exponent for very large or very small values. */
+  /** Compact number, three digits; below 0.01 or from 10,000 in scientific notation ("3.14 × 10⁻³"). */
   num: (x: number) => string
   /** Probability as a fraction for small values ("1/3,600") and a decimal otherwise ("0.25", "1"). */
   frac: (p: number) => string
@@ -40,7 +40,13 @@ export function makeFormat(lang: Lang): Format {
     if (!Number.isFinite(x)) return '–'
     if (x === 0) return '0'
     const a = Math.abs(x)
-    return dec(a >= 1000 || a < 0.001 ? x.toExponential(2) : x.toPrecision(3))
+    if (a >= 0.01 && a < 10000) return dec(String(Number(x.toPrecision(3))))
+    // Scientific notation as people write it: "3.14 × 10⁻³", not "3.14e-3".
+    let e = Math.floor(Math.log10(a))
+    let m = Number((x / Math.pow(10, e)).toFixed(2))
+    if (Math.abs(m) >= 10) [m, e] = [m / 10, e + 1]
+    const sup = String(e).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)])
+    return `${dec(String(m))} × 10${sup}`
   }
   const frac = (p: number) => {
     if (!Number.isFinite(p)) return '–'
@@ -56,6 +62,8 @@ export function makeFormat(lang: Lang): Format {
   const likelier = (x: number) => {
     if (!Number.isFinite(x) || x <= 0) return '–'
     const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
+    // Exactly 1 (e.g. evidence switched off): neither likelier nor less likely.
+    if (x === 1) return lang === 'sv' ? '1 gång så troligt' : '1× as likely'
     if (lang === 'sv') return x >= 1 ? `${part(x)} ggr troligare` : `${part(1 / x)} ggr mindre troligt`
     return x >= 1 ? `${part(x)}× likelier` : `${part(1 / x)}× less likely`
   }

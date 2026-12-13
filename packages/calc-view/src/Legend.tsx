@@ -24,6 +24,7 @@ function MathText({ text }: { text: ReactNode }) {
 
 /** One operator for the full list: its sign as drawn on a chip, what it computes from the incoming x, and a word or two. */
 export interface OperatorInfo {
+  /** As drawn on the chip; maths between dollar signs ("$x / \lVert x \rVert_1$"). */
   sign: string
   tex: string
   text?: string
@@ -52,7 +53,7 @@ export function Legend({
       <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.25 }}>
         {title}
       </Typography>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Entry
           sample={
             <Box sx={{ mt: '13px' }}>
@@ -82,12 +83,12 @@ export function Legend({
           <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
             <DialogTitle>{labels.allOperators}</DialogTitle>
             <DialogContent>
-              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
+              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
                 {operators.map((o, n) => (
                   <Entry
                     key={n}
                     wide
-                    sample={<OperationChip sx={{ fontSize: '0.9rem' }}>{o.sign}</OperationChip>}
+                    sample={<OperationChip sx={{ fontSize: '0.9rem' }}><MathText text={o.sign} /></OperationChip>}
                     text={
                       <>
                         <Box component="span" sx={{ color: 'text.primary' }}>

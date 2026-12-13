@@ -10,7 +10,6 @@ import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
 /** Inputs plus the values calculated from them (illegal .357s), as evaluate uses them. */
 const v = m.derive!(valuesOf(m))
 const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0)
-const pessimistic = { ...v, ...m.presets.find((p) => p.id === 'pessimistic')!.values } as Record<string, number>
 
 describe('handover model', () => {
   it('reads all 41 items, 8 hypotheses and every parameter from evidence.json', () => {
@@ -148,12 +147,11 @@ describe('handover model', () => {
     expect(1 / valueOf(t.someone_else_lone)).toBeCloseTo(3.8, 1)
   })
 
-  it('Andersson comes out on top, and more untested guns or the pessimistic preset lowers him', () => {
+  it('Andersson comes out on top, and more untested guns lower him', () => {
     const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
     const best = a(v)
     expect(best).toBeGreaterThan(0.99)
     expect(a({ ...v, untested_licensed_357: 20 })).toBeLessThan(best)
-    expect(a(pessimistic)).toBeLessThan(best)
   })
 })
 

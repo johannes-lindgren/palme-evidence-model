@@ -1,13 +1,16 @@
+import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Connector, Fork, Legend, NestRoot, operation, TreeNode, type Block } from '@repo/calc-view'
+import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
+import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
-import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeGroup, type TreeMember, type Values } from '../model/types'
+import { doubtOf, inputsUsed, personGraph, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
+import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
-import { ParamSummary } from './ParamField'
+import { ParamRow, ParamSummary } from './ParamField'
+import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
@@ -16,18 +19,22 @@ import { sharedInputs } from './sharedCalcs'
 /** The inputs a step reads, with those of its branches. */
 const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs))]
 
-/** The fixed case every factor compares with. */
-const REFERENCE = 'illegal_357_holder'
-
 interface Props {
   model: Model
   result: Result
+  /** The result with every piece of evidence counted: the tree shows the switched-off ones too, as ×1. */
+  full: Result
+  /** Evidence switched off. */
+  off: ReadonlySet<string>
   hypId: string
   values: Values
   onChange: (id: string, x: number) => void
-  onToggle: (id: string) => void
+  /** Switches pieces of evidence off (×1) or back on. */
+  onSwitch: (ids: string[], off: boolean) => void
   /** Open a piece of evidence (its math and sources). */
   onOpen?: (itemId: string) => void
+  /** The scenario picker, shown in the Inputs box: a scenario is a set of values for the inputs. */
+  scenario?: ReactNode
 }
 
 /**
@@ -36,30 +43,15 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, hypId, values, onOpen }: Props) {
+export default function PersonTree({ model, result, full, off, hypId, values, onChange, onSwitch, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
   // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
   const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   // A person with more than one case (Andersson alone, Andersson hired): each case is a branch, and the tab adds them up.
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
-  const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
-  // Every factor compares a case with one fixed reference: someone with an illegal .357. Against one fixed case the
-  // factors multiply exactly and their order means nothing; each case's share then follows from all cases weighed alike.
-  const ref = REFERENCE
-  const refName = t(model.hypotheses.find((x) => x.id === ref)?.name ?? ref).toLowerCase()
-  /** How much likelier the evidence (items) is for case g than for the reference. */
-  const factorOf = (g: string, ids: string[]): number | undefined => {
-    const rs = ids.map((id) => result.items.find((x) => x.id === id)).filter((r) => !!r)
-    if (rs.length === 0) return undefined
-    return rs.reduce((acc, r) => acc * ((r.likelihood[g] ?? 0) / (r.likelihood[ref] ?? NaN)), 1)
-  }
-  const allItems = result.items.map((r) => r.id)
-  // Each case's weight: its starting probability times how much likelier all the evidence is for it than for the reference.
-  const weights = Object.fromEntries(model.hypotheses.map((x) => [x.id, result.prior[x.id] * (factorOf(x.id, allItems) ?? 1)]))
-
-  /** One case (Andersson alone): its starting probability and its evidence side by side, joined in its share of all cases. */
-  const caseParts = (h: Hypothesis) => {
+  /** One case's own cards (Andersson alone): its starting probability, and its likelihood for each piece of evidence. */
+  const caseCards = (h: Hypothesis) => {
     const name = who(h, t)
     // The evidence that sets this person's probability before the evidence: the item counted in the
     // prior that shares most inputs with their prior (the pool; for Engström, being at the scene).
@@ -123,14 +115,10 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
         },
       ]
 
-    // How much likelier a set of evidence is for him than for the reference: the items' factors multiplied.
-    const lrOver = (ids: string[]): number | undefined => factorOf(h.id, ids)
-    const restOver = (id: string): number => result.items.find((x) => x.id === id)?.likelihood[ref] ?? NaN
-
     const itemBox = (id: string): Block[] => {
       const item = treeItems.find((i) => i.id === id)
       if (!item) return []
-      const r = result.items.find((x) => x.id === item.id)
+      const r = full.items.find((x) => x.id === item.id)
       let calcIds: string[] = []
       try {
         const term = item.breakdown!(values)[h.id]
@@ -169,8 +157,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
       const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
-      const show = (x: number) => (relative ? f.frac(x) : f.chance(x))
-      const mine = r?.likelihood[h.id]
       const evidence: Block = {
         node: (
           <EvidenceNode
@@ -197,249 +183,168 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           />
         ),
       }
-      if (!r || mine === undefined) return [evidence]
-      const lr = lrOver([id])
-      const compare: Block = {
-        node: (
+      return [evidence]
+    }
+
+    // The starting probability as one folded card: the count above, then why this person is one of them.
+    const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
+    const start = (): ReactNode => {
+      if (startMember && typeof startMember !== 'string') {
+        return (
           <TreeNode
-            key={`${id}-compare`}
-            title={t(model.treeTitles?.[item.id] ?? item.short)}
-            corner={mine === 0 ? '×0' : lr !== undefined ? f.factor(lr) : undefined}
-            body={
-              <>
-                <Typography variant="body2">{ui.ifHim(show(mine))}</Typography>
-                <Typography variant="body2">{ui.ifReference(refName, show(restOver(id)))}</Typography>
-                <Typography variant="caption" color="text.secondary" component="div">
-                  {ui.referenceNote(refName)}
-                </Typography>
-              </>
-            }
+            key={startMember.id}
+            title={t(startMember.title)}
+            description={(startMember.short ?? startMember.description) && t(startMember.short ?? startMember.description!)}
+            value
+            stacked
+            inside={<Column blocks={priorBoxes()} />}
+            exit
+            startCollapsed
+            sx={{ flex: 1 }}
+            toggleLabel={ctx.toggleLabel}
           />
-        ),
+        )
       }
-      return [evidence, compare]
+      return <TreeNode key="start" title={ui.startOf(name)} value stacked inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />
     }
-
-    // A group's value: how much likelier its evidence is if it was him; for the starting probability, that probability.
-    const groupValue = (g: TreeGroup): string | undefined => {
-      const ids = flattenTree(g.members)
-      if (ids.includes(PRIOR_STEPS)) return f.chance(result.prior[h.id])
-      const lr = lrOver(ids)
-      return lr === undefined ? undefined : f.factor(lr)
-    }
-    const likelier = (g: TreeGroup): string | undefined => {
-      const lr = lrOver(flattenTree(g.members))
-      return lr === undefined ? undefined : f.likelier(lr)
-    }
-    const blocks = (m: TreeMember, fork = false): Block[] => {
-      if (typeof m === 'string') return m === PRIOR_STEPS ? priorBoxes() : itemBox(m)
-      const inner = m.members.flatMap((x) => blocks(x))
-      const isValue = fork || flattenTree(m.members).includes(PRIOR_STEPS)
-      return [
-        {
-          // Into the fork a factor is a value going into Π, in words ("33× likelier"); elsewhere the arrow carries the factor.
-          out: fork && !flattenTree(m.members).includes(PRIOR_STEPS) ? likelier(m) : groupValue(m),
-          // A factor applied to the value coming in is computed: on the arrow, clear of the card.
-          between: !isValue,
-          node: (
-            <TreeNode
-              key={m.id}
-              title={t(m.title)}
-              description={(m.short ?? m.description) && t(m.short ?? m.description!)}
-              // The starting probability is a value; any other group is a factor, an operation, except in the fork,
-              // where it is a value going into Π. A value's number sits on the arrow below, never also in a corner.
-              corner={isValue ? undefined : groupValue(m)}
-              value={isValue}
-              stacked
-              inside={<Column blocks={inner} />}
-              exit
-              // In the fork every branch starts folded: its title and value.
-              startCollapsed
-              sx={{ flex: 1 }}
-              toggleLabel={ctx.toggleLabel}
-            />
-          ),
-        },
-      ]
-    }
-
-    // A top-level piece as a branch of the fork: a group as one node; a lone piece of evidence as its boxes, valued by its factor.
-    const branch = (m: TreeMember): Block => {
-      if (typeof m !== 'string' || m === PRIOR_STEPS) {
-        const b = blocks(m, true)
-        return b.length === 1
-          ? b[0]
-          : {
-              node: <Column blocks={b} />,
-              out: m === PRIOR_STEPS ? f.chance(result.prior[h.id]) : undefined,
-            }
-      }
-      // A lone piece of evidence gets the same folded, stacked node as a group, so branches line up.
-      const lr = lrOver([m])
-      const value = lr === undefined ? undefined : f.likelier(lr)
-      const item = treeItems.find((i) => i.id === m)
-      return {
-        out: value,
-        node: <TreeNode key={m} title={t(model.treeTitles?.[m] ?? item?.short ?? m)} stacked value inside={<Column blocks={itemBox(m)} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
-      }
-    }
-    // The evidence: every independent piece side by side, joined in one Π (their order means nothing).
-    const hasPrior = (m: TreeMember) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS)
-    const startMembers = top.filter(hasPrior)
-    const evidenceMembers = top.filter((m) => !hasPrior(m))
-    const all = factorOf(
-      h.id,
-      flattenTree(evidenceMembers).filter((id) => result.items.some((r) => r.id === id)),
-    )
-    const evidence: Block = {
-      node: (
-        <Fork
-          key="evidence"
-          branches={evidenceMembers.map(branch)}
-          join={
-            <TreeNode
-              title={ui.forkJoin}
-              // The branches' arrows land beside Π, not on it.
-              arrowsBeside
-              description={ui.forkJoinNote(refName)}
-              corner={
-                <Box component="span" sx={{ fontSize: '1.6rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-                  Π
-                </Box>
-              }
-            />
-          }
-        />
-      ),
-      // Π computes: its product goes on the arrow, clear of the card.
-      out: all === undefined ? undefined : f.likelier(all),
-      between: true,
-    }
-    const start: Block = startMembers.length === 1 ? branch(startMembers[0]) : { node: <Column blocks={startMembers.flatMap((m) => blocks(m))} />, out: f.chance(result.prior[h.id]) }
-    return { start, evidence, width: Math.max(1, evidenceMembers.length) }
+    // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
+    const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node
+    return { start, likelihood }
   }
 
-  /**
-   * The share step: the starting probability (left) and the evidence (right) side by side, joined in his share of
-   * all cases. `group` are the cases counted as one row (Andersson alone and hired, when the evidence fits both alike).
-   */
-  const shareBlock = (group: Hypothesis[], start: Block, evidence: Block, width: number, title: string, startWidth = 1): Block => {
-    const inGroup = (id: string) => group.some((x) => x.id === id)
-    // Every other case's weight: its starting probability times its evidence factor. Their sum is the third input.
-    const others = model.hypotheses
-      .filter((x) => !inGroup(x.id))
-      .map((x) => {
-        const F = factorOf(x.id, allItems)
-        return { id: x.id, name: t(x.name), p: result.prior[x.id], F, w: weights[x.id] }
-      })
-      .sort((a, b) => (b.w || 0) - (a.w || 0))
-    const rest = others.reduce((a, r) => a + (Number.isFinite(r.w) ? r.w : 0), 0)
-    // One line per case, start × evidence = weight: narrow enough for a fork branch.
-    const table = (
-      <Stack sx={{ mt: 1, gap: 0.75, fontSize: '0.85rem', textAlign: 'left' }}>
-        {others.map((row) => (
-          <Box key={row.id}>
-            <Box sx={{ fontWeight: 600 }}>{row.name}</Box>
-            <Box sx={{ fontFamily: 'KaTeX_Main, serif', whiteSpace: 'nowrap' }}>
-              {f.chance(row.p)} {row.F === undefined ? '' : row.F === 0 ? '× 0' : f.factor(row.F).replace(/^([×÷])/, '$1 ')} = {row.w === 0 ? '0' : f.num(row.w)}
-            </Box>
-          </Box>
-        ))}
-      </Stack>
-    )
-    const everyoneElse: Block = {
-      node: <TreeNode key="others" title={ui.othersTitle} description={ui.othersNote(refName)} value stacked inside={table} startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
-      out: f.num(rest),
-    }
-    return {
-      node: (
-        <Fork
-          key={`share-${group[0].id}`}
-          branches={[start, evidence, everyoneElse]}
-          // Each side is as wide as its branches: one start per case, the evidence fork, and everyone else.
-          weights={[startWidth, width, 1]}
-          join={<TreeNode title={ui.chanceItWas(title)} description={ui.shareNote} arrowsBeside corner={ui.shareChip} />}
-        />
-      ),
-      out: f.chance(group.reduce((a, x) => a + result.posterior[x.id], 0)),
-      between: true,
-    }
+  // The whole calculation as one graph: every value the tree shows is a node of it, every node names all its inputs.
+  const refName = t(model.hypotheses.find((x) => x.id === REFERENCE)?.name ?? REFERENCE).toLowerCase()
+  const words: GraphWords = {
+    // His own cases by their case name when he has several (Andersson alone, hired); otherwise as the tab names him.
+    name: (h) => (cases.length > 1 && cases.includes(h) ? t(h.name) : cases.includes(h) ? who(h, t) : t(h.name)),
+    item: (id) => t(model.treeTitles?.[id] ?? model.items.find((i) => i.id === id)?.short ?? id),
+    group: (m) => ({ title: t(m.title), description: (m.short ?? m.description) && t(m.short ?? m.description!) }),
+    person: (h) => t(h.short),
+    startOf: ui.startOf,
+    startsNote: ui.startsNote,
+    evidence: ui.forkJoin,
+    evidenceNote: ui.forkJoinNote(refName),
+    ifHim: ui.likHim,
+    ifReference: ui.likRef(refName),
+    others: ui.othersTitle,
+    othersNote: ui.othersNote(refName),
+    chanceItWas: ui.chanceItWas,
+    bayes: ui.overview.result,
+    shareNote: ui.shareNote,
+    sumNote: ui.sumNote,
   }
+  const graph = evaluateGraph(personGraph(model, full, hypId, words, off))
+  const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
 
-  const person = cases.reduce((s, x) => s + result.posterior[x.id], 0)
-  const notPerson = Object.entries(result.posterior).reduce((s, [id, q]) => (cases.some((x) => x.id === id) ? s : s + q), 0)
-  // When the evidence fits all his cases alike (Andersson alone or hired: same gun, same witnesses, same behaviour),
-  // it is worked out once: his cases' starting probabilities are added up first, then multiplied by the evidence.
-  const sameEvidence = cases.length > 1 && result.items.every((r) => cases.every((x) => Math.abs(r.likelihood[x.id] - r.likelihood[cases[0].id]) <= 1e-12 * Math.abs(r.likelihood[cases[0].id])))
-  const parts = cases.map(caseParts)
-  const caseStart = (x: Hypothesis, n: number): Block => ({
-    node: <TreeNode key={x.id} title={ui.startOf(t(x.name))} value stacked inside={<Column blocks={[{ ...parts[n].start, out: undefined }]} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
-    out: f.chance(result.prior[x.id]),
-  })
-  const sigma = (
-    <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-      Σ
-    </Box>
-  )
-  const body: Block =
-    cases.length === 1
-      ? shareBlock(cases, parts[0].start, parts[0].evidence, parts[0].width, personName)
-      : sameEvidence
-        ? shareBlock(
-            cases,
-            {
-              node: <Fork key="starts" branches={cases.map(caseStart)} join={<TreeNode title={ui.startOf(personName)} description={ui.startsNote} arrowsBeside corner={sigma} />} />,
-              out: f.chance(cases.reduce((a, x) => a + result.prior[x.id], 0)),
-              between: true,
-            },
-            parts[0].evidence,
-            parts[0].width,
-            personName,
-            // One start card per case.
-            cases.length,
-          )
-        : {
-            // Evidence that differs between his cases: each case worked out on its own, then added up.
-            node: (
-              <Fork
-                key="cases"
-                branches={cases.map((x, n) => {
-                  const b = shareBlock([x], parts[n].start, parts[n].evidence, parts[n].width, t(x.name))
-                  return { node: <TreeNode key={x.id} title={t(x.name)} value stacked inside={<Column blocks={[b]} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />, out: b.out }
-                })}
-                join={<TreeNode title={ui.chanceItWas(personName)} description={ui.sumNote} arrowsBeside corner={sigma} />}
-              />
-            ),
-            out: f.chance(person),
-            between: true,
-          }
-  // His cases' split: with the same evidence, in the ratio of their starting probabilities.
-  const split = cases.length > 1 ? cases.map((x) => `${t(x.name)}: ${f.chance(result.posterior[x.id])}`).join(' · ') : undefined
+  // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
+  const cards = new Map<string, ReturnType<typeof caseCards>>()
+  const cardsOf = (h: string) => {
+    if (!cards.has(h)) cards.set(h, caseCards(model.hypotheses.find((x) => x.id === h)!))
+    return cards.get(h)!
+  }
+  const leafOf = (id: string) => id.split(':')
+  const relative = (itemId: string) => {
+    const r = full.items.find((x) => x.id === itemId)
+    return !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
+  }
+  const folds = useGraphFolds()
+  const gctx: GraphViewContext<string> = {
+    label: (l) => l,
+    folds,
+    toggleLabel: ctx.toggleLabel,
+    format: (r) => {
+      const x = r.value
+      switch (r.node.unit) {
+        case 'factor':
+          return x === 0 ? '0' : f.likelier(x)
+        case 'weight':
+          // Rounded for display only ("1/320"); the graph keeps the exact number.
+          return f.frac(x)
+        case 'likelihood':
+          return relative(leafOf(r.node.id)[1]) ? f.frac(x) : f.chance(x)
+        default:
+          return f.chance(x)
+      }
+    },
+    chip: (op) =>
+      op === 'normalise' ? (
+        <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}>
+          <Tex latex={ui.shareChip} />
+        </Box>
+      ) : op === 'ratio' ? (
+        'a ÷ b'
+      ) : (
+        <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
+          {op === 'sum' ? 'Σ' : 'Π'}
+        </Box>
+      ),
+    opName: (op) => ui.opNames[op],
+    opTitle: (op) => ui.opTitles[op],
+    // A piece of evidence or a group of them: counted, or switched off (×1).
+    actions: (r) =>
+      switchable(r).length > 0 ? (
+        <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
+      ) : undefined,
+    custom: (r) => {
+      const [, a, b] = leafOf(r.node.id)
+      if (r.node.view === 'start') return cardsOf(a).start()
+      if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
+      return undefined
+    },
+  }
+  const body = graphBlock(graph, gctx)
+  const doubt = doubtOf(graph)
+  // Every input his probability moves with, read off the model (see inputsUsed).
+  const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
+  const used = useMemo(() => inputsUsed(model, values, enabled, hypId), [model, values, enabled, hypId])
+  // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
+  const starts = graph.node.op === 'normalise' && graph.inputs[0].node.op === 'sum' ? graph.inputs[0] : undefined
+  const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
 
   return (
     <NestRoot>
       <Stack sx={{ alignItems: 'center' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
         <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
+        {/* One box holding every input his probability depends on, with one arrow into the tree. */}
+        <ParamsCard title={ui.frame.inputs} description={ui.frame.inputsText(used.length, model.inputs.length, personName)} scenario={scenario}>
+          <Stack spacing={0.75}>
+            {used.map((input) => (
+              <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
+            ))}
+          </Stack>
+        </ParamsCard>
+        <Connector />
         {body.node}
-        {/* The result on the arrow after the last operation; nothing follows it. */}
+        {/* The result on the arrow after the last operation, into the output. */}
         <Connector
           label={
             <Box component="span" sx={{ fontSize: '1.3rem' }}>
-              {body.out}
+              <Rolling>{body.out}</Rolling>
             </Box>
           }
-          head={false}
           between
         />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {ui.chanceItWasNot(personName)}: <b>{f.chance(notPerson)}</b>
-        </Typography>
-        {split && (
-          <Typography variant="body2" color="text.secondary">
-            {split}
-          </Typography>
-        )}
+        <TreeNode
+          value
+          // Labelled by what it is, the end result; the answer large, how sure and his cases' split under it.
+          title={ui.chanceItWas(personName)}
+          body={
+            <Stack sx={{ alignItems: 'center' }}>
+              <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
+                <Rolling>{f.chance(graph.value)}</Rolling>
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5 }}>
+                {ui.chanceItWasNot(personName)}: <b><Rolling>{f.chance(doubt)}</Rolling></b>
+              </Typography>
+              {split && (
+                <Typography variant="body2" color="text.secondary">
+                  {split}
+                </Typography>
+              )}
+            </Stack>
+          }
+        />
       </Stack>
     </NestRoot>
   )

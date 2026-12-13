@@ -28,12 +28,14 @@ import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
+import { useScenarios } from './useScenarios'
+import ModelOverview from './components/ModelOverview'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf, type Result } from './model/bayes'
 import { handoverModel as model } from './model/handover'
-import type { EvidenceItem, Values } from './model/types'
+import type { EvidenceItem } from './model/types'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -65,8 +67,10 @@ const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
-  const [values, setValues] = useState<Values>(defaults)
-  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(ALL_A))
+  const scenarios = useScenarios(model.presets, defaults)
+  const { values, off } = scenarios
+  // Evidence switched off counts as ×1; which is off belongs to the scenario.
+  const enabled = useMemo(() => new Set([...ALL_A].filter((id) => !off.has(id))), [off])
   // Evidence item opened from a tree box (its math and sources).
   const [open, setOpen] = useState<string | null>(null)
   // Write-ups and sources, in a dialog on top of everything (also on top of an opened piece of evidence).
@@ -93,18 +97,14 @@ export default function App() {
     error = e instanceof Error ? e.message : String(e)
   }
 
-  const toggle = (id: string) =>
-    setEnabled((s) => {
-      const next = new Set(s)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  const setValue = (id: string, x: number) => setValues((v) => ({ ...v, [id]: x }))
+  const toggle = scenarios.toggle
+  const setValue = scenarios.setValue
   const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
   // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
+  // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
+  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} />
 
   return (
     <OpenRefContext value={library.open}>
@@ -116,7 +116,7 @@ export default function App() {
           <Button size="small" onClick={() => library.open('all')}>
             {ui.library}
           </Button>
-          <PresetBar builtIn={model.presets} defaults={defaults} values={values} onApply={setValues} />
+          {scenario}
           <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
             {LANGS.map((l) => (
               <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
@@ -144,6 +144,12 @@ export default function App() {
             .
           </Typography>
         </Alert>
+        {/* How it works, first: one box of inputs, the model, the probability of each case. The result and the details follow. */}
+        <Box sx={{ mb: 3 }}>
+          <Section title={ui.overview.title}>
+            <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
+          </Section>
+        </Box>
         {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
         {full && (
           <Box sx={{ mb: 3 }}>
@@ -194,7 +200,7 @@ export default function App() {
               )}
               <Section title={ui.tree}>
                 <SetValueContext value={setValue}>
-                  <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+                  <PersonTree model={model} result={result} full={full} off={off} hypId={hypOf(tab)} values={values} onChange={setValue} onSwitch={scenarios.switchOff} onOpen={setOpen} scenario={scenario} />
                 </SetValueContext>
               </Section>
               {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}

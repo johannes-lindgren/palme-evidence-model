@@ -3,7 +3,7 @@ import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Collapse, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
-import { useI18n } from '../i18n'
+import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
 import { handoverModel } from '../model/handover'
 import type { EvidenceItem, Model, Values } from '../model/types'
@@ -35,6 +35,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** The case every factor compares with, in words ("someone with an illegal .357"). */
+const refName = (model: Model, t: (x: Text) => string) => {
+  const ref = model.hypotheses.find((h) => h.id === model.reference)
+  return ref ? t(ref.name).toLowerCase() : t(tx('someone else', 'någon annan'))
+}
+
 /** How strongly an item moves any of these people's chances. */
 const strength = (r: ItemResult | undefined, hyps: string[]) =>
   r ? Math.max(0, ...hyps.map((h) => (r.lr[h] > 0 && Number.isFinite(r.lr[h]) ? Math.abs(Math.log(r.lr[h])) : r.likelihood[h] === 0 ? Infinity : 0))) : -1
@@ -48,7 +54,7 @@ function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: stri
         <TableRow>
           {hyps.length > 1 && <TableCell>{ui.who}</TableCell>}
           <TableCell align="right">{ui.pGuilty}</TableCell>
-          <TableCell align="right">{ui.pNotGuilty}</TableCell>
+          <TableCell align="right">{ui.pNotGuilty(refName(model, t))}</TableCell>
           <TableCell align="right">{ui.factorHead}</TableCell>
         </TableRow>
       </TableHead>
@@ -109,6 +115,7 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
                   ),
                   ui,
                   f,
+                  refName(model, t),
                 ).join(' ')}
               </Typography>
             ))}

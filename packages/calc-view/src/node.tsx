@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Paper, Typography } from '@mui/material'
+import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
@@ -96,11 +96,14 @@ export function TreeNode({
   body,
   exit,
   startCollapsed,
+  open: openProp,
+  onToggle,
   stacked,
   value,
   arrowsBeside,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
   actions,
+  leading,
   onClick,
   label,
   fallback = 'background.paper',
@@ -115,7 +118,7 @@ export function TreeNode({
    * On a value node: its value, as a badge in the top left (only where no arrow below shows it).
    */
   corner?: ReactNode
-  /** The node is a value, not an operation: drawn like the badges on the arrows, white with a dark outline. */
+  /** The node is a value, not an operation: its value is a badge on its bottom edge, not a chip on its top. */
   value?: boolean
   /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
   arrowsBeside?: boolean
@@ -126,11 +129,16 @@ export function TreeNode({
   /** The inside's last arrow leaves the node: a line runs from the last box out through the bottom edge. */
   exit?: boolean
   startCollapsed?: boolean
+  /** Open or folded, when the caller keeps it (e.g. so a fork can widen the branch that opens); with onToggle. */
+  open?: boolean
+  onToggle?: (open: boolean) => void
   /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
   stacked?: boolean
   toggleLabel?: (open: boolean) => string
   /** More buttons in the top right corner, left of the chevron (e.g. boxes or formula). */
   actions?: ReactNode
+  /** A button in the top left corner (e.g. an on/off switch), where a value node has no badge. */
+  leading?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
   label?: string
@@ -138,13 +146,16 @@ export function TreeNode({
   fallback?: string
   sx?: object
 }) {
-  const [open, setOpen] = useState(!startCollapsed)
+  const [ownOpen, setOwnOpen] = useState(!startCollapsed)
+  const open = openProp ?? ownOpen
+  const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
   // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.
   const onEdge = hasCorner && !value
   const sideCorner = hasCorner && !onEdge
   const showInside = !!inside && open
+  const reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const clickable = onClick
     ? {
         role: 'button',
@@ -163,9 +174,9 @@ export function TreeNode({
   // With the boxes/formula switch beside the toggle, a little more on narrow screens.
   const side = sideCorner
     ? { xs: actions ? 10.5 : 8, sm: 11.5 }
-    : inside || actions
+    : inside || actions || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: actions ? 7 : 3.5, sm: actions ? 7.5 : 4 }
+        { xs: actions || leading ? 7 : 3.5, sm: actions || leading ? 7.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -194,9 +205,9 @@ export function TreeNode({
         display: 'flex',
         flexDirection: 'column',
         textAlign: 'center',
-        // Values keep the alternating depth colour too; only their dark outline marks them as values.
+        // Every card has the same light border and alternating depth colour: what a card is shows on its
+        // chip (dashed: an operation) or badge (solid: a value), as in the legend, not on the card's own edge.
         bgcolor: nest.bg,
-        ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
         pt: onEdge ? 2 : 1.25,
         // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
@@ -226,10 +237,13 @@ export function TreeNode({
         {/* The links wrap inside the node, however narrow it is. */}
         {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5, '& > *': { minWidth: 0, maxWidth: '100%' } }}>{links}</Box>}
       </Box>
-      {showInside && (
-        <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
-          {nest.inside(inside)}
-        </Box>
+      {/* The inside slides open and shut (none with reduced motion); it is only drawn while open or closing. */}
+      {!!inside && (
+        <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
+          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+            {nest.inside(inside)}
+          </Box>
+        </Collapse>
       )}
       {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
@@ -244,8 +258,13 @@ export function TreeNode({
         </OperationChip>
       )}
       {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
+      {leading && !sideCorner && (
+        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, left: 4, display: 'flex' }}>
+          {leading}
+        </Box>
+      )}
       {actions && (
-        <Box onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
+        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
           {actions}
         </Box>
       )}

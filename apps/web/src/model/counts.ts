@@ -2,7 +2,7 @@
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
  */
-import type { CalcTree, Chain, Line, Step } from '@repo/calc'
+import { evaluateTrees, type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
 import type { EvidenceItem, ItemCalc, Values } from './types'
@@ -278,12 +278,14 @@ export function plotGunCalc(): ItemCalc {
 }
 
 /** The same numbers as the trees, for the model. */
-export const plotHandgunShare = (v: Values) => v.leader_attacks_handgun / v.weapon_attacks
-export const stockholmHandgunCount = (v: Values) => (v.men_stockholm / v.share_men / v.sweden_population) * v.licensed_handguns_sweden
-export const plotUsedAnderssonsGun = (v: Values) => (plotHandgunShare(v) * v.plot_uses_registered_gun) / stockholmHandgunCount(v)
+/** A shared calculation's value, worked out by its tree: the model uses the same numbers the page draws, with no copy to drift. */
+const factValue = (id: string, v: Values) => evaluateTrees(FACTS.flatMap((x) => x.trees), v)[id].value
+export const plotHandgunShare = (v: Values) => factValue(plotHandgun.id, v)
+export const stockholmHandgunCount = (v: Values) => factValue(stockholmHandguns.id, v)
+export const plotUsedAnderssonsGun = (v: Values) => factValue(plotAnderssonGun.id, v)
 
 /** P(plot), as the plot tree computes it. */
-export const pPlot = (v: Values) => v.leader_attacks_plots / v.leader_attacks
+export const pPlot = (v: Values) => factValue(plot.id, v)
 
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },

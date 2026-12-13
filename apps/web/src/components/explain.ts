@@ -37,20 +37,20 @@ const SAME = 0.05
 export const isRelative = (r: ItemResult) => r.density || Object.values(r.likelihood).some((x) => x > 1)
 
 /** How one piece of evidence moves one person's chance, as two or three short sentences. */
-export function explain(r: ItemResult, hId: string, name: string, ui: Ui, f: Format): string[] {
+export function explain(r: ItemResult, hId: string, name: string, ui: Ui, f: Format, ref: string): string[] {
   const how = ui.how
   const lr = r.lr[hId]
   const guilty = r.likelihood[hId]
   if (guilty === 0) return [how.rulesOut(name)]
   if (!Number.isFinite(lr) || lr <= 0) return []
-  if (Math.abs(Math.log(lr)) < SAME) return [how.same(name)]
-  if (isRelative(r)) return [lr > 1 ? how.better(f.times(lr), name) : how.worse(f.times(1 / lr), name)]
+  if (Math.abs(Math.log(lr)) < SAME) return [how.same(name, ref)]
+  if (isRelative(r)) return [lr > 1 ? how.better(f.times(lr), name, ref) : how.worse(f.times(1 / lr), name, ref)]
   const otherwise = guilty / lr
   const expected = (p: number) => p > 0.995
   return [
     expected(guilty) ? how.expected(name) : how.ifDid(name, f.chance(guilty)),
-    expected(otherwise) ? how.otherwiseExpected : how.otherwise(f.chance(otherwise)),
-    lr > 1 ? how.more(f.times(lr), name) : how.less(f.times(1 / lr), name),
+    expected(otherwise) ? how.otherwiseExpected(ref) : how.otherwise(f.chance(otherwise), ref),
+    lr > 1 ? how.more(f.times(lr), name, ref) : how.less(f.times(1 / lr), name, ref),
   ]
 }
 

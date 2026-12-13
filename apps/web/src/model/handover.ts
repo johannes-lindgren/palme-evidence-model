@@ -12,6 +12,7 @@ import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '@repo/math'
 import { and, leaf, or, rest, type Term } from './terms'
+import { REFERENCE } from './personGraph'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
 
 /**
@@ -520,6 +521,7 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
 })
 
 export const handoverModel: Model = {
+  reference: REFERENCE,
   branches: data.hypotheses
     .map((h) => h.branch)
     .filter((b, i, all) => all.indexOf(b) === i)
@@ -532,15 +534,6 @@ export const handoverModel: Model = {
       name: tx('Realistic', 'Realistiskt'),
       note: tx('evidence.json defaults.', 'Standardvärdena i evidence.json.'),
       values: withoutIllegal(data.presets.realistic) as Values,
-    },
-    {
-      id: 'pessimistic',
-      name: tx('Pessimistic', 'Pessimistiskt'),
-      note: tx(
-        'More illegal .357s (illegal-guns handover: .357s illegal 7 times as often; illegal guns 53% of those used in killings). From evidence.json: likelier that a gun was wrongly cleared or borrowed, less likely a coat, and Andersson owns no jacket.',
-        'Fler illegala .357:or (överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta; illegala vapen 53 % av dem vid dödligt våld). Från evidence.json: troligare att ett vapen avskrevs felaktigt eller lånades, mindre troligt en rock, och Andersson äger ingen jacka.',
-      ),
-      values: Object.fromEntries(Object.entries(withoutIllegal(data.presets.pessimistic)).map(([k, x]) => [k, typeof x === 'boolean' ? Number(x) : x])) as Values,
     },
   ],
   prior,

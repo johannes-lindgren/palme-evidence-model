@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
 import { DOUBT_LINKS, DOUBT_THRESHOLDS } from '../data/reasonableDoubt'
+import { personResult } from '../model/personGraph'
 
 /**
  * The scale is symmetric around 50%: to the right each step is ten times less doubt that it was him, to the left ten
@@ -35,9 +36,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   const ids = [...new Set(model.hypotheses.flatMap((h) => (h.suspect ? [h.suspect] : [])))]
   const people = ids
     .map((id) => {
-      const mine = (h: string) => model.hypotheses.find((x) => x.id === h)?.suspect === id
-      const p = Object.entries(result.posterior).reduce((s, [h, q]) => (mine(h) ? s + q : s), 0)
-      const doubt = Object.entries(result.posterior).reduce((s, [h, q]) => (mine(h) ? s : s + q), 0)
+      // From the same graph his tab draws, so the chart and the tree can't disagree.
+      const { p, doubt } = personResult(model, result, model.hypotheses.find((h) => h.suspect === id)!.id)
       return { id, name: t(model.hypotheses.find((h) => h.suspect === id)!.short), p, doubt }
     })
     .sort((a, b) => b.p - a.p)
