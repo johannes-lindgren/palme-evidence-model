@@ -1,5 +1,5 @@
 {
-  "name": "@palme/math",
+  "name": "@repo/math",
   "private": true,
   "version": "0.0.0",
   "description": "Normal curves, fuzzy estimates, population averages and basic statistics.",

@@ -1,5 +1,5 @@
 import type { Text } from '../i18n'
-import type { CalcTree, Chain } from '@palme/calc'
+import type { CalcTree, Chain } from '@repo/calc'
 import type { Term } from './terms'
 
 /**

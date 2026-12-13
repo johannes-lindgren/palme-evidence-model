@@ -200,13 +200,13 @@ importers:
       '@mui/material':
         specifier: ^9.6.0
         version: 9.6.0(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@palme/calc':
+      '@repo/calc':
         specifier: workspace:*
         version: link:../../packages/calc
-      '@palme/calc-view':
+      '@repo/calc-view':
         specifier: workspace:*
         version: link:../../packages/calc-view
-      '@palme/math':
+      '@repo/math':
         specifier: workspace:*
         version: link:../../packages/math
       react:
@@ -255,7 +255,7 @@ importers:
 
   packages/calc-view:
     dependencies:
-      '@palme/calc':
+      '@repo/calc':
         specifier: workspace:*
         version: link:../calc
     devDependencies:

@@ -1,4 +1,4 @@
-import type { StepResult } from '@palme/calc'
+import type { StepResult } from '@repo/calc'
 import type { ViewContext } from './CalcView'
 
 const SYMBOL = { times: '×', divide: '÷', plus: '+', minus: '−' } as const

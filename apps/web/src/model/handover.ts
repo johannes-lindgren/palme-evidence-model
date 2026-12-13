@@ -8,9 +8,9 @@ import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHOR
 import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
-import { evaluateTrees, refsFrom } from '@palme/calc'
+import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
-import { normalCdf, normalPdf } from '@palme/math'
+import { normalCdf, normalPdf } from '@repo/math'
 import { and, leaf, or, rest, type Term } from './terms'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
 

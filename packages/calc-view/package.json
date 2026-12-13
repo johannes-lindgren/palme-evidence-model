@@ -1,8 +1,8 @@
 {
-  "name": "@palme/calc-view",
+  "name": "@repo/calc-view",
   "private": true,
   "version": "0.0.0",
-  "description": "Draws calculation trees from @palme/calc as boxes joined by arrows.",
+  "description": "Draws calculation trees from @repo/calc as boxes joined by arrows.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@palme/calc": "workspace:*"
+    "@repo/calc": "workspace:*"
   },
   "devDependencies": {
     "@emotion/react": "^11.14.0",

@@ -1,4 +1,4 @@
-/** Draws calculation trees from @palme/calc as boxes joined by arrows. Knows nothing about the app. */
+/** Draws calculation trees from @repo/calc as boxes joined by arrows. Knows nothing about the app. */
 export { CalcTreeView, Column, StepBox, type Block, type ViewContext } from './CalcView'
 export { chainBlocks } from './blocks'
 export { Connector, NestRoot, NodeCard } from './parts'

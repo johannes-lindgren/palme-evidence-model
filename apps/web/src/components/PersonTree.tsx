@@ -1,6 +1,6 @@
 import { Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, refsFrom, type Chain, type TreeResult } from '@palme/calc'
-import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, operation, TreeNode, type Block } from '@palme/calc-view'
+import { evaluateChain, evaluateTrees, refsFrom, type Chain, type TreeResult } from '@repo/calc'
+import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, operation, TreeNode, type Block } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'

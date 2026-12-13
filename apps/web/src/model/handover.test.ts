@@ -5,7 +5,7 @@ import { valueOf } from './terms'
 import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
 import { ageLikelihood, witnessesCombined, witnessesFit } from './age'
-import { evaluateChain, evaluateTrees, refsFrom } from '@palme/calc'
+import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
 
 /** Inputs plus the values calculated from them (illegal .357s), as evaluate uses them. */
 const v = m.derive!(valuesOf(m))

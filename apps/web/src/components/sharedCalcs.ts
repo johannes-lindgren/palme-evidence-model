@@ -1,4 +1,4 @@
-import { evaluateTrees } from '@palme/calc'
+import { evaluateTrees } from '@repo/calc'
 import type { Model, Values } from '../model/types'
 
 /** The shared calculation trees, evaluated. */

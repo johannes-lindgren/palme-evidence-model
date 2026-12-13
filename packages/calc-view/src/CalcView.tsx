@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import type { StepResult, TreeResult, Unit } from '@palme/calc'
+import type { StepResult, TreeResult, Unit } from '@repo/calc'
 import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'

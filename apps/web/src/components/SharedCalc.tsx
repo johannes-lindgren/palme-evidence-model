@@ -1,4 +1,4 @@
-import { CalcTreeView } from '@palme/calc-view'
+import { CalcTreeView } from '@repo/calc-view'
 import type { Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
 import { sharedResults } from './sharedCalcs'

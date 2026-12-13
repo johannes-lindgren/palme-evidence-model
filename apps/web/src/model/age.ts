@@ -1,8 +1,8 @@
 import { tx, type Text } from '../i18n'
-import type { CalcTree, Chain } from '@palme/calc'
+import type { CalcTree, Chain } from '@repo/calc'
 import { MEN_BY_AGE_1985 } from '../data/stockholmMen'
 import { WITNESS_AGES, type WitnessAge } from '../data/witnessAges'
-import { combineShared, fit, fromPoint, fromRange, populationAverage, relativeToPopulation, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@palme/math'
+import { combineShared, fit, fromPoint, fromRange, populationAverage, relativeToPopulation, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@repo/math'
 import type { ItemCalc, Values } from './types'
 
 type Suspect = 'andersson' | 'engstrom' | 'pettersson'

@@ -1,4 +1,4 @@
-import type { ViewContext } from '@palme/calc-view'
+import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import { TREE_REFS } from '../library'
 import type { Model, Values } from '../model/types'

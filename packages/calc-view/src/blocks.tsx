@@ -1,4 +1,4 @@
-import type { ChainResult } from '@palme/calc'
+import type { ChainResult } from '@repo/calc'
 import { Branches, StepBox, type Block, type ViewContext } from './CalcView'
 
 /** A chain as blocks: one box per step, each with the value after it. */

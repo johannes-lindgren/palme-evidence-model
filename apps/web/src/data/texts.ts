@@ -4,7 +4,7 @@
  * English text for items, parameter sources and profiles comes from evidence.json itself.
  */
 import { tx, type Text } from '../i18n'
-import { sampleSd } from '@palme/math'
+import { sampleSd } from '@repo/math'
 import { WITNESS_AGES } from './witnessAges'
 import { witnessCentre } from '../model/age'
 

@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
-import { evaluateTrees } from '@palme/calc'
-import { CalcTreeView, NestRoot } from '@palme/calc-view'
+import { evaluateTrees } from '@repo/calc'
+import { CalcTreeView, NestRoot } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'

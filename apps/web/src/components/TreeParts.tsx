@@ -6,7 +6,7 @@ import { inputIds, valueOf, type Term } from '../model/terms'
 import type { Input } from '../model/types'
 import { StatusLabel } from './ParamField'
 
-export { Connector, NodeCard } from '@palme/calc-view'
+export { Connector, NodeCard } from '@repo/calc-view'
 
 /** An evidence title in a tree box; clicking it opens the evidence with its math and sources. */
 export function ItemTitle({ title, onClick, right }: { title: string; onClick?: () => void; right?: ReactNode }) {

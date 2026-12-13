@@ -1,7 +1,7 @@
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from '@mui/material'
 import { useI18n } from '../i18n'
 import { comparedAge, witnessErrorSd, witnessEstimate, witnessesCombined } from '../model/age'
-import { density } from '@palme/math'
+import { density } from '@repo/math'
 import type { Values } from '../model/types'
 import { WITNESS_AGES } from '../data/witnessAges'
 

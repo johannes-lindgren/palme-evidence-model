@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { evaluateTrees, type CalcTree } from '@palme/calc'
+import { evaluateTrees, type CalcTree } from '@repo/calc'
 import { CalcTreeView, operation, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }

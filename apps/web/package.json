@@ -15,9 +15,9 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
-    "@palme/calc": "workspace:*",
-    "@palme/calc-view": "workspace:*",
-    "@palme/math": "workspace:*",
+    "@repo/calc": "workspace:*",
+    "@repo/calc-view": "workspace:*",
+    "@repo/math": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

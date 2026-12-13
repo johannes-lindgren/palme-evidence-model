@@ -2,7 +2,7 @@
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
  */
-import type { CalcTree, Chain, Line, Step } from '@palme/calc'
+import type { CalcTree, Chain, Line, Step } from '@repo/calc'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
 import type { EvidenceItem, ItemCalc, Values } from './types'

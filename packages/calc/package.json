@@ -1,5 +1,5 @@
 {
-  "name": "@palme/calc",
+  "name": "@repo/calc",
   "private": true,
   "version": "0.0.0",
   "description": "Calculation trees: types and evaluation. No React.",

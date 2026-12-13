@@ -1,6 +1,6 @@
 import { tx } from '../i18n'
 import { handoverModel } from './handover'
-import { normalCdf } from '@palme/math'
+import { normalCdf } from '@repo/math'
 import { leaf, rest } from './terms'
 import type { Model } from './types'
 

@@ -4,7 +4,7 @@ import { Box, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { ParamSummary } from './ParamField'
-import { TreeNode } from '@palme/calc-view'
+import { TreeNode } from '@repo/calc-view'
 import { useCalcContext } from './calcContext'
 
 interface Props {
