@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
+import { Rolling } from './Rolling'
 
 /** A badge's height, in pixels; it sits half over the bottom edge of the box its value comes from. */
 const BADGE_HEIGHT = 26
@@ -35,7 +36,7 @@ export function ValueBadge({ label, between }: { label: ReactNode; between?: boo
         whiteSpace: 'nowrap',
       }}
     >
-      {label}
+      <Rolling>{label}</Rolling>
     </Typography>
   )
 }

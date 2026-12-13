@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Tex, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -320,7 +320,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <Connector
           label={
             <Box component="span" sx={{ fontSize: '1.3rem' }}>
-              {body.out}
+              <Rolling>{body.out}</Rolling>
             </Box>
           }
           between
@@ -332,10 +332,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           body={
             <Stack sx={{ alignItems: 'center' }}>
               <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
-                {f.chance(graph.value)}
+                <Rolling>{f.chance(graph.value)}</Rolling>
               </Typography>
               <Typography variant="body2" sx={{ mt: 0.5 }}>
-                {ui.chanceItWasNot(personName)}: <b>{f.chance(doubt)}</b>
+                {ui.chanceItWasNot(personName)}: <b><Rolling>{f.chance(doubt)}</Rolling></b>
               </Typography>
               {split && (
                 <Typography variant="body2" color="text.secondary">
