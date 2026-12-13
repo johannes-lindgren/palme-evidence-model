@@ -55,10 +55,13 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 /** Where people can challenge the numbers and suggest improvements. */
 const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
-/** One tab per suspect, and one per plot case (Andersson hired, an unknown assassin). Shared evidence and inputs show inside each tree. */
-const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'hired', 'assassin']
+/**
+ * One tab per suspect, and one for the unknown assassin (a plot case). Andersson hired has no tab of its own: it is a
+ * branch of his tab, which adds up his cases. Shared evidence and inputs show inside each tree.
+ */
+const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'assassin']
 /** The hypothesis each tab shows. */
-const PLOT_TABS: Record<string, string> = { hired: 'andersson_hired', assassin: 'other_plot' }
+const PLOT_TABS: Record<string, string> = { assassin: 'other_plot' }
 const hypOf = (tab: string) => PLOT_TABS[tab] ?? `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
@@ -100,7 +103,7 @@ export default function App() {
   const toggle = scenarios.toggle
   const setValue = scenarios.setValue
   const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
-  // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
+  // The person the open tab is about, if any (no one for the unknown assassin).
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
