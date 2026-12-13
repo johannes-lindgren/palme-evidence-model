@@ -53,7 +53,7 @@ export function Legend({
       <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.25 }}>
         {title}
       </Typography>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Entry
           sample={
             <Box sx={{ mt: '13px' }}>
@@ -83,7 +83,7 @@ export function Legend({
           <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
             <DialogTitle>{labels.allOperators}</DialogTitle>
             <DialogContent>
-              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, '& > li + li': { borderTop: 1, borderColor: 'divider' } }}>
+              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
                 {operators.map((o, n) => (
                   <Entry
                     key={n}
