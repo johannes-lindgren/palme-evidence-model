@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Box, Paper, Typography } from '@mui/material'
+import { Box, Divider, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 
 const VALUE_HEIGHT = 28
@@ -64,24 +64,31 @@ export function OpChip({ children, straddle = true }: { children: ReactNode; str
   )
 }
 
-/** What the two marks mean: the grey pill is an operation, the outlined badge a value. One line each. */
+/**
+ * What the two marks mean: the grey pill is an operation, the outlined badge a value. In a box of its own,
+ * apart from the trees, with a line between the two.
+ */
 export function ValueLegend({ op, value }: { op: { example: string; text: ReactNode }; value: { example: string; text: ReactNode } }) {
   const row = { display: 'flex', alignItems: 'center', gap: 1 } as const
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, mb: 2 }}>
+    <Paper
+      variant="outlined"
+      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, width: 'fit-content', maxWidth: '100%', px: 1.5, py: 1, mb: 3 }}
+    >
       <Box sx={row}>
         <OpChip straddle={false}>{op.example}</OpChip>
         <Typography variant="body2" color="text.secondary">
           {op.text}
         </Typography>
       </Box>
+      <Divider orientation="vertical" flexItem />
       <Box sx={row}>
         <ValueBadge straddle={false}>{value.example}</ValueBadge>
         <Typography variant="body2" color="text.secondary">
           {value.text}
         </Typography>
       </Box>
-    </Box>
+    </Paper>
   )
 }
 
