@@ -4,7 +4,7 @@ import type { Block } from './CalcView'
 import { ArrowHead, ValueBadge } from './parts'
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
-export const FORK_MIN_WIDTH = 170
+export const FORK_MIN_WIDTH = 200
 
 /**
  * Independent pieces side by side, each with its value on the arrow under it, all joining in one box
