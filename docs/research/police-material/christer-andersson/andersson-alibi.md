@@ -15,7 +15,7 @@ Researched 13 December 2026 on wpu.nu, which has typed copies of the police reco
 From [IVA 16614-A](https://wpu.nu/wiki/Index:Pol-1995-01-26_IVA16614-A_F%C3%B6rh%C3%B6r-CAs-bror-Kurt_Andersson.pdf), the police interview with Kurt Andersson on 26 Jan 1995 (12 pages), including Kurt's written corrections of 4 Feb 1995. Reliability: medium. He is a close relative, but this is testimony from the record.
 
 - **Kurt's move (p. 6 and 11):** Kurt moved flat in February 1986, and all his things were moved by the time of the murder. He first said Christer helped "sporadiskt". In his corrections he wrote that Christer rented the car, drove and helped carry ("Det var han som hyrde bil, körde och hjälpte till att bära"). The move took about a week. No days are given.
-- **The mirror (p. 7 and 9):** Christer helped him put up a very large, heavy mirror. Kurt dates this to "possibly the evening of 28 February, the day before the murder, or possibly some day before that". The typed copy has "den 28 februari" and "dagen före mordet" in the same sentence. Since the murder was on the 28th, one of the two is wrong, and the scan needs checking.
+- **The mirror (p. 7 and 9):** Christer helped him put up a very large, heavy mirror. Kurt dates this to "possibly the evening of 28 February, the day before the murder, or possibly some day before that". The typed copy has "den 28 februari" and "dagen före mordet" in the same sentence. Since the murder was on the 28th, one of the two is wrong. The scan (checked 13 Dec 2026) reads the same, and Kurt's corrections leave the date alone, so the record can't settle it; see [IVA16644-00-A](IVA16644-00-A_1995-01-26_interview-brother-kurt-full.md).
 - **That night (p. 7 and 12):** Kurt does not know "with 100% certainty" where Christer was that night. He had the police wording "doesn't know" changed to "doesn't know for certain".
 - **The flu (p. 6 and 9):** Christer caught colds and flu easily. On 18 Jan 1995, in Kurt's car, Christer told him he had had flu at the time of the murder.
 
@@ -34,5 +34,4 @@ From [IVA 16614-A](https://wpu.nu/wiki/Index:Pol-1995-01-26_IVA16614-A_F%C3%B6rh
 - SOU 1999:88 part 3, p. 256 (the start of the GH section) and p. 260 onward: these may name the contradicting investigation.
 - [IVA 16642-00](https://wpu.nu/wiki/Uppslag:IVA16642-00): a family interview ("fru Andersson"), possibly his mother.
 - [IVA 16636-23-A](https://wpu.nu/wiki/Uppslag:IVA16636-23-A).
-- The scan of Kurt's p. 7, to settle the mirror date.
 - Interviews with his parents (the phone call he thought he made), Kurt's partner and neighbours.
