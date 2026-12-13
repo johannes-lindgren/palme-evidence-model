@@ -89,6 +89,7 @@ const en = {
   restNote: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it, at this point.',
   restNoteBefore: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it before any evidence.',
   forkJoin: 'All of it together',
+  finalNote: 'His starting probability updated with all the evidence (Bayes).',
   forkJoinNote: (x: string) =>
     `The starting probability times every piece of evidence: all the evidence together is ${x} if it was him than if it was someone else. Not exactly the branches multiplied: who “someone else” most likely is shifts as the evidence adds up.`,
   relativeNote: 'Compared with a given male.',
@@ -265,6 +266,7 @@ const sv: Ui = {
   restNote: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det, vid det här laget.',
   restNoteBefore: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det före all bevisning.',
   forkJoin: 'Allt tillsammans',
+  finalNote: 'Hans startsannolikhet uppdaterad med all bevisning (Bayes).',
   forkJoinNote: (x: string) =>
     `Startsannolikheten gånger varje bevis: all bevisning tillsammans är ${x} om det var han än om det var någon annan. Inte exakt grenarna multiplicerade: vem ”någon annan” troligast är skiftar när bevisen läggs ihop.`,
   relativeNote: 'Jämfört med en given man.',

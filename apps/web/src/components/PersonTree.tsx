@@ -1,6 +1,6 @@
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Fork, Legend, NestRoot, operation, TreeNode, type Block } from '@repo/calc-view'
+import { CalcTreeView, chainBlocks, Column, Fork, Legend, NestRoot, operation, TreeNode, ValueBadge, type Block } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -333,42 +333,35 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
               node: (
                 <TreeNode
                   key="final"
-                  // The result is a value, drawn like every other value.
+                  // The result: a value card like any other; its probability is the badge on its bottom edge.
                   value
+                  title={ui.chanceItWas(caseName)}
+                  description={ui.finalNote}
                   body={
-                    <>
-                      <Typography variant="body2" color="text.secondary">
-                        {ui.chanceItWas(caseName)}
-                      </Typography>
-                      <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                        {f.chance(result.posterior[h.id])}
-                      </Typography>
+                    <Box sx={{ mt: 0.5 }}>
                       {/* All his cases together (Andersson alone + Andersson hired): the probability it was him at all. */}
                       {cases.length > 1 && (
-                        <>
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                            {ui.chanceItWasAll(personName)}
-                          </Typography>
-                          <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                            {f.chance(cases.reduce((s, x) => s + result.posterior[x.id], 0))}
-                          </Typography>
-                        </>
+                        <Typography variant="body2" color="text.secondary">
+                          {ui.chanceItWasAll(personName)}: <b>{f.chance(cases.reduce((s, x) => s + result.posterior[x.id], 0))}</b>
+                        </Typography>
                       )}
                       {/* The opposite, summed from the others rather than 1 − p, so a tiny chance survives rounding.
                       For a person, all his cases count as him (Andersson alone and Andersson hired). */}
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {ui.chanceItWasNot(personName)}
+                      <Typography variant="body2" color="text.secondary">
+                        {ui.chanceItWasNot(personName)}:{' '}
+                        <b>{f.chance(Object.entries(result.posterior).reduce((s, [id, q]) => (id === h.id || (h.suspect && model.hypotheses.find((x) => x.id === id)?.suspect === h.suspect) ? s : s + q), 0))}</b>
                       </Typography>
-                      <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                        {f.chance(Object.entries(result.posterior).reduce((s, [id, p]) => (id === h.id || (h.suspect && model.hypotheses.find((x) => x.id === id)?.suspect === h.suspect) ? s : s + p), 0))}
-                      </Typography>
-                    </>
+                    </Box>
                   }
                 />
               ),
             },
           ]}
         />
+        {/* The result on the final card's bottom edge; nothing follows it. */}
+        <Box sx={{ mb: 1 }}>
+          <ValueBadge label={<Box component="span" sx={{ fontSize: '1.3rem' }}>{f.chance(result.posterior[h.id])}</Box>} />
+        </Box>
       </Stack>
     </NestRoot>
   )

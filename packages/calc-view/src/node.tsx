@@ -5,7 +5,7 @@ import { cornerSx, useNest } from './nest'
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
 
-/** An operation (× 33, 1 ÷, Π) as a small solid chip; on a card it sits half over the top edge, where the arrow comes in. */
+/** An operation (× 33, 1 ÷, Π) as a small solid chip, the same grey at every depth (card backgrounds alternate, chips do not); on a card it sits half over the top edge, where the arrow comes in. */
 export function OperationChip({ children, bg = 'action.hover', sx }: { children: ReactNode; bg?: string; sx?: object }) {
   return (
     <Box
@@ -214,7 +214,7 @@ export function TreeNode({
         </Box>
       )}
       {onEdge && (
-        <OperationChip bg={nest.bg} sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
           {corner}
         </OperationChip>
       )}
