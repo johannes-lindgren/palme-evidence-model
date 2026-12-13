@@ -68,6 +68,13 @@ describe('CalcTreeView', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
+  it('offers boxes or a formula on a tree of more than one step, and not on a single step', () => {
+    expect(html('people')).toContain('aria-label="Show as a formula"')
+    expect(html('one')).toContain('aria-label="Show as a formula"')
+    const single = evaluateTrees([{ id: 's', title: 'Single', steps: [{ op: 'start', title: 'Only', value: 1, unit: 'guns' }] }], values)
+    expect(renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)).not.toContain('Show as a formula')
+  })
+
   it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
     expect(heads(html('people'))).toBe(2)
@@ -86,5 +93,71 @@ describe('CalcTreeView', () => {
     const ctx: ViewContext<string> = { label: (l) => l, format: (x, unit) => (unit === 'probability' ? `%` : String(x)) }
     expect(r.people.steps.map((s) => operation(s, ctx))).toEqual([undefined, '× 0.5', '× 0.28'])
     expect(operation(r.guns.steps[0], ctx)).toBeUndefined()
+  })
+})
+
+describe('formula display', () => {
+  const formulaTrees: CalcTree<string>[] = [
+    {
+      id: 'h',
+      title: 'Handguns',
+      symbol: 'H',
+      display: 'formula',
+      symbols: { reach: 'N', men: 'p' },
+      steps: [
+        { op: 'start', title: 'Within reach', value: { input: 'reach' }, unit: 'people' },
+        { op: 'divide', title: 'Everyone', by: { input: 'men' } },
+        { op: 'times', title: 'Handguns', by: { input: 'k' }, unit: 'guns' },
+      ],
+    },
+    {
+      id: 'mixed',
+      title: 'Mixed',
+      steps: [
+        {
+          op: 'sum',
+          title: 'All guns',
+          branches: [
+            { title: 'As a formula', display: 'formula', steps: [{ op: 'start', title: 'H', value: { ref: 'h' }, unit: 'guns' }, { op: 'times', title: 'Half', by: 0.5 }] },
+            { title: 'As boxes', steps: [{ op: 'start', title: 'Illegal box', value: { input: 'illegal' }, unit: 'guns' }] },
+          ],
+        },
+      ],
+    },
+  ]
+  const r = evaluateTrees(formulaTrees, values)
+  const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
+
+  it('draws a tree marked as a formula as its formula, its symbols, then its value, keeping its boxes hidden', () => {
+    const s = draw('h')
+    // KaTeX keeps the LaTeX in its MathML annotation.
+    expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
+    // No line with the numbers filled in: the "where" list has them, and the value comes last.
+    expect(s).not.toContain('\\frac{100{,}000')
+    expect(s.lastIndexOf('H \\approx \\text{200000 guns}')).toBeGreaterThan(s.lastIndexOf('inputs:men'))
+    // The boxes stay on the page, hidden, so switching back keeps them as they were.
+    expect(s).toContain('Within reach')
+    expect(s).toContain('aria-pressed="true"')
+    expect(s).toContain('aria-label="Show as boxes"')
+    const legend = s.slice(s.indexOf('>where<'))
+    const at = order(legend, ['where', 'inputs:reach', 'inputs:k', 'inputs:men'])
+    expect(at.every((x) => x >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it('draws only boxes, with no switch, where formulas are not offered (an overview)', () => {
+    const s = renderToStaticMarkup(<CalcTreeView result={r.h} ctx={{ ...ctx, formulas: false }} />)
+    expect(s).toContain('Within reach')
+    expect(s).not.toContain('katex')
+    expect(s).not.toContain('aria-pressed')
+  })
+
+  it('mixes: one branch as a formula that names another tree by its symbol, the other as boxes', () => {
+    const s = draw('mixed')
+    expect(s).toContain('H \\cdot 0.5')
+    expect(s).toMatch(/<span[^>]*role="button"[^>]*>Handguns<\/span>: <b>200000 guns<\/b>/)
+    // The tree is marked where it is defined, for that link to jump to.
+    expect(draw('h')).toContain('data-calc-def="h"')
+    expect(s).toContain('Illegal box')
   })
 })

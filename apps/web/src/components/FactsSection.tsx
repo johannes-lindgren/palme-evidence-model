@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import { evaluateTrees } from '@repo/calc'
-import { CalcTreeView, NestRoot } from '@repo/calc-view'
+import { CalcTreeView, Legend, NestRoot } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
@@ -19,6 +19,7 @@ export default function FactsSection({ model, values, onOpen }: { model: Model; 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {ui.factsNote}
       </Typography>
+      <Legend title={ui.legendTitle} labels={{ ...ui.legend, product: undefined }} sx={{ display: 'inline-block', mb: 2 }} />
       {model.facts.map((s, n) => (
         <Box key={n} sx={{ mb: 3 }}>
           <Typography variant="h6" sx={{ mb: 1 }}>

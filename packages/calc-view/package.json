@@ -13,7 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@repo/calc": "workspace:*"
+    "@repo/calc": "workspace:*",
+    "katex": "^0.19.1"
   },
   "devDependencies": {
     "@emotion/react": "^11.14.0",

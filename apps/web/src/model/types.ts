@@ -91,6 +91,8 @@ export interface TreeGroup {
   title: Text
   /** Shown under the title: what the group means. */
   description?: Text
+  /** A few words instead of the description where room is short (a branch of the fork). */
+  short?: Text
   members: TreeMember[]
   /** Shown collapsed at first: only the title, description and value, with a button to show the boxes. */
   collapsed?: boolean

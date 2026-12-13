@@ -63,6 +63,9 @@ const people: CalcTree<Text> = {
     'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Anyone within walking distance with no alibi could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening and has no alibi is in the pool.',
     'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Alla inom gångavstånd utan alibi kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen och saknar alibi ingår i urvalet.',
   ),
+  // Symbols for when it is shown as a formula.
+  symbol: 'N',
+  symbols: { people_within_reach: 'R', share_men: 'p_{\\text{m}}', share_living_alone: 'p_{\\text{alone}}' },
   steps: [
     {
       op: 'start',
@@ -92,6 +95,9 @@ export const street: CalcTree<Text> = {
     'A killer who shot Palme the moment he first saw him, on the street, with no time to plan, as Engström would have. He had to be out near the scene, and alone, at the time.',
     'En gärningsman som sköt Palme i samma stund som han först såg honom, på gatan, utan tid att planera, som Engström skulle ha gjort. Han måste ha varit ute nära mordplatsen, och ensam, vid tidpunkten.',
   ),
+  // Symbols for when it is shown as a formula.
+  symbol: 'N_{\\text{street}}',
+  symbols: { people_out_near_scene: 'R_{\\text{scene}}', share_men: 'p_{\\text{m}}', share_alone: 'p_{\\text{alone}}' },
   steps: [
     {
       op: 'start',
@@ -132,6 +138,9 @@ export const illegal357: CalcTree<Text> = {
     'The bullets came from a .357 Magnum. No one counted the illegal ones, so they are estimated from illegal handguns per licensed handgun, then spread over the men in Stockholm.',
     'Kulorna kom från en .357 Magnum. Ingen räknade de illegala, så de uppskattas från illegala handeldvapen per licensierat, och fördelas sedan på männen i Stockholm.',
   ),
+  // Symbols for when it is shown as a formula.
+  symbol: 'p_{357}',
+  symbols: { illegal_guns_sweden: 'G', illegal_handgun_share: 'h', licensed_handguns_sweden: 'L', licensed_357_stockholm: 'K', men_stockholm: 'M' },
   steps: [
     ...illegalSteps,
     {
@@ -156,6 +165,10 @@ export const plot: CalcTree<Text> = {
     'How often attacks like Palme’s were planned by more than one person, rather than by one person alone: attacks since 1900 on well-known people in Western democracies, on foot in a public place, with little or no guard, with a gun. Counted from a list of attacks on well-known people worldwide; see the write-up for the list, the other subsets and the disputed cases.',
     'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
   ),
+  // A ratio of two counts: a formula reads faster than two boxes.
+  display: 'formula',
+  symbol: 'P_{\\text{plot}}',
+  symbols: { leader_attacks_plots: 'n_{\\text{plot}}', leader_attacks: 'n' },
   steps: [
     {
       op: 'start',
@@ -188,6 +201,10 @@ export const plotHandgun: CalcTree<Text> = {
     'A plot can use any weapon: a sniper’s rifle, a knife, a bomb. How often attacks on leaders were with a handgun at close range.',
     'En konspiration kan använda vilket vapen som helst: ett prickskyttegevär, en kniv, en bomb. Hur ofta attacker mot ledare skedde med ett handeldvapen på nära håll.',
   ),
+  // A plain ratio: one line of formula reads easier than two boxes.
+  display: 'formula',
+  symbol: 'P_{\\text{hg}}',
+  symbols: { leader_attacks_handgun: 'A_{\\text{hg}}', weapon_attacks: 'A' },
   steps: [
     { op: 'start', title: tx('Attacks with a handgun at close range', 'Attacker med handeldvapen på nära håll'), value: { input: 'leader_attacks_handgun' }, unit: 'attacks' },
     {
@@ -205,6 +222,10 @@ export const stockholmHandguns: CalcTree<Text> = {
   id: 'stockholm_handguns',
   title: tx('Licensed handguns in Stockholm', 'Licensierade handeldvapen i Stockholm'),
   description: tx('Sweden’s licensed handguns, in proportion to Stockholm’s share of Sweden.', 'Sveriges licensierade handeldvapen, i proportion till Stockholms andel av Sverige.'),
+  // Plain arithmetic with no evidence in it: easier to read as one formula than as four boxes.
+  display: 'formula',
+  symbol: 'H',
+  symbols: { men_stockholm: 'M', share_men: 'p_{\\text{m}}', sweden_population: 'S', licensed_handguns_sweden: 'L' },
   steps: [
     { op: 'start', title: tx('Men in Stockholm', 'Män i Stockholm'), value: { input: 'men_stockholm' }, unit: 'people' },
     { op: 'divide', title: tx('Everyone in Stockholm', 'Alla i Stockholm'), line: tx('Divided by the share of men.', 'Delat med andelen män.'), by: { input: 'share_men' } },
@@ -222,6 +243,10 @@ export const plotAnderssonGun: CalcTree<Text> = {
   id: 'plot_andersson_gun',
   title: tx('Probability a plot used Andersson’s gun', 'Sannolikhet att en konspiration använde Anderssons vapen'),
   description: tx('He shot, or someone he gave it to.', 'Han sköt, eller någon han gav det till.'),
+  // Built from two other trees: as a formula, each is a symbol that links to where it is calculated.
+  display: 'formula',
+  symbol: 'P_{\\text{A}}',
+  symbols: { plot_uses_registered_gun: 'r' },
   steps: [
     { op: 'start', title: plotHandgun.title, value: { ref: plotHandgun.id }, unit: 'probability' },
     {

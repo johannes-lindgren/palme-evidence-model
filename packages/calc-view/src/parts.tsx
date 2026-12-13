@@ -2,48 +2,62 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 
+/** A badge's height, in pixels; it sits half over the bottom edge of the box its value comes from. */
+const BADGE_HEIGHT = 26
+
 /**
- * Vertical line with an arrow, optionally with the number that sits on it. Without a head it ends at
- * the number: a result that goes nowhere further.
+ * A value, as a badge on the bottom edge of the box it comes from: half over the box, half below,
+ * so you see where the value originates.
+ */
+export function ValueBadge({ label }: { label: ReactNode }) {
+  return (
+    <Typography
+      component="div"
+      sx={{
+        position: 'relative',
+        zIndex: 1,
+        mt: `${-BADGE_HEIGHT / 2}px`,
+        height: BADGE_HEIGHT,
+        boxSizing: 'border-box',
+        display: 'flex',
+        alignItems: 'center',
+        px: { xs: 0.75, sm: 1.25 },
+        border: 1,
+        borderColor: 'text.secondary',
+        borderRadius: 1,
+        bgcolor: 'background.paper',
+        fontWeight: 700,
+        fontSize: { xs: '0.85rem', sm: '0.95rem' },
+        lineHeight: 1,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {label}
+    </Typography>
+  )
+}
+
+/** The arrowhead at the end of a line. */
+export function ArrowHead() {
+  return (
+    <Box component="svg" viewBox="0 0 14 9" sx={{ width: 14, height: 9, display: 'block', fill: (t) => t.palette.text.secondary }}>
+      <path d="M0,0 L14,0 L7,9 z" />
+    </Box>
+  )
+}
+
+/**
+ * The way from one box to the next: the value it carries as a badge on the upper box's bottom edge,
+ * then a line with an arrow. Without a head it ends at the badge: a result that goes nowhere further.
  */
 export function Connector({ label, head = true }: { label?: ReactNode; head?: boolean }) {
-  const line = { width: 2, height: label ? 14 : 28, bgcolor: 'text.secondary' }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Box sx={line} />
-      {label && (
-        <Typography
-          component="div"
-          sx={{
-            px: { xs: 0.75, sm: 1.25 },
-            py: 0.25,
-            border: 1,
-            borderColor: 'text.secondary',
-            borderRadius: 1,
-            bgcolor: 'background.paper',
-            fontWeight: 700,
-            fontSize: { xs: '0.85rem', sm: '0.95rem' },
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {label}
-        </Typography>
-      )}
-      {label && head && <Box sx={line} />}
-      {head && (
-        <Box
-          component="svg"
-          viewBox="0 0 14 9"
-          sx={{
-            width: 14,
-            height: 9,
-            display: 'block',
-            fill: (t) => t.palette.text.secondary,
-          }}
-        >
-          <path d="M0,0 L14,0 L7,9 z" />
-        </Box>
-      )}
+      {label ? <ValueBadge label={label} /> : <Box sx={{ width: 2, height: 28, bgcolor: 'text.secondary' }} />}
+      {label && head && <Box sx={{ width: 2, height: 22, bgcolor: 'text.secondary' }} />}
+      {head && <ArrowHead />}
+      {/* Room under a badge that ends the tree. */}
+      {label && !head && <Box sx={{ height: 6 }} />}
     </Box>
   )
 }

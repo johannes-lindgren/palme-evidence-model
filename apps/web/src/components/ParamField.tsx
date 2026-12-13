@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
 import { parseNumber } from '../format'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
+import { SetValueContext } from './setValue'
 
 /**
  * Number field bound to a shared value. It keeps what you type ("0,", "")
@@ -94,17 +95,82 @@ export function ParamGrid({ inputs, values, onChange }: { inputs: Input[]; value
   )
 }
 
-/** Parameters as small read-only text for a tree box: "Label: value unit", one after another. */
+/**
+ * A number inside a line of small text, editable in place: it looks like the bold number around it
+ * (same font, no box, a dotted underline), and shows the plain number while you type in it.
+ * Clicks and keys stay in the field, so typing in a clickable box does not open it.
+ */
+export function InlineNumber({ label, value, shown, onChange }: { label: string; value: number; /** The number as written when not editing (8,358,139). */ shown: string; onChange: (x: number) => void }) {
+  const { f } = useI18n()
+  const [text, setText] = useState<string | null>(null)
+  const editing = text !== null
+  const typed = editing ? parseNumber(text) : value
+  const bad = editing && typed === null && text.trim() !== ''
+  const current = editing ? text : shown
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
+  return (
+    <Box
+      component="input"
+      inputMode="decimal"
+      aria-label={label}
+      value={current}
+      onFocus={() => setText(Number.isFinite(value) ? f.value(value) : '')}
+      onBlur={() => setText(null)}
+      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+        setText(e.target.value)
+        const x = parseNumber(e.target.value)
+        if (x !== null) onChange(x)
+      }}
+      onClick={stop}
+      onMouseDown={stop}
+      onKeyDown={(e: KeyboardEvent) => {
+        e.stopPropagation()
+        if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur()
+      }}
+      sx={{
+        font: 'inherit',
+        fontWeight: 700,
+        color: bad ? 'error.main' : 'text.primary',
+        bgcolor: 'transparent',
+        border: 0,
+        borderBottom: '1px dotted',
+        borderColor: bad ? 'error.main' : 'text.disabled',
+        borderRadius: 0,
+        p: 0,
+        m: 0,
+        width: `calc(${Math.max(current.length, 1)}ch + 2px)`,
+        textAlign: 'left',
+        outline: 'none',
+        '&:hover': { borderColor: 'text.secondary' },
+        '&:focus': { borderBottom: '1px solid', borderColor: bad ? 'error.main' : 'primary.main', bgcolor: 'action.hover' },
+      }}
+    />
+  )
+}
+
+/**
+ * Parameters as small text for a tree box: "Label: value unit", one after another. Inside a
+ * SetValueContext provider the values can be typed in; yes/no values stay text.
+ */
 export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; values: Values; prefix?: string }) {
   const { t, ui, f, lang } = useI18n()
+  const setValue = useContext(SetValueContext)
   if (inputs.length === 0) return null
-  const shown = (i: Input) => {
+  const written = (i: Input) => {
     const v = values[i.id]
     if (i.unit === '0/1') return v === 1 ? ui.yes : ui.no
     if (!Number.isFinite(v)) return ui.noValue
     // Large whole numbers get thousands separators, so 8358139 reads as 8,358,139.
-    const s = Number.isInteger(v) && Math.abs(v) >= 10000 ? v.toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB') : f.value(v)
-    return i.unit ? `${s} ${i.unit}` : s
+    return Number.isInteger(v) && Math.abs(v) >= 10000 ? v.toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB') : f.value(v)
+  }
+  const value = (i: Input) => {
+    if (!setValue || i.unit === '0/1') return <b>{i.unit && i.unit !== '0/1' ? `${written(i)} ${i.unit}` : written(i)}</b>
+    return (
+      <>
+        <InlineNumber key={lang} label={t(i.label)} value={values[i.id]} shown={Number.isFinite(values[i.id]) ? written(i) : ''} onChange={(x) => setValue(i.id, x)} />
+        {i.unit && <b> {i.unit}</b>}
+      </>
+    )
   }
   return (
     <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
@@ -112,7 +178,7 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
       {inputs.map((i, n) => (
         <span key={i.id}>
           {n > 0 && ' · '}
-          {t(i.label)}: <b>{shown(i)}</b>
+          {t(i.label)}: {value(i)}
         </span>
       ))}
     </Typography>
