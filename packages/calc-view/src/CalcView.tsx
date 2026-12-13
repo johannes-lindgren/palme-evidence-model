@@ -29,7 +29,7 @@ export interface ViewContext<L> {
   onRef?: (id: string) => void
   /** The tooltip of a link to another tree's definition. */
   refLabel?: string
-  /** The label of a node's boxes/formula button: what a click does (formula: it is a formula now). */
+  /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
 }
 
@@ -42,11 +42,14 @@ const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : '
  */
 function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
   const [formula, setFormula] = useState(r.chain.display === 'formula')
-  const label = (ctx.displayLabel ?? defaultDisplayLabel)(formula)
+  const label = ctx.displayLabel ?? defaultDisplayLabel
   return {
     formula,
-    // A single step is the same either way: no button.
-    action: r.steps.length > 1 || r.steps.some((s) => s.branches) ? <DisplayToggle formula={formula} onToggle={() => setFormula(!formula)} label={label} /> : undefined,
+    // A single step is the same either way: no switch.
+    action:
+      r.steps.length > 1 || r.steps.some((s) => s.branches) ? (
+        <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
+      ) : undefined,
     body: (
       <>
         <Box sx={{ display: formula ? 'none' : 'block' }}>
