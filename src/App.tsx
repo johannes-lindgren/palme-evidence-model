@@ -1,5 +1,24 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Alert, AppBar, Button, Card, CardContent, Container, Dialog, DialogActions, DialogContent, Paper, Stack, Tab, Tabs, ToggleButton, ToggleButtonGroup, Toolbar, Typography } from '@mui/material'
+import {
+  Alert,
+  AppBar,
+  Button,
+  Card,
+  CardContent,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  Link,
+  Paper,
+  Stack,
+  Tab,
+  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
+  Toolbar,
+  Typography,
+} from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
 import { LibraryDialog } from './components/Library'
@@ -26,6 +45,9 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
     </Card>
   )
 }
+
+/** Where people can challenge the numbers and suggest improvements. Not set until the GitHub repository exists. */
+const ISSUES_URL: string | undefined = undefined
 
 /** One tab per suspect, nothing else. Shared evidence and inputs show inside each suspect's tree. */
 const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
@@ -96,8 +118,24 @@ export default function App() {
         </Toolbar>
       </AppBar>
 
-      {/* The counts the suspect tabs build on: who and what could have been involved. */}
       <Container maxWidth="xl" sx={{ pt: 3 }}>
+        <Alert severity="info" sx={{ mb: 3 }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
+            {ui.aboutTitle}
+          </Typography>
+          <Typography variant="body2">
+            {ui.aboutText}{' '}
+            {ISSUES_URL ? (
+              <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
+                {ui.aboutIssues}
+              </Link>
+            ) : (
+              ui.aboutIssues
+            )}
+            .
+          </Typography>
+        </Alert>
+        {/* The counts the suspect tabs build on: who and what could have been involved. */}
         <Section title={ui.factsTitle}>
           <FactsSection model={model} values={values} onOpen={setOpen} />
         </Section>

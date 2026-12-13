@@ -88,6 +88,10 @@ const en = {
   handguns: (n: string) => (n === '1' ? '1 handgun' : `${n} handguns`),
   revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357s`),
   factsTitle: 'Shared calculations',
+  aboutTitle: 'About this page',
+  aboutText:
+    'The aim is to give people who were wrongly pointed out as the murderer some vindication, and to make an honest, transparent estimate. It is not meant as speculation, but to put numbers where there has been wild speculation. Evidence that cannot be put into numbers yet is listed under each suspect, under “Other evidence”, and is left out of the calculation until numbers can back it up. Every number and calculation is published openly, as open source, so that anyone can check, challenge and improve it. Nothing here is meant to misrepresent anyone; it is all done in good faith. Suggest improvements in the',
+  aboutIssues: 'issues on GitHub',
   factsNote: 'These calculations are used below, in the probability calculation for each suspect.',
   comment: 'Comment',
   overlaps: 'Overlaps',
@@ -223,6 +227,10 @@ const sv: Ui = {
   notCountedNote: 'Räknas inte än. Det har ingen effekt tills det finns siffror.',
   evidence: 'Bevis',
   otherEvidence: 'Övriga bevis',
+  aboutTitle: 'Om sidan',
+  aboutText:
+    'Syftet är att ge upprättelse åt dem som felaktigt pekats ut som mördaren, och att göra en ärlig och öppen uppskattning. Det är inte tänkt som spekulation, utan som siffror där det har spekulerats vilt. Bevis som ännu inte kan uttryckas i siffror listas under varje misstänkt, under ”Övriga bevis”, och räknas inte in förrän siffror kan backa upp dem. Alla siffror och beräkningar publiceras öppet, som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra dem. Inget här är tänkt att ge en felaktig bild av någon; allt är gjort i god tro. Föreslå förbättringar i',
+  aboutIssues: 'ärendena (issues) på GitHub',
   value: 'Värde',
   unit: 'Enhet',
   howSure: 'Hur säkert',
