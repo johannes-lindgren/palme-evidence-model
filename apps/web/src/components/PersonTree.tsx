@@ -61,9 +61,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
   const shareOf = (g: string) => weights[g] / totalWeight
 
   /** One case (Andersson alone): its starting probability and its evidence side by side, joined in its share of all cases. */
-  const caseBlock = (h: Hypothesis): Block => {
+  const caseParts = (h: Hypothesis) => {
     const name = who(h, t)
-    const caseName = cases.length > 1 ? t(h.name) : name
     // The evidence that sets this person's probability before the evidence: the item counted in the
     // prior that shares most inputs with their prior (the pool; for Engström, being at the scene).
     const priorInputs = inputsOf(result.priorTerms[h.id])
@@ -319,18 +318,30 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       between: true,
     }
     const start: Block = startMembers.length === 1 ? branch(startMembers[0]) : { node: <Column blocks={startMembers.flatMap((m) => blocks(m))} />, out: f.chance(result.prior[h.id]) }
-    // His share: each case's starting probability times its factor, as a share of all cases together.
-    const rows = model.hypotheses.map((x) => ({ x, p: result.prior[x.id], F: factorOf(x.id, allItems), share: shareOf(x.id) })).sort((a, b) => b.share - a.share)
+    return { start, evidence, width: Math.max(1, evidenceMembers.length) }
+  }
+
+  /**
+   * The share step: the starting probability (left) and the evidence (right) side by side, joined in his share of
+   * all cases. `group` are the cases counted as one row (Andersson alone and hired, when the evidence fits both alike).
+   */
+  const shareBlock = (group: Hypothesis[], start: Block, evidence: Block, width: number, title: string, startWidth = 1): Block => {
+    const inGroup = (id: string) => group.some((x) => x.id === id)
+    const F = factorOf(group[0].id, allItems)
+    const rows = [
+      { id: 'group', name: title, p: group.reduce((a, x) => a + result.prior[x.id], 0), F, share: group.reduce((a, x) => a + shareOf(x.id), 0), mine: true },
+      ...model.hypotheses.filter((x) => !inGroup(x.id)).map((x) => ({ id: x.id, name: t(x.name), p: result.prior[x.id], F: factorOf(x.id, allItems), share: shareOf(x.id), mine: false })),
+    ].sort((a, b) => b.share - a.share)
     return {
       node: (
         <Fork
-          key={`case-${h.id}`}
+          key={`share-${group[0].id}`}
           branches={[start, evidence]}
-          // The evidence is itself a fork: as wide as its branches.
-          weights={[1, Math.max(1, evidenceMembers.length)]}
+          // Each side is as wide as its branches: the evidence fork, and one start per case.
+          weights={[startWidth, width]}
           join={
             <TreeNode
-              title={ui.chanceItWas(caseName)}
+              title={ui.chanceItWas(title)}
               description={ui.shareNote(refName)}
               arrowsBeside
               corner={ui.shareChip}
@@ -354,8 +365,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
                   </thead>
                   <tbody>
                     {rows.map((row) => (
-                      <Box component="tr" key={row.x.id} sx={{ fontWeight: row.x.id === h.id ? 700 : 400 }}>
-                        <td>{t(row.x.name)}</td>
+                      <Box component="tr" key={row.id} sx={{ fontWeight: row.mine ? 700 : 400 }}>
+                        <td>{row.name}</td>
                         <td>{f.chance(row.p)}</td>
                         <td>{row.F === undefined ? '–' : row.F === 0 ? '0' : f.factor(row.F)}</td>
                         <td>{f.chance(row.share)}</td>
@@ -368,43 +379,60 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           }
         />
       ),
-      out: f.chance(result.posterior[h.id]),
+      out: f.chance(group.reduce((a, x) => a + result.posterior[x.id], 0)),
       between: true,
     }
   }
 
-  const caseBlocks = cases.map(caseBlock)
   const person = cases.reduce((s, x) => s + result.posterior[x.id], 0)
   const notPerson = Object.entries(result.posterior).reduce((s, [id, q]) => (cases.some((x) => x.id === id) ? s : s + q), 0)
-  // Several cases: each folded to its title and share, side by side, added up in a Σ that is the tab's result.
+  // When the evidence fits all his cases alike (Andersson alone or hired: same gun, same witnesses, same behaviour),
+  // it is worked out once: his cases' starting probabilities are added up first, then multiplied by the evidence.
+  const sameEvidence = cases.length > 1 && result.items.every((r) => cases.every((x) => Math.abs(r.likelihood[x.id] - r.likelihood[cases[0].id]) <= 1e-12 * Math.abs(r.likelihood[cases[0].id])))
+  const parts = cases.map(caseParts)
+  const caseStart = (x: Hypothesis, n: number): Block => ({
+    node: <TreeNode key={x.id} title={ui.startOf(t(x.name))} value stacked inside={<Column blocks={[{ ...parts[n].start, out: undefined }]} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
+    out: f.chance(result.prior[x.id]),
+  })
+  const sigma = (
+    <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
+      Σ
+    </Box>
+  )
   const body: Block =
-    caseBlocks.length === 1
-      ? caseBlocks[0]
-      : {
-          node: (
-            <Fork
-              key="cases"
-              branches={cases.map((x, n) => ({
-                node: <TreeNode key={x.id} title={t(x.name)} value stacked inside={<Column blocks={[caseBlocks[n]]} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
-                out: caseBlocks[n].out,
-              }))}
-              join={
-                <TreeNode
-                  title={ui.chanceItWas(personName)}
-                  description={ui.sumNote}
-                  arrowsBeside
-                  corner={
-                    <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-                      Σ
-                    </Box>
-                  }
-                />
-              }
-            />
-          ),
-          out: f.chance(person),
-          between: true,
-        }
+    cases.length === 1
+      ? shareBlock(cases, parts[0].start, parts[0].evidence, parts[0].width, personName)
+      : sameEvidence
+        ? shareBlock(
+            cases,
+            {
+              node: <Fork key="starts" branches={cases.map(caseStart)} join={<TreeNode title={ui.startOf(personName)} description={ui.startsNote} arrowsBeside corner={sigma} />} />,
+              out: f.chance(cases.reduce((a, x) => a + result.prior[x.id], 0)),
+              between: true,
+            },
+            parts[0].evidence,
+            parts[0].width,
+            personName,
+            // One start card per case.
+            cases.length,
+          )
+        : {
+            // Evidence that differs between his cases: each case worked out on its own, then added up.
+            node: (
+              <Fork
+                key="cases"
+                branches={cases.map((x, n) => {
+                  const b = shareBlock([x], parts[n].start, parts[n].evidence, parts[n].width, t(x.name))
+                  return { node: <TreeNode key={x.id} title={t(x.name)} value stacked inside={<Column blocks={[b]} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />, out: b.out }
+                })}
+                join={<TreeNode title={ui.chanceItWas(personName)} description={ui.sumNote} arrowsBeside corner={sigma} />}
+              />
+            ),
+            out: f.chance(person),
+            between: true,
+          }
+  // His cases' split: with the same evidence, in the ratio of their starting probabilities.
+  const split = cases.length > 1 ? cases.map((x) => `${t(x.name)}: ${f.chance(result.posterior[x.id])}`).join(' · ') : undefined
 
   return (
     <NestRoot>
@@ -425,6 +453,11 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {ui.chanceItWasNot(personName)}: <b>{f.chance(notPerson)}</b>
         </Typography>
+        {split && (
+          <Typography variant="body2" color="text.secondary">
+            {split}
+          </Typography>
+        )}
       </Stack>
     </NestRoot>
   )

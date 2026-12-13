@@ -91,11 +91,12 @@ const en = {
   forkJoin: 'All of it together',
   finalNote: 'His starting probability updated with all the evidence (Bayes).',
   forkJoinNote: (who: string) => `Every piece of evidence multiplied: how much likelier all of it is if it was him than if it was ${who}.`,
-  shareNote: (who: string) =>
-    `Each case’s starting probability times how much likelier the evidence is for it than for ${who}; his share is his part of all of them together (Bayes).`,
+  shareNote: (who: string) => `Each case’s starting probability times how much likelier the evidence is for it than for ${who}; his share is his part of all of them together (Bayes).`,
   shareChip: 'share',
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Share' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
+  startOf: (who: string) => `Starting probability: ${who}`,
+  startsNote: 'His cases’ starting probabilities added up. The evidence fits each of them alike, so it is counted once, below.',
   relativeNote: 'Compared with a given male.',
   ageChartTitle: 'How old the witnesses said the gunman was',
   ageChartNote: (sd: string, together: string) =>
@@ -122,11 +123,11 @@ const en = {
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
     outside: 'below 50%',
-    onlyOne:
-      'At most one suspect can reach any of these standards: the probabilities of all suspects add up to at most 100%, and every standard is above 50%.',
+    onlyOne: 'At most one suspect can reach any of these standards: the probabilities of all suspects add up to at most 100%, and every standard is above 50%.',
     doubtItWasNot: 'sure it was him, and the doubt left →',
     tableTitle: 'Who would convict on this probability alone?',
-    tableLead: 'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
+    tableLead:
+      'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
     verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
     notes: [
       'Surveys: US judges were asked three times. [Simon & Mahan 1971](simonMahan) got 89% on average, but the answers split into roughly equal groups at 100%, 90–95% and 80%. McCauliff 1982 got 90.3% (195 federal judges) and [Hansberry et al. 2016](judicature) 90.1% (124 judges). The jurors’ 79% is also from Simon & Mahan.',
@@ -292,11 +293,12 @@ const sv: Ui = {
   forkJoin: 'Allt tillsammans',
   finalNote: 'Hans startsannolikhet uppdaterad med all bevisning (Bayes).',
   forkJoinNote: (who: string) => `Alla bevis multiplicerade: hur mycket troligare de tillsammans är om det var han än om det var ${who}.`,
-  shareNote: (who: string) =>
-    `Varje falls startsannolikhet gånger hur mycket troligare bevisningen är för det än för ${who}; hans andel är hans del av alla tillsammans (Bayes).`,
+  shareNote: (who: string) => `Varje falls startsannolikhet gånger hur mycket troligare bevisningen är för det än för ${who}; hans andel är hans del av alla tillsammans (Bayes).`,
   shareChip: 'andel',
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Andel' },
   sumNote: 'Hans fall ihop: det var han, ensam eller i en konspiration.',
+  startOf: (who: string) => `Startsannolikhet: ${who}`,
+  startsNote: 'Hans falls startsannolikheter ihop. Bevisningen passar alla lika, så den räknas en gång, nedan.',
   relativeNote: 'Jämfört med en given man.',
   ageChartTitle: 'Hur gammal vittnena sa att gärningsmannen var',
   ageChartNote: (sd: string, together: string) =>
@@ -322,11 +324,11 @@ const sv: Ui = {
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
     outside: 'under 50 %',
-    onlyOne:
-      'Högst en misstänkt kan nå upp till något av kraven: sannolikheterna för alla misstänkta blir tillsammans högst 100 %, och varje krav ligger över 50 %.',
+    onlyOne: 'Högst en misstänkt kan nå upp till något av kraven: sannolikheterna för alla misstänkta blir tillsammans högst 100 %, och varje krav ligger över 50 %.',
     doubtItWasNot: 'säker på att det var han, och tvivlet som återstår →',
     tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
-    tableLead: 'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
+    tableLead:
+      'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
     verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
     notes: [
       'Enkäter: amerikanska domare har tillfrågats tre gånger. [Simon & Mahan 1971](simonMahan) fick 89 % i snitt, men svaren delade sig i ungefär lika stora grupper vid 100 %, 90–95 % och 80 %. McCauliff 1982 fick 90,3 % (195 federala domare) och [Hansberry m.fl. 2016](judicature) 90,1 % (124 domare). Jurymedlemmarnas 79 % kommer också från Simon & Mahan.',
