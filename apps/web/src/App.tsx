@@ -28,13 +28,14 @@ import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
+import { useScenarios } from './useScenarios'
 import ModelOverview from './components/ModelOverview'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf, type Result } from './model/bayes'
 import { handoverModel as model } from './model/handover'
-import type { EvidenceItem, Values } from './model/types'
+import type { EvidenceItem } from './model/types'
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -66,7 +67,8 @@ const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
-  const [values, setValues] = useState<Values>(defaults)
+  const scenarios = useScenarios(model.presets, defaults)
+  const { values } = scenarios
   const [enabled, setEnabled] = useState<Set<string>>(() => new Set(ALL_A))
   // Evidence item opened from a tree box (its math and sources).
   const [open, setOpen] = useState<string | null>(null)
@@ -101,13 +103,13 @@ export default function App() {
       else next.add(id)
       return next
     })
-  const setValue = (id: string, x: number) => setValues((v) => ({ ...v, [id]: x }))
+  const setValue = scenarios.setValue
   const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
   // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
-  const scenario = <PresetBar builtIn={model.presets} defaults={defaults} values={values} onApply={setValues} />
+  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} />
 
   return (
     <OpenRefContext value={library.open}>

@@ -535,15 +535,6 @@ export const handoverModel: Model = {
       note: tx('evidence.json defaults.', 'Standardvärdena i evidence.json.'),
       values: withoutIllegal(data.presets.realistic) as Values,
     },
-    {
-      id: 'pessimistic',
-      name: tx('Pessimistic', 'Pessimistiskt'),
-      note: tx(
-        'More illegal .357s (illegal-guns handover: .357s illegal 7 times as often; illegal guns 53% of those used in killings). From evidence.json: likelier that a gun was wrongly cleared or borrowed, less likely a coat, and Andersson owns no jacket.',
-        'Fler illegala .357:or (överlämningen om illegala vapen: .357:or illegala 7 gånger så ofta; illegala vapen 53 % av dem vid dödligt våld). Från evidence.json: troligare att ett vapen avskrevs felaktigt eller lånades, mindre troligt en rock, och Andersson äger ingen jacka.',
-      ),
-      values: Object.fromEntries(Object.entries(withoutIllegal(data.presets.pessimistic)).map(([k, x]) => [k, typeof x === 'boolean' ? Number(x) : x])) as Values,
-    },
   ],
   prior,
   facts: FACTS,
