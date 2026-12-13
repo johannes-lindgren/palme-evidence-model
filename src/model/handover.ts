@@ -232,7 +232,7 @@ const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', '
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
 
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
-const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
+const HIRED_INPUTS = ['leader_attacks_handgun', 'weapon_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
@@ -361,7 +361,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       const handgun = leaf(
         tx('Attacked with a handgun at close range: handgun attacks / attacks on leaders', 'Attackerade med ett handeldvapen på nära håll: attacker med handeldvapen / attacker mot ledare'),
         plotHandgunShare(v),
-        { input: ['leader_attacks_handgun', 'leader_attacks'] },
+        { input: ['leader_attacks_handgun', 'weapon_attacks'] },
       )
       const a357 = leaf(
         tx(
@@ -449,6 +449,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
 /** Set-A items with no formula of their own, and where they are counted instead. */
 const COUNTED_IN: Record<string, string> = {
   pool: 'prior',
+  plot_base_rate: 'prior',
   no_alibi: 'prior',
   a_lived_nearby: 'prior',
   e_presence: 'prior',
@@ -460,6 +461,7 @@ const COUNTED_IN: Record<string, string> = {
 /** Parameters each item uses, beyond those listed in evidence.json. */
 const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   pool: POOL_INPUTS,
+  plot_base_rate: PLOT_INPUTS,
   no_alibi: ['share_living_alone'],
   age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [
@@ -474,7 +476,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
     'pettersson_height_cm',
   ],
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_owns_coat', 'andersson_owns_jacket', 'engstrom_owns_coat', 'engstrom_owns_jacket', 'pettersson_owns_coat', 'pettersson_owns_jacket'],
-  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
+  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'weapon_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],

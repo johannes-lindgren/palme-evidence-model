@@ -1,6 +1,8 @@
 import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
-import { citedBy, entry, SOURCES, WRITEUPS, type Entry, type Source, type WriteUp } from '../library'
+import { baseId, citedBy, entry, SOURCES, WRITEUPS, type Entry, type Source, type WriteUp } from '../library'
+import { CASES_ID } from '../library/cases'
+import CasesTable from './CasesTable'
 import type { Model } from '../model/types'
 import { useOpenRef } from './libraryContext'
 import Markdown from './Markdown'
@@ -18,7 +20,11 @@ export function RefLinks({ ids, label }: { ids: string[]; label?: string }) {
   const { ui } = useI18n()
   const open = useOpenRef()
   const name = useName()
-  const entries = [...new Set(ids)].map(entry).filter((e): e is Entry => !!e)
+  // Keep the id as given: it may name a view of the entry ("assassination-cases#like-palme").
+  const entries = [...new Set(ids)].flatMap((id) => {
+    const e = entry(id)
+    return e ? [{ ...e, ref: id }] : []
+  })
   if (entries.length === 0) return null
   return (
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
@@ -29,11 +35,11 @@ export function RefLinks({ ids, label }: { ids: string[]; label?: string }) {
       )}
       {entries.map((e) => (
         <Chip
-          key={e.id}
+          key={e.ref}
           size="small"
           variant={isWriteUp(e) ? 'filled' : 'outlined'}
           label={`${isWriteUp(e) ? ui.writeUp : ui.source}: ${name(e)}`}
-          onClick={() => open(e.id)}
+          onClick={() => open(e.ref)}
           sx={{ maxWidth: '100%' }}
         />
       ))}
@@ -73,7 +79,7 @@ function UsedBy({ id, model }: { id: string; model: Model }) {
   )
 }
 
-function SourceView({ s }: { s: Source }) {
+function SourceView({ s, view }: { s: Source; view?: string }) {
   const { t, ui } = useI18n()
   return (
     <Stack spacing={1}>
@@ -86,6 +92,7 @@ function SourceView({ s }: { s: Source }) {
           {ui.openSource}
         </Link>
       )}
+      {s.id === CASES_ID && <CasesTable onlyLikePalme={view === 'like-palme'} />}
     </Stack>
   )
 }
@@ -172,8 +179,8 @@ export function LibraryDialog({ stack, onBack, onClose, model }: { stack: string
       </DialogTitle>
       <DialogContent dividers>
         {id === 'all' && <Index />}
-        {e && (isWriteUp(e) ? <WriteUpView w={e} /> : <SourceView s={e} />)}
-        {e && <UsedBy id={e.id} model={model} />}
+        {e && (isWriteUp(e) ? <WriteUpView w={e} /> : <SourceView key={id} s={e} view={id.split('#')[1]} />)}
+        {e && <UsedBy id={baseId(e.id)} model={model} />}
       </DialogContent>
       <DialogActions>
         {stack.length > 1 && <Button onClick={onBack}>{ui.back}</Button>}

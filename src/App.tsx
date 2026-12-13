@@ -188,8 +188,8 @@ export default function App() {
                   model={model}
                   full={full}
                   items={model.items.filter(
-                    // The pool and the alibi are the lone killers' starting probability, not the plot's.
-                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior'),
+                    // The pool and the alibi are the lone killers' starting probability, not the plot's; the plot base rate is everyone's.
+                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior' && i.id !== 'plot_base_rate'),
                   )}
                   hyps={[hypOf(tab)]}
                   {...listProps}

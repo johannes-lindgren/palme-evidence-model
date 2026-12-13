@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { CASES, isPlot, likePalme } from './cases'
+import { EXTRA_PARAMS } from '../data/texts'
 import { handoverModel as m } from '../model/handover'
 import { citedBy, entry, INPUT_REFS, ITEM_REFS, SOURCES, TREE_REFS, WRITEUPS } from '.'
 import { inline, parse } from './markdown'
@@ -69,5 +71,15 @@ describe('markdown', () => {
     const b = parse((WRITEUPS[0].body as { en: string }).en)
     expect(b.filter((x) => x.t === 'h').length).toBeGreaterThanOrEqual(6)
     expect(b.filter((x) => x.t === 'table').length).toBe(2)
+  })
+})
+
+describe('the list of attacks', () => {
+  it('has 123 attacks, and the attacks like Palme\'s give the plot inputs', () => {
+    const like = CASES.filter(likePalme)
+    const input = (id: string) => EXTRA_PARAMS.find((p) => p.id === id)!.value
+    expect(CASES).toHaveLength(123)
+    expect(like).toHaveLength(input('leader_attacks'))
+    expect(like.filter(isPlot)).toHaveLength(input('leader_attacks_plots'))
   })
 })

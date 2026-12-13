@@ -190,22 +190,35 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'leader_attacks',
-    label: tx('Attacks on well-known leaders in established democracies since 1945', 'Attacker mot välkända ledare i etablerade demokratier sedan 1945'),
-    value: 10,
-    status: 'rough',
+    label: tx(
+      'Attacks like Palme’s since 1900: Western democracy, on foot in public, little or no guard, a gun',
+      'Attacker som den mot Palme sedan 1900: västerländsk demokrati, till fots på allmän plats, lite eller inget skydd, skjutvapen',
+    ),
+    value: 26,
+    status: 'sourced',
     source: tx(
-      'Claude’s quick count from memory, to be checked case by case in the full search. Serving or former heads of state or government in Western Europe, North America, Israel and Japan, plus Anna Lindh, killed or shot at; Palme left out: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler).',
-      'Claudes snabba räkning ur minnet, att kontrollera fall för fall i den fullständiga sökningen. Sittande eller tidigare stats- eller regeringschefer i Västeuropa, Nordamerika, Israel och Japan, plus Anna Lindh, dödade eller beskjutna; Palme utelämnad: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler).',
+      'Counted from our list of 123 attacks on well-known people since 1900 (docs/research/assassinations/cases.csv; write-up “Lone gunman or plot”). Attacks actually carried out; coups, wars and foiled plots left out; celebrities left out; Palme left out. Western democracy means Europe, North America or Australia, democratic at the time.',
+      'Räknat ur vår lista över 123 attacker mot välkända personer sedan 1900 (docs/research/assassinations/cases.csv; utredningen ”Ensam gärningsman eller konspiration”). Attacker som faktiskt genomfördes; kupper, krig och avslöjade planer utelämnade; kändisar utelämnade; Palme utelämnad. Västerländsk demokrati betyder Europa, Nordamerika eller Australien, demokratiskt vid tillfället.',
     ),
   },
   {
     id: 'leader_attacks_plots',
     label: tx('Of those, plots (more than one person behind it)', 'Av dem, konspirationer (fler än en person bakom)'),
-    value: 2,
+    value: 6,
+    status: 'sourced',
+    source: tx(
+      'Erzberger 1921 (Organisation Consul), Field Marshal Wilson 1922 and O’Higgins 1927 (the IRA), Malcolm X 1965 (Nation of Islam members), Cools 1991 (hired killers), and John Paul II 1981 (Ağca, likely with helpers; disputed). Disputed the other way: Martin Luther King, Robert Kennedy, George I of Greece, Ritavuori, Dutschke and Charlie Kirk, all officially lone. Reading every disputed case as a plot gives 12; reading John Paul II as lone gives 5.',
+      'Erzberger 1921 (Organisation Consul), fältmarskalk Wilson 1922 och O’Higgins 1927 (IRA), Malcolm X 1965 (medlemmar i Nation of Islam), Cools 1991 (inhyrda mördare) och Johannes Paulus II 1981 (Ağca, troligen med medhjälpare; omstritt). Omstridda åt andra hållet: Martin Luther King, Robert Kennedy, Georg I av Grekland, Ritavuori, Dutschke och Charlie Kirk, alla officiellt ensamma. Räknas alla omstridda fall som konspirationer blir det 12; räknas Johannes Paulus II som ensam blir det 5.',
+    ),
+  },
+  {
+    id: 'weapon_attacks',
+    label: tx('Attacks on leaders in established democracies since 1945, for the weapon share', 'Attacker mot ledare i etablerade demokratier sedan 1945, för vapenandelen'),
+    value: 10,
     status: 'rough',
     source: tx(
-      'Moro (the Red Brigades) and Rabin (the shooter’s brother and a friend were convicted with him). Kennedy is disputed: the House Select Committee on Assassinations (1979) found a probable conspiracy; counting it would add one.',
-      'Moro (Röda brigaderna) och Rabin (skyttens bror och en vän dömdes med honom). Kennedy är omstritt: den amerikanska representanthusets utskott för mordutredningar (1979) fann en trolig konspiration; räknas det tillkommer ett.',
+      'Claude’s quick count from memory, used only for how often attacks are with a handgun at close range. Serving or former heads of state or government in Western Europe, North America, Israel and Japan, plus Anna Lindh, killed or shot at; Palme left out: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). The full list in the plot write-up does not yet record the kind of gun.',
+      'Claudes snabba räkning ur minnet, används bara för hur ofta attacker sker med ett handeldvapen på nära håll. Sittande eller tidigare stats- eller regeringschefer i Västeuropa, Nordamerika, Israel och Japan, plus Anna Lindh, dödade eller beskjutna; Palme utelämnad: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). Den fullständiga listan i utredningen om konspiration anger ännu inte vapentyp.',
     ),
   },
   {
@@ -544,6 +557,7 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
 export const ITEM_SHORT: Record<string, Text> = {
   pool: tx('Pool', 'Urval'),
   no_alibi: tx('No alibi', 'Inget alibi'),
+  plot_base_rate: tx('Plots among attacks like Palme’s', 'Konspirationer bland attacker som den mot Palme'),
   age: tx('Age', 'Ålder'),
   height: tx('Height', 'Längd'),
   clothing: tx('Clothing', 'Klädsel'),
@@ -573,6 +587,13 @@ export const STATUS_SV: Record<string, string> = {
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
+  plot_base_rate: {
+    title: 'Hur ofta attacker som den mot Palme var konspirationer',
+    description:
+      'Hur ofta attacker som liknar den mot Palme planerades av fler än en person: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur vår lista över attacker mot välkända personer, där varje fall är klassat som en ensam gärningsmans eller en konspiration.',
+    formula: 'Sannolikhet för konspiration = konspirationer bland attackerna som den mot Palme / alla attacker som den mot Palme.',
+    comment: 'Omstridda fall är räknade efter den officiella eller mest accepterade läsningen; utredningen visar hur mycket andelen ändras om de räknas åt andra hållet.',
+  },
   x_cinema_same_evening: {
     title: 'Paret Palme bestämde sig för bion samma kväll, utan livvakter',
     description: 'Paret Palme bestämde sig för biobesöket samma kväll och hade inga livvakter. En planerad konspiration hade behövt följa efter dem eller få veta det i tid.',
