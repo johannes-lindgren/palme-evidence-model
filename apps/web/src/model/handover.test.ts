@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest'
+import { branchTotals, evaluate, valuesOf } from './bayes'
+import { handoverModel as m, leavesOf } from './handover'
+import { valueOf } from './terms'
+import { flattenTree, PRIOR_STEPS } from './types'
+import { workedExample } from './workedExample'
+import { ageLikelihood, witnessesCombined, witnessesFit } from './age'
+import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+
+/** Inputs plus the values calculated from them (illegal .357s), as evaluate uses them. */
+const v = m.derive!(valuesOf(m))
+const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0)
+const pessimistic = { ...v, ...m.presets.find((p) => p.id === 'pessimistic')!.values } as Record<string, number>
+
+describe('handover model', () => {
+  it('reads all 41 items, 8 hypotheses and every parameter from evidence.json', () => {
+    expect(m.items).toHaveLength(41)
+    expect(m.hypotheses).toHaveLength(8)
+    expect(m.inputs.map((i) => i.id)).toContain('height_witness_error_cm')
+  })
+
+  const facts = (vals: Record<string, number>) =>
+    evaluateTrees(
+      m.facts!.flatMap((s) => s.trees),
+      vals,
+    )
+  const start = (h: string, vals: Record<string, number>) => evaluateChain(m.start!(h, vals)!, vals, refsFrom(facts(vals)))
+
+  it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
+    for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
+      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot', 'andersson_hired']) expect(start(h, vals).value).toBeCloseTo(valueOf(m.prior(vals)[h]), 12)
+  })
+
+  it('counts people: 100,000 within reach, 50,000 men, 14,000 with no alibi; 750 men out near the scene, alone', () => {
+    const r = facts(v)
+    expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000, 14000])
+    expect(r.street.value).toBeCloseTo(5000 * 0.5 * 0.3, 9)
+    // The people first, then the suspect is the one among them.
+    expect(start('andersson_alone', v).steps[0].operand).toBeCloseTo(14000, 9)
+    expect(start('engstrom_alone', v).steps[0].operand).toBeCloseTo(750, 9)
+    expect(m.start!('andersson_alone', v)!.steps[1].lines!.map((l) => l.link)).toEqual(['a_lived_nearby', 'no_alibi'])
+  })
+
+  it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {
+    const r = facts(v).illegal_357_per_man
+    expect(r.value).toBeCloseTo(v.illegal_357_stockholm / v.men_stockholm, 12)
+    expect(r.unit).toBe('probability')
+  })
+
+  it('"Acted alone" is a step only while the probability of a plot is above 0, and uses the plot tree', () => {
+    expect(m.start!('andersson_alone', { ...v, leader_attacks_plots: 0 })!.steps).toHaveLength(2)
+    expect(start('andersson_alone', v).steps[2].ref?.oneMinus).toBe(true)
+  })
+
+  it('every suspect’s tree lists the starting steps first and every item once, in the order they are computed', () => {
+    const computed = m.items.filter((i) => i.set === 'A' && i.breakdown).map((i) => i.id)
+    for (const h of ['andersson_alone', 'engstrom_alone', 'pettersson_alone']) {
+      const order = flattenTree(m.treeFor!(h))
+      expect(order[0]).toBe(PRIOR_STEPS)
+      expect(new Set(order).size).toBe(order.length)
+      const listed = order.filter((id) => id !== PRIOR_STEPS)
+      expect(listed).toEqual(computed.filter((id) => listed.includes(id)))
+      for (const id of listed) expect(computed).toContain(id)
+    }
+  })
+
+  it('the other suspects’ evidence sits in one node, with a node per suspect who has evidence of his own', () => {
+    for (const h of ['engstrom_alone', 'pettersson_alone']) {
+      const last = m.treeFor!(h).at(-1)!
+      if (typeof last === 'string') throw new Error('expected a node')
+      expect(last.id).toBe('other_suspects')
+      expect(last.members.map((x) => (typeof x === 'string' ? x : x.id))).toEqual(['about_andersson'])
+      expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_board_absence', 'a_suicide'])
+    }
+    // Engström and Pettersson have no counted evidence of their own yet, so Andersson's tab has no such node.
+    expect(m.treeFor!('andersson_alone')).toEqual(m.tree)
+  })
+
+  it('suicide counts ×1 until all four probabilities are set, then guilty / not guilty', () => {
+    const item = m.items.find((i) => i.id === 'a_suicide')!
+    const unset = item.breakdown!({ ...v, suicide_if_guilty: NaN, suicide_if_innocent: NaN })
+    expect(valueOf(unset.andersson_alone)).toBe(1)
+    expect(valueOf(unset.engstrom_alone)).toBe(1)
+    const set = item.breakdown!({ ...v, suicide_if_guilty: 0.3, suicide_if_innocent: 0.1, suicide_at_door_if_guilty: 0.06, suicide_at_door_if_innocent: 0.04 })
+    expect(valueOf(set.andersson_alone) / valueOf(set.engstrom_alone)).toBeCloseTo(4.5, 12)
+  })
+
+  it('every set-A item either multiplies or says where it is counted', () => {
+    for (const i of m.items.filter((x) => x.set === 'A')) expect(!!i.breakdown !== !!i.countedIn).toBe(true)
+  })
+
+  it('every parameter an item uses exists', () => {
+    const ids = new Set(m.inputs.map((i) => i.id))
+    for (const i of m.items) for (const id of i.inputs) expect(ids.has(id)).toBe(true)
+  })
+
+  it('priors sum to 1, and the pool (not filtered by age) is about 14,000', () => {
+    const prior = m.prior(v)
+    expect(sum(Object.fromEntries(Object.entries(prior).map(([k, t]) => [k, valueOf(t)])))).toBeCloseTo(1, 12)
+    expect(1 / valueOf(m.prior({ ...v, leader_attacks_plots: 0 }).andersson_alone)).toBeCloseTo(14000, 6)
+  })
+
+  it('age is counted once, in the Age evidence: the witnesses’ curve at his age, relative to a given male (1)', () => {
+    expect(facts(v).people.steps.some((s) => s.inputs.includes('share_men_age_30_44'))).toBe(false)
+    const age = m.items.find((i) => i.id === 'age')!.breakdown!(v)
+    expect(valueOf(age.someone_else_lone)).toBe(1)
+    // Closer to the witnesses' mean fits better: Pettersson (38) and Andersson (looked about 38) beat Engström (52).
+    expect(valueOf(age.pettersson_alone)).toBeGreaterThan(valueOf(age.engstrom_alone))
+    expect(valueOf(age.andersson_alone)).toBeGreaterThan(valueOf(age.engstrom_alone))
+    // Same mean and SD, at his age: the ratio of two curve heights.
+    // Wider witness error flattens the curves: Engström (52) gets less unlikely.
+    const wide = { ...v, age_witness_mean_error: v.age_witness_mean_error * 2 }
+    expect(ageLikelihood(wide, 'engstrom')).toBeGreaterThan(ageLikelihood(v, 'engstrom'))
+    // The witnesses' curves peak between 35 and 41, where the combined curve is centred.
+    expect(witnessesCombined(v).centre).toBeCloseTo(39.3, 1)
+    const peak = Array.from({ length: 401 }, (_, i) => 20 + i / 10).reduce((best, x) => (witnessesFit(x, v) > witnessesFit(best, v) ? x : best), 20)
+    expect(peak).toBeGreaterThan(35)
+    expect(peak).toBeLessThan(41)
+  })
+
+  it('posterior sums to 1; plot is 0 while P(plot) = 0', () => {
+    const r = evaluate(m, v)
+    expect(sum(r.posterior)).toBeCloseTo(1, 12)
+    expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
+  })
+
+  it('clothing matches the handover table (c ≈ 0.85): Andersson 2.0, Engström 1.7, Pettersson 0.3', () => {
+    const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
+    expect(valueOf(t.andersson_alone)).toBeCloseTo(2.0, 6)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.7, 1)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.3, 1)
+  })
+
+  it('height, simple version: an unknown man falls in 180–185 about 26% of the time (LR ≈ 3.8)', () => {
+    const t = m.items.find((i) => i.id === 'height')!.breakdown!(v)
+    expect(1 / valueOf(t.someone_else_lone)).toBeCloseTo(3.8, 1)
+  })
+
+  it('Andersson comes out on top, and more untested guns or the pessimistic preset lowers him', () => {
+    const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
+    const best = a(v)
+    expect(best).toBeGreaterThan(0.99)
+    expect(a({ ...v, untested_licensed_357: 20 })).toBeLessThan(best)
+    expect(a(pessimistic)).toBeLessThan(best)
+  })
+})
+
+describe('worked example', () => {
+  it('has 3 hypotheses and 2 items, and the posterior sums to 1', () => {
+    expect(workedExample.hypotheses).toHaveLength(3)
+    expect(workedExample.items).toHaveLength(2)
+    expect(sum(evaluate(workedExample, v).posterior)).toBeCloseTo(1, 12)
+  })
+
+  it('matches a hand calculation', () => {
+    // Priors: A = 1/3640, E = 1/2000, rest. Gun: A 1, others 1/483. Height: named 1, other ≈ 0.2610.
+    const r = evaluate(workedExample, v)
+    const pa = 1 / 3640
+    const pe = 1 / 2000
+    const po = 1 - pa - pe
+    const share = 0.26096 // Φ(6/6.5) − Φ(1/6.5)
+    const a = pa
+    const e = pe / 483
+    const o = (po / 483) * share
+    expect(r.posterior.andersson_alone).toBeCloseTo(a / (a + e + o), 3)
+  })
+
+  it('a tested gun counts only if the killer handed it in: at 0, other licensed owners are ruled out (with one untested gun)', () => {
+    expect(v.killer_hands_in_gun).toBe(0.01)
+    const none = { ...v, killer_hands_in_gun: 0 }
+    expect(evaluate(m, none).posterior.other_local_owner).toBe(0)
+    expect(evaluate(m, { ...v, killer_hands_in_gun: 1 }).posterior.other_local_owner).toBeGreaterThan(0)
+  })
+
+  it('illegal .357s in Stockholm = illegal guns × handgun share ÷ licensed handguns × licensed .357s in Stockholm', () => {
+    const expected = ((v.illegal_guns_sweden * v.illegal_handgun_share) / v.licensed_handguns_sweden) * v.licensed_357_stockholm
+    expect(v.illegal_357_stockholm).toBeCloseTo(expected, 10)
+    expect(m.inputs.some((i) => i.id === 'illegal_357_stockholm')).toBe(false)
+  })
+
+  it('an illegal .357 is only illegal .357s per male, for the unknown holder as for Engström and Pettersson', () => {
+    const perMan = v.illegal_357_stockholm / v.men_stockholm
+    expect(valueOf(m.prior(v).illegal_357_holder)).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
+  })
+  it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
+    const own = m.itemCalc!('weapon_type', 'other_plot', v)!
+    const shared = evaluateTrees(
+      m.facts!.flatMap((s) => s.trees),
+      v,
+    )
+    const drawn = evaluateChain(own.chain, v, refsFrom({ ...shared, ...evaluateTrees(own.parts, v) })).value
+    expect(drawn).toBeCloseTo(valueOf(m.items.find((i) => i.id === 'weapon_type')!.breakdown!(v).other_plot), 12)
+    expect(drawn).toBeLessThan(1)
+  })
+})

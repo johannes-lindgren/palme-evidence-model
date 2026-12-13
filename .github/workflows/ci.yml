@@ -12,16 +12,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The job name "test" is the required status check on main; keep it.
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Type check
-        run: npx tsc -b
-      - name: Tests
-        run: npm test
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Turbo's local cache, kept between runs so unchanged packages are not re-checked.
+      - uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      - name: Type check and tests
+        run: pnpm turbo run typecheck test --cache-dir=.turbo/cache
