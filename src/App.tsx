@@ -49,10 +49,11 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 /** Where people can challenge the numbers and suggest improvements. */
 const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
-/** One tab per suspect, and one for an unknown assassin in a plot. Shared evidence and inputs show inside each tree. */
-const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'assassin']
+/** One tab per suspect, and one per plot case (Andersson hired, an unknown assassin). Shared evidence and inputs show inside each tree. */
+const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'hired', 'assassin']
 /** The hypothesis each tab shows. */
-const hypOf = (tab: string) => (tab === 'assassin' ? 'other_plot' : `${tab}_alone`)
+const PLOT_TABS: Record<string, string> = { hired: 'andersson_hired', assassin: 'other_plot' }
+const hypOf = (tab: string) => PLOT_TABS[tab] ?? `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
@@ -96,7 +97,9 @@ export default function App() {
       return next
     })
   const setValue = (id: string, x: number) => setValues((v) => ({ ...v, [id]: x }))
-  const tabLabel = (id: string) => t(id === 'assassin' ? model.hypotheses.find((h) => h.id === 'other_plot')!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
+  const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
+  // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
+  const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
 
   return (
@@ -163,9 +166,9 @@ export default function App() {
 
           {result && full && (
             <>
-              {tab !== 'assassin' && (
+              {person && (
                 <Section>
-                  <ProfileCard suspect={tab} />
+                  <ProfileCard suspect={person} />
                 </Section>
               )}
               <Section title={ui.tree}>
@@ -178,7 +181,7 @@ export default function App() {
                   full={full}
                   items={model.items.filter(
                     // The pool and the alibi are the lone killers' starting probability, not the plot's.
-                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab)) && !(tab === 'assassin' && i.countedIn === 'prior'),
+                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior'),
                   )}
                   hyps={[hypOf(tab)]}
                   {...listProps}

@@ -199,11 +199,14 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
-    id: 'p_andersson_in_plot',
-    label: tx('Probability Andersson was the shooter, if it was a plot', 'Sannolikhet att Andersson var skytten, om det var en konspiration'),
-    value: 0,
-    status: 'needed',
-    source: tx('Not in the handover; "small side branch".', 'Finns inte i överlämningen; ”liten sidogren”.'),
+    id: 'plot_uses_registered_gun',
+    label: tx('Probability a plot uses a registered handgun from Stockholm', 'Sannolikhet att en konspiration använder ett registrerat handeldvapen från Stockholm'),
+    value: 1,
+    status: 'guess',
+    source: tx(
+      'No data. Set to the most it can be: a plot would probably avoid a registered gun, so the true value is likely lower, and Andersson as a hired gunman less likely than shown.',
+      'Inga data. Satt till det högsta möjliga: en konspiration skulle troligen undvika ett registrerat vapen, så det verkliga värdet är troligen lägre, och Andersson som inhyrd skytt mindre trolig än som visas.',
+    ),
   },
   {
     id: 'range_quit_timing',
@@ -358,7 +361,7 @@ export const HYPOTHESIS_NAME: Record<string, Text> = {
   other_local_owner: tx('Another licensed .357 owner', 'Annan licensierad .357-ägare'),
   illegal_357_holder: tx('Someone with an illegal .357', 'Någon med en illegal .357'),
   someone_else_lone: tx('Someone else, alone', 'Någon annan, ensam'),
-  andersson_hired: tx('Andersson as a hired gunman', 'Andersson som inhyrd skytt'),
+  andersson_hired: tx('Andersson, hired (plot)', 'Andersson, inhyrd (konspiration)'),
   other_plot: tx('Unknown assassin (plot)', 'Okänd lönnmördare (konspiration)'),
 }
 
@@ -369,7 +372,7 @@ export const HYPOTHESIS_SHORT: Record<string, Text> = {
   other_local_owner: tx('Other owner', 'Annan ägare'),
   illegal_357_holder: tx('Illegal .357', 'Illegal .357'),
   someone_else_lone: tx('Someone else', 'Någon annan'),
-  andersson_hired: tx('Andersson, hired', 'Andersson, inhyrd'),
+  andersson_hired: tx('Andersson as a hired gunman', 'Andersson som inhyrd skytt'),
   other_plot: tx('An unknown assassin', 'En okänd lönnmördare'),
 }
 

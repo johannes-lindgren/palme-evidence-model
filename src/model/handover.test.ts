@@ -28,7 +28,7 @@ describe('handover model', () => {
 
   it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
     for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
-      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(start(h, vals).value).toBeCloseTo(valueOf(m.prior(vals)[h]), 12)
+      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot', 'andersson_hired']) expect(start(h, vals).value).toBeCloseTo(valueOf(m.prior(vals)[h]), 12)
   })
 
   it('counts people: 100,000 within reach, 50,000 men, 14,000 with no alibi; 750 men out near the scene, alone', () => {
@@ -184,7 +184,11 @@ describe('worked example', () => {
   })
   it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
     const own = m.itemCalc!('weapon_type', 'other_plot', v)!
-    const drawn = evaluateChain(own.chain, v, refsFrom(evaluateTrees(own.parts, v))).value
+    const shared = evaluateTrees(
+      m.facts!.flatMap((s) => s.trees),
+      v,
+    )
+    const drawn = evaluateChain(own.chain, v, refsFrom({ ...shared, ...evaluateTrees(own.parts, v) })).value
     expect(drawn).toBeCloseTo(valueOf(m.items.find((i) => i.id === 'weapon_type')!.breakdown!(v).other_plot), 12)
     expect(drawn).toBeLessThan(1)
   })

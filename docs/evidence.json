@@ -227,7 +227,7 @@
     {
       "id": "x_cinema_same_evening",
       "title": "The Palmes decided on the cinema that evening, without bodyguards",
-      "applies_to": ["Assassin"],
+      "applies_to": ["Assassin", "Hired"],
       "set": "B",
       "description": "The Palmes decided on the cinema that same evening and had no bodyguards. A planned plot would have had to follow them, or learn of it in time.",
       "inputs": [],
@@ -241,7 +241,7 @@
     {
       "id": "x_no_group_known",
       "title": "No group has been shown to be behind it",
-      "applies_to": ["Assassin"],
+      "applies_to": ["Assassin", "Hired"],
       "set": "B",
       "description": "No group has been shown to be behind the murder. The investigation was closed in 2020 without charges; the prosecutor named Engström, who died in 2000.",
       "inputs": [],
@@ -255,7 +255,7 @@
     {
       "id": "x_walkie_talkies",
       "title": "Men with walkie-talkies were reported nearby",
-      "applies_to": ["Assassin"],
+      "applies_to": ["Assassin", "Hired"],
       "set": "B",
       "description": "Several witnesses said they saw men with walkie-talkies along the Palmes' route that evening (check against the police interviews).",
       "inputs": [],

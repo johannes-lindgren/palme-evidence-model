@@ -9,7 +9,7 @@ import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '../calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, pPlot, startChain, street as STREET_TREE } from './counts'
+import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '../math'
 import { and, leaf, or, rest, type Term } from './terms'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
@@ -133,8 +133,20 @@ const PLOT_START: TreeMember = {
   members: [PRIOR_STEPS],
 }
 
+/** Andersson as a hired gunman: a plot that used his gun. */
+const HIRED_START: TreeMember = {
+  id: 'pool',
+  title: tx('Probability it was a plot, with Andersson’s gun', 'Sannolikhet att det var en konspiration, med Anderssons vapen'),
+  description: tx(
+    'Before any evidence: how often attacks on well-known leaders were plots, and that the plot used his gun (he shot, or someone he gave it to).',
+    'Före all bevisning: hur ofta attacker mot välkända ledare var konspirationer, och att konspirationen använde hans vapen (han sköt, eller någon han gav det till).',
+  ),
+  members: [PRIOR_STEPS],
+}
+
 function treeFor(hypId: string): TreeMember[] {
   if (hypId === 'other_plot') return [PLOT_START, ...TREE.slice(1)]
+  if (hypId === 'andersson_hired') return [HIRED_START, ...treeFor('andersson_alone').slice(1)]
   const s = hypotheses.find((h) => h.id === hypId)?.suspect
   if (!s) return TREE
   return [POOL_OF[s] ?? TREE[0], TREE[1], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
@@ -218,6 +230,7 @@ const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', '
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
 
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
+const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
@@ -240,7 +253,7 @@ function prior(v: Values): PerHypothesisTerm {
     { input: ['licensed_357_stockholm', 'local_share_of_county', 'share_living_alone', ...POOL_INPUTS] },
   )
   const illegal = illegalPerMan(v)
-  const hired = leaf(tx('Andersson was the shooter', 'Andersson var skytten'), v.p_andersson_in_plot, { input: 'p_andersson_in_plot' })
+  const hired = leaf(tx('The plot used Andersson’s gun', 'Konspirationen använde Anderssons vapen'), plotUsedAnderssonsGun(v), { input: HIRED_INPUTS })
   const withinLone = (t: Term) => and(t.label, [lone, t])
 
   return {
@@ -251,7 +264,7 @@ function prior(v: Values): PerHypothesisTerm {
     illegal_357_holder: withinLone(illegal),
     someone_else_lone: withinLone(rest(tx('Rest of the pool', 'Resten av urvalet'), [a, p, e, owners, illegal])),
     andersson_hired: and(tx('Plot, with Andersson as shooter', 'Konspiration, med Andersson som skytt'), [plot, hired]),
-    other_plot: and(tx('Plot, someone else', 'Konspiration, någon annan'), [plot, rest(tx('Not Andersson', 'Inte Andersson'), [hired])]),
+    other_plot: and(tx('Plot, someone else', 'Konspiration, någon annan'), [plot, rest(tx('Not with Andersson’s gun', 'Inte med Anderssons vapen'), [hired])]),
   }
 }
 
@@ -345,17 +358,15 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       // A plot can use any weapon: a handgun at close range (rather than a rifle, a knife, a bomb), and then a .357.
       const handgun = leaf(
         tx('Attacked with a handgun at close range: handgun attacks / attacks on leaders', 'Attackerade med ett handeldvapen på nära håll: attacker med handeldvapen / attacker mot ledare'),
-        v.leader_attacks_handgun / v.leader_attacks,
+        plotHandgunShare(v),
         { input: ['leader_attacks_handgun', 'leader_attacks'] },
       )
-      // Stockholm's licensed handguns: Sweden's, in proportion to Stockholm's share of Sweden's men.
-      const stockholmHandguns = (v.licensed_handguns_sweden * v.men_stockholm) / (v.sweden_population * v.share_men)
       const a357 = leaf(
         tx(
           'The handgun was a .357: licensed .357s in Stockholm / licensed handguns in Stockholm (Sweden’s × Stockholm’s share of Sweden’s men)',
           'Handeldvapnet var en .357: licensierade .357:or i Stockholm / licensierade handeldvapen i Stockholm (Sveriges × Stockholms andel av Sveriges män)',
         ),
-        v.licensed_357_stockholm / stockholmHandguns,
+        v.licensed_357_stockholm / stockholmHandgunCount(v),
         { input: ['licensed_357_stockholm', 'licensed_handguns_sweden', 'men_stockholm', 'sweden_population', 'share_men'] },
       )
       return and(tx('Plot: chose a .357 revolver', 'Konspiration: valde en .357-revolver'), [handgun, a357])
