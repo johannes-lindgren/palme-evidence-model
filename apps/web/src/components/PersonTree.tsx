@@ -229,6 +229,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     others: ui.othersTitle,
     othersNote: ui.othersNote(refName),
     chanceItWas: ui.chanceItWas,
+    bayes: ui.overview.result,
     shareNote: ui.shareNote,
     sumNote: ui.sumNote,
   }

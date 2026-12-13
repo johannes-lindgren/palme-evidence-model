@@ -24,6 +24,8 @@ export interface GraphWords {
   others: string
   othersNote: string
   chanceItWas: (name: string) => string
+  /** The title of the step that weighs his case against everyone else's, where the box under it already names him. */
+  bayes: string
   shareNote: string
   sumNote: string
 }
@@ -122,9 +124,9 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
     fold: true,
     inputs: model.hypotheses.filter((x) => !except.includes(x)).map(weight),
   })
-  const shareOf = (group: Hypothesis[], name: string): GraphNode<string> => ({
+  const shareOf = (group: Hypothesis[], name: string, title = w.chanceItWas(name)): GraphNode<string> => ({
     id: `share:${group.map((x) => x.id).join('+')}`,
-    title: w.chanceItWas(name),
+    title,
     description: w.shareNote,
     unit: 'probability',
     op: 'normalise',
@@ -136,10 +138,10 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
   })
 
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
-  if (cases.length === 1) return shareOf(cases, personName)
+  if (cases.length === 1) return shareOf(cases, personName, w.bayes)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
   const same = result.items.every((r) => cases.every((x) => Math.abs(r.likelihood[x.id] - r.likelihood[cases[0].id]) <= 1e-12 * Math.abs(r.likelihood[cases[0].id])))
-  if (same) return shareOf(cases, personName)
+  if (same) return shareOf(cases, personName, w.bayes)
   return { id: `person:${shown.suspect}`, title: w.chanceItWas(personName), description: w.sumNote, unit: 'probability', op: 'sum', inputs: cases.map((x) => ({ ...shareOf([x], w.name(x)), fold: true })) }
 }
 
@@ -172,6 +174,7 @@ export const plainWords = (model: Model): GraphWords => ({
   others: 'Everyone else',
   othersNote: 'Every other case’s start × evidence, added up.',
   chanceItWas: (n) => `Probability it was ${n}`,
+  bayes: 'Bayes’ rule',
   shareNote: 'pF / (pF + W)',
   sumNote: 'His cases added up.',
 })
