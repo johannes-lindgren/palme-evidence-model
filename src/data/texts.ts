@@ -811,7 +811,13 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Hade inget vapen (krav, inte bevis)',
     description: 'Ingen licens. Teorin är att han lånade en .357 av narkotikalangaren Sigge Cedergren; det vapnet hittades aldrig.',
     formula: '× P(hade en .357) = illegala .357:or/män + chans att låna.',
-    comment: 'Ge Cedergren-teorin en egen parameter senare.',
+    comment: 'Använder den genomsnittliga lånechansen. Den specifika Cedergren-vägen räknas inte (se p_cedergren_gun).',
+  },
+  p_cedergren_gun: {
+    title: 'Cedergrens uppgift att han lånade ut en .357',
+    description: 'Hans narkotikalangare Sigge Cedergren hade flera revolvrar, bland dem .357 magnum, och en Smith & Wesson redovisades aldrig. 1991 och 1995, svårt sjuk, sa Cedergren att han lånat ut en .357 till Pettersson före mordet och aldrig fått tillbaka den. I åratal innan dess hade han förnekat att Pettersson haft något vapen.',
+    formula: '',
+    comment: 'För tunt för att räknas: ett enda vittne som ändrade sin berättelse efter många förhör, dog 1996 och kunde inte höras. Högsta domstolen (NJA 1998 s. 321) fann inget belägg för att han haft en magnum, och han hade också behövt ha den med sig av en slump den kvällen. Om den räknades skulle hans lånechans höjas över genomsnittet 1 %.',
   },
   p_lineup: {
     title: 'Lisbeth Palmes utpekande vid konfrontationen 1988',
