@@ -1,15 +1,15 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
 import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
-import { doubtOf, personGraph, REFERENCE, type GraphWords } from '../model/personGraph'
+import { doubtOf, inputsUsed, personGraph, REFERENCE, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
-import { ParamSummary } from './ParamField'
+import { ParamRow, ParamSummary } from './ParamField'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
@@ -35,7 +35,7 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, hypId, values, onOpen }: Props) {
+export default function PersonTree({ model, result, hypId, values, onChange, onOpen }: Props) {
   const { t, ui, f } = useI18n()
   // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
   const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
@@ -277,6 +277,9 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
   }
   const body = graphBlock(graph, gctx)
   const doubt = doubtOf(graph)
+  // Every input his probability moves with, read off the model (see inputsUsed).
+  const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
+  const used = useMemo(() => inputsUsed(model, values, enabled, hypId), [model, values, enabled, hypId])
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
   const starts = graph.node.op === 'normalise' && graph.inputs[0].node.op === 'sum' ? graph.inputs[0] : undefined
   const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
@@ -286,25 +289,42 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       <Stack sx={{ alignItems: 'center' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
         <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
+        {/* One box holding every input his probability depends on, with one arrow into the tree. */}
+        <TreeNode
+          value
+          startCollapsed
+          title={ui.frame.inputs}
+          description={ui.frame.inputsText(used.length, model.inputs.length, personName)}
+          toggleLabel={ctx.toggleLabel}
+          inside={
+            <Stack spacing={0.75} sx={{ textAlign: 'left', width: '100%', mt: 1 }}>
+              {used.map((input) => (
+                <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
+              ))}
+            </Stack>
+          }
+        />
+        <Connector />
         {body.node}
-        {/* The result on the arrow after the last operation; nothing follows it. */}
+        {/* The result on the arrow after the last operation, into the output. */}
         <Connector
           label={
             <Box component="span" sx={{ fontSize: '1.3rem' }}>
               {body.out}
             </Box>
           }
-          head={false}
           between
         />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          {ui.chanceItWasNot(personName)}: <b>{f.chance(doubt)}</b>
-        </Typography>
-        {split && (
-          <Typography variant="body2" color="text.secondary">
-            {split}
-          </Typography>
-        )}
+        <TreeNode
+          value
+          title={ui.frame.output}
+          description={
+            <>
+              {ui.chanceItWasNot(personName)}: <b>{f.chance(doubt)}</b>
+              {split && <Box component="span" sx={{ display: 'block' }}>{split}</Box>}
+            </>
+          }
+        />
       </Stack>
     </NestRoot>
   )

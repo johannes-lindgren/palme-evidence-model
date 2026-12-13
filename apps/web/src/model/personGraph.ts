@@ -1,7 +1,7 @@
 import { applyOp, evaluateGraph, type GraphNode, type GraphResult } from '@repo/calc'
 import type { Text } from '../i18n'
-import type { Result } from './bayes'
-import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember } from './types'
+import { evaluate, type Result } from './bayes'
+import { flattenTree, PRIOR_STEPS, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
 
 /** The fixed case every factor compares with: against one fixed case the factors multiply exactly, in any order. */
 export const REFERENCE = 'illegal_357_holder'
@@ -173,4 +173,23 @@ export const plainWords = (model: Model): GraphWords => ({
 export function personResult(model: Model, result: Result, hypId: string) {
   const r = evaluateGraph(personGraph(model, result, hypId, plainWords(model)))
   return { p: r.value, doubt: doubtOf(r) }
+}
+
+/**
+ * The inputs a person's probability depends on: each input nudged by 0.1% in turn, the whole model
+ * worked out again, and kept if his probability moves (or the nudge breaks it). Read off the model itself,
+ * so no hand-kept list can miss one; through "everyone else" most inputs matter to everyone.
+ */
+export function inputsUsed(model: Model, values: Values, enabled: Set<string>, hypId: string): Input[] {
+  const base = personResult(model, evaluate(model, values, enabled), hypId).p
+  return model.inputs.filter((input) => {
+    const x = values[input.id]
+    if (!Number.isFinite(x)) return false
+    try {
+      const p = personResult(model, evaluate(model, { ...values, [input.id]: x === 0 ? 1e-6 : x * 1.001 }, enabled), hypId).p
+      return p !== base && Math.abs(p - base) > 1e-12 * Math.max(base, 1e-300)
+    } catch {
+      return true
+    }
+  })
 }

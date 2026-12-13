@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
-import { personGraph, personResult, plainWords } from './personGraph'
+import { inputsUsed, personGraph, personResult, plainWords } from './personGraph'
 
 const result = evaluate(m, valuesOf(m))
 const words = plainWords(m)
@@ -59,3 +59,17 @@ describe('one number, one source', () => {
     }
   })
 })
+
+describe('inputs a person depends on', () => {
+  it('finds the inputs that move his probability, and only those', () => {
+    const v = valuesOf(m)
+    const on = new Set(m.items.filter((i) => i.set === 'A' && i.breakdown).map((i) => i.id))
+    const used = inputsUsed(m, v, on, 'andersson_alone').map((i) => i.id)
+    expect(used).toContain('people_within_reach')
+    expect(used).toContain('suicide_if_guilty')
+    // Some inputs (e.g. Pettersson's coat) never reach him.
+    expect(used.length).toBeLessThan(m.inputs.length)
+    expect(inputsUsed(m, v, on, 'pettersson_alone').map((i) => i.id)).toContain('pettersson_age')
+  })
+})
+

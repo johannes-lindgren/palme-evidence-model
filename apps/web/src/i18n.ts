@@ -113,6 +113,12 @@ const en = {
     output: 'Output',
     outputText: 'The probability of each case, with the current inputs. The headline chart below and each suspect’s tab show the same numbers.',
   },
+  frame: {
+    inputs: 'Inputs',
+    inputsText: (n: number, all: number, who: string) =>
+      `The ${n} of the ${all} inputs that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
+    output: 'Output',
+  },
   shareChip: 'normalise',
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Probability' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
@@ -336,6 +342,12 @@ const sv: Ui = {
     resultText: (n: number) => `Start gånger bevis för varje fall, skalat så att alla ${n} fall blir 100 % tillsammans.`,
     output: 'Utdata',
     outputText: 'Sannolikheten för varje fall, med nuvarande indata. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
+  },
+  frame: {
+    inputs: 'Indata',
+    inputsText: (n: number, all: number, who: string) =>
+      `De ${n} av ${all} indata som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
+    output: 'Utdata',
   },
   shareChip: 'normalisera',
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
