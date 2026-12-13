@@ -2,17 +2,23 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent,
 import { Box, IconButton, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
+/** The operation chip's height, in pixels; half of it sticks out above the card. */
+const EDGE_CHIP_HEIGHT = 28
+
 /** An operation (× 33, 1 ÷, Π) as a small solid chip; on a card it sits half over the top edge, where the arrow comes in. */
 export function OperationChip({ children, bg = 'action.hover', sx }: { children: ReactNode; bg?: string; sx?: object }) {
   return (
     <Box
       component="span"
       sx={{
-        display: 'inline-block',
+        display: 'inline-flex',
+        alignItems: 'center',
+        height: EDGE_CHIP_HEIGHT,
+        boxSizing: 'border-box',
         px: 1,
         fontWeight: 700,
         fontSize: '1.05rem',
-        lineHeight: 1.5,
+        lineHeight: 1,
         whiteSpace: 'nowrap',
         // Solid: the card's grey is see-through, so lay it over white, or the card's border would show through.
         background: (t: Theme) =>
@@ -68,6 +74,7 @@ export function TreeNode({
   startCollapsed,
   stacked,
   value,
+  arrowsBeside,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
   actions,
   onClick,
@@ -86,6 +93,8 @@ export function TreeNode({
   corner?: ReactNode
   /** The node is a value, not an operation: drawn like the badges on the arrows, white with a dark outline. */
   value?: boolean
+  /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
+  arrowsBeside?: boolean
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -165,6 +174,8 @@ export function TreeNode({
         ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
         pt: onEdge ? 2 : 1.25,
+        // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
+        ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
         pb: showInside && exit && !body ? 0 : 2,
         ...(onClick && {

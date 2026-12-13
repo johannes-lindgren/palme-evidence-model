@@ -299,6 +299,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           join={
             <TreeNode
               title={ui.forkJoin}
+              // The branches' arrows land beside Π, not on it.
+              arrowsBeside
               description={all !== undefined ? ui.forkJoinNote(f.likelier(all)) : undefined}
               corner={
                 <Box
