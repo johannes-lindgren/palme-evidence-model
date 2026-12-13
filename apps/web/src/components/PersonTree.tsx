@@ -1,34 +1,72 @@
-import { useMemo, type ReactNode } from 'react'
-import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, useGraphFolds } from '@repo/calc-view'
-import { useI18n, type Text } from '../i18n'
-import type { Result } from '../model/bayes'
-import { calcsOf, inputsOf } from '../model/terms'
-import { doubtOf, inputsUsed, personGraph, REFERENCE, type GraphWords } from '../model/personGraph'
-import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
-import EvidenceNode from './EvidenceNode'
-import { inputsFor, who } from './explain'
-import { ParamRow, ParamSummary } from './ParamField'
-import { ITEM_ARGUMENT } from '../data/texts'
-import { useCalcContext } from './calcContext'
-import SharedCalc from './SharedCalc'
-import { sharedInputs } from './sharedCalcs'
+import { useMemo, type ReactNode } from "react";
+import { Box, Stack, Typography } from "@mui/material";
+import {
+  evaluateChain,
+  evaluateGraph,
+  evaluateTrees,
+  refsFrom,
+  type Chain,
+  type StepResult,
+  type TreeResult,
+} from "@repo/calc";
+import {
+  CalcTreeView,
+  chainBlocks,
+  Column,
+  Connector,
+  graphBlock,
+  Legend,
+  NestRoot,
+  operation,
+  TreeNode,
+  type Block,
+  type GraphViewContext,
+  Tex,
+  useGraphFolds,
+} from "@repo/calc-view";
+import { useI18n, type Text } from "../i18n";
+import type { Result } from "../model/bayes";
+import { calcsOf, inputsOf } from "../model/terms";
+import {
+  doubtOf,
+  inputsUsed,
+  personGraph,
+  REFERENCE,
+  type GraphWords,
+} from "../model/personGraph";
+import {
+  flattenTree,
+  PRIOR_STEPS,
+  type Hypothesis,
+  type Model,
+  type TreeMember,
+  type Values,
+} from "../model/types";
+import EvidenceNode from "./EvidenceNode";
+import { inputsFor, who } from "./explain";
+import { ParamRow, ParamSummary } from "./ParamField";
+import { ITEM_ARGUMENT } from "../data/texts";
+import { useCalcContext } from "./calcContext";
+import SharedCalc from "./SharedCalc";
+import { sharedInputs } from "./sharedCalcs";
 
 /** The inputs a step reads, with those of its branches. */
-const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs))]
+const stepInputs = (s: StepResult<Text>): string[] => [
+  ...s.inputs,
+  ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs)),
+];
 
 interface Props {
-  model: Model
-  result: Result
-  hypId: string
-  values: Values
-  onChange: (id: string, x: number) => void
-  onToggle: (id: string) => void
+  model: Model;
+  result: Result;
+  hypId: string;
+  values: Values;
+  onChange: (id: string, x: number) => void;
+  onToggle: (id: string) => void;
   /** Open a piece of evidence (its math and sources). */
-  onOpen?: (itemId: string) => void
+  onOpen?: (itemId: string) => void;
   /** The scenario picker, shown in the Inputs box: a scenario is a set of values for the inputs. */
-  scenario?: ReactNode
+  scenario?: ReactNode;
 }
 
 /**
@@ -37,31 +75,45 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, hypId, values, onChange, onOpen, scenario }: Props) {
-  const { t, ui, f } = useI18n()
+export default function PersonTree({
+  model,
+  result,
+  hypId,
+  values,
+  onChange,
+  onOpen,
+  scenario,
+}: Props) {
+  const { t, ui, f } = useI18n();
   // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
-  const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
-  const shown = model.hypotheses.find((x) => x.id === hypId)!
+  const ctx = { ...useCalcContext(model, values, onOpen), formulas: false };
+  const shown = model.hypotheses.find((x) => x.id === hypId)!;
   // A person with more than one case (Andersson alone, Andersson hired): each case is a branch, and the tab adds them up.
-  const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
+  const cases = shown.suspect
+    ? model.hypotheses.filter((x) => x.suspect === shown.suspect)
+    : [shown];
   /** One case's own cards (Andersson alone): its starting probability, and its likelihood for each piece of evidence. */
   const caseCards = (h: Hypothesis) => {
-    const name = who(h, t)
+    const name = who(h, t);
     // The evidence that sets this person's probability before the evidence: the item counted in the
     // prior that shares most inputs with their prior (the pool; for Engström, being at the scene).
-    const priorInputs = inputsOf(result.priorTerms[h.id])
+    const priorInputs = inputsOf(result.priorTerms[h.id]);
     const priorItem = model.items
-      .filter((i) => i.countedIn === 'prior')
+      .filter((i) => i.countedIn === "prior")
       .map((i) => ({ i, n: i.inputs.filter((x) => priorInputs.has(x)).length }))
       .filter((x) => x.n > 0)
-      .sort((a, b) => b.n - a.n)[0]?.i
-    const openPrior = priorItem && onOpen && (() => onOpen(priorItem.id))
+      .sort((a, b) => b.n - a.n)[0]?.i;
+    const openPrior = priorItem && onOpen && (() => onOpen(priorItem.id));
 
     // The layout: the model's tree, then any tree item it doesn't list.
-    const treeItems = model.items.filter((i) => i.set === 'A' && i.breakdown)
-    const layout = model.treeFor?.(h.id) ?? model.tree ?? []
-    const listed = new Set(flattenTree(layout))
-    const top: TreeMember[] = [...(listed.has(PRIOR_STEPS) ? [] : [PRIOR_STEPS]), ...layout, ...treeItems.filter((i) => !listed.has(i.id)).map((i) => i.id)]
+    const treeItems = model.items.filter((i) => i.set === "A" && i.breakdown);
+    const layout = model.treeFor?.(h.id) ?? model.tree ?? [];
+    const listed = new Set(flattenTree(layout));
+    const top: TreeMember[] = [
+      ...(listed.has(PRIOR_STEPS) ? [] : [PRIOR_STEPS]),
+      ...layout,
+      ...treeItems.filter((i) => !listed.has(i.id)).map((i) => i.id),
+    ];
 
     // The shared calculations (counts above the tabs), which a chain here can build on.
     const facts: Record<string, TreeResult<Text>> = model.facts
@@ -69,27 +121,50 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
           model.facts.flatMap((s) => s.trees),
           values,
         )
-      : {}
+      : {};
     // A chain's boxes. A step that uses a shared calculation shows all of it, as if written here; when it multiplies or divides by it, its corner says so.
-    const chainWithFacts = (chain: Chain<Text>, own: Record<string, TreeResult<Text>> = {}): Block[] => {
-      const evaluated = evaluateChain(chain, values, refsFrom({ ...facts, ...own }))
+    const chainWithFacts = (
+      chain: Chain<Text>,
+      own: Record<string, TreeResult<Text>> = {},
+    ): Block[] => {
+      const evaluated = evaluateChain(
+        chain,
+        values,
+        refsFrom({ ...facts, ...own }),
+      );
       return chainBlocks(evaluated, ctx).map((b, n) => {
-        const s = chain.steps[n]
-        const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
-        const ref = typeof o === 'object' && 'ref' in o ? o.ref : undefined
-        if (!ref || !facts[ref] || own[ref]) return b
+        const s = chain.steps[n];
+        const o = s.op === "start" ? s.value : "by" in s ? s.by : undefined;
+        const ref = typeof o === "object" && "ref" in o ? o.ref : undefined;
+        if (!ref || !facts[ref] || own[ref]) return b;
         return {
           ...b,
-          node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed formulas={false} corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} />,
-        }
-      })
-    }
+          node: (
+            <SharedCalc
+              key={n}
+              treeId={ref}
+              model={model}
+              values={values}
+              onOpen={onOpen}
+              hideResult
+              startCollapsed
+              formulas={false}
+              corner={
+                s.op === "start"
+                  ? undefined
+                  : operation(evaluated.steps[n], ctx)
+              }
+            />
+          ),
+        };
+      });
+    };
 
     // The starting probability: the count above (people), then why this person is one of them.
     const startBlocks = (): Block[] | undefined => {
-      const chain = model.start?.(h.id, values)
-      return chain && model.facts ? chainWithFacts(chain) : undefined
-    }
+      const chain = model.start?.(h.id, values);
+      return chain && model.facts ? chainWithFacts(chain) : undefined;
+    };
 
     const priorBoxes = (): Block[] =>
       startBlocks() ?? [
@@ -101,56 +176,92 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
               onClick={openPrior}
               label={ui.probBefore(name)}
               title={ui.probBefore(name)}
-              description={priorItem && t(priorItem.summary ?? priorItem.description)}
+              description={
+                priorItem && t(priorItem.summary ?? priorItem.description)
+              }
               value
-              body={priorItem && <ParamSummary inputs={model.inputs.filter((i) => priorItem.inputs.includes(i.id))} values={values} />}
+              body={
+                priorItem && (
+                  <ParamSummary
+                    inputs={model.inputs.filter((i) =>
+                      priorItem.inputs.includes(i.id),
+                    )}
+                    values={values}
+                  />
+                )
+              }
             />
           ),
         },
-      ]
+      ];
 
     const itemBox = (id: string): Block[] => {
-      const item = treeItems.find((i) => i.id === id)
-      if (!item) return []
-      const r = result.items.find((x) => x.id === item.id)
-      let calcIds: string[] = []
+      const item = treeItems.find((i) => i.id === id);
+      if (!item) return [];
+      const r = result.items.find((x) => x.id === item.id);
+      let calcIds: string[] = [];
       try {
-        const term = item.breakdown!(values)[h.id]
-        calcIds = term ? [...calcsOf(term)] : []
+        const term = item.breakdown!(values)[h.id];
+        calcIds = term ? [...calcsOf(term)] : [];
       } catch {
-        calcIds = []
+        calcIds = [];
       }
       // The item's own calculation for this suspect (e.g. his apparent age, then the fit): drawn inside the node.
-      const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
-      let ownBlocks: Block[] = []
+      const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values);
+      let ownBlocks: Block[] = [];
       if (own) {
-        const parts = evaluateTrees(own.parts, values)
+        const parts = evaluateTrees(own.parts, values);
         // A chain that starts from the last part's result just continues it: no box for the start.
-        const first = own.chain.steps[0]
-        const last = own.parts[own.parts.length - 1]
-        const continues = first?.op === 'start' && typeof first.value === 'object' && 'ref' in first.value && first.value.ref === last?.id
+        const first = own.chain.steps[0];
+        const last = own.parts[own.parts.length - 1];
+        const continues =
+          first?.op === "start" &&
+          typeof first.value === "object" &&
+          "ref" in first.value &&
+          first.value.ref === last?.id;
         ownBlocks = [
           ...own.parts.map((p) => ({
-            node: <CalcTreeView key={p.id} result={parts[p.id]} ctx={ctx} hideResult startCollapsed />,
+            node: (
+              <CalcTreeView
+                key={p.id}
+                result={parts[p.id]}
+                ctx={ctx}
+                hideResult
+                startCollapsed
+              />
+            ),
             out: ctx.format(parts[p.id].value, parts[p.id].unit),
           })),
           ...chainWithFacts(own.chain, parts).slice(continues ? 1 : 0),
-        ]
+        ];
       }
       const ownInputs = own
         ? [
-            ...Object.values(evaluateTrees(own.parts, values)).flatMap((p) => p.steps),
-            ...evaluateChain(own.chain, values, refsFrom({ ...facts, ...evaluateTrees(own.parts, values) })).steps,
+            ...Object.values(evaluateTrees(own.parts, values)).flatMap(
+              (p) => p.steps,
+            ),
+            ...evaluateChain(
+              own.chain,
+              values,
+              refsFrom({ ...facts, ...evaluateTrees(own.parts, values) }),
+            ).steps,
             // Inputs of the shared calculations it draws.
             ...own.chain.steps.flatMap((s) => {
-              const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
-              return typeof o === 'object' && 'ref' in o && facts[o.ref] ? facts[o.ref].steps : []
+              const o =
+                s.op === "start" ? s.value : "by" in s ? s.by : undefined;
+              return typeof o === "object" && "ref" in o && facts[o.ref]
+                ? facts[o.ref].steps
+                : [];
             }),
           ].flatMap(stepInputs)
-        : []
-      const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
+        : [];
+      const shown = new Set([
+        ...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]),
+        ...ownInputs,
+      ]);
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
-      const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
+      const relative =
+        !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1));
       const evidence: Block = {
         node: (
           <EvidenceNode
@@ -160,10 +271,31 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
             values={values}
             on={!!r}
             onOpen={onOpen}
-            title={model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id]}
+            title={
+              model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id]
+            }
             line={h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined}
-            inputs={inputsFor(model, item, values, h.id).filter((id) => !shown.has(id))}
-            calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed formulas={false} />)}
+            inputs={inputsFor(model, item, values, h.id).filter(
+              (id) => !shown.has(id),
+            )}
+            calcs={
+              ownBlocks.length > 0 ? (
+                <Column blocks={ownBlocks} />
+              ) : (
+                calcIds.length > 0 &&
+                calcIds.map((c) => (
+                  <SharedCalc
+                    key={c}
+                    treeId={c}
+                    model={model}
+                    values={values}
+                    onOpen={onOpen}
+                    startCollapsed
+                    formulas={false}
+                  />
+                ))
+              )
+            }
             // A likelihood is a value: no corner (a chip there would read as an operation on the comparison below, which lists it).
             value
             factor={
@@ -176,19 +308,26 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
             }
           />
         ),
-      }
-      return [evidence]
-    }
+      };
+      return [evidence];
+    };
 
     // The starting probability as one folded card: the count above, then why this person is one of them.
-    const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
+    const startMember = top.find((m) =>
+      flattenTree(typeof m === "string" ? [m] : m.members).includes(
+        PRIOR_STEPS,
+      ),
+    );
     const start = (): ReactNode => {
-      if (startMember && typeof startMember !== 'string') {
+      if (startMember && typeof startMember !== "string") {
         return (
           <TreeNode
             key={startMember.id}
             title={t(startMember.title)}
-            description={(startMember.short ?? startMember.description) && t(startMember.short ?? startMember.description!)}
+            description={
+              (startMember.short ?? startMember.description) &&
+              t(startMember.short ?? startMember.description!)
+            }
             value
             stacked
             inside={<Column blocks={priorBoxes()} />}
@@ -197,22 +336,49 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
             sx={{ flex: 1 }}
             toggleLabel={ctx.toggleLabel}
           />
-        )
+        );
       }
-      return <TreeNode key="start" title={ui.startOf(name)} value stacked inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />
-    }
+      return (
+        <TreeNode
+          key="start"
+          title={ui.startOf(name)}
+          value
+          stacked
+          inside={<Column blocks={priorBoxes()} />}
+          exit
+          startCollapsed
+          sx={{ flex: 1 }}
+          toggleLabel={ctx.toggleLabel}
+        />
+      );
+    };
     // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
-    const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node
-    return { start, likelihood }
-  }
+    const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node;
+    return { start, likelihood };
+  };
 
   // The whole calculation as one graph: every value the tree shows is a node of it, every node names all its inputs.
-  const refName = t(model.hypotheses.find((x) => x.id === REFERENCE)?.name ?? REFERENCE).toLowerCase()
+  const refName = t(
+    model.hypotheses.find((x) => x.id === REFERENCE)?.name ?? REFERENCE,
+  ).toLowerCase();
   const words: GraphWords = {
     // His own cases by their case name when he has several (Andersson alone, hired); otherwise as the tab names him.
-    name: (h) => (cases.length > 1 && cases.includes(h) ? t(h.name) : cases.includes(h) ? who(h, t) : t(h.name)),
-    item: (id) => t(model.treeTitles?.[id] ?? model.items.find((i) => i.id === id)?.short ?? id),
-    group: (m) => ({ title: t(m.title), description: (m.short ?? m.description) && t(m.short ?? m.description!) }),
+    name: (h) =>
+      cases.length > 1 && cases.includes(h)
+        ? t(h.name)
+        : cases.includes(h)
+          ? who(h, t)
+          : t(h.name),
+    item: (id) =>
+      t(
+        model.treeTitles?.[id] ??
+          model.items.find((i) => i.id === id)?.short ??
+          id,
+      ),
+    group: (m) => ({
+      title: t(m.title),
+      description: (m.short ?? m.description) && t(m.short ?? m.description!),
+    }),
     person: (h) => t(h.short),
     startOf: ui.startOf,
     startsNote: ui.startsNote,
@@ -225,85 +391,137 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
     chanceItWas: ui.chanceItWas,
     shareNote: ui.shareNote,
     sumNote: ui.sumNote,
-  }
-  const graph = evaluateGraph(personGraph(model, result, hypId, words))
-  const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
+  };
+  const graph = evaluateGraph(personGraph(model, result, hypId, words));
+  const personName =
+    cases.length > 1
+      ? t(cases.find((x) => x.branch === "lone")?.short ?? shown.short)
+      : who(shown, t);
 
   // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
-  const cards = new Map<string, ReturnType<typeof caseCards>>()
+  const cards = new Map<string, ReturnType<typeof caseCards>>();
   const cardsOf = (h: string) => {
-    if (!cards.has(h)) cards.set(h, caseCards(model.hypotheses.find((x) => x.id === h)!))
-    return cards.get(h)!
-  }
-  const leafOf = (id: string) => id.split(':')
+    if (!cards.has(h))
+      cards.set(h, caseCards(model.hypotheses.find((x) => x.id === h)!));
+    return cards.get(h)!;
+  };
+  const leafOf = (id: string) => id.split(":");
   const relative = (itemId: string) => {
-    const r = result.items.find((x) => x.id === itemId)
-    return !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
-  }
-  const folds = useGraphFolds()
+    const r = result.items.find((x) => x.id === itemId);
+    return !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1));
+  };
+  const folds = useGraphFolds();
   const gctx: GraphViewContext<string> = {
     label: (l) => l,
     folds,
     toggleLabel: ctx.toggleLabel,
     format: (r) => {
-      const x = r.value
+      const x = r.value;
       switch (r.node.unit) {
-        case 'factor':
-          return x === 0 ? '0' : f.likelier(x)
-        case 'weight':
+        case "factor":
+          return x === 0 ? "0" : f.likelier(x);
+        case "weight":
           // Rounded for display only ("1/320"); the graph keeps the exact number.
-          return f.frac(x)
-        case 'likelihood':
-          return relative(leafOf(r.node.id)[1]) ? f.frac(x) : f.chance(x)
+          return f.frac(x);
+        case "likelihood":
+          return relative(leafOf(r.node.id)[1]) ? f.frac(x) : f.chance(x);
         default:
-          return f.chance(x)
+          return f.chance(x);
       }
     },
     chip: (op) =>
-      op === 'normalise' ? (
-        ui.shareChip
-      ) : op === 'ratio' ? (
-        'a ÷ b'
+      op === "normalise" ? (
+        <Box component="span" sx={{ fontSize: "1.1rem", lineHeight: 1 }}>
+          <Tex latex={ui.shareChip} />
+        </Box>
+      ) : op === "ratio" ? (
+        "a ÷ b"
       ) : (
-        <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-          {op === 'sum' ? 'Σ' : 'Π'}
+        <Box
+          component="span"
+          sx={{
+            fontSize: "1.4rem",
+            lineHeight: 1,
+            fontFamily: "KaTeX_Main, serif",
+          }}
+        >
+          {op === "sum" ? "Σ" : "Π"}
         </Box>
       ),
     opName: (op) => ui.opNames[op],
     custom: (r) => {
-      const [, a, b] = leafOf(r.node.id)
-      if (r.node.view === 'start') return cardsOf(a).start()
-      if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
-      return undefined
+      const [, a, b] = leafOf(r.node.id);
+      if (r.node.view === "start") return cardsOf(a).start();
+      if (r.node.view === "likelihood") return cardsOf(b).likelihood(a);
+      return undefined;
     },
-  }
-  const body = graphBlock(graph, gctx)
-  const doubt = doubtOf(graph)
+  };
+  const body = graphBlock(graph, gctx);
+  const doubt = doubtOf(graph);
   // Every input his probability moves with, read off the model (see inputsUsed).
-  const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
-  const used = useMemo(() => inputsUsed(model, values, enabled, hypId), [model, values, enabled, hypId])
+  const enabled = useMemo(
+    () => new Set(result.items.map((i) => i.id)),
+    [result],
+  );
+  const used = useMemo(
+    () => inputsUsed(model, values, enabled, hypId),
+    [model, values, enabled, hypId],
+  );
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
-  const starts = graph.node.op === 'normalise' && graph.inputs[0].node.op === 'sum' ? graph.inputs[0] : undefined
-  const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
+  const starts =
+    graph.node.op === "normalise" && graph.inputs[0].node.op === "sum"
+      ? graph.inputs[0]
+      : undefined;
+  const split = starts
+    ? starts.inputs
+        .map(
+          (s, n) =>
+            `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`,
+        )
+        .join(" · ")
+    : undefined;
 
   return (
     <NestRoot>
-      <Stack sx={{ alignItems: 'center' }}>
+      <Stack sx={{ alignItems: "center" }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
-        <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
+        <Legend
+          title={ui.legendTitle}
+          labels={ui.legend}
+          operators={ui.operators}
+          sx={{ alignSelf: "flex-start", mb: 3 }}
+        />
         {/* One box holding every input his probability depends on, with one arrow into the tree. */}
         <TreeNode
           value
           startCollapsed
           title={ui.frame.inputs}
-          description={ui.frame.inputsText(used.length, model.inputs.length, personName)}
+          description={ui.frame.inputsText(
+            used.length,
+            model.inputs.length,
+            personName,
+          )}
           // Shown folded or open: swapping scenario swaps every value below at once.
-          body={scenario && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>{scenario}</Box>}
+          body={
+            scenario && (
+              <Box sx={{ display: "flex", justifyContent: "center", mt: 1.5 }}>
+                {scenario}
+              </Box>
+            )
+          }
           toggleLabel={ctx.toggleLabel}
           inside={
-            <Stack spacing={0.75} sx={{ textAlign: 'left', width: '100%', mt: 1 }}>
+            <Stack
+              spacing={0.75}
+              sx={{ textAlign: "left", width: "100%", mt: 1 }}
+            >
               {used.map((input) => (
-                <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
+                <ParamRow
+                  key={input.id}
+                  input={input}
+                  value={values[input.id]}
+                  onChange={(x) => onChange(input.id, x)}
+                />
               ))}
             </Stack>
           }
@@ -313,7 +531,7 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
         {/* The result on the arrow after the last operation, into the output. */}
         <Connector
           label={
-            <Box component="span" sx={{ fontSize: '1.3rem' }}>
+            <Box component="span" sx={{ fontSize: "1.3rem" }}>
               {body.out}
             </Box>
           }
@@ -325,11 +543,15 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
           description={
             <>
               {ui.chanceItWasNot(personName)}: <b>{f.chance(doubt)}</b>
-              {split && <Box component="span" sx={{ display: 'block' }}>{split}</Box>}
+              {split && (
+                <Box component="span" sx={{ display: "block" }}>
+                  {split}
+                </Box>
+              )}
             </>
           }
         />
       </Stack>
     </NestRoot>
-  )
+  );
 }

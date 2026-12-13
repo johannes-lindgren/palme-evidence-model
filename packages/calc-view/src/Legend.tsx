@@ -24,6 +24,7 @@ function MathText({ text }: { text: ReactNode }) {
 
 /** One operator for the full list: its sign as drawn on a chip, what it computes from the incoming x, and a word or two. */
 export interface OperatorInfo {
+  /** As drawn on the chip; maths between dollar signs ("$x / \lVert x \rVert_1$"). */
   sign: string
   tex: string
   text?: string
@@ -87,7 +88,7 @@ export function Legend({
                   <Entry
                     key={n}
                     wide
-                    sample={<OperationChip sx={{ fontSize: '0.9rem' }}>{o.sign}</OperationChip>}
+                    sample={<OperationChip sx={{ fontSize: '0.9rem' }}><MathText text={o.sign} /></OperationChip>}
                     text={
                       <>
                         <Box component="span" sx={{ color: 'text.primary' }}>
