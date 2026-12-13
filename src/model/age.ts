@@ -110,11 +110,16 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
     title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'),
     description: tx('The average of what they said (a range: its middle).', 'Medelvärdet av vad de sa (ett spann: dess mitt).'),
     steps: [
-      ...WITNESS_AGES.map((w, i) => {
-        const common = { title: tx(`${w.name}: “${w.said}”`, `${w.name}: ”${w.said}”`) }
-        return i === 0 ? { ...common, op: 'start' as const, value: witnessCentre(w), unit: 'years' } : { ...common, op: 'plus' as const, by: witnessCentre(w) }
-      }),
-      { op: 'divide', title: tx(`Divided by the ${n} witnesses`, `Delat med de ${n} vittnena`), by: n },
+      {
+        op: 'start',
+        title: tx(`The average of the ${n} witnesses`, `Medelvärdet av de ${n} vittnena`),
+        lines: WITNESS_AGES.map((w) => ({
+          label: w.name,
+          text: tx(`“${w.said}” (${one(witnessCentre(w), false)})`, `”${w.said}” (${one(witnessCentre(w), true)})`),
+        })),
+        value: WITNESS_AGES.reduce((s, w) => s + witnessCentre(w), 0) / n,
+        unit: 'years',
+      },
     ],
   }
   const unsure: CalcTree<Text> = {
