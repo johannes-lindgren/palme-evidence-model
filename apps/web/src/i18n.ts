@@ -112,6 +112,25 @@ const en = {
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacks`),
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
+  doubt: {
+    title: 'Is it beyond reasonable doubt?',
+    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each big step to the right is ten times less doubt. Suspects below 50% are far outside it, shown left of the break.',
+    doubtOf: (n: string) => `1 in ${n} doubt`,
+    oneIn: (n: string) => `1 in ${n}`,
+    outside: 'below 50%',
+    onlyOne:
+      'At most one suspect can reach any of these standards: the probabilities of all suspects add up to at most 100%, and every standard is above 50%.',
+    doubtItWasNot: 'sure it was him, and the doubt left →',
+    tableTitle: 'Who would convict on this probability alone?',
+    tableLead: 'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
+    verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
+    notes: [
+      'Surveys: US judges were asked three times. [Simon & Mahan 1971](simonMahan) got 89% on average, but the answers split into roughly equal groups at 100%, 90–95% and 80%. McCauliff 1982 got 90.3% (195 federal judges) and [Hansberry et al. 2016](judicature) 90.1% (124 judges). The jurors’ 79% is also from Simon & Mahan.',
+      'Sayings: [Blackstone’s](blackstone) “better that ten guilty persons escape, than that one innocent suffer” is read as 10 out of 11, or 91% sure. [Hale, Fortescue, Franklin and Maimonides](ratio) are read the same way, each with his own number. Reading a saying as a number is itself disputed.',
+      'Courts: neither Swedish nor US courts give a number. The Swedish Supreme Court sets out the standard in [NJA 2009 s. 447](nja), the US Supreme Court in [Victor v. Nebraska (1994)](victor).',
+      'No court decides on one number alone.',
+    ],
+  },
   openQ: {
     intro:
       'Where we would like more input: questions to research, numbers that are guesses or need checking, and evidence that has no numbers yet. The lists of numbers and evidence update themselves as values get sources. Answers, sources and suggestions are welcome in the',
@@ -288,6 +307,25 @@ const sv: Ui = {
   revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357:or`),
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
+  doubt: {
+    title: 'Är det ställt utom rimligt tvivel?',
+    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje stort steg åt höger är tio gånger mindre tvivel. Misstänkta under 50 % ligger långt utanför och visas till vänster om brytet.',
+    doubtOf: (n: string) => `1 på ${n} tvivel`,
+    oneIn: (n: string) => `1 på ${n}`,
+    outside: 'under 50 %',
+    onlyOne:
+      'Högst en misstänkt kan nå upp till något av kraven: sannolikheterna för alla misstänkta blir tillsammans högst 100 %, och varje krav ligger över 50 %.',
+    doubtItWasNot: 'säker på att det var han, och tvivlet som återstår →',
+    tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
+    tableLead: 'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
+    verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
+    notes: [
+      'Enkäter: amerikanska domare har tillfrågats tre gånger. [Simon & Mahan 1971](simonMahan) fick 89 % i snitt, men svaren delade sig i ungefär lika stora grupper vid 100 %, 90–95 % och 80 %. McCauliff 1982 fick 90,3 % (195 federala domare) och [Hansberry m.fl. 2016](judicature) 90,1 % (124 domare). Jurymedlemmarnas 79 % kommer också från Simon & Mahan.',
+      'Talesätt: [Blackstones](blackstone) ”hellre att tio skyldiga går fria än att en oskyldig lider” läses som 10 av 11, alltså 91 % säker. [Hale, Fortescue, Franklin och Maimonides](ratio) läses på samma sätt, var och en med sin siffra. Att läsa ett talesätt som en siffra är i sig omstritt.',
+      'Domstolar: varken svenska eller amerikanska domstolar anger en siffra. Högsta domstolen beskriver beviskravet i [NJA 2009 s. 447](nja), USA:s högsta domstol i [Victor v. Nebraska (1994)](victor).',
+      'Ingen domstol dömer på en enda siffra.',
+    ],
+  },
   openQ: {
     intro:
       'Där vi vill ha mer underlag: frågor att utreda, siffror som är gissningar eller behöver kontrolleras, och bevis som ännu saknar siffror. Listorna över siffror och bevis uppdateras av sig själva när värden får källor. Svar, källor och förslag tas gärna emot i',

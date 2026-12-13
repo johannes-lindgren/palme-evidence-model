@@ -29,6 +29,7 @@ import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
 import ProfileCard from './components/ProfileCard'
+import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf, type Result } from './model/bayes'
 import { handoverModel as model } from './model/handover'
@@ -143,6 +144,14 @@ export default function App() {
             .
           </Typography>
         </Alert>
+        {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
+        {full && (
+          <Box sx={{ mb: 3 }}>
+            <Section title={ui.doubt.title}>
+              <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? setTab(s) : undefined)} />
+            </Section>
+          </Box>
+        )}
         {/* The counts the suspect tabs build on: who and what could have been involved. */}
         <Section title={ui.factsTitle}>
           {/* Inside the trees, input values can be typed in where they are written. */}
