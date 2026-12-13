@@ -236,6 +236,43 @@ export const EXTRA_PARAMS: {
     source: tx('Handover §6 item 5: 2–3%; pessimistic 5%.', 'Överlämningen §6 punkt 5: 2–3 %; pessimistiskt 5 %.'),
   },
   {
+    id: 'board_claim_true',
+    label: tx('Probability the reports of his board-meeting absence are right', 'Sannolikhet att uppgifterna om hans frånvaro från styrelsemötena stämmer'),
+    value: 0.5,
+    status: 'guess',
+    source: tx(
+      'Placeholder set by Claude, no source. Two second-hand sources (wpu.nu’s timeline, “IVA andrahandsuppgift”, and a Flashback post) whose police document is not released. The club’s minutes would settle it (issue #8).',
+      'Platshållare satt av Claude, ingen källa. Två andrahandskällor (wpu.nu:s tidslinje, ”IVA andrahandsuppgift”, och ett inlägg på Flashback) vars polishandling inte är utlämnad. Klubbens protokoll skulle avgöra det (ärende #8).',
+    ),
+  },
+  {
+    id: 'board_absence_if_guilty',
+    label: tx('Probability a guilty Andersson stays away from the board after the murder', 'Sannolikhet att en skyldig Andersson håller sig borta från styrelsen efter mordet'),
+    value: 1,
+    status: 'guess',
+    source: tx(
+      'No data. Set to the most it can be, as quitting the range was: a killer might well keep going to meetings, so the true value is likely lower.',
+      'Inga data. Satt till det högsta möjliga, som för att sluta skjuta: en gärningsman kan mycket väl fortsätta gå på möten, så det verkliga värdet är troligen lägre.',
+    ),
+  },
+  {
+    id: 'board_meetings_per_year',
+    label: tx('Board meetings of his shooting club per year', 'Styrelsemöten i hans skytteklubb per år'),
+    value: 11,
+    status: 'check',
+    source: tx(
+      'Flashback post, 11 Jan 2023: no meeting is held in February, which suggests monthly otherwise. No count in any source; the club’s minutes would give it (issue #8).',
+      'Inlägg på Flashback, 11 jan 2023: inget möte hålls i februari, vilket tyder på månadsvis i övrigt. Inget antal i någon källa; klubbens protokoll skulle ge det (ärende #8).',
+    ),
+  },
+  {
+    id: 'board_years',
+    label: tx('Years he sat on the board', 'År han satt i styrelsen'),
+    value: 11,
+    status: 'check',
+    source: tx('Flashback post, 11 Jan 2023: on the board 1982–1992. No document cited (issue #8).', 'Inlägg på Flashback, 11 jan 2023: i styrelsen 1982–1992. Ingen handling anges (ärende #8).'),
+  },
+  {
     id: 'height_range_min',
     label: tx('Witness height range, from', 'Vittnenas längdspann, från'),
     value: 180,
@@ -418,6 +455,10 @@ export const ITEM_SUMMARY: Record<string, Text> = {
   weapon_type: tx('The bullets were fired from a .357 Magnum revolver.', 'Kulorna avfyrades med en .357 Magnum-revolver.'),
   a_untested_gun: tx('Andersson’s .357 was never test-fired and has never been found.', 'Anderssons .357 provsköts aldrig och har aldrig hittats.'),
   a_range_quit: tx('Andersson stopped going to the shooting range around the time of the murder.', 'Andersson slutade gå till skjutbanan runt tiden för mordet.'),
+  a_board_absence: tx(
+    'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder, for the rest of 1986.',
+    'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet, resten av 1986.',
+  ),
   a_suicide: tx('Andersson killed himself in 2008 during a police welfare check.', 'Andersson tog sitt liv 2008 under ett polisbesök för att kontrollera hur han mådde.'),
 }
 
@@ -478,6 +519,20 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
       'Andersson slutade gå till skjutbanan runt tiden för mordet. Det pekar mot Andersson, inte mot honom.',
     ),
   },
+  a_board_absence: {
+    andersson: tx(
+      'He reportedly attended every board meeting of his shooting club for years, then stayed away from the first one after the murder until the end of 1986.',
+      'Han gick enligt uppgift på alla skytteklubbens styrelsemöten i flera år, men höll sig borta från det första efter mordet och resten av 1986.',
+    ),
+    engstrom: tx(
+      'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder. That points to Andersson, not to him.',
+      'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet. Det pekar mot Andersson, inte mot honom.',
+    ),
+    pettersson: tx(
+      'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder. That points to Andersson, not to him.',
+      'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet. Det pekar mot Andersson, inte mot honom.',
+    ),
+  },
   a_suicide: {
     andersson: tx(
       'He killed himself in 2008 after someone called 112 fearing he was already dead. He had been a public suspect since 1999.',
@@ -496,6 +551,7 @@ export const ITEM_SHORT: Record<string, Text> = {
   weapon_type: tx('Weapon type', 'Vapentyp'),
   a_untested_gun: tx('Untested gun', 'Oprovskjutet vapen'),
   a_range_quit: tx('Quit the range', 'Slutade skjuta'),
+  a_board_absence: tx('Board meetings', 'Styrelsemöten'),
   a_glasses: tx('Glasses', 'Glasögon'),
   a_ammo: tx('Ammunition', 'Ammunition'),
   a_suicide: tx('Suicide', 'Självmord'),
@@ -513,6 +569,7 @@ export const STATUS_SV: Record<string, string> = {
   'computed (provisional)': 'beräknad (preliminär)',
   'not computed yet, LR 1': 'inte beräknad än, LR 1',
   'contradicted by the police papers, LR 1': 'motsägs av polisens handlingar, LR 1',
+  'not counted, LR 1': 'räknas inte, LR 1',
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
@@ -607,6 +664,14 @@ export const ITEM_SV: Record<string, ItemSv> = {
     formula: 'Räknas inte. Om en källa visar att han verkligen slutade våren 1986: LR = 1 / range_quit_timing.',
     comment: 'Räknades ×40 (×20 pessimistiskt) fram till december 2026, då polisens handlingar visade att han slutade omkring sex år efter mordet.',
   },
+  a_board_absence: {
+    title: 'Slutade gå på skytteklubbens styrelsemöten vid mordet',
+    description:
+      'Han satt i Akademiska Pistolklubbens styrelse. Enligt uppgift var han på det sista styrelsemötet före mordet den 29 januari 1986, missade sedan alla möten resten av 1986, det första den 4 april 1986, och var på alla möten under alla sina andra år i styrelsen, 1982–1992. Klubben håller inget möte i februari, så det första mötet efter mordet var också hans första frånvaro. Båda källorna är andrahandsuppgifter: wpu.nu:s tidslinje anger ”IVA andrahandsuppgift” (en polishandling som inte är utlämnad), och ett inlägg på Flashback anger ingen handling. Ingen av de utlämnade polishandlingarna nämner styrelsemöten. Det gäller frånvaro från styrelsen, inte nödvändigtvis från skjutbanan. Se ärende #8.',
+    formula:
+      'Om uppgifterna stämmer: skyldig, han håller sig borta som väntat; inte skyldig, hans enda uppehåll under alla år i styrelsen råkar börja vid just det mötet, 1 på (möten per år × år i styrelsen). Om uppgifterna inte stämmer säger det ingenting (1 åt båda hållen).',
+    comment: 'Platshållarvärden tills klubbens protokoll ger de verkliga siffrorna (ärende #8). Inte skyldig antar att han ändå skulle ta ett uppehåll, vilket är generöst mot honom.',
+  },
   a_lived_nearby: {
     title: 'Bodde nära mordplatsen',
     description: 'Bodde på Hälsingegatan 19 i Vasastan, omkring 15 minuters promenad (1,5–2 km) från biografen Grand.',
@@ -664,8 +729,8 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Bar glasögon 1986',
     description:
       'Hans bror sa att han var närsynt (omkring −4 på båda ögonen) och bar glasögon 1986, fram till en ögonoperation kring 1991; skytteklubbens förre ordförande sa att han alltid haft glasögon (IVA 16644-A, IVA 16655). Inget vittne på platsen är känt för att ha beskrivit glasögon på gärningsmannen. Han kan ha tagit av dem eller haft kontaktlinser, vilket handlingarna inte nämner.',
-    formula: 'LR = P(inget vittne nämner glasögon | han gjorde det) / P(inget vittne nämner glasögon | någon annan gjorde det). Under 1 om det bekräftas.',
-    comment: 'Talar emot honom. Räknas inte förrän vittnesförhören är genomgångna för glasögon, och om han hade kontaktlinser.',
+    formula: 'Räknas inte.',
+    comment: 'Räknas inte: inget vittne såg gärningsmannens ansikte tydligt, så det säger lite att ingen nämnde glasögon.',
   },
   a_ammo: {
     title: 'Hans klubb köpte mordets ammunitionstyp',

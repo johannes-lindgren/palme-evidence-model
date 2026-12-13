@@ -51,8 +51,8 @@ const TREE: TreeMember[] = [
   {
     id: 'behaviour',
     title: tx('How well the behaviour after the murder fits him', 'Hur väl beteendet efter mordet stämmer på honom'),
-    description: COMBINED('The suicide', 'Självmordet'),
-    members: ['a_suicide'],
+    description: COMBINED('The board-meeting absence and the suicide', 'Frånvaron från styrelsemötena och självmordet'),
+    members: ['a_board_absence', 'a_suicide'],
   },
 ]
 
@@ -160,6 +160,7 @@ const TREE_TITLES: Record<string, Text> = {
   weapon_type: tx('How well a .357 fits him', 'Hur väl en .357 stämmer på honom'),
   a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
   a_range_quit: tx('How well Andersson quitting the range fits him', 'Hur väl att Andersson slutade skjuta stämmer på honom'),
+  a_board_absence: tx('How well Andersson’s absence from the board meetings fits him', 'Hur väl Anderssons frånvaro från styrelsemötena stämmer på honom'),
   a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
@@ -170,6 +171,7 @@ const LIKELIHOOD_TITLES: Record<string, Text> = {
   weapon_type: tx('Likelihood he had a .357', 'Rimlighet för att han hade en .357'),
   a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
   a_range_quit: tx('Likelihood of Andersson quitting the range, if he did it', 'Rimlighet för att Andersson slutade skjuta, om han gjorde det'),
+  a_board_absence: tx('Likelihood of Andersson’s absence from the board meetings, if he did it', 'Rimlighet för Anderssons frånvaro från styrelsemötena, om han gjorde det'),
   a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
 }
 const STATUS_OF: Record<string, Status> = {
@@ -403,6 +405,27 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       isAndersson(h) ? leaf(tx('If guilty: expected', 'Om skyldig: väntat'), 1) : leaf(tx('Timing by coincidence', 'Tidpunkten är en slump'), v.range_quit_timing, { input: 'range_quit_timing' }),
     ),
 
+  // If the reports are wrong, the item says nothing (1 either way). If they are right: guilty, he stays away as expected;
+  // not guilty, his only break in all his years on the board happens to start at the first meeting after the murder.
+  a_board_absence: (v) =>
+    each((h) => {
+      const t = v.board_claim_true
+      const meetings = v.board_meetings_per_year * v.board_years
+      const ifTrue = isAndersson(h)
+        ? leaf(tx('If guilty: stays away from the board after the murder', 'Om skyldig: håller sig borta från styrelsen efter mordet'), v.board_absence_if_guilty, {
+            input: 'board_absence_if_guilty',
+          })
+        : leaf(
+            tx('If not guilty: his one break happens to start at that meeting, one of all his board meetings', 'Om inte skyldig: hans enda uppehåll råkar börja vid just det mötet, ett av alla hans styrelsemöten'),
+            meetings > 0 ? 1 / meetings : 1,
+            { input: ['board_meetings_per_year', 'board_years'] },
+          )
+      return or(tx('Chance of the reported absence', 'Sannolikhet för den rapporterade frånvaron'), [
+        and(tx('The reports are right', 'Uppgifterna stämmer'), [leaf(tx('The reports are right', 'Uppgifterna stämmer'), t, { input: 'board_claim_true' }), ifTrue]),
+        rest(tx('The reports are wrong: says nothing', 'Uppgifterna stämmer inte: säger ingenting'), [leaf(tx('The reports are right', 'Uppgifterna stämmer'), t, { input: 'board_claim_true' })]),
+      ])
+    }),
+
   // Until all four probabilities are set, the item counts as ×1. Suicide that year × doing it while police are at the door.
   a_suicide: (v) => {
     const ids = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
@@ -454,6 +477,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
+  a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
   e_presence: STREET_INPUTS,
   e_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
