@@ -189,6 +189,16 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
+    id: 'leader_attacks_handgun',
+    label: tx('Of those attacks, with a handgun at close range', 'Av de attackerna, med ett handeldvapen på nära håll'),
+    value: 4,
+    status: 'rough',
+    source: tx(
+      'From the same quick count, from memory; check: Ford 1975 (a revolver), Reagan 1981 (a revolver), Rabin 1995 (a pistol), Fico 2024 (a pistol). The others: rifles (Kennedy, Chirac, Trump), a knife (Lindh), a homemade gun (Abe), an armed ambush and kidnapping (Moro). Counted over all the attacks, not only the plots, which are too few. A revolver leaves no cartridge cases, which a professional might prefer; not counted.',
+      'Ur samma snabba räkning, ur minnet; kontrollera: Ford 1975 (en revolver), Reagan 1981 (en revolver), Rabin 1995 (en pistol), Fico 2024 (en pistol). De andra: gevär (Kennedy, Chirac, Trump), en kniv (Lindh), ett hemgjort vapen (Abe), ett väpnat bakhåll och en kidnappning (Moro). Räknat över alla attacker, inte bara konspirationerna, som är för få. En revolver lämnar inga hylsor, vilket en yrkesmördare kan föredra; inte medräknat.',
+    ),
+  },
+  {
     id: 'p_andersson_in_plot',
     label: tx('Probability Andersson was the shooter, if it was a plot', 'Sannolikhet att Andersson var skytten, om det var en konspiration'),
     value: 0,

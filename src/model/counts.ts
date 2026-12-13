@@ -5,7 +5,7 @@
 import type { CalcTree, Chain, Line, Step } from '../calc'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
-import type { EvidenceItem, Values } from './types'
+import type { EvidenceItem, ItemCalc, Values } from './types'
 
 export interface FactSection {
   title: Text
@@ -174,6 +174,62 @@ export const plot: CalcTree<Text> = {
       unit: 'probability',
     },
   ],
+}
+
+/**
+ * How likely a plot was to use a .357 revolver: a plot can use any weapon (a rifle, a knife, a bomb), so first
+ * how often attacks on leaders were with a handgun at close range, then how many handguns were .357s.
+ * Drawn inside the gun node of the unknown assassin's tree; the model's number is the same product.
+ */
+export function plotGunCalc(): ItemCalc {
+  const handgun: CalcTree<Text> = {
+    id: 'plot_handgun',
+    title: tx('Attacked with a handgun at close range', 'Attackerade med ett handeldvapen på nära håll'),
+    description: tx('Rather than with a rifle, a knife or a bomb.', 'Snarare än med gevär, kniv eller bomb.'),
+    steps: [
+      {
+        op: 'start',
+        title: tx('Attacks with a handgun at close range', 'Attacker med handeldvapen på nära håll'),
+        value: { input: 'leader_attacks_handgun' },
+        unit: 'attacks',
+      },
+      {
+        op: 'divide',
+        title: tx('Out of all the attacks on leaders', 'Av alla attacker mot ledare'),
+        line: tx('All of them, not only the plots, which are too few to count on their own.', 'Alla, inte bara konspirationerna, som är för få för att räknas för sig.'),
+        by: { input: 'leader_attacks' },
+        unit: 'probability',
+      },
+    ],
+  }
+  const a357: CalcTree<Text> = {
+    id: 'plot_357',
+    title: tx('The handgun was a .357', 'Handeldvapnet var en .357'),
+    description: tx('Licensed handguns in Stockholm, and how many of them were .357s.', 'Licensierade handeldvapen i Stockholm, och hur många av dem som var .357:or.'),
+    steps: [
+      { op: 'start', title: tx('Men in Stockholm', 'Män i Stockholm'), value: { input: 'men_stockholm' }, unit: 'people' },
+      { op: 'divide', title: tx('Everyone in Stockholm', 'Alla i Stockholm'), line: tx('Divided by the share of men.', 'Delat med andelen män.'), by: { input: 'share_men' } },
+      { op: 'divide', title: tx('Stockholm’s share of Sweden', 'Stockholms andel av Sverige'), by: { input: 'sweden_population' }, unit: 'probability' },
+      {
+        op: 'times',
+        title: tx('Licensed handguns in Stockholm', 'Licensierade handeldvapen i Stockholm'),
+        line: tx('Sweden’s licensed handguns, in proportion.', 'Sveriges licensierade handeldvapen, i proportion.'),
+        by: { input: 'licensed_handguns_sweden' },
+        unit: 'handguns',
+      },
+      { op: 'reciprocal', title: tx('One handgun among them', 'Ett handeldvapen bland dem'), unit: 'probability' },
+      { op: 'times', title: tx('That were .357s', 'Som var .357:or'), by: { input: 'licensed_357_stockholm' } },
+    ],
+  }
+  return {
+    parts: [handgun, a357],
+    chain: {
+      steps: [
+        { op: 'start', title: a357.title, value: { ref: a357.id }, unit: 'probability' },
+        { op: 'times', title: handgun.title, by: { ref: handgun.id } },
+      ],
+    },
+  }
 }
 
 /** P(plot), as the plot tree computes it. */

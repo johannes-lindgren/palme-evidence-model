@@ -109,7 +109,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       calcIds = []
     }
     // The item's own calculation for this suspect (e.g. his apparent age, then the fit): drawn inside the node.
-    const own = h.suspect ? model.itemCalc?.(item.id, h.suspect, values) : undefined
+    const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
     let ownBlocks: Block[] = []
     if (own) {
       const parts = evaluateTrees(own.parts, values)

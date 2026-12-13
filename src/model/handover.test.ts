@@ -182,4 +182,10 @@ describe('worked example', () => {
     const perMan = v.illegal_357_stockholm / v.men_stockholm
     expect(valueOf(m.prior(v).illegal_357_holder)).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
   })
+  it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
+    const own = m.itemCalc!('weapon_type', 'other_plot', v)!
+    const drawn = evaluateChain(own.chain, v, refsFrom(evaluateTrees(own.parts, v))).value
+    expect(drawn).toBeCloseTo(valueOf(m.items.find((i) => i.id === 'weapon_type')!.breakdown!(v).other_plot), 12)
+    expect(drawn).toBeLessThan(1)
+  })
 })

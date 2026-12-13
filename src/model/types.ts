@@ -119,7 +119,8 @@ export interface Model {
   /** A suspect's own layout, when it differs from `tree` (e.g. another suspect's evidence in one node). */
   treeFor?: (hypId: string) => TreeMember[]
   /** An item's calculation for one suspect, drawn inside its likelihood node. */
-  itemCalc?: (itemId: string, suspect: string, v: Values) => ItemCalc | undefined
+  /** An item's own calculation for one suspect (by suspect id) or one hypothesis without a suspect (by hypothesis id). */
+  itemCalc?: (itemId: string, who: string, v: Values) => ItemCalc | undefined
   /** Box titles in the tree, saying what each box's number is. Missing: the item's short title. */
   treeTitles?: TreeTitles
   /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */

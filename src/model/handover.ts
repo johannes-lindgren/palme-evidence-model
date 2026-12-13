@@ -9,7 +9,7 @@ import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '../calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, pPlot, startChain, street as STREET_TREE } from './counts'
+import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, pPlot, startChain, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '../math'
 import { and, leaf, or, rest, type Term } from './terms'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
@@ -342,7 +342,23 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
         return leaf(tx('Borrowed a .357 (owners and illegal holders are their own leaves)', 'Lånade en .357 (ägare och illegala innehavare är egna löv)'), v.borrowed_357_chance, {
           input: 'borrowed_357_chance',
         })
-      return leaf(tx('Plot: choice of gun not quantified', 'Konspiration: vapenvalet inte kvantifierat'), 1)
+      // A plot can use any weapon: a handgun at close range (rather than a rifle, a knife, a bomb), and then a .357.
+      const handgun = leaf(
+        tx('Attacked with a handgun at close range: handgun attacks / attacks on leaders', 'Attackerade med ett handeldvapen på nära håll: attacker med handeldvapen / attacker mot ledare'),
+        v.leader_attacks_handgun / v.leader_attacks,
+        { input: ['leader_attacks_handgun', 'leader_attacks'] },
+      )
+      // Stockholm's licensed handguns: Sweden's, in proportion to Stockholm's share of Sweden's men.
+      const stockholmHandguns = (v.licensed_handguns_sweden * v.men_stockholm) / (v.sweden_population * v.share_men)
+      const a357 = leaf(
+        tx(
+          'The handgun was a .357: licensed .357s in Stockholm / licensed handguns in Stockholm (Sweden’s × Stockholm’s share of Sweden’s men)',
+          'Handeldvapnet var en .357: licensierade .357:or i Stockholm / licensierade handeldvapen i Stockholm (Sveriges × Stockholms andel av Sveriges män)',
+        ),
+        v.licensed_357_stockholm / stockholmHandguns,
+        { input: ['licensed_357_stockholm', 'licensed_handguns_sweden', 'men_stockholm', 'sweden_population', 'share_men'] },
+      )
+      return and(tx('Plot: chose a .357 revolver', 'Konspiration: valde en .357-revolver'), [handgun, a357])
     })
   },
 
@@ -417,7 +433,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
     'pettersson_height_cm',
   ],
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_owns_coat', 'andersson_owns_jacket', 'engstrom_owns_coat', 'engstrom_owns_jacket', 'pettersson_owns_coat', 'pettersson_owns_jacket'],
-  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
+  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent'],
@@ -487,7 +503,11 @@ export const handoverModel: Model = {
   start: (hypId, v) => startChain(hypId, v, items),
   tree: TREE,
   treeFor,
-  itemCalc: (itemId, suspect, v) => (itemId === 'age' && (suspect === 'andersson' || suspect === 'engstrom' || suspect === 'pettersson') ? ageCalc(v, suspect) : undefined),
+  itemCalc: (itemId, who, v) => {
+    if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
+    if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
+    return undefined
+  },
   treeTitles: TREE_TITLES,
   likelihoodTitles: LIKELIHOOD_TITLES,
   items,
