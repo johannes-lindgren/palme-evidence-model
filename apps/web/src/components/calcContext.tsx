@@ -2,6 +2,7 @@ import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Model, Values } from '../model/types'
 import { ParamSummary } from './ParamField'
+import VectorInfo from './VectorInfo'
 
 /** How this app writes calculation trees: translated labels, counts and probabilities, inputs. */
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
@@ -12,9 +13,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     const whole = Math.abs(x - Math.round(x)) < 1e-6
     return (whole ? Math.round(x) : Number(x.toPrecision(2))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
   }
-  return {
-    label: (l) => t(l),
-    format: (x, unit) => {
+  const format = (x: number, unit: string): string => {
       if (unit === 'probability') return f.chance(x)
       if (unit === 'people') return ui.people(num(x))
       if (unit === 'guns') return ui.guns(num(x))
@@ -26,7 +25,12 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
       // A step's multiplier: three significant figures, so × 1.25 is not shown as × 1.3.
       if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : Number(x.toPrecision(3)).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
       return num(x)
-    },
+  }
+  return {
+    label: (l) => t(l),
+    format,
+    // A list of numbers given as data (what each witness said, men by age), with its sources.
+    vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map((id) => model.inputs.find((i) => i.id === id)).filter((i) => !!i)} values={values} prefix={prefix} />,
     onOpen,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

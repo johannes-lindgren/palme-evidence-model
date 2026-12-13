@@ -4,7 +4,7 @@ import { handoverModel as m, leavesOf } from './handover'
 import { valueOf } from './terms'
 import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
-import { ageLikelihood, witnessesCombined, witnessesFit } from './age'
+import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
 import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
 
 /** Inputs plus the values calculated from them (illegal .357s), as evaluate uses them. */
@@ -98,6 +98,18 @@ describe('handover model', () => {
     const prior = m.prior(v)
     expect(sum(Object.fromEntries(Object.entries(prior).map(([k, t]) => [k, valueOf(t)])))).toBeCloseTo(1, 12)
     expect(1 / valueOf(m.prior({ ...v, leader_attacks_plots: 0 }).andersson_alone)).toBeCloseTo(14000, 6)
+  })
+
+  it('the age tree works out the same likelihood as the model, with no number handed to it', () => {
+    for (const s of ['andersson', 'engstrom', 'pettersson'] as const) {
+      for (const x of [v, { ...v, age_witness_mean_error: 9, age_witness_disagreement_sd: 20 }]) {
+        const own = ageCalc(x, s)
+        const parts = evaluateTrees(own.parts, x)
+        expect(evaluateChain(own.chain, x, refsFrom(parts)).value).toBeCloseTo(ageLikelihood(x, s), 10)
+        expect(parts.witness_centre.value).toBeCloseTo(witnessesCombined(x).centre, 10)
+        expect(parts.witness_sd.value).toBeCloseTo(witnessesCombined(x).sd, 10)
+      }
+    }
   })
 
   it('age is counted once, in the Age evidence: the witnesses’ curve at his age, relative to a given male (1)', () => {

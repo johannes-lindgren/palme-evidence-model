@@ -1,8 +1,9 @@
 import { Box, Paper, Typography } from '@mui/material'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type ChainResult, type Var } from '@repo/calc'
+import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type ChainResult, type Var, type Vector } from '@repo/calc'
 import type { ViewContext } from './CalcView'
+import { VectorInfo } from './VectorInfo'
 import { texNumber } from './tex'
 import { useNest } from './nest'
 import { RefLink } from './RefLink'
@@ -27,7 +28,7 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
   const left = symbol ? `${symbol} = ` : ''
   const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })
   // The result as the app writes it everywhere else (14,000 handguns), so the two never disagree.
-  const result = ctx.format(r.value, r.unit).replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
+  const result = ctx.format(r.value, r.unit).replace(/\u00a0/g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
   return (
     <Paper variant="outlined" sx={{ textAlign: 'center', bgcolor: nest.bg, px: { xs: 1, sm: 1.5 }, py: 1 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
@@ -67,6 +68,7 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
 /** What a symbol stands for: an input as the app writes it, or another tree's title and result. */
 function VarMeaning<L>({ v, ctx }: { v: Var; ctx: ViewContext<L> }) {
   if (v.source === 'input' && ctx.inputs) return <>{ctx.inputs([v.id])}</>
+  if (v.source === 'vector' && v.vector) return <VectorInfo v={v.vector as Vector<L>} ctx={ctx} />
   const title = v.title !== undefined ? ctx.label(v.title as L) : v.id
   const value = v.unit !== undefined ? ctx.format(v.value, v.unit) : String(v.value)
   return (

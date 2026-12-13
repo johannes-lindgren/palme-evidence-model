@@ -1,5 +1,5 @@
 import { Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, refsFrom, type Chain, type TreeResult } from '@repo/calc'
+import { evaluateChain, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
 import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, operation, TreeNode, type Block } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
@@ -12,6 +12,9 @@ import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
 import { sharedInputs } from './sharedCalcs'
+
+/** The inputs a step reads, with those of its branches. */
+const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs))]
 
 interface Props {
   model: Model
@@ -134,14 +137,14 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
     }
     const ownInputs = own
       ? [
-          ...own.parts.flatMap((p) => evaluateTrees([p], values)[p.id].steps),
+          ...Object.values(evaluateTrees(own.parts, values)).flatMap((p) => p.steps),
           ...evaluateChain(own.chain, values, refsFrom({ ...facts, ...evaluateTrees(own.parts, values) })).steps,
           // Inputs of the shared calculations it draws.
           ...own.chain.steps.flatMap((s) => {
             const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
             return typeof o === 'object' && 'ref' in o && facts[o.ref] ? facts[o.ref].steps : []
           }),
-        ].flatMap((st) => st.inputs)
+        ].flatMap(stepInputs)
       : []
     const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
     // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).

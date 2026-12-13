@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import type { ChainResult, StepResult, TreeResult, Unit } from '@repo/calc'
+import type { ChainResult, OperandValue, StepResult, TreeResult, Unit, Vector } from '@repo/calc'
 import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -9,6 +9,7 @@ import { ChainFormula } from './Formula'
 import { DEF_ATTR } from './jump'
 import { RefLink } from './RefLink'
 import { DisplayToggle } from './DisplayToggle'
+import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
 export interface ViewContext<L> {
@@ -29,6 +30,8 @@ export interface ViewContext<L> {
   onRef?: (id: string) => void
   /** The tooltip of a link to another tree's definition. */
   refLabel?: string
+  /** A vector (a list of numbers given as data): what it is and where it comes from. Defaults to its title and how many entries it has. */
+  vector?: (v: Vector<L>) => ReactNode
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
 }
@@ -62,6 +65,20 @@ function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) 
     ),
   }
 }
+
+/** A number a step used, when it is another tree's result: its title (a link to it) and value. */
+function RefValue<L>({ o, id, ctx, label }: { o: OperandValue; id?: string; ctx: ViewContext<L>; label?: string }) {
+  if (!o.ref) return null
+  return (
+    <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+      {label}
+      {o.ref.oneMinus && '1 − '}
+      {o.ref.title !== undefined && (id ? <RefLink id={id} ctx={ctx}>{ctx.label(o.ref.title as L)}</RefLink> : ctx.label(o.ref.title as L))}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
+    </Typography>
+  )
+}
+
+const opRef = (o: unknown): string | undefined => (typeof o === 'object' && o !== null && 'ref' in o ? (o as { ref: string }).ref : undefined)
 
 /** The operand of a step, when it is another tree's result or a named step's value: its id. */
 const refId = <L,>(s: StepResult<L>['step']): string | undefined => {
@@ -121,11 +138,13 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
           {ctx.label(l.text)}
         </Typography>
       ))}
-      {r.ref && (
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-          {r.ref.oneMinus && '1 − '}
-          {r.ref.title !== undefined && (refId(s) ? <RefLink id={refId(s)!} ctx={ctx}>{ctx.label(r.ref.title)}</RefLink> : ctx.label(r.ref.title))}: <b>{ctx.format(r.ref.value, r.ref.unit)}</b>
-        </Typography>
+      {r.ref && <RefValue o={{ value: r.operand ?? NaN, ref: r.ref }} id={refId(s)} ctx={ctx} />}
+      {s.op === 'average' && <VectorInfo v={s.over} ctx={ctx} />}
+      {s.op === 'normal' && r.parts && (
+        <>
+          <RefValue o={r.parts.centre} id={opRef(s.centre)} ctx={ctx} />
+          <RefValue o={r.parts.sd} id={opRef(s.sd)} ctx={ctx} />
+        </>
       )}
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
