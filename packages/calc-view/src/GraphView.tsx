@@ -19,7 +19,7 @@ export interface GraphViewContext<L> {
   toggleLabel?: (open: boolean) => string
   /** Which folded nodes are open, kept by the caller (useGraphFolds), so a fork widens the branch that opens. */
   folds?: GraphFolds
-  /** Buttons in a node's top right corner, e.g. a switch that turns it off (node.off). */
+  /** A button in a node's top left corner, e.g. a switch that turns it off (node.off). */
   actions?: (r: GraphResult<L>) => ReactNode
 }
 
@@ -92,7 +92,7 @@ function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewCo
   if (own) return { node: own, out }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked actions={ctx.actions?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
+  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
   if (!n.fold) return graphBlock(r, ctx)
   // Folded: its title and value; opened, its inputs forked into its operation, the line leaving to its value.
   const inner = graphBlock(r, ctx, false)
@@ -108,7 +108,7 @@ function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewCo
         exit
         startCollapsed
         {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
-        actions={ctx.actions?.(r)}
+        leading={ctx.actions?.(r)}
         sx={{ flex: 1, ...offSx(r) }}
         toggleLabel={ctx.toggleLabel}
       />

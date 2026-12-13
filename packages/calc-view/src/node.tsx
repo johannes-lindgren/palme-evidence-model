@@ -103,6 +103,7 @@ export function TreeNode({
   arrowsBeside,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
   actions,
+  leading,
   onClick,
   label,
   fallback = 'background.paper',
@@ -136,6 +137,8 @@ export function TreeNode({
   toggleLabel?: (open: boolean) => string
   /** More buttons in the top right corner, left of the chevron (e.g. boxes or formula). */
   actions?: ReactNode
+  /** A button in the top left corner (e.g. an on/off switch), where a value node has no badge. */
+  leading?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
   label?: string
@@ -171,9 +174,9 @@ export function TreeNode({
   // With the boxes/formula switch beside the toggle, a little more on narrow screens.
   const side = sideCorner
     ? { xs: actions ? 10.5 : 8, sm: 11.5 }
-    : inside || actions
+    : inside || actions || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: actions ? 7 : 3.5, sm: actions ? 7.5 : 4 }
+        { xs: actions || leading ? 7 : 3.5, sm: actions || leading ? 7.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -255,6 +258,11 @@ export function TreeNode({
         </OperationChip>
       )}
       {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
+      {leading && !sideCorner && (
+        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, left: 4, display: 'flex' }}>
+          {leading}
+        </Box>
+      )}
       {actions && (
         <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
           {actions}
