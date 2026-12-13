@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Box, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
@@ -87,6 +87,22 @@ export function TreeNode({
     : {}
   // Room for the corner value and the toggle, on both sides of the title so it stays centred.
   const side = hasCorner || inside ? { xs: 8, sm: 11.5 } : { xs: 0, sm: 0.5 }
+  // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
+  const cornerRef = useRef<HTMLElement>(null)
+  const titleRef = useRef<HTMLElement>(null)
+  const [below, setBelow] = useState(false)
+  useLayoutEffect(() => {
+    const c = cornerRef.current
+    const t = titleRef.current
+    if (!c || !t) return
+    const check = () => setBelow(c.offsetWidth + 4 > parseFloat(getComputedStyle(t).paddingLeft))
+    check()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(check)
+    ro.observe(c)
+    ro.observe(t)
+    return () => ro.disconnect()
+  }, [hasCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
   return (
     <Paper
@@ -112,7 +128,11 @@ export function TreeNode({
     >
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
-        {title && <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', px: side }}>{title}</Typography>}
+        {title && (
+          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: side, ...(below && { pt: '1.7em' }) }}>
+            {title}
+          </Typography>
+        )}
         {description && (
           <Typography variant="body2" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
             {description}
@@ -129,7 +149,7 @@ export function TreeNode({
       {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {hasCorner && (
-        <Box component="span" sx={cornerSx}>
+        <Box component="span" ref={cornerRef} sx={cornerSx}>
           {corner}
         </Box>
       )}
