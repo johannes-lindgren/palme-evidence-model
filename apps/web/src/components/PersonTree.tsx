@@ -249,7 +249,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
         case 'factor':
           return x === 0 ? '0' : f.likelier(x)
         case 'weight':
-          return x === 0 ? '0' : f.num(x)
+          // Rounded for display only ("1/320"); the graph keeps the exact number.
+          return f.frac(x)
         case 'likelihood':
           return relative(leafOf(r.node.id)[1]) ? f.frac(x) : f.chance(x)
         default:
