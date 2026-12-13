@@ -82,6 +82,8 @@ const en = {
   ifHim: (x: string) => `If he was the killer: ${x}`,
   likHim: 'If it was him',
   opNames: { sum: 'Added up', product: 'Multiplied', ratio: 'Divided', normalise: 'Normalised' },
+  /** The operator's name, shown when hovering its chip. */
+  opTitles: { sum: 'Sum (Σ)', product: 'Product (Π)', ratio: 'Ratio (a ÷ b)', normalise: 'Normalisation (Bayes’ rule): each weight divided by their sum' },
   likRef: (who: string) => `If it was ${who}`,
   ifReference: (who: string, x: string) => `If it was ${who}: ${x}`,
   restNote: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it, at this point.',
@@ -309,6 +311,7 @@ const sv: Ui = {
   ifHim: (x: string) => `Om han var gärningsmannen: ${x}`,
   likHim: 'Om det var han',
   opNames: { sum: 'Summerat', product: 'Multiplicerat', ratio: 'Delat', normalise: 'Normaliserat' },
+  opTitles: { sum: 'Summa (Σ)', product: 'Produkt (Π)', ratio: 'Kvot (a ÷ b)', normalise: 'Normalisering (Bayes sats): varje vikt delad med deras summa' },
   likRef: (who: string) => `Om det var ${who}`,
   ifReference: (who: string, x: string) => `Om det var ${who}: ${x}`,
   restNote: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det, vid det här laget.',

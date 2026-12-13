@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Box, Tooltip } from '@mui/material'
 import type { GraphOp, GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
 import { Column } from './CalcView'
@@ -14,6 +15,8 @@ export interface GraphViewContext<L> {
   chip: (op: GraphOp) => ReactNode
   /** The operation in words ("Multiplied"), as the title of its card inside a folded node that names it already. */
   opName?: (op: GraphOp) => string
+  /** The operator's name, shown when hovering its chip (Product, Sum, Normalisation). */
+  opTitle?: (op: GraphOp) => string
   /** The app's own card for a node that names one (node.view). Its value is still the graph's. */
   custom?: (r: GraphResult<L>, into: GraphResult<L>) => ReactNode | undefined
   toggleLabel?: (open: boolean) => string
@@ -73,7 +76,15 @@ export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, title
             title={titled ? (n.title !== undefined ? ctx.label(n.title) : undefined) : ctx.opName?.(n.op)}
             description={titled && n.description !== undefined ? ctx.label(n.description) : undefined}
             arrowsBeside
-            corner={ctx.chip(n.op)}
+            corner={
+              ctx.opTitle ? (
+                <Tooltip title={ctx.opTitle(n.op)} arrow>
+                  <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>{ctx.chip(n.op)}</Box>
+                </Tooltip>
+              ) : (
+                ctx.chip(n.op)
+              )
+            }
           />
         }
       />

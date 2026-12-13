@@ -279,6 +279,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         </Box>
       ),
     opName: (op) => ui.opNames[op],
+    opTitle: (op) => ui.opTitles[op],
     // A piece of evidence or a group of them: counted, or switched off (×1).
     actions: (r) =>
       switchable(r).length > 0 ? (
