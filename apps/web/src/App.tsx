@@ -145,6 +145,12 @@ export default function App() {
             .
           </Typography>
         </Alert>
+        {/* How it works, first: one box of inputs, the model, the probability of each case. The result and the details follow. */}
+        <Box sx={{ mb: 3 }}>
+          <Section title={ui.overview.title}>
+            <ModelOverview model={model} result={full ?? undefined} />
+          </Section>
+        </Box>
         {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
         {full && (
           <Box sx={{ mb: 3 }}>
@@ -153,12 +159,6 @@ export default function App() {
             </Section>
           </Box>
         )}
-        {/* How it works: one box of inputs, the model, the probability of each case. */}
-        <Box sx={{ mb: 3 }}>
-          <Section title={ui.overview.title}>
-            <ModelOverview model={model} result={full ?? undefined} />
-          </Section>
-        </Box>
         {/* The counts the suspect tabs build on: who and what could have been involved. */}
         <Section title={ui.factsTitle}>
           {/* Inside the trees, input values can be typed in where they are written. */}
