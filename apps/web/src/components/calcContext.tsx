@@ -1,8 +1,6 @@
 import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
-import { TREE_REFS } from '../library'
 import type { Model, Values } from '../model/types'
-import { RefLinks } from './Library'
 import { ParamSummary } from './ParamField'
 
 /** How this app writes calculation trees: translated labels, counts and probabilities, inputs. */
@@ -31,7 +29,6 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     },
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map((id) => model.inputs.find((i) => i.id === id)).filter((i) => !!i)} values={values} prefix={prefix} />,
     onOpen,
-    treeLinks: (id) => <RefLinks ids={TREE_REFS[id] ?? []} />,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
     formulaWhere: ui.formulaWhere,
     refLabel: ui.goToDefinition,
