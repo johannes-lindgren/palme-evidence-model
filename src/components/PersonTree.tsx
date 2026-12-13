@@ -247,6 +247,17 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
                   <Typography variant="h4" sx={{ fontWeight: 700 }}>
                     {f.chance(result.posterior[h.id])}
                   </Typography>
+                  {/* All his cases together (Andersson alone + Andersson hired): the probability it was him at all. */}
+                  {cases.length > 1 && (
+                    <>
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                        {ui.chanceItWasAll(personName)}
+                      </Typography>
+                      <Typography variant="h4" sx={{ fontWeight: 700 }}>
+                        {f.chance(cases.reduce((s, x) => s + result.posterior[x.id], 0))}
+                      </Typography>
+                    </>
+                  )}
                   {/* The opposite, summed from the others rather than 1 − p, so a tiny chance survives rounding.
                       For a person, all his cases count as him (Andersson alone and Andersson hired). */}
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
