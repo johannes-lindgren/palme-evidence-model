@@ -10,16 +10,20 @@ export const FORK_MIN_WIDTH = 200
  * Independent pieces side by side, each with its value on the arrow under it, all joining in one box
  * below (e.g. a Π that multiplies them). Unlike a column, the order of the branches means nothing.
  */
-export function Fork({ branches, join }: { branches: Block[]; join: ReactNode }) {
+/** `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three. */
+export function Fork({ branches, join, weights }: { branches: Block[]; join: ReactNode; weights?: number[] }) {
+  const w = (n: number) => weights?.[n] ?? 1
   return (
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Box sx={{ minWidth: branches.length * FORK_MIN_WIDTH }}>
+      <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
           {branches.map((b, n) => (
-            <Box key={n} sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <Box key={n} sx={{ flex: w(n), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <Box sx={{ width: '100%', display: 'flex', alignItems: 'flex-start' }}>{b.node}</Box>
               {/* The value on its own box's bottom edge; a shorter branch's line then runs down to the row's arrows. */}
-              {b.out && <ValueBadge label={b.out} />}
+              {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
+              {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: 'text.secondary' }} />}
+              {b.out && <ValueBadge label={b.out} between={b.between} />}
               <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: 'text.secondary' }} />
               <ArrowHead />
             </Box>
