@@ -167,8 +167,9 @@ export function LibraryDialog({ stack, onBack, onClose, model }: { stack: string
   const id = stack[stack.length - 1]
   const e = id === 'all' ? undefined : entry(id)
   const title = id === 'all' ? ui.libraryTitle : e ? (isWriteUp(e) ? t(e.title) : e.title) : id
+  // The list of attacks is a wide table: it gets a wider dialog.
   return (
-    <Dialog open onClose={onClose} maxWidth="md" fullWidth scroll="paper">
+    <Dialog open onClose={onClose} maxWidth={e?.id === CASES_ID ? 'lg' : 'md'} fullWidth scroll="paper">
       <DialogTitle sx={{ pb: 1 }}>
         {e && (
           <Typography variant="overline" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
