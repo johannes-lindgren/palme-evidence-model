@@ -188,7 +188,8 @@ export function TreeNode({
         display: 'flex',
         flexDirection: 'column',
         textAlign: 'center',
-        bgcolor: value ? 'background.paper' : nest.bg,
+        // Values keep the alternating depth colour too; only their dark outline marks them as values.
+        bgcolor: nest.bg,
         ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
         pt: onEdge ? 2 : 1.25,
