@@ -12,18 +12,23 @@ The full brief (rules, method, data model, evidence, first-pass results and
 to-do list) is in [docs/handover.md](docs/handover.md).
 
 ## Running it
-Stack: React + TypeScript + Vite, tests with Vitest, to be hosted on GitHub Pages.
+Stack: React + TypeScript + Vite, tests with Vitest, hosted on GitHub Pages.
+A pnpm workspace; Turbo runs each task per package and caches the results.
 
 ```
-npm install
-npm run dev     # local app at http://localhost:5173
-npm test        # calculation tests
-npm run build   # type-check and build to dist/
+pnpm install
+pnpm dev         # local app at http://localhost:5173
+pnpm test        # tests, per package (cached)
+pnpm typecheck   # type check, per package (cached)
+pnpm lint        # oxlint
+pnpm build       # build the app to apps/web/dist/
 ```
 
 ## Layout
-- `src/model/` – calculation core: types, Bayes update, normal distribution, the worked example
-- `src/App.tsx` – page showing inputs, evidence and results
+- `packages/calc/` – calculation trees: types and evaluation, no React
+- `packages/calc-view/` – draws calculation trees as boxes joined by arrows
+- `packages/math/` – normal curves, fuzzy estimates, population averages, basic statistics
+- `apps/web/` – the app: model, data, library and components
 - `docs/handover.md` – current consolidated handover
 - `docs/notes.md` – project decisions and workflow
 - `docs/archive/` – earlier handover versions

@@ -1,0 +1,20 @@
+{
+  "name": "@palme/calc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Calculation trees: types and evaluation. No React.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint -c ../../.oxlintrc.json src",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
