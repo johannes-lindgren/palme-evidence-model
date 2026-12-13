@@ -118,7 +118,8 @@ export function TreeNode({
             {description}
           </Typography>
         )}
-        {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5 }}>{links}</Box>}
+        {/* The links wrap inside the node, however narrow it is. */}
+        {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5, '& > *': { minWidth: 0, maxWidth: '100%' } }}>{links}</Box>}
       </Box>
       {showInside && (
         <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
