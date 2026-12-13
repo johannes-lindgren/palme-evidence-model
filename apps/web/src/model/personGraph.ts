@@ -167,7 +167,7 @@ export const plainWords = (model: Model): GraphWords => ({
   group: (m) => ({ title: en(m.title)!, description: en(m.short ?? m.description) }),
   startOf: (n) => `Starting probability: ${n}`,
   startsNote: 'His cases added up.',
-  evidence: 'All of it together',
+  evidence: 'All evidence considered',
   evidenceNote: 'Every piece of evidence multiplied.',
   ifHim: 'If it was him',
   ifReference: 'If it was the reference case',
