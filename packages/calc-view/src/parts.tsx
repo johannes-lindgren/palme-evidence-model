@@ -27,6 +27,8 @@ export function ValueBadge({ label }: { label: ReactNode }) {
         borderRadius: 1,
         bgcolor: 'background.paper',
         fontWeight: 700,
+        // The maths font, as in the formulas.
+        fontFamily: 'KaTeX_Main, Times New Roman, serif',
         fontSize: { xs: '0.85rem', sm: '0.95rem' },
         lineHeight: 1,
         whiteSpace: 'nowrap',

@@ -21,6 +21,8 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
         boxSizing: 'border-box',
         px: 1,
         fontWeight: 700,
+        // The maths font, as in the formulas.
+        fontFamily: 'KaTeX_Main, Times New Roman, serif',
         fontSize: '1.05rem',
         lineHeight: 1,
         whiteSpace: 'nowrap',
