@@ -16,7 +16,6 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
   const { t, f, ui } = useI18n()
   const o = ui.overview
   const counts = ORDER.map((s) => [s, model.inputs.filter((i) => i.status === s).length] as const).filter(([, n]) => n > 0)
-  const evidence = model.items.filter((i) => i.set === 'A' && i.breakdown).length
   const card = { flex: 1 }
   const cases = result ? [...model.hypotheses].sort((a, b) => result.posterior[b.id] - result.posterior[a.id]) : []
   return (
@@ -29,7 +28,7 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
           <TreeNode
             value
             title={o.inputs}
-            description={o.inputsText(model.inputs.length)}
+            description={o.inputsText}
             // Folded at first. Open: the scenario on top (it sets every input), a divider, then the inputs by source quality.
             startCollapsed
             inside={
@@ -54,9 +53,9 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
               <Fork
                 branches={[
                   { node: <TreeNode value title={o.start} description={o.startText} sx={card} /> },
-                  { node: <TreeNode value title={o.evidence} description={o.evidenceText(evidence)} sx={card} /> },
+                  { node: <TreeNode value title={o.evidence} description={o.evidenceText} sx={card} /> },
                 ]}
-                join={<TreeNode arrowsBeside corner={<Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={ui.shareChip} /></Box>} title={o.result} description={o.resultText(model.hypotheses.length)} />}
+                join={<TreeNode arrowsBeside corner={<Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={ui.shareChip} /></Box>} title={o.result} description={o.resultText} />}
               />
             }
           />

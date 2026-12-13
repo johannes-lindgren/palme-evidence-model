@@ -95,15 +95,15 @@ const en = {
     intro:
       'The model is one calculation. Numbers go in at the top, the probability of every case comes out at the bottom, and every step in between can be opened in the trees below.',
     inputs: 'Inputs',
-    inputsText: (n: number) =>
-      `${n} numbers, each with where it comes from: counts, rates and estimates. A scenario sets their values, and you can change any of them where it is used.`,
+    inputsText:
+      'The numbers the model starts from, each with where it comes from: counts, rates and estimates. A scenario sets their values, and you can change any of them where it is used.',
     model: 'The model',
     start: 'Starting probability',
     startText: 'For each case, before any evidence: how many people could have done it, and how often attacks like this were plots.',
     evidence: 'Evidence',
-    evidenceText: (n: number) => `${n} pieces of evidence. Each one: how much likelier it is if it was him than if it was someone with an illegal .357.`,
+    evidenceText: 'Each piece of evidence: how much likelier it is if it was him than if it was someone with an illegal .357.',
     result: 'Bayes’ rule',
-    resultText: (n: number) => `Start times evidence for each case, scaled so that all ${n} cases add up to 100%.`,
+    resultText: 'Start times evidence for each case, scaled so that all cases add up to 100%.',
     output: 'Probability of each case',
     outputText: 'With the current inputs. The headline chart below and each suspect’s tab show the same numbers.',
   },
@@ -319,15 +319,15 @@ const sv: Ui = {
     intro:
       'Modellen är en enda beräkning. Siffror går in överst, sannolikheten för varje fall kommer ut nederst, och varje steg däremellan kan öppnas i träden nedan.',
     inputs: 'Indata',
-    inputsText: (n: number) =>
-      `${n} siffror, var och en med sin källa: antal, andelar och uppskattningar. Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.`,
+    inputsText:
+      'Siffrorna modellen utgår från, var och en med sin källa: antal, andelar och uppskattningar. Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
     model: 'Modellen',
     start: 'Startsannolikhet',
     startText: 'För varje fall, före alla bevis: hur många som kunde ha gjort det, och hur ofta sådana attacker var komplotter.',
     evidence: 'Bevis',
-    evidenceText: (n: number) => `${n} bevis. Vart och ett: hur mycket troligare det är om det var han än om det var någon med en illegal .357.`,
+    evidenceText: 'Varje bevis: hur mycket troligare det är om det var han än om det var någon med en illegal .357.',
     result: 'Bayes sats',
-    resultText: (n: number) => `Start gånger bevis för varje fall, skalat så att alla ${n} fall blir 100 % tillsammans.`,
+    resultText: 'Start gånger bevis för varje fall, skalat så att alla fall blir 100 % tillsammans.',
     output: 'Sannolikheten för varje fall',
     outputText: 'Med nuvarande indata. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
   },
