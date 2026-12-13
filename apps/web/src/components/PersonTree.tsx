@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Divider, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
 import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
@@ -299,11 +299,16 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
           startCollapsed
           title={ui.frame.inputs}
           description={ui.frame.inputsText(used.length, model.inputs.length, personName)}
-          // Shown folded or open: swapping scenario swaps every value below at once.
-          body={scenario && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>{scenario}</Box>}
           toggleLabel={ctx.toggleLabel}
+          // Folded at first. Open: the scenario on top (it sets every value below), a divider, then the inputs.
           inside={
             <Stack spacing={0.75} sx={{ textAlign: 'left', width: '100%', mt: 1 }}>
+              {scenario && (
+                <>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', pt: 0.5 }}>{scenario}</Box>
+                  <Divider sx={{ my: 1 }} />
+                </>
+              )}
               {used.map((input) => (
                 <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
               ))}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, Divider, Typography } from '@mui/material'
 import { Connector, Fork, NestRoot, Tex, TreeNode } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
@@ -30,14 +30,20 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
             value
             title={o.inputs}
             description={o.inputsText(model.inputs.length)}
-            body={
-              <>
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            // Folded at first. Open: the scenario on top (it sets every input), a divider, then the inputs by source quality.
+            startCollapsed
+            inside={
+              <Box sx={{ width: '100%', mt: 1 }}>
+                {scenario && (
+                  <>
+                    <Box sx={{ display: 'flex', justifyContent: 'center', pt: 0.5 }}>{scenario}</Box>
+                    <Divider sx={{ my: 1.5 }} />
+                  </>
+                )}
+                <Typography variant="body2" color="text.secondary">
                   {counts.map(([s, n]) => `${n} ${ui.status[s]}`).join(' · ')}
                 </Typography>
-                {/* A scenario is a set of values for the inputs: pick one here. */}
-                {scenario && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>{scenario}</Box>}
-              </>
+              </Box>
             }
           />
           <Connector />
