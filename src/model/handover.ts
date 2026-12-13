@@ -8,11 +8,11 @@ import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHOR
 import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
-import { evaluateTrees, refsFrom } from '../calc'
+import { evaluateTrees, refsFrom, type CalcTree } from '../calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '../math'
 import { and, leaf, or, rest, type Term } from './terms'
-import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
+import { flattenTree, PRIOR_STEPS, type EvidenceItem, type ItemCalc, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
 
 /**
  * The tree's groups. Each group is a named value, like brackets around its boxes: the title names it,
@@ -51,8 +51,8 @@ const TREE: TreeMember[] = [
   {
     id: 'behaviour',
     title: tx('How well the behaviour after the murder fits him', 'Hur väl beteendet efter mordet stämmer på honom'),
-    description: COMBINED('Quitting the range and the suicide', 'Att han slutade skjuta och självmordet'),
-    members: ['a_range_quit', 'a_suicide'],
+    description: COMBINED('Quitting the range, the suicide and the false alibi', 'Att han slutade skjuta, självmordet och det falska alibit'),
+    members: ['a_range_quit', 'a_suicide', 'a_false_alibi'],
   },
 ]
 
@@ -161,6 +161,7 @@ const TREE_TITLES: Record<string, Text> = {
   a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
   a_range_quit: tx('How well Andersson quitting the range fits him', 'Hur väl att Andersson slutade skjuta stämmer på honom'),
   a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
+  a_false_alibi: tx('How well Andersson’s false alibi fits him', 'Hur väl Anderssons falska alibi stämmer på honom'),
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
 const LIKELIHOOD_TITLES: Record<string, Text> = {
@@ -171,6 +172,7 @@ const LIKELIHOOD_TITLES: Record<string, Text> = {
   a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
   a_range_quit: tx('Likelihood of Andersson quitting the range, if he did it', 'Rimlighet för att Andersson slutade skjuta, om han gjorde det'),
   a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
+  a_false_alibi: tx('Likelihood of Andersson’s false alibi, if he did it', 'Rimlighet för Anderssons falska alibi, om han gjorde det'),
 }
 const STATUS_OF: Record<string, Status> = {
   sourced: 'sourced',
@@ -421,6 +423,24 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
           ])
     })
   },
+
+  // He lied = the contradiction is real × it means a lie. If guilty, his account is false; if not, either he lied anyway or it was no lie.
+  a_false_alibi: (v) => {
+    const lied = v.alibi_contradiction_real * v.alibi_contradiction_is_lie
+    const ids = ['alibi_contradiction_real', 'alibi_contradiction_is_lie']
+    return each((h) =>
+      isAndersson(h)
+        ? leaf(tx('If guilty: his account is false', 'Om skyldig: hans berättelse är falsk'), 1)
+        : or(tx('If not guilty', 'Om inte skyldig'), [
+            and(tx('He lied, though innocent', 'Han ljög, fast oskyldig'), [
+              leaf(tx('The contradiction is real', 'Motsägelsen är verklig'), v.alibi_contradiction_real, { input: 'alibi_contradiction_real' }),
+              leaf(tx('It means a lie, not a memory error', 'Den betyder en lögn, inte ett minnesfel'), v.alibi_contradiction_is_lie, { input: 'alibi_contradiction_is_lie' }),
+              leaf(tx('An innocent male lies about that night', 'En oskyldig ljuger om den natten'), v.innocent_lies_about_night, { input: 'innocent_lies_about_night' }),
+            ]),
+            leaf(tx('It was no lie after all', 'Det var ingen lögn trots allt'), 1 - lied, { input: ids }),
+          ]),
+    )
+  },
 }
 
 /** Set-A items with no formula of their own, and where they are counted instead. */
@@ -455,6 +475,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
+  a_false_alibi: ['alibi_contradiction_real', 'alibi_contradiction_is_lie', 'innocent_lies_about_night'],
   e_presence: STREET_INPUTS,
   e_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
   p_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
@@ -524,11 +545,53 @@ export const handoverModel: Model = {
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
+    if (itemId === 'a_false_alibi' && who === 'andersson') return falseAlibiCalc(v)
     return undefined
   },
   treeTitles: TREE_TITLES,
   likelihoodTitles: LIKELIHOOD_TITLES,
   items,
+}
+
+/**
+ * The false alibi as boxes: the probability he lied (the contradiction is real × it means a lie),
+ * then how likely this evidence is if he was not the killer: he lied anyway, or it was no lie.
+ */
+function falseAlibiCalc(v: Values): ItemCalc {
+  const lied = v.alibi_contradiction_real * v.alibi_contradiction_is_lie
+  const ifNot = lied * v.innocent_lies_about_night + (1 - lied)
+  const pct = (x: number, sv: boolean) => `${String(Math.round(x * 1000) / 10).replace('.', sv ? ',' : '.')}${sv ? ' %' : '%'}`
+  const liedTree: CalcTree<Text> = {
+    id: 'alibi_lied',
+    title: tx('Probability he lied about that night', 'Sannolikhet att han ljög om den natten'),
+    steps: [
+      { op: 'start', title: tx('The contradiction is real', 'Motsägelsen är verklig'), value: { input: 'alibi_contradiction_real' }, unit: 'probability' },
+      { op: 'times', title: tx('It means a lie, not a memory error', 'Den betyder en lögn, inte ett minnesfel'), by: { input: 'alibi_contradiction_is_lie' } },
+    ],
+  }
+  return {
+    parts: [liedTree],
+    chain: {
+      steps: [
+        { op: 'start', title: liedTree.title, value: { ref: 'alibi_lied' }, unit: 'probability' },
+        {
+          op: 'times',
+          title: tx('If he was not the killer: he lied anyway', 'Om han inte var gärningsmannen: han ljög ändå'),
+          line: tx('An innocent male lies to police about where he was that night.', 'En oskyldig ljuger för polisen om var han var den natten.'),
+          by: { input: 'innocent_lies_about_night' },
+        },
+        {
+          op: 'plus',
+          title: tx('Or it was no lie after all', 'Eller så var det ingen lögn trots allt'),
+          line: tx(
+            `1 − the probability he lied. Together, if he was not the killer: ${pct(ifNot, false)}.`,
+            `1 − sannolikheten att han ljög. Tillsammans, om han inte var gärningsmannen: ${pct(ifNot, true)}.`,
+          ),
+          by: { ref: 'alibi_lied', oneMinus: true },
+        },
+      ],
+    },
+  }
 }
 
 /** All leaves for one suspect, e.g. Andersson alone + Andersson hired. */

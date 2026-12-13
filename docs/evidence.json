@@ -542,6 +542,20 @@
       "status": "computed (provisional)"
     },
     {
+      "id": "a_false_alibi",
+      "title": "His alibi appears false",
+      "applies_to": ["Andersson"],
+      "set": "A",
+      "description": "He told police he was home alone in bed with flu the days before, during and after the murder, and only went out to shop (1994, 1995). His brother Kurt said Christer rented a car, drove and carried during Kurt's week-long move in February 1986, and helped hang a heavy mirror, possibly on the evening of 28 February (1995). The police's 1996 summary says the bedridden claim is contradicted by other investigation (SOU 1999:88). See docs/research/andersson-alibi.md.",
+      "inputs": [],
+      "formula": "He lied = the contradiction is real × it means a lie, not a memory error. If guilty: his account is false (1). If not guilty: he lied anyway (he lied × an innocent man lies about that night) + it was no lie after all (1 − he lied).",
+      "lr": {},
+      "comment": "Placeholder values. Overlaps with no alibi (counted in the pool): this item is about a false account, not a missing one.",
+      "overlaps": ["no_alibi"],
+      "sources": ["IVA 16636-C, IVA 16636-D, IVA 16614-A (police interviews, wpu.nu)", "SOU 1999:88 part 3, p. 258"],
+      "status": "computed (placeholder)"
+    },
+    {
       "id": "a_escape",
       "title": "Escape route",
       "applies_to": ["Andersson"],
