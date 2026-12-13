@@ -51,14 +51,12 @@ export const DOUBT_THRESHOLDS: DoubtThreshold[] = [
   { id: 'maimonides', name: tx('Maimonides', 'Maimonides'), p: ratio(1000), note: tx('1,000 per innocent', '1 000 per oskyldig'), url: BLACKSTONE_RATIO },
 ]
 
-/** The sources, for the footnote. */
-export const DOUBT_SOURCES: { label: Text; url: string }[] = [
-  { label: tx('Hansberry et al., Judicature 2016 (also reports McCauliff 1982)', 'Hansberry m.fl., Judicature 2016 (redovisar även McCauliff 1982)'), url: JUDICATURE },
-  { label: tx('Simon & Mahan 1971', 'Simon & Mahan 1971'), url: SIMON_MAHAN },
-  { label: tx("Blackstone's ratio (overview; source for Hale and Maimonides)", 'Blackstones kvot (översikt; källa för Hale och Maimonides)'), url: BLACKSTONE_RATIO },
-  { label: tx('Blackstone, Commentaries IV.27 (1769)', 'Blackstone, Commentaries IV.27 (1769)'), url: 'https://avalon.law.yale.edu/18th_century/blackstone_bk4ch27.asp' },
-  { label: tx('Fortescue, De Laudibus Legum Angliae ch. 27 (c. 1470)', 'Fortescue, De Laudibus Legum Angliae kap. 27 (ca 1470)'), url: 'https://archive.org/stream/delaudibusleguma00fortuoft/delaudibusleguma00fortuoft_djvu.txt' },
-  { label: tx('Franklin to Benjamin Vaughan, 14 March 1785', 'Franklin till Benjamin Vaughan, 14 mars 1785'), url: 'https://founders.archives.gov/documents/Franklin/01-43-02-0335' },
-  { label: tx('NJA 2009 s. 447', 'NJA 2009 s. 447'), url: 'https://lagen.nu/dom/nja/2009s447' },
-  { label: tx('Victor v. Nebraska (1994)', 'Victor v. Nebraska (1994)'), url: 'https://supreme.justia.com/cases/federal/us/511/1/' },
-]
+/** The links the notes under the table use, by key: [label](key) in the text. */
+export const DOUBT_LINKS: Record<string, string> = {
+  simonMahan: SIMON_MAHAN,
+  judicature: JUDICATURE,
+  blackstone: 'https://avalon.law.yale.edu/18th_century/blackstone_bk4ch27.asp',
+  ratio: BLACKSTONE_RATIO,
+  nja: 'https://lagen.nu/dom/nja/2009s447',
+  victor: 'https://supreme.justia.com/cases/federal/us/511/1/',
+}

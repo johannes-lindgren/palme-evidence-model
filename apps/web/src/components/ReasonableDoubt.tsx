@@ -3,7 +3,7 @@ import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
-import { DOUBT_SOURCES, DOUBT_THRESHOLDS } from '../data/reasonableDoubt'
+import { DOUBT_LINKS, DOUBT_THRESHOLDS } from '../data/reasonableDoubt'
 
 /** The scale: the doubt left, on a log scale, from 1 in 2 (50% sure) to 1 in 10,000 (99.99% sure). */
 const W = 1000
@@ -186,18 +186,32 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         </Table>
       </Box>
 
-      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2, maxWidth: 1000, lineHeight: 1.5 }}>
-        {ui.doubt.footnote}{' '}
-        {DOUBT_SOURCES.map((s, i) => (
-          <Fragment key={s.url + i}>
-            {i > 0 && '; '}
-            <Link href={s.url} target="_blank" rel="noreferrer">
-              {t(s.label)}
-            </Link>
-          </Fragment>
+      {/* What the standards are and where they come from: one short line each, links where they are named. */}
+      <Box component="ul" sx={{ mt: 2, mb: 0, pl: 2.5, maxWidth: 1000, color: 'text.secondary', '& li': { typography: 'caption', lineHeight: 1.6 } }}>
+        {ui.doubt.notes.map((n, i) => (
+          <li key={i}>
+            <Linked text={n} />
+          </li>
         ))}
-        .
-      </Typography>
+      </Box>
     </Box>
+  )
+}
+
+/** Text with [label](key) links, the keys looked up in DOUBT_LINKS. */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\[[^\]]+\]\([a-zA-Z]+\))/).map((part, i) => {
+        const m = /^\[([^\]]+)\]\(([a-zA-Z]+)\)$/.exec(part)
+        return m && DOUBT_LINKS[m[2]] ? (
+          <Link key={i} href={DOUBT_LINKS[m[2]]} target="_blank" rel="noreferrer">
+            {m[1]}
+          </Link>
+        ) : (
+          <Fragment key={i}>{part}</Fragment>
+        )
+      })}
+    </>
   )
 }

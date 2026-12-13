@@ -120,8 +120,12 @@ const en = {
     tableTitle: 'Who would convict on this probability alone?',
     tableLead: 'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
     verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
-    footnote:
-      '≈ means on the line. The judges, all American, were surveyed three times: Simon & Mahan 1971 (89% on average, but split roughly into thirds at 100%, 90–95% and 80%), McCauliff 1982 (90.3%, 195 federal judges) and Hansberry et al. 2016 (90.1%, 124 judges). Jurors: Simon & Mahan 1971 (79%). The sayings "better n guilty go free than one innocent suffer" are read as the certainty they imply, n ÷ (n + 1); reading them that way is itself disputed. Swedish and US courts use the words without a number. Sources:',
+    notes: [
+      'Surveys: US judges were asked three times. [Simon & Mahan 1971](simonMahan) got 89% on average, but the answers split into roughly equal groups at 100%, 90–95% and 80%. McCauliff 1982 got 90.3% (195 federal judges) and [Hansberry et al. 2016](judicature) 90.1% (124 judges). The jurors’ 79% is also from Simon & Mahan.',
+      'Sayings: [Blackstone’s](blackstone) “better that ten guilty persons escape, than that one innocent suffer” is read as 10 out of 11, or 91% sure. [Hale, Fortescue, Franklin and Maimonides](ratio) are read the same way, each with his own number. Reading a saying as a number is itself disputed.',
+      'Courts: neither Swedish nor US courts give a number. The Swedish Supreme Court sets out the standard in [NJA 2009 s. 447](nja), the US Supreme Court in [Victor v. Nebraska (1994)](victor).',
+      'No court decides on one number alone.',
+    ],
   },
   openQ: {
     intro:
@@ -307,8 +311,12 @@ const sv: Ui = {
     tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
     tableLead: 'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
     verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
-    footnote:
-      '≈ betyder på gränsen. Domarna, alla amerikanska, har tillfrågats i tre enkäter: Simon & Mahan 1971 (89 % i snitt, men ungefär en tredjedel vardera vid 100 %, 90–95 % och 80 %), McCauliff 1982 (90,3 %, 195 federala domare) och Hansberry m.fl. 2016 (90,1 %, 124 domare). Jurymedlemmar: Simon & Mahan 1971 (79 %). Talesätten "hellre n skyldiga fria än en oskyldig dömd" läses som den säkerhet de innebär, n ÷ (n + 1); den läsningen är i sig omstridd. Svenska och amerikanska domstolar använder orden utan siffra. Källor:',
+    notes: [
+      'Enkäter: amerikanska domare har tillfrågats tre gånger. [Simon & Mahan 1971](simonMahan) fick 89 % i snitt, men svaren delade sig i ungefär lika stora grupper vid 100 %, 90–95 % och 80 %. McCauliff 1982 fick 90,3 % (195 federala domare) och [Hansberry m.fl. 2016](judicature) 90,1 % (124 domare). Jurymedlemmarnas 79 % kommer också från Simon & Mahan.',
+      'Talesätt: [Blackstones](blackstone) ”hellre att tio skyldiga går fria än att en oskyldig lider” läses som 10 av 11, alltså 91 % säker. [Hale, Fortescue, Franklin och Maimonides](ratio) läses på samma sätt, var och en med sin siffra. Att läsa ett talesätt som en siffra är i sig omstritt.',
+      'Domstolar: varken svenska eller amerikanska domstolar anger en siffra. Högsta domstolen beskriver beviskravet i [NJA 2009 s. 447](nja), USA:s högsta domstol i [Victor v. Nebraska (1994)](victor).',
+      'Ingen domstol dömer på en enda siffra.',
+    ],
   },
   openQ: {
     intro:
