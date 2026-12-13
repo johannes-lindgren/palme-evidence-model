@@ -169,11 +169,24 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
-    id: 'p_plot',
-    label: tx('Probability it was a plot', 'Sannolikhet att det var en konspiration'),
-    value: 0,
-    status: 'needed',
-    source: tx('Not in the handover (to-do 4). Off until set.', 'Finns inte i överlämningen (att göra 4). Av tills det sätts.'),
+    id: 'leader_attacks',
+    label: tx('Attacks on well-known leaders in established democracies since 1945', 'Attacker mot välkända ledare i etablerade demokratier sedan 1945'),
+    value: 10,
+    status: 'rough',
+    source: tx(
+      'Claude’s quick count from memory, to be checked case by case in the full search. Serving or former heads of state or government in Western Europe, North America, Israel and Japan, plus Anna Lindh, killed or shot at; Palme left out: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler).',
+      'Claudes snabba räkning ur minnet, att kontrollera fall för fall i den fullständiga sökningen. Sittande eller tidigare stats- eller regeringschefer i Västeuropa, Nordamerika, Israel och Japan, plus Anna Lindh, dödade eller beskjutna; Palme utelämnad: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler).',
+    ),
+  },
+  {
+    id: 'leader_attacks_plots',
+    label: tx('Of those, plots (more than one person behind it)', 'Av dem, konspirationer (fler än en person bakom)'),
+    value: 2,
+    status: 'rough',
+    source: tx(
+      'Moro (the Red Brigades) and Rabin (the shooter’s brother and a friend were convicted with him). Kennedy is disputed: the House Select Committee on Assassinations (1979) found a probable conspiracy; counting it would add one.',
+      'Moro (Röda brigaderna) och Rabin (skyttens bror och en vän dömdes med honom). Kennedy är omstritt: den amerikanska representanthusets utskott för mordutredningar (1979) fann en trolig konspiration; räknas det tillkommer ett.',
+    ),
   },
   {
     id: 'p_andersson_in_plot',
@@ -336,7 +349,7 @@ export const HYPOTHESIS_NAME: Record<string, Text> = {
   illegal_357_holder: tx('Someone with an illegal .357', 'Någon med en illegal .357'),
   someone_else_lone: tx('Someone else, alone', 'Någon annan, ensam'),
   andersson_hired: tx('Andersson as a hired gunman', 'Andersson som inhyrd skytt'),
-  other_plot: tx('Other plot', 'Annan konspiration'),
+  other_plot: tx('Unknown assassin (plot)', 'Okänd lönnmördare (konspiration)'),
 }
 
 export const HYPOTHESIS_SHORT: Record<string, Text> = {
@@ -347,7 +360,7 @@ export const HYPOTHESIS_SHORT: Record<string, Text> = {
   illegal_357_holder: tx('Illegal .357', 'Illegal .357'),
   someone_else_lone: tx('Someone else', 'Någon annan'),
   andersson_hired: tx('Andersson, hired', 'Andersson, inhyrd'),
-  other_plot: tx('Other plot', 'Annan konspiration'),
+  other_plot: tx('An unknown assassin', 'En okänd lönnmördare'),
 }
 
 export const BRANCH_NAME: Record<string, Text> = {
@@ -456,6 +469,9 @@ export const ITEM_SHORT: Record<string, Text> = {
   e_gun: tx('Gun', 'Vapen'),
   p_presence: tx('In town', 'I stan'),
   p_gun: tx('Gun', 'Vapen'),
+  x_cinema_same_evening: tx('Cinema decided that evening', 'Bion bestämd samma kväll'),
+  x_no_group_known: tx('No group known', 'Ingen grupp känd'),
+  x_walkie_talkies: tx('Walkie-talkies', 'Walkie-talkies'),
 }
 
 export const STATUS_SV: Record<string, string> = {
@@ -464,6 +480,24 @@ export const STATUS_SV: Record<string, string> = {
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
+  x_cinema_same_evening: {
+    title: 'Paret Palme bestämde sig för bion samma kväll, utan livvakter',
+    description: 'Paret Palme bestämde sig för biobesöket samma kväll och hade inga livvakter. En planerad konspiration hade behövt följa efter dem eller få veta det i tid.',
+    formula: 'LR = P(en konspiration hinner ordna ett mord den kvällen | konspiration) / P(samma sak | ensam gärningsman).',
+    comment: 'Talar mot en konspiration som planerats i förväg, inte mot en som redan bevakade honom.',
+  },
+  x_no_group_known: {
+    title: 'Ingen grupp har visats ligga bakom',
+    description: 'Ingen grupp har visats ligga bakom mordet. Utredningen lades ner 2020 utan åtal; åklagaren pekade ut Engström, som dog 2000.',
+    formula: 'LR = P(ingen grupp känd efter så många år | konspiration) / P(samma sak | ensam gärningsman).',
+    comment: 'I konspirationerna i basfrekvensen blev gruppen snart känd: Röda brigaderna tog på sig Moro; Rabins mördare greps på platsen.',
+  },
+  x_walkie_talkies: {
+    title: 'Män med walkie-talkies rapporterades i närheten',
+    description: 'Flera vittnen sa att de sett män med walkie-talkies längs makarna Palmes väg den kvällen (kontrollera mot polisens förhör).',
+    formula: '',
+    comment: 'Behöver de enskilda vittnesuppgifterna och hur många som bar kommunikationsradio av andra skäl den kvällen.',
+  },
   pool: {
     title: 'Urval av möjliga ensamma gärningsmän (a priori)',
     description:

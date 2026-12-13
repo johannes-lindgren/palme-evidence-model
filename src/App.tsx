@@ -49,8 +49,10 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 /** Where people can challenge the numbers and suggest improvements. */
 const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
-/** One tab per suspect, nothing else. Shared evidence and inputs show inside each suspect's tree. */
-const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
+/** One tab per suspect, and one for an unknown assassin in a plot. Shared evidence and inputs show inside each tree. */
+const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'assassin']
+/** The hypothesis each tab shows. */
+const hypOf = (tab: string) => (tab === 'assassin' ? 'other_plot' : `${tab}_alone`)
 /** Evidence that is counted, and so drawn in the trees. */
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
@@ -94,7 +96,7 @@ export default function App() {
       return next
     })
   const setValue = (id: string, x: number) => setValues((v) => ({ ...v, [id]: x }))
-  const tabLabel = (id: string) => t(model.hypotheses.find((h) => h.suspect === id)!.short)
+  const tabLabel = (id: string) => t(id === 'assassin' ? model.hypotheses.find((h) => h.id === 'other_plot')!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
 
   return (
@@ -161,19 +163,24 @@ export default function App() {
 
           {result && full && (
             <>
-              <Section>
-                <ProfileCard suspect={tab} />
-              </Section>
+              {tab !== 'assassin' && (
+                <Section>
+                  <ProfileCard suspect={tab} />
+                </Section>
+              )}
               <Section title={ui.tree}>
-                <PersonTree model={model} result={result} hypId={`${tab}_alone`} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+                <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
               </Section>
               {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
               <Section title={ui.otherEvidence}>
                 <EvidenceList
                   model={model}
                   full={full}
-                  items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab)))}
-                  hyps={[`${tab}_alone`]}
+                  items={model.items.filter(
+                    // The pool and the alibi are the lone killers' starting probability, not the plot's.
+                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab)) && !(tab === 'assassin' && i.countedIn === 'prior'),
+                  )}
+                  hyps={[hypOf(tab)]}
                   {...listProps}
                 />
               </Section>
@@ -189,7 +196,7 @@ export default function App() {
           return (
             <Dialog open onClose={() => setOpen(null)} maxWidth="md" fullWidth>
               <DialogContent>
-                <EvidenceCard item={item} props={{ model, full, hyps: [`${tab}_alone`], ...listProps }} />
+                <EvidenceCard item={item} props={{ model, full, hyps: [hypOf(tab)], ...listProps }} />
               </DialogContent>
               <DialogActions>
                 <Button onClick={() => setOpen(null)}>{ui.close}</Button>

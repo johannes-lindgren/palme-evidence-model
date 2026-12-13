@@ -13,8 +13,8 @@ const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a +
 const pessimistic = { ...v, ...m.presets.find((p) => p.id === 'pessimistic')!.values } as Record<string, number>
 
 describe('handover model', () => {
-  it('reads all 33 items, 8 hypotheses and every parameter from evidence.json', () => {
-    expect(m.items).toHaveLength(33)
+  it('reads all 36 items, 8 hypotheses and every parameter from evidence.json', () => {
+    expect(m.items).toHaveLength(36)
     expect(m.hypotheses).toHaveLength(8)
     expect(m.inputs.map((i) => i.id)).toContain('height_witness_error_cm')
   })
@@ -27,7 +27,8 @@ describe('handover model', () => {
   const start = (h: string, vals: Record<string, number>) => evaluateChain(m.start!(h, vals)!, vals, refsFrom(facts(vals)))
 
   it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
-    for (const vals of [v, { ...v, p_plot: 0.1 }]) for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone']) expect(start(h, vals).value).toBeCloseTo(valueOf(m.prior(vals)[h]), 12)
+    for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
+      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(start(h, vals).value).toBeCloseTo(valueOf(m.prior(vals)[h]), 12)
   })
 
   it('counts people: 100,000 within reach, 50,000 men, 14,000 with no alibi; 750 men out near the scene, alone', () => {
@@ -46,9 +47,9 @@ describe('handover model', () => {
     expect(r.unit).toBe('probability')
   })
 
-  it('"Acted alone" is a step only while the probability of a plot is above 0', () => {
-    expect(m.start!('andersson_alone', v)!.steps).toHaveLength(2)
-    expect(start('andersson_alone', { ...v, p_plot: 0.1 }).steps[2].inputs).toEqual(['p_plot'])
+  it('"Acted alone" is a step only while the probability of a plot is above 0, and uses the plot tree', () => {
+    expect(m.start!('andersson_alone', { ...v, leader_attacks_plots: 0 })!.steps).toHaveLength(2)
+    expect(start('andersson_alone', v).steps[2].ref?.oneMinus).toBe(true)
   })
 
   it('every suspect’s tree lists the starting steps first and every item once, in the order they are computed', () => {
@@ -96,7 +97,7 @@ describe('handover model', () => {
   it('priors sum to 1, and the pool (not filtered by age) is about 14,000', () => {
     const prior = m.prior(v)
     expect(sum(Object.fromEntries(Object.entries(prior).map(([k, t]) => [k, valueOf(t)])))).toBeCloseTo(1, 12)
-    expect(1 / valueOf(prior.andersson_alone)).toBeCloseTo(14000, 6)
+    expect(1 / valueOf(m.prior({ ...v, leader_attacks_plots: 0 }).andersson_alone)).toBeCloseTo(14000, 6)
   })
 
   it('age is counted once, in the Age evidence: the witnesses’ curve at his age, relative to a given male (1)', () => {
@@ -120,7 +121,7 @@ describe('handover model', () => {
   it('posterior sums to 1; plot is 0 while P(plot) = 0', () => {
     const r = evaluate(m, v)
     expect(sum(r.posterior)).toBeCloseTo(1, 12)
-    expect(branchTotals(m, r.posterior).plot).toBe(0)
+    expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
   it('clothing matches the handover table (c ≈ 0.85): Andersson 2.0, Engström 1.7, Pettersson 0.3', () => {
@@ -179,6 +180,6 @@ describe('worked example', () => {
 
   it('an illegal .357 is only illegal .357s per male, for the unknown holder as for Engström and Pettersson', () => {
     const perMan = v.illegal_357_stockholm / v.men_stockholm
-    expect(valueOf(m.prior(v).illegal_357_holder)).toBeCloseTo(perMan * (1 - v.p_plot), 15)
+    expect(valueOf(m.prior(v).illegal_357_holder)).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
   })
 })

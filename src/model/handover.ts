@@ -9,7 +9,7 @@ import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '../calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, startChain, street as STREET_TREE } from './counts'
+import { FACTS, illegal357 as ILLEGAL_TREE, pPlot, startChain, street as STREET_TREE } from './counts'
 import { normalCdf, normalPdf } from '../math'
 import { and, leaf, or, rest, type Term } from './terms'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
@@ -122,7 +122,19 @@ const STREET_POOL: TreeMember = {
 }
 const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL }
 
+/** The unknown assassin's starting probability: that it was a plot, with someone other than Andersson as the shooter. */
+const PLOT_START: TreeMember = {
+  id: 'pool',
+  title: tx('Probability it was a plot, with an unknown assassin', 'Sannolikhet att det var en konspiration, med en okänd lönnmördare'),
+  description: tx(
+    'Before any evidence: how often attacks on well-known leaders were plots, and that the shooter was not Andersson.',
+    'Före all bevisning: hur ofta attacker mot välkända ledare var konspirationer, och att skytten inte var Andersson.',
+  ),
+  members: [PRIOR_STEPS],
+}
+
 function treeFor(hypId: string): TreeMember[] {
+  if (hypId === 'other_plot') return [PLOT_START, ...TREE.slice(1)]
   const s = hypotheses.find((h) => h.id === hypId)?.suspect
   if (!s) return TREE
   return [POOL_OF[s] ?? TREE[0], TREE[1], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
@@ -205,13 +217,16 @@ const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', '
 /** One term per hypothesis. */
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
 
+const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
+
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
 
 function prior(v: Values): PerHypothesisTerm {
   const pool = v.people_within_reach * v.share_men * v.share_living_alone
   const localOwners = v.licensed_357_stockholm * v.local_share_of_county * v.share_living_alone
-  const lone = rest(tx('Lone gunman: 1 − P(plot)', 'Ensam gärningsman: 1 − P(konspiration)'), [leaf('P(plot)', v.p_plot, { input: 'p_plot' })])
+  const plot = leaf('P(plot)', pPlot(v), { input: PLOT_INPUTS })
+  const lone = rest(tx('Lone gunman: 1 − P(plot)', 'Ensam gärningsman: 1 − P(konspiration)'), [plot])
   const oneOfPool = tx('One male in the pool: 1 / pool', 'En man i urvalet: 1 / urval')
 
   const a = leaf(oneOfPool, 1 / pool, { input: POOL_INPUTS })
@@ -226,7 +241,6 @@ function prior(v: Values): PerHypothesisTerm {
   )
   const illegal = illegalPerMan(v)
   const hired = leaf(tx('Andersson was the shooter', 'Andersson var skytten'), v.p_andersson_in_plot, { input: 'p_andersson_in_plot' })
-  const plot = leaf('P(plot)', v.p_plot, { input: 'p_plot' })
   const withinLone = (t: Term) => and(t.label, [lone, t])
 
   return {

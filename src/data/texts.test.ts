@@ -18,8 +18,9 @@ const texts = [
   ...data.evidence.flatMap((i) => [i.description, i.formula, i.comment]),
 ]
 
-/** A value written as a number in English or Swedish, not as part of a longer number. */
-const writtenAs = (x: number) => [x.toLocaleString('en'), x.toLocaleString('sv').replace(/\s/g, ' '), String(x)].map((s) => new RegExp(`(?<![\\d.,])${s.replace(/[.,]/g, '\\$&')}(?![\\d]|[.,]\\d)`))
+/** A value written as a number in English or Swedish, not as part of a longer number. From 1000 up only with a separator, so a year is not taken for a count. */
+const writtenAs = (x: number) =>
+  [x.toLocaleString('en'), x.toLocaleString('sv').replace(/\s/g, ' '), ...(x < 1000 ? [String(x)] : [])].map((s) => new RegExp(`(?<![\\d.,])${s.replace(/[.,]/g, '\\$&')}(?![\\d]|[.,]\\d)`))
 
 describe('texts', () => {
   it('repeat no model value as a fixed number (the calculation shows the numbers)', () => {

@@ -16,7 +16,7 @@ export interface FactSection {
 
 /**
  * No one counted the illegal .357s: illegal handguns in Sweden ("a few tens of thousands" of illegal guns,
- * read as 30,000, times the share that were handguns) per licensed handgun, applied to Stockholm's licensed .357s. These are the
+ * times the share that were handguns) per licensed handgun, applied to Stockholm's licensed .357s. These are the
  * steps of the tree below; the count is a named step, used by the model.
  */
 const illegalSteps: Step<Text>[] = [
@@ -144,9 +144,45 @@ export const illegal357: CalcTree<Text> = {
   ],
 }
 
+/**
+ * The probability it was a plot: how often attacks on well-known leaders in established democracies
+ * were planned by more than one person. Every tab uses it: the lone killers are × (1 − it), the unknown assassin starts from it.
+ */
+export const plot: CalcTree<Text> = {
+  id: 'plot',
+  title: tx('Probability it was a plot', 'Sannolikhet att det var en konspiration'),
+  description: tx(
+    'How often attacks on well-known leaders in established democracies were planned by more than one person, rather than by one person alone. A quick count of well-known cases, to be replaced by a full search.',
+    'Hur ofta attacker mot välkända ledare i etablerade demokratier planerades av fler än en person, snarare än av en person ensam. En snabb räkning av välkända fall, som ska ersättas av en fullständig sökning.',
+  ),
+  steps: [
+    {
+      op: 'start',
+      title: tx('Plots', 'Konspirationer'),
+      line: tx('Attacks with more than one person behind them.', 'Attacker med fler än en person bakom.'),
+      value: { input: 'leader_attacks_plots' },
+      unit: 'attacks',
+    },
+    {
+      op: 'divide',
+      title: tx('Out of all the attacks', 'Av alla attacker'),
+      line: tx(
+        'Serving or former heads of state or government, plus Anna Lindh, killed or shot at, since 1945. Palme left out.',
+        'Sittande eller tidigare stats- eller regeringschefer, plus Anna Lindh, dödade eller beskjutna, sedan 1945. Palme utelämnad.',
+      ),
+      by: { input: 'leader_attacks' },
+      unit: 'probability',
+    },
+  ],
+}
+
+/** P(plot), as the plot tree computes it. */
+export const pPlot = (v: Values) => v.leader_attacks_plots / v.leader_attacks
+
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357] },
+  { title: tx('Plot', 'Konspiration'), trees: [plot] },
 ]
 
 /**
@@ -154,6 +190,19 @@ export const FACTS: FactSection[] = [
  * among them, with why he is in the count: 1 in that many. "Acted alone" follows only while P(plot) > 0.
  */
 export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
+  // The unknown assassin: a plot, with someone other than Andersson as the shooter.
+  if (hypId === 'other_plot')
+    return {
+      steps: [
+        { op: 'start', title: plot.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: 'plot' }, unit: 'probability' },
+        {
+          op: 'times',
+          title: tx('Someone other than Andersson shot', 'Någon annan än Andersson sköt'),
+          line: tx('A plot with Andersson as the hired shooter is its own case.', 'En konspiration med Andersson som inhyrd skytt är ett eget fall.'),
+          by: { input: 'p_andersson_in_plot', oneMinus: true },
+        },
+      ],
+    }
   const who: Record<string, { name: string; suspect: string; count: 'people' | 'street'; items: string[] }> = {
     andersson_alone: { name: 'Andersson', suspect: 'andersson', count: 'people', items: ['a_lived_nearby', 'no_alibi'] },
     pettersson_alone: { name: 'Pettersson', suspect: 'pettersson', count: 'people', items: ['p_presence', 'no_alibi'] },
@@ -170,13 +219,13 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
     steps: [
       { op: 'start', title: from.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: w.count }, unit: 'people' },
       { op: 'reciprocal', title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
-      ...(v.p_plot > 0
+      ...(pPlot(v) > 0
         ? [
             {
               op: 'times' as const,
               title: tx('Acted alone', 'Agerade ensam'),
               line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
-              by: { input: 'p_plot', oneMinus: true },
+              by: { ref: 'plot', oneMinus: true },
             },
           ]
         : []),

@@ -87,6 +87,7 @@ const en = {
   guns: (n: string) => (n === '1' ? '1 gun' : `${n} guns`),
   handguns: (n: string) => (n === '1' ? '1 handgun' : `${n} handguns`),
   revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357s`),
+  attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacks`),
   factsTitle: 'Shared calculations',
   aboutTitle: 'About this page',
   aboutText:
@@ -206,6 +207,7 @@ const sv: Ui = {
   guns: (n: string) => `${n} vapen`,
   handguns: (n: string) => `${n} handeldvapen`,
   revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357:or`),
+  attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
   factsTitle: 'Gemensamma beräkningar',
   factsNote: 'De här beräkningarna används nedan, i sannolikhetsberäkningen för varje misstänkt.',
   comment: 'Kommentar',

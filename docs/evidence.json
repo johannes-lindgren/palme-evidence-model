@@ -43,7 +43,8 @@
     {
       "id": "other_plot",
       "branch": "plot",
-      "suspect": null
+      "suspect": null,
+      "note": "an unknown assassin, as part of a plot"
     }
   ],
   "global_parameters": [
@@ -224,6 +225,48 @@
   },
   "evidence": [
     {
+      "id": "x_cinema_same_evening",
+      "title": "The Palmes decided on the cinema that evening, without bodyguards",
+      "applies_to": ["Assassin"],
+      "set": "B",
+      "description": "The Palmes decided on the cinema that same evening and had no bodyguards. A planned plot would have had to follow them, or learn of it in time.",
+      "inputs": [],
+      "formula": "LR = P(a plot manages to set up a killing that evening | plot) / P(the same | lone killer).",
+      "lr": {},
+      "comment": "Counts against a plot planned in advance, not against one already watching him.",
+      "overlaps": [],
+      "sources": [],
+      "status": "not computed yet, LR 1"
+    },
+    {
+      "id": "x_no_group_known",
+      "title": "No group has been shown to be behind it",
+      "applies_to": ["Assassin"],
+      "set": "B",
+      "description": "No group has been shown to be behind the murder. The investigation was closed in 2020 without charges; the prosecutor named Engström, who died in 2000.",
+      "inputs": [],
+      "formula": "LR = P(no group known after all these years | plot) / P(the same | lone killer).",
+      "lr": {},
+      "comment": "In the plots in the base rate, the group was soon known: the Red Brigades claimed Moro; Rabin's killer was caught at the scene.",
+      "overlaps": [],
+      "sources": [],
+      "status": "not computed yet, LR 1"
+    },
+    {
+      "id": "x_walkie_talkies",
+      "title": "Men with walkie-talkies were reported nearby",
+      "applies_to": ["Assassin"],
+      "set": "B",
+      "description": "Several witnesses said they saw men with walkie-talkies along the Palmes' route that evening (check against the police interviews).",
+      "inputs": [],
+      "formula": "",
+      "lr": {},
+      "comment": "Needs the individual witness statements, and how many people carried two-way radios that evening for other reasons.",
+      "overlaps": [],
+      "sources": [],
+      "status": "not computed yet, LR 1"
+    },
+    {
       "id": "pool",
       "title": "Pool of possible lone gunmen (prior)",
       "applies_to": "shared",
@@ -234,10 +277,7 @@
       "lr": {},
       "comment": "This sets the prior. 'No alibi' is folded in here and must not be counted again as separate evidence. Age is counted in the age evidence, not here.",
       "overlaps": [],
-      "sources": [
-        "Statistisk årsbok för Stockholm 1989",
-        "SCB Folk- och bostadsräkningen 1985"
-      ],
+      "sources": ["Statistisk årsbok för Stockholm 1989", "SCB Folk- och bostadsräkningen 1985"],
       "status": "computed (provisional)"
     },
     {
@@ -250,9 +290,7 @@
       "formula": "Folded into the pool via share_living_alone (at 23:21 on a Friday, a man living alone at home has no alibi). Make it personal later: LR = 1 / P(this man lacks an alibi if innocent).",
       "lr": {},
       "comment": "For a man expected to have an alibi (e.g. married), a missing one counts more. Engström's alibi factor ~1 (presence admitted).",
-      "overlaps": [
-        "pool"
-      ],
+      "overlaps": ["pool"],
       "sources": [],
       "status": "computed (provisional)"
     },
@@ -266,9 +304,7 @@
       "formula": "Per witness: N(x; c, s), c = the number or the range's middle, s = σ for both (the range is the witness’s own uncertainty, which σ already holds), σ = age_witness_mean_error × √(π/2) (src/math). The witnesses share part of their error (same street, same man), so they are not multiplied as independent: own error σ_o = their spread (age_witness_disagreement_sd), shared σ_s = √(σ² − σ_o²); together N(x; mean said, √(σ_s² + σ_o²/n)) (src/math combineShared). Likelihood for a suspect who looked x = that ÷ the same averaged over Stockholm’s men by age (SCB, 31 Dec 1985). A given male averages 1.",
       "lr": {},
       "comment": "Counted here only; the pool is not filtered by age.",
-      "overlaps": [
-        "pool"
-      ],
+      "overlaps": ["pool"],
       "sources": [],
       "status": "computed (provisional)"
     },
@@ -319,9 +355,7 @@
       "lr": {},
       "comment": "Not counted for anyone until base rates for attackers' motives exist. Andersson's hostility is better documented (TV shot, cousin) than Engström's (reported grudge).",
       "overlaps": [],
-      "sources": [
-        "Gothenburg Univ. 'Olof Palme – a popular party leader' (add ref)"
-      ],
+      "sources": ["Gothenburg Univ. 'Olof Palme – a popular party leader' (add ref)"],
       "status": "not computed yet, LR 1"
     },
     {
@@ -341,9 +375,7 @@
     {
       "id": "a_untested_gun",
       "title": "His .357 was never test-fired and vanished",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "A",
       "description": "Registered owner of a Smith & Wesson .357 Magnum. Ignored at least two reminders to have it test-fired; the investigation only noted in August 1993 that it was untested; never recovered; not seen after the murder. The 1999 Review Commission described an inner-city man who had disposed of a never-recovered revolver of the murder type. Claim: his was the only untested one (disputed by Gunnar Wall).",
       "inputs": [
@@ -363,22 +395,14 @@
       "formula": "If innocent, P(his gun among the k untested of N) ≈ k/N. If guilty ≈ 1. Other local owners need a wrong clearance (test error) or to be among the other untested guns. Local owners = licensed .357s × local share × share living alone.",
       "lr": {},
       "comment": "Drives almost the whole result. Bundles gun + ammunition + gun missing + never seen again. He lived nearby, so could fetch it after spotting Palme (whether he spotted Palme early enough is an open factor).",
-      "overlaps": [
-        "a_range_quit"
-      ],
-      "sources": [
-        "wpu.nu",
-        "Gunnar Wall posts (add)",
-        "SvD 2026 (add)"
-      ],
+      "overlaps": ["a_range_quit"],
+      "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD 2026 (add)"],
       "status": "computed (provisional)"
     },
     {
       "id": "a_range_quit",
       "title": "Stopped going to the shooting range",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "A",
       "description": "He stopped taking part in the shooting club's activities around the time of the murder.",
       "inputs": [],
@@ -387,40 +411,28 @@
         "Andersson": "≈20 (pessimistic)"
       },
       "comment": "Overlaps with the vanished gun; not yet in the first-pass script.",
-      "overlaps": [
-        "a_untested_gun"
-      ],
+      "overlaps": ["a_untested_gun"],
       "sources": [],
       "status": "computed (provisional)"
     },
     {
       "id": "a_lived_nearby",
       "title": "Lived near the murder scene",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "A",
       "description": "Lived at Hälsingegatan 19, Vasastan, about a 15-minute walk (1.5–2 km) from the Grand cinema.",
       "inputs": [],
       "formula": "Journey-to-crime: Groff & McEwen (2006), DC, 4,552 homicides: offender median 0.69 miles (~1.1 km); firearm homicides farther, older offenders nearer. Santtila et al. (2008), Finland: <1 km. Working figure: 30–40% of killers in such a case live within ~1 km.",
       "lr": {},
       "comment": "Now mostly absorbed by the pool definition; don't count again.",
-      "overlaps": [
-        "pool",
-        "a_cafe_svea"
-      ],
-      "sources": [
-        "Groff & McEwen 2006",
-        "Santtila et al. 2008"
-      ],
+      "overlaps": ["pool", "a_cafe_svea"],
+      "sources": ["Groff & McEwen 2006", "Santtila et al. 2008"],
       "status": "computed (provisional)"
     },
     {
       "id": "a_description",
       "title": "Matches description, incl. gait",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "He was singled out by the gun, not by his looks, so a description match is independent. Some witnesses described the run as clumsy, limping or rolling; others said smooth (Swedish Wikipedia).",
       "inputs": [],
@@ -434,9 +446,7 @@
     {
       "id": "a_grand_man",
       "title": "Man waiting outside the Grand cinema",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "A man matching the description was seen waiting outside the Grand cinema; a sketch resembles him. Fits a scenario where someone spotted Palme going in around 21:00 and waited.",
       "inputs": [],
@@ -450,9 +460,7 @@
     {
       "id": "a_late_drawing",
       "title": "Drawing that surfaced decades later",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "A drawing made afterwards that didn't surface until decades later, so it couldn't have been shaped by press photos of him.",
       "inputs": [],
@@ -466,47 +474,35 @@
     {
       "id": "a_profile",
       "title": "Profile: hostility, skilled shot, TV shot",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "Described as antisocial and hostile to Palme (Gunnar Wall); told his cousin he loathed Palme and showed him the gun. Skilled shot. Around 1980 fired into his own TV, reportedly while Palme was on screen; reported, licence suspended; denied doing it on purpose.",
       "inputs": [],
       "formula": "TV shot discussed at ~2–3.",
       "lr": {},
       "comment": "Bundle as one factor to avoid double-counting; overlaps with motive.",
-      "overlaps": [
-        "motive"
-      ],
-      "sources": [
-        "wpu.nu"
-      ],
+      "overlaps": ["motive"],
+      "sources": ["wpu.nu"],
       "status": "not computed yet, LR 1"
     },
     {
       "id": "a_cafe_svea",
       "title": "Regular at Café Svea opposite the scene",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "Regular at Café Svea on Sveavägen, diagonally across from the scene; police questioned the owners. A forum claims he was there on the afternoon of the murder (check). Sat there on the 10-year anniversary in 1996.",
       "inputs": [],
       "formula": "",
       "lr": {},
       "comment": "Shows Sveavägen was part of his routine; fold with 'lived nearby' into one opportunity factor later.",
-      "overlaps": [
-        "a_lived_nearby"
-      ],
+      "overlaps": ["a_lived_nearby"],
       "sources": [],
       "status": "not computed yet, LR 1"
     },
     {
       "id": "a_anniversary",
       "title": "Appeared at the 10-year anniversary",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "Appeared at the anniversary in 1996 (sat at Café Svea opposite the scene) when already known to police.",
       "inputs": [],
@@ -520,9 +516,7 @@
     {
       "id": "a_confession",
       "title": "Claimed confession (2019)",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "Tip in August 2019 from his cousin Lennart's former partner: Christer had shown the cousin the gun and boasted of shooting Palme. Cousin denied it (Oct 2019); ex-partner stood by it (Nov 2019); cousin then denied a confession but said he was convinced Christer did it (loathed Palme, showed the gun, moved away after the murder).",
       "inputs": [],
@@ -530,17 +524,13 @@
       "lr": {},
       "comment": "Secondhand, 33 years late, after Andersson was publicly named. ~1.",
       "overlaps": [],
-      "sources": [
-        "Flashback forum (weak)"
-      ],
+      "sources": ["Flashback forum (weak)"],
       "status": "not computed yet, LR 1"
     },
     {
       "id": "a_suicide",
       "title": "Suicide when police came (2008)",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "A",
       "description": "His brother asked police to check on him because he couldn't be reached; a shot was heard when they arrived. A welfare check, not the Palme investigation, though he may not have known that. Questioned in 2007 by an investigator who said he strongly suspected him.",
       "inputs": [],
@@ -554,9 +544,7 @@
     {
       "id": "a_escape",
       "title": "Escape route",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "The killer fled into Tunnelgatan and up the Brunkeberg steps towards Malmskillnadsgatan; Lars J followed him up towards the steps.",
       "inputs": [],
@@ -570,9 +558,7 @@
     {
       "id": "a_south_africa",
       "title": "Alleged South African / right-wing links",
-      "applies_to": [
-        "Andersson"
-      ],
+      "applies_to": ["Andersson"],
       "set": "B",
       "description": "Claimed links explored in a 2017 documentary.",
       "inputs": [],
@@ -586,9 +572,7 @@
     {
       "id": "e_presence",
       "title": "At the scene (admitted)",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "A",
       "description": "Clocked out of Skandia at 23:19, two minutes before the shooting, and admits being at the scene.",
       "inputs": [],
@@ -602,27 +586,21 @@
     {
       "id": "e_gun",
       "title": "Had no gun (requirement, not evidence)",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "A",
       "description": "No licence. A close acquaintance had a large gun collection; a Smith & Wesson Highway Patrolman .357 from it was test-fired and not tied to the murder bullets (ruled out or inconclusive: check).",
       "inputs": [],
       "formula": "× P(had a .357) = illegal_357/men + borrowed_357_chance; he'd have had to carry it at work.",
       "lr": {},
       "comment": "",
-      "overlaps": [
-        "weapon_type"
-      ],
+      "overlaps": ["weapon_type"],
       "sources": [],
       "status": "computed (provisional)"
     },
     {
       "id": "e_contradictions",
       "title": "Account contradicted other witnesses",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "B",
       "description": "His account didn't match the other witnesses.",
       "inputs": [],
@@ -636,9 +614,7 @@
     {
       "id": "e_gun_training",
       "title": "Gun / military training",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "B",
       "description": "Had shooting experience from the military.",
       "inputs": [],
@@ -652,27 +628,21 @@
     {
       "id": "e_grudge",
       "title": "Anti-Palme circles / grudge",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "B",
       "description": "Reportedly moved in circles critical of Palme and harboured a grudge (Finnish paper summarising the prosecutor's case).",
       "inputs": [],
       "formula": "",
       "lr": {},
       "comment": "Less documented than Andersson's.",
-      "overlaps": [
-        "motive"
-      ],
+      "overlaps": ["motive"],
       "sources": [],
       "status": "not computed yet, LR 1"
     },
     {
       "id": "e_behaviour",
       "title": "Inserted himself as a witness",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "B",
       "description": "Gave interviews afterwards. 2020 theory: he shot, ran up the steps, came back and posed as a witness. Critics: no witness at the scene remembered seeing him there early.",
       "inputs": [],
@@ -686,9 +656,7 @@
     {
       "id": "e_svt_witnesses",
       "title": "Two key witnesses say it wasn't him",
-      "applies_to": [
-        "Engstrom"
-      ],
+      "applies_to": ["Engstrom"],
       "set": "B",
       "description": "Ljungqvist and Johansson say they are certain it wasn't Engström (SVT).",
       "inputs": [],
@@ -702,45 +670,35 @@
     {
       "id": "p_presence",
       "title": "In town that evening",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "A",
       "description": "Lived in Rotebro (~20 km north) but by his own account was in central Stockholm that evening, so he's in the pool as a visitor.",
       "inputs": [],
       "formula": "In pool, weight 1.",
       "lr": {},
       "comment": "Nothing independent pins him to the scene at 23:21.",
-      "overlaps": [
-        "pool"
-      ],
+      "overlaps": ["pool"],
       "sources": [],
       "status": "computed (provisional)"
     },
     {
       "id": "p_gun",
       "title": "Had no gun (requirement, not evidence)",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "A",
       "description": "No licence. Theory that he borrowed a .357 from drug dealer Sigge Cedergren; that gun was never found.",
       "inputs": [],
       "formula": "× P(had a .357) = illegal_357/men + borrowed_357_chance.",
       "lr": {},
       "comment": "Give the Cedergren theory its own parameter later.",
-      "overlaps": [
-        "weapon_type"
-      ],
+      "overlaps": ["weapon_type"],
       "sources": [],
       "status": "computed (provisional)"
     },
     {
       "id": "p_lineup",
       "title": "Lisbeth Palme's 1988 lineup identification",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "B",
       "description": "Lisbeth Palme picked him out in a 1988 lineup, having been told beforehand the suspect was an alcoholic, which made him stand out.",
       "inputs": [],
@@ -754,9 +712,7 @@
     {
       "id": "p_later_witnesses",
       "title": "Witnesses placing him near the Grand/Sveavägen",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "B",
       "description": "Some witnesses said they saw someone like him near the Grand and along Sveavägen earlier that evening.",
       "inputs": [],
@@ -770,9 +726,7 @@
     {
       "id": "p_prior_killing",
       "title": "Earlier manslaughter conviction",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "B",
       "description": "Had an earlier manslaughter conviction.",
       "inputs": [],
@@ -786,9 +740,7 @@
     {
       "id": "p_verdict",
       "title": "Convicted 1989, acquitted on appeal",
-      "applies_to": [
-        "Pettersson"
-      ],
+      "applies_to": ["Pettersson"],
       "set": "B",
       "description": "Convicted in 1989, acquitted on appeal the same year.",
       "inputs": [],

@@ -22,6 +22,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
       if (unit === 'guns') return ui.guns(num(x))
       if (unit === 'handguns') return ui.handguns(num(x))
       if (unit === '357s') return ui.revolvers357(num(x))
+      if (unit === 'attacks') return ui.attacks(num(x))
       if (unit === 'factor') return f.factor(x)
       if (unit === 'years') return ui.years(String(Math.round(x * 100) / 100).replace('.', lang === 'sv' ? ',' : '.'))
       // A step's multiplier: three significant figures, so × 1.25 is not shown as × 1.3.
