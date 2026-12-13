@@ -414,6 +414,20 @@
       "status": "contradicted by the police papers, LR 1"
     },
     {
+      "id": "a_board_absence",
+      "title": "Stopped attending the shooting club's board meetings at the murder",
+      "applies_to": ["Andersson"],
+      "set": "A",
+      "description": "He sat on the board of Akademiska Pistolklubben. Reportedly he attended its last board meeting before the murder on 29 January 1986, missed every meeting for the rest of 1986, the first on 4 April 1986, and attended every meeting in all his other years on the board, 1982–1992. The club holds no meeting in February, so the first meeting after the murder was also his first absence. Both sources are second-hand: wpu.nu's timeline gives \"IVA andrahandsuppgift\" (a police document not released), and a Flashback post cites no document. None of the released police documents mention board meetings. This is absence from the board, not necessarily from the range. See issue #8.",
+      "inputs": [],
+      "formula": "If the reports are right: guilty, he stays away as expected; not guilty, his only break in all his years on the board happens to start at that meeting, 1 in (meetings per year × years on the board). If the reports are wrong, it says nothing (1 either way).",
+      "lr": {},
+      "comment": "Placeholder values until the club's minutes give the real numbers (issue #8). Not guilty assumes he was going to take one break anyway, which is generous to him.",
+      "overlaps": ["a_range_quit"],
+      "sources": ["wpu.nu Christer Andersson (IVA andrahandsuppgift)", "Flashback, Roerlig, 11 Jan 2023", "Paul Smith, Den svenska inkvisitionen"],
+      "status": "computed (provisional)"
+    },
+    {
       "id": "a_lived_nearby",
       "title": "Lived near the murder scene",
       "applies_to": ["Andersson"],
