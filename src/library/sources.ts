@@ -4,6 +4,18 @@ import type { Source } from './types'
 /** Every source the model's numbers rest on. Add new ones here and refer to them by id. */
 export const SOURCES: Source[] = [
   {
+    id: 'police-2008-andersson-death',
+    kind: 'record',
+    title: 'PM ”Dödsfall / självmord”, IVA 16636-17, med primärrapport, anmälan och händelserapport (KC-Polis)',
+    author: 'Rikskriminalpolisen, Palmeenheten',
+    date: '2008-11-28',
+    url: 'https://wpu.nu/images/4/41/Pol-2008-11-28_IVA16636-17_IVA_16636-17_PM_CA_Sj_lvmord.pdf',
+    note: tx(
+      'Police papers on Christer Andersson’s death on 12 August 2008: the 112 call at 02:37 from someone almost sure he had taken his life, police at the door at 03:17, a loud thud about 03:27–03:30, found dead at 04:06. The caller and the reason for the call are blacked out.',
+      'Polisens handlingar om Christer Anderssons död den 12 augusti 2008: 112-samtalet kl. 02.37 från någon som var nästan säker på att han tagit sitt liv, polisen vid dörren kl. 03.17, en kraftig duns cirka kl. 03.27–03.30, hittad död kl. 04.06. Den som ringde och skälet till samtalet är maskerade.',
+    ),
+  },
+  {
     id: 'sou-1989-44',
     kind: 'report',
     title: 'SOU 1989:44, Översyn av vapenlagstiftningen: slutbetänkande',

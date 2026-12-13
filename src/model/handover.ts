@@ -403,15 +403,22 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       isAndersson(h) ? leaf(tx('If guilty: expected', 'Om skyldig: väntat'), 1) : leaf(tx('Timing by coincidence', 'Tidpunkten är en slump'), v.range_quit_timing, { input: 'range_quit_timing' }),
     ),
 
-  // Until both probabilities are set, the item counts as ×1.
+  // Until all four probabilities are set, the item counts as ×1. Suicide that year × doing it while police are at the door.
   a_suicide: (v) => {
-    const set = Number.isFinite(v.suicide_if_guilty) && Number.isFinite(v.suicide_if_innocent)
+    const ids = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
+    const set = ids.every((id) => Number.isFinite(v[id]))
     return each((h) => {
-      const id = isAndersson(h) ? 'suicide_if_guilty' : 'suicide_if_innocent'
-      if (!set) return leaf(tx('No values yet: not counted', 'Inga värden ännu: räknas inte'), 1, { input: id })
+      const [year, door] = isAndersson(h) ? ['suicide_if_guilty', 'suicide_at_door_if_guilty'] : ['suicide_if_innocent', 'suicide_at_door_if_innocent']
+      if (!set) return leaf(tx('No values yet: not counted', 'Inga värden ännu: räknas inte'), 1, { input: [year, door] })
       return isAndersson(h)
-        ? leaf(tx('If guilty: kills himself when police come', 'Om skyldig: tar sitt liv när polisen kommer'), v[id], { input: id })
-        : leaf(tx('If not guilty: kills himself when police come', 'Om inte skyldig: tar sitt liv när polisen kommer'), v[id], { input: id })
+        ? and(tx('If guilty: kills himself while police are at the door', 'Om skyldig: tar sitt liv medan polisen står vid dörren'), [
+            leaf(tx('Suicide that year', 'Självmord det året'), v[year], { input: year }),
+            leaf(tx('While police are at the door', 'Medan polisen står vid dörren'), v[door], { input: door }),
+          ])
+        : and(tx('If not guilty: kills himself while police are at the door', 'Om inte skyldig: tar sitt liv medan polisen står vid dörren'), [
+            leaf(tx('Suicide that year', 'Självmord det året'), v[year], { input: year }),
+            leaf(tx('While police are at the door', 'Medan polisen står vid dörren'), v[door], { input: door }),
+          ])
     })
   },
 }
@@ -447,7 +454,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
-  a_suicide: ['suicide_if_guilty', 'suicide_if_innocent'],
+  a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
   e_presence: STREET_INPUTS,
   e_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
   p_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
