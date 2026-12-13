@@ -96,6 +96,8 @@ export function TreeNode({
   body,
   exit,
   startCollapsed,
+  open: openProp,
+  onToggle,
   stacked,
   value,
   arrowsBeside,
@@ -126,6 +128,9 @@ export function TreeNode({
   /** The inside's last arrow leaves the node: a line runs from the last box out through the bottom edge. */
   exit?: boolean
   startCollapsed?: boolean
+  /** Open or folded, when the caller keeps it (e.g. so a fork can widen the branch that opens); with onToggle. */
+  open?: boolean
+  onToggle?: (open: boolean) => void
   /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
   stacked?: boolean
   toggleLabel?: (open: boolean) => string
@@ -138,7 +143,9 @@ export function TreeNode({
   fallback?: string
   sx?: object
 }) {
-  const [open, setOpen] = useState(!startCollapsed)
+  const [ownOpen, setOwnOpen] = useState(!startCollapsed)
+  const open = openProp ?? ownOpen
+  const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
   // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.

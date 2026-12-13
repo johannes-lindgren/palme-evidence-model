@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { evaluateGraph, graphNodes } from '@repo/calc'
+import { evaluate, valuesOf } from './bayes'
+import { handoverModel as m } from './handover'
+import { personGraph, personResult, plainWords } from './personGraph'
+
+const result = evaluate(m, valuesOf(m))
+const words = plainWords(m)
+const suspects = [...new Set(m.hypotheses.map((h) => h.suspect ?? h.id))]
+const caseOf = (s: string) => m.hypotheses.find((h) => (h.suspect ?? h.id) === s)!.id
+const mine = (s: string) => m.hypotheses.filter((h) => (h.suspect ?? h.id) === s).map((h) => h.id)
+
+describe('person graph', () => {
+  it.each(suspects)('%s: the graph gives the same probability as the model', (s) => {
+    const r = evaluateGraph(personGraph(m, result, caseOf(s), words))
+    const expected = mine(s).reduce((a, h) => a + result.posterior[h], 0)
+    expect(r.value).toBeCloseTo(expected, 12)
+    // The doubt, from the graph too, keeps its digits.
+    const doubt = Object.entries(result.posterior).reduce((a, [h, q]) => (mine(s).includes(h) ? a : a + q), 0)
+    const { doubt: fromGraph } = personResult(m, result, caseOf(s))
+    expect(Math.abs(fromGraph - doubt) / Math.max(doubt, 1e-300)).toBeLessThan(1e-9)
+  })
+
+  it('names every input: each case of the model appears, and every piece of evidence for every case', () => {
+    const missing: string[] = []
+    for (const s of suspects) {
+      const ids = new Set(graphNodes(evaluateGraph(personGraph(m, result, caseOf(s), words))).map((x) => x.node.id))
+      for (const h of m.hypotheses) {
+        if (!ids.has(`start:${h.id}`)) missing.push(`${s}: start:${h.id}`)
+        // Andersson hired has exactly Andersson alone's likelihoods (checked below): his evidence is drawn once, as alone's.
+        const stands = s === 'andersson' && h.id === 'andersson_hired' ? 'andersson_alone' : h.id
+        for (const item of result.items) if (!ids.has(`likelihood:${item.id}:${stands}`)) missing.push(`${s}: likelihood:${item.id}:${h.id}`)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  it('counts shared evidence once: Andersson alone and hired add their starts, then one evidence', () => {
+    const g = personGraph(m, result, 'andersson_alone', words)
+    expect(g.op).toBe('normalise')
+    expect(g.inputs?.[0].op).toBe('sum')
+    expect(g.inputs?.[0].inputs?.map((x) => x.id)).toEqual(['start:andersson_alone', 'start:andersson_hired'])
+    for (const r of result.items) expect(r.likelihood.andersson_hired).toBe(r.likelihood.andersson_alone)
+  })
+})
