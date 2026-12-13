@@ -21,4 +21,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
+      - name: Type check
+        run: npx tsc -b
+      - name: Tests
+        run: npm test
