@@ -171,11 +171,11 @@ export const EXTRA_PARAMS: {
   {
     id: 'suicide_at_door_if_guilty',
     label: tx('Probability he does it while police are at the door, if guilty', 'Sannolikhet att han gör det medan polisen står vid dörren, om skyldig'),
-    value: 0.05,
+    value: 0.02,
     status: 'guess',
     source: tx(
-      'Your judgement: he had no reason to expect police, so a knock and a shout of “Police” at 3 a.m. could well look like the Palme investigation coming for him. Set at 2.5 times the innocent value.',
-      'Din bedömning: han hade ingen anledning att vänta sig polisen, så en knackning och ropet ”Polisen” kl. 3 kunde mycket väl se ut som att Palmeutredningen kom för att hämta honom. Satt till 2,5 gånger värdet för en oskyldig.',
+      'Your judgement (December 2026): the same as if not guilty. His brother says a letter with his burial wishes arrived on 11 or 12 August, before the police came (IVA 16644-D), so he had decided before the knock, and the police at the door tell us little. Was 0.05, on the view that he had no reason to expect police.',
+      'Din bedömning (december 2026): samma som om inte skyldig. Hans bror säger att ett brev med önskemål om begravningen kom den 11 eller 12 augusti, innan polisen kom (IVA 16644-D), så han hade bestämt sig före knackningen, och polisen vid dörren säger lite. Var 0,05, utifrån att han inte hade anledning att vänta sig polisen.',
     ),
   },
   {
@@ -496,6 +496,8 @@ export const ITEM_SHORT: Record<string, Text> = {
   weapon_type: tx('Weapon type', 'Vapentyp'),
   a_untested_gun: tx('Untested gun', 'Oprovskjutet vapen'),
   a_range_quit: tx('Quit the range', 'Slutade skjuta'),
+  a_glasses: tx('Glasses', 'Glasögon'),
+  a_ammo: tx('Ammunition', 'Ammunition'),
   a_suicide: tx('Suicide', 'Självmord'),
   a_lived_nearby: tx('Lived nearby', 'Bodde nära'),
   e_presence: tx('At the scene', 'På platsen'),
@@ -510,6 +512,7 @@ export const ITEM_SHORT: Record<string, Text> = {
 export const STATUS_SV: Record<string, string> = {
   'computed (provisional)': 'beräknad (preliminär)',
   'not computed yet, LR 1': 'inte beräknad än, LR 1',
+  'contradicted by the police papers, LR 1': 'motsägs av polisens handlingar, LR 1',
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
@@ -541,7 +544,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
   no_alibi: {
     title: 'Inget alibi',
     description:
-      'Gärningsmannen hade inget alibi. Ingen av de tre misstänkta har ett bekräftat alibi (Andersson: hemma med influensa, obekräftat, motsägelser funna; Pettersson: ”runt stan”, obekräftat; Engström: medger att han var på platsen).',
+      'Gärningsmannen hade inget alibi. Ingen av de tre misstänkta har ett bekräftat alibi (Andersson: ensam hemma, sängliggande i influensa enligt hans berättelser 1994–95 och ”låg väl hemma och sov” enligt den från 2000, obekräftat; polisen skrev 1996 att uppgiften om sängläge motsades av annan utredning, och han avvisade själv broderns minne av att de satte upp en spegel den kvällen; Pettersson: ”runt stan”, obekräftat; Engström: medger att han var på platsen).',
     formula:
       'Inbakat i urvalet via andel ensamboende (23.21 en fredag har en ensamboende man hemma inget alibi). Gör det personligt senare: LR = 1 / P(den här mannen saknar alibi om han är oskyldig).',
     comment: 'För en man som borde ha alibi (t.ex. gift) väger ett saknat alibi tyngre. Engströms alibifaktor ~1 (närvaron medgiven).',
@@ -591,7 +594,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
   a_untested_gun: {
     title: 'Hans .357 provsköts aldrig och försvann',
     description:
-      'Registrerad ägare till en Smith & Wesson .357 Magnum. Struntade i minst två påminnelser om provskjutning; utredningen noterade först i augusti 1993 att den inte var provskjuten; aldrig hittad; inte sedd efter mordet. Granskningskommissionen 1999 beskrev en man i innerstaden som gjort sig av med en aldrig återfunnen revolver av mordvapentypen. Påstående: hans var den enda oprovskjutna (ifrågasatt av Gunnar Wall).',
+      'Registrerad ägare till en Smith & Wesson .357 Magnum. Struntade i två påminnelser om provskjutning (januari och maj 1990); utredningen noterade först i augusti 1993 att den inte var provskjuten; aldrig hittad; inte sedd efter mordet. Granskningskommissionen 1999 beskrev en man i innerstaden som gjort sig av med en aldrig återfunnen revolver av mordvapentypen. Påstående: hans var den enda oprovskjutna (ifrågasatt av Gunnar Wall). Han sa att han sålde den 1992 till en okänd man, men berättelsen ändrades mellan förhören (sommar eller höst; Kungsträdgården eller ett café nära Café Opera; priset; med 25 handladdade patroner), långt över en handlares pris, och polisen kallade den ”föga plausibel” (SOU 1999:88 s. 253–258). Han sa att den låg i ett bankfack vid mordet; ingen kontroll av det finns noterad. Han namngav aldrig köparen, fram till 2007.',
     formula:
       'Om oskyldig: P(hans vapen bland de k oprovskjutna av N) ≈ k/N. Om skyldig ≈ 1. Andra lokala ägare behöver en felaktig avskrivning (testfel) eller vara bland de andra oprovskjutna. Lokala ägare = licensierade .357:or × lokal andel × andel ensamboende.',
     comment:
@@ -599,9 +602,10 @@ export const ITEM_SV: Record<string, ItemSv> = {
   },
   a_range_quit: {
     title: 'Slutade gå till skjutbanan',
-    description: 'Han slutade delta i skytteklubbens verksamhet runt tiden för mordet.',
-    formula: 'Om han ändå skulle ha slutat någon gång inom ~5 år: P(tidpunkten inom en månad eller två | oskyldig) är liten (range_quit_timing); LR = 1 / den.',
-    comment: 'Överlappar med det försvunna vapnet; finns inte i det första skriptet.',
+    description:
+      'Sägs ha slutat delta i skytteklubben runt tiden för mordet. Polisens handlingar stöder inte det. Han står på Akademiska Pistolklubbens medlemslistor till och med 1986 (IVA 16636-19). I januari 1995 sa hans mor att han var med i en skytteklubb, och hans bror att han fortfarande var medlem, hade lånat en bil våren 1994 för att köpa ammunition till en tävling och senast sköt med revolvern tillsammans med honom på en skjutbana omkring 1990–91 (IVA 16642-00, IVA 16644-A). 2007 sa han att han lämnade klubben för omkring 15 år sedan, kring 1992, delvis på grund av synen (IVA 16636-N).',
+    formula: 'Räknas inte. Om en källa visar att han verkligen slutade våren 1986: LR = 1 / range_quit_timing.',
+    comment: 'Räknades ×40 (×20 pessimistiskt) fram till december 2026, då polisens handlingar visade att han slutade omkring sex år efter mordet.',
   },
   a_lived_nearby: {
     title: 'Bodde nära mordplatsen',
@@ -632,14 +636,14 @@ export const ITEM_SV: Record<string, ItemSv> = {
   a_profile: {
     title: 'Profil: fientlighet, skicklig skytt, tv-skottet',
     description:
-      'Beskrivs som asocial och fientlig mot Palme (Gunnar Wall); sa till sin kusin att han avskydde Palme och visade honom vapnet. Skicklig skytt. Runt 1980 sköt han in i sin egen tv, enligt uppgift medan Palme syntes i rutan; anmäld, licensen indragen; förnekade att det var med flit.',
+      'Beskrivs som asocial och fientlig mot Palme (Gunnar Wall); uppgiftslämnare sa till polisen att ”det låste sig” när Palme kom på tal (SOU 1999:88). Hans kusin sa att Christer ogillade Palme och visade honom vapnet (IVA 16636-23-A). Hans mor beskrev en snäll enstöring som ogillade Socialdemokraterna men aldrig hotade någon (IVA 16642-00). Skicklig skytt: en av klubbens mer framgångsrika skyttar (IVA 16655). Långt före mordet gick ett skott från hans revolver genom tv:n in i väggen; han och brodern kallade det en olyckshändelse vid rengöring (IVA 16636-H, IVA 16644-A); uppgiftslämnare påstod senare att han sköt mot Palme i tv:n (hörsägen, SOU 1999:88 s. 257).',
     formula: 'Tv-skottet diskuterades vid ~2–3.',
     comment: 'Räkna ihop till en faktor för att undvika dubbelräkning; överlappar med motiv.',
   },
   a_cafe_svea: {
     title: 'Stamgäst på Café Svea mitt emot platsen',
     description:
-      'Stamgäst på Café Svea på Sveavägen, snett emot mordplatsen; polisen förhörde ägarna. Ett forum hävdar att han var där eftermiddagen före mordet (kontrollera). Satt där på tioårsdagen 1996.',
+      'Stamgäst på Svea Konditori på Sveavägen, snett emot mordplatsen: en eller två gånger i veckan, alltid ensam, 30–40 minuter, från omkring 1988 enligt personalen (IVA 17478, mars 1996). Sedd där på årsdagen av mordet, enligt uppgift två år (SOU 1999:88). Själv sa han att han bara gick dit ibland (IVA 16636-L). Ett forum hävdar att han var där eftermiddagen före mordet; polisens handlingar daterar hans besök från omkring 1988, två år senare.',
     formula: '',
     comment: 'Visar att Sveavägen var en del av hans vardag; slå senare ihop med ”bodde nära” till en möjlighetsfaktor.',
   },
@@ -652,14 +656,28 @@ export const ITEM_SV: Record<string, ItemSv> = {
   a_confession: {
     title: 'Påstådd bekännelse (2019)',
     description:
-      'Tips i augusti 2019 från kusinen Lennarts tidigare sambo: Christer hade visat kusinen vapnet och skrutit om att ha skjutit Palme. Kusinen förnekade (okt 2019); den tidigare sambon stod fast (nov 2019); kusinen förnekade sedan en bekännelse men sa att han var övertygad om att Christer gjorde det (avskydde Palme, visade vapnet, flyttade efter mordet).',
+      'Tips i augusti 2019 från kusinen Lennarts tidigare sambo: Christer hade erkänt för kusinen att han sköt Palme. Kusinen förnekade (okt 2019); den tidigare sambon stod fast (nov 2019); kusinen förnekade sedan en bekännelse men sa att han var övertygad om att Christer gjorde det (avskydde Palme, visade vapnet, flyttade efter mordet).',
     formula: '',
     comment: 'I andra hand, 33 år senare, efter att Andersson hade pekats ut offentligt. ~1.',
+  },
+  a_glasses: {
+    title: 'Bar glasögon 1986',
+    description:
+      'Hans bror sa att han var närsynt (omkring −4 på båda ögonen) och bar glasögon 1986, fram till en ögonoperation kring 1991; skytteklubbens förre ordförande sa att han alltid haft glasögon (IVA 16644-A, IVA 16655). Inget vittne på platsen är känt för att ha beskrivit glasögon på gärningsmannen. Han kan ha tagit av dem eller haft kontaktlinser, vilket handlingarna inte nämner.',
+    formula: 'LR = P(inget vittne nämner glasögon | han gjorde det) / P(inget vittne nämner glasögon | någon annan gjorde det). Under 1 om det bekräftas.',
+    comment: 'Talar emot honom. Räknas inte förrän vittnesförhören är genomgångna för glasögon, och om han hade kontaktlinser.',
+  },
+  a_ammo: {
+    title: 'Hans klubb köpte mordets ammunitionstyp',
+    description:
+      'Mordkulorna var Winchester-Western .357 Metal Piercing, en ovanlig typ. En tidigare medlem i hans klubb sa att klubben köpte en ask Winchester Super X Metal Piercing .357 omkring 1983–84 och att medlemmarna köpte sin ammunition genom klubben (IVA 20894-01, IVA 16655). Blyisotopanalyserna var negativa: den asken kom inte från samma blysmälta som mordkulorna (2011, IVA 20894-07), och mantelbiten från hans eget vådaskott stämde inte heller (SOU 1999:88 s. 256). 1995 sa han att han inte mindes att han använt det märket.',
+    formula: 'LR = P(hade tillgång till Metal Piercing | skyldig) / P(samma | en oskyldig .357-ägare).',
+    comment: 'Överlappar med vapentypen och det oprovskjutna vapnet, som redan samlar vapen och ammunition. Isotopanalyserna talar bara svagt emot: en ask från en annan smälta säger lite om andra askar.',
   },
   a_suicide: {
     title: 'Självmord under ett polisbesök (2008)',
     description:
-      'Kl. 02.37 den 12 augusti 2008 ringde någon 112, nästan säker på att han redan hade tagit sitt liv. Polisen kom kl. 03.17, knackade och ropade, och hörde ungefär tio minuter senare en kraftig duns; han hittades död kl. 04.06. Ett besök för att kontrollera hur han mådde, inte Palmeutredningen: krisen började innan polisen kom. Senast förhörd om Palme i februari 2007, i ett konfrontativt förhör.',
+      'Kl. 02.37 den 12 augusti 2008 ringde någon 112, nästan säker på att han redan hade tagit sitt liv. Polisen kom kl. 03.17, knackade och ropade, och hörde ungefär tio minuter senare en kraftig duns; han hittades död kl. 04.06, skjuten med en älgstudsare (IVA 16636-17). Hans bror säger att han just hade fått ett brev från honom med önskemål om begravningen, inte fick tag på honom och larmade polisen (IVA 16644-D). Ett besök för att kontrollera hur han mådde, inte Palmeutredningen: krisen började innan polisen kom. Senast förhörd om Palme i februari 2007, i ett konfrontativt förhör.',
     formula: 'LR = P(självmord det året | skyldig) × P(medan polisen står vid dörren | skyldig) / samma om inte skyldig. Rimligt spann 2–8.',
     comment: 'Polisen utlöste inte krisen: den som ringde trodde att han redan var död. Det mesta av gärningsmäns förhöjda självmordsrisk beror på riskfaktorer som oskyldiga misstänkta också har.',
   },
