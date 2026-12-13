@@ -1,6 +1,6 @@
 import { Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom } from '../calc'
-import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, TreeNode, type Block } from '../calc-view'
+import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, operation, TreeNode, type Block } from '../calc-view'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -58,12 +58,15 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       model.facts.flatMap((s) => s.trees),
       values,
     )
-    const blocks = chainBlocks(evaluateChain(chain, values, refsFrom(facts)), ctx)
-    // A step that starts from a shared count shows that whole calculation, as if written here.
+    const evaluated = evaluateChain(chain, values, refsFrom(facts))
+    const blocks = chainBlocks(evaluated, ctx)
+    // A step that uses a shared count shows that whole calculation, as if written here; when it divides by it, its corner says so.
     return blocks.map((b, n) => {
       const s = chain.steps[n]
-      const ref = s.op === 'start' && typeof s.value === 'object' && 'ref' in s.value ? s.value.ref : undefined
-      return ref && facts[ref] ? { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult /> } : b
+      const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
+      const ref = typeof o === 'object' && 'ref' in o ? o.ref : undefined
+      if (!ref || !facts[ref]) return b
+      return { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} /> }
     })
   }
 

@@ -34,9 +34,11 @@ describe('handover model', () => {
     const r = facts(v)
     expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000, 14000])
     expect(r.street.value).toBeCloseTo(5000 * 0.5 * 0.3, 9)
-    expect(start('andersson_alone', v).steps[0].operand).toBeCloseTo(14000, 9)
-    expect(start('engstrom_alone', v).steps[0].operand).toBeCloseTo(750, 9)
-    expect(m.start!('andersson_alone', v)!.steps[1].lines!.map((l) => l.link)).toEqual(['a_lived_nearby', 'no_alibi'])
+    // The suspect (1) divided by the people he is one of.
+    expect(start('andersson_alone', v).steps[0].operand).toBe(1)
+    expect(start('andersson_alone', v).steps[1].operand).toBeCloseTo(14000, 9)
+    expect(start('engstrom_alone', v).steps[1].operand).toBeCloseTo(750, 9)
+    expect(m.start!('andersson_alone', v)!.steps[0].lines!.map((l) => l.link)).toEqual(['a_lived_nearby', 'no_alibi'])
   })
 
   it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {

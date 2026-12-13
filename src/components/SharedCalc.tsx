@@ -12,6 +12,7 @@ export default function SharedCalc({
   values,
   onOpen,
   hideResult,
+  corner,
 }: {
   treeId: string
   model: Model
@@ -19,9 +20,11 @@ export default function SharedCalc({
   onOpen?: (id: string) => void
   /** Leave out the result at the bottom, when the arrow under it already shows it. */
   hideResult?: boolean
+  /** The corner, when it should show the operation (÷ 14,000 people) rather than the result. */
+  corner?: string
 }) {
   const ctx = useCalcContext(model, values, onOpen)
   const r = sharedResults(model, values)[treeId]
   if (!r) return null
-  return <CalcTreeView result={r} ctx={ctx} hideResult={hideResult} />
+  return <CalcTreeView result={r} ctx={ctx} hideResult={hideResult} corner={corner} />
 }

@@ -150,8 +150,8 @@ export const FACTS: FactSection[] = [
 ]
 
 /**
- * A suspect's starting probability: the count he belongs to (from above), then why he is one of
- * them, which gives 1 in that many. "Acted alone" follows only while P(plot) > 0.
+ * A suspect's starting probability: the suspect, one person, and why he is one of them, divided by
+ * the count he belongs to (from above): 1 in that many. "Acted alone" follows only while P(plot) > 0.
  */
 export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
   const who: Record<string, { name: string; suspect: string; count: 'people' | 'street'; items: string[] }> = {
@@ -168,8 +168,8 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
   return {
     steps: [
-      { op: 'start', title: from.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: w.count }, unit: 'people' },
-      { op: 'reciprocal', title: tx('The suspect is one of them', 'Den misstänkte är en av dem'), lines, unit: 'probability' },
+      { op: 'start', title: tx('The suspect is one of them', 'Den misstänkte är en av dem'), lines, value: 1, unit: 'people' },
+      { op: 'divide', title: from.title, line: tx('Counted above.', 'Räknat ovan.'), by: { ref: w.count }, unit: 'probability' },
       ...(v.p_plot > 0
         ? [
             {

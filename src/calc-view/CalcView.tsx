@@ -120,11 +120,14 @@ export function CalcTreeView<L>({
   result,
   ctx,
   hideResult,
+  corner,
 }: {
   result: TreeResult<L>
   ctx: ViewContext<L>
   /** Leave out the result at the bottom (the arrow under the tree shows it). */
   hideResult?: boolean
+  /** The top-left corner, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than its result. */
+  corner?: string
 }) {
   const tree = result.tree
   return (
@@ -132,7 +135,7 @@ export function CalcTreeView<L>({
       title={ctx.label(tree.title)}
       description={tree.description && ctx.label(tree.description)}
       links={ctx.treeLinks?.(tree.id)}
-      corner={ctx.format(result.value, result.unit)}
+      corner={corner ?? ctx.format(result.value, result.unit)}
       exit={hideResult}
       toggleLabel={ctx.toggleLabel}
       fallback="action.hover"
