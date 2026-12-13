@@ -23,8 +23,8 @@ export interface GraphViewContext<L> {
   actions?: (r: GraphResult<L>) => ReactNode
 }
 
-/** A switched-off node stays in place, greyed: it counts as ×1. */
-const offSx = (r: GraphResult<unknown>) => (r.node.off ? { opacity: 0.55, filter: 'grayscale(1)' } : {})
+/** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
+const offSx = (r: GraphResult<unknown>) => (r.node.off ? { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } } : {})
 
 /** Which folded nodes of a graph are open. */
 export interface GraphFolds {

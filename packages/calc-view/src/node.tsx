@@ -256,7 +256,7 @@ export function TreeNode({
       )}
       {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
       {actions && (
-        <Box onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
+        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
           {actions}
         </Box>
       )}
