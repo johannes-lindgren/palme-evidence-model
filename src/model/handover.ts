@@ -449,6 +449,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
 /** Set-A items with no formula of their own, and where they are counted instead. */
 const COUNTED_IN: Record<string, string> = {
   pool: 'prior',
+  plot_base_rate: 'prior',
   no_alibi: 'prior',
   a_lived_nearby: 'prior',
   e_presence: 'prior',
@@ -460,6 +461,7 @@ const COUNTED_IN: Record<string, string> = {
 /** Parameters each item uses, beyond those listed in evidence.json. */
 const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   pool: POOL_INPUTS,
+  plot_base_rate: PLOT_INPUTS,
   no_alibi: ['share_living_alone'],
   age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [

@@ -4,7 +4,7 @@
  */
 import type { Text } from '../i18n'
 
-export type SourceKind = 'report' | 'article' | 'record' | 'bill' | 'website'
+export type SourceKind = 'report' | 'article' | 'record' | 'bill' | 'website' | 'list'
 
 export interface Source {
   id: string

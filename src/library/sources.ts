@@ -81,7 +81,7 @@ export const SOURCES: Source[] = [
   },
   {
     id: 'assassination-cases',
-    kind: 'record',
+    kind: 'list',
     title: 'Attacks on well-known people since 1900: lone actor or plot (123 cases)',
     author: 'This project',
     date: '2026-12-13',

@@ -295,6 +295,20 @@
       "status": "computed (provisional)"
     },
     {
+      "id": "plot_base_rate",
+      "title": "How often attacks like Palme’s were plots",
+      "applies_to": "shared",
+      "set": "A",
+      "description": "How often attacks like the one on Palme were planned by more than one person: attacks since 1900 on well-known people in Western democracies, on foot in a public place, with little or no guard, with a gun. Counted from our list of attacks on well-known people, each classed as a lone actor’s or a plot.",
+      "inputs": [],
+      "formula": "P(plot) = plots among the attacks like Palme’s / all attacks like Palme’s.",
+      "lr": {},
+      "comment": "Disputed cases are counted by the official or most accepted reading; the write-up shows how much the share moves if they are read the other way.",
+      "overlaps": [],
+      "sources": [],
+      "status": "computed (provisional)"
+    },
+    {
       "id": "age",
       "title": "Age matches the witness description",
       "applies_to": "shared",

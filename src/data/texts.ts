@@ -557,6 +557,7 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
 export const ITEM_SHORT: Record<string, Text> = {
   pool: tx('Pool', 'Urval'),
   no_alibi: tx('No alibi', 'Inget alibi'),
+  plot_base_rate: tx('Plots among attacks like Palme’s', 'Konspirationer bland attacker som den mot Palme'),
   age: tx('Age', 'Ålder'),
   height: tx('Height', 'Längd'),
   clothing: tx('Clothing', 'Klädsel'),
@@ -586,6 +587,13 @@ export const STATUS_SV: Record<string, string> = {
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
+  plot_base_rate: {
+    title: 'Hur ofta attacker som den mot Palme var konspirationer',
+    description:
+      'Hur ofta attacker som liknar den mot Palme planerades av fler än en person: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur vår lista över attacker mot välkända personer, där varje fall är klassat som en ensam gärningsmans eller en konspiration.',
+    formula: 'Sannolikhet för konspiration = konspirationer bland attackerna som den mot Palme / alla attacker som den mot Palme.',
+    comment: 'Omstridda fall är räknade efter den officiella eller mest accepterade läsningen; utredningen visar hur mycket andelen ändras om de räknas åt andra hållet.',
+  },
   x_cinema_same_evening: {
     title: 'Paret Palme bestämde sig för bion samma kväll, utan livvakter',
     description: 'Paret Palme bestämde sig för biobesöket samma kväll och hade inga livvakter. En planerad konspiration hade behövt följa efter dem eller få veta det i tid.',
