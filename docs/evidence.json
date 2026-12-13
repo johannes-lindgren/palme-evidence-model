@@ -730,10 +730,24 @@
       "inputs": [],
       "formula": "× P(had a .357) = illegal_357/men + borrowed_357_chance.",
       "lr": {},
-      "comment": "Give the Cedergren theory its own parameter later.",
+      "comment": "Uses the average borrow chance. The specific Cedergren route is kept out of the count (see p_cedergren_gun).",
       "overlaps": ["weapon_type"],
       "sources": [],
       "status": "computed (provisional)"
+    },
+    {
+      "id": "p_cedergren_gun",
+      "title": "Cedergren's claim that he lent him a .357",
+      "applies_to": ["Pettersson"],
+      "set": "B",
+      "description": "His drug dealer Sigge Cedergren kept several revolvers, including .357 magnums, and one Smith & Wesson was never accounted for. In 1991 and 1995, terminally ill, Cedergren said he had lent Pettersson a .357 before the murder and never got it back. For years before that he had denied Pettersson ever had a gun.",
+      "inputs": [],
+      "formula": "",
+      "lr": {},
+      "comment": "Too thin to count: one witness who changed his story after many interviews, died in 1996 and could not be questioned. The Supreme Court (NJA 1998 s. 321) found no evidence he had a magnum, and he would also have needed it with him by chance that night. If counted, it would raise his borrow chance above the 1% average.",
+      "overlaps": ["p_gun"],
+      "sources": ["SOU 1999:88 Del 3, ch. 6.2.3", "NJA 1998 s. 321", "docs/research/police-material/christer-pettersson/02-review-commission/sou-1999-88-6-2-3-weapon-and-sigge-cedergren.md"],
+      "status": "not counted, LR 1"
     },
     {
       "id": "p_lineup",

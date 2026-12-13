@@ -13,8 +13,8 @@ const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a +
 const pessimistic = { ...v, ...m.presets.find((p) => p.id === 'pessimistic')!.values } as Record<string, number>
 
 describe('handover model', () => {
-  it('reads all 39 items, 8 hypotheses and every parameter from evidence.json', () => {
-    expect(m.items).toHaveLength(39)
+  it('reads all 40 items, 8 hypotheses and every parameter from evidence.json', () => {
+    expect(m.items).toHaveLength(40)
     expect(m.hypotheses).toHaveLength(8)
     expect(m.inputs.map((i) => i.id)).toContain('height_witness_error_cm')
   })
