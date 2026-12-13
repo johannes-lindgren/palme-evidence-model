@@ -3,7 +3,7 @@ import { Box, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
 /** A small round button in a node's top right corner: minus to collapse, plus to expand. */
-function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+export function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   const toggle = (e: MouseEvent) => {
     e.stopPropagation()
     onToggle()

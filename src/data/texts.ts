@@ -189,6 +189,33 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
+    id: 'alibi_contradiction_real',
+    label: tx('Probability the contradiction in his alibi is real', 'Sannolikhet att motsägelsen i hans alibi är verklig'),
+    value: 0.6,
+    status: 'guess',
+    source: tx(
+      'Placeholder. His brother gives no days for the move, and the mirror date is unclear in the typed copy (docs/research/andersson-alibi.md).',
+      'Platshållare. Brodern anger inga dagar för flytten, och datumet för spegeln är otydligt i den maskinskrivna kopian (docs/research/andersson-alibi.md).',
+    ),
+  },
+  {
+    id: 'alibi_contradiction_is_lie',
+    label: tx('Probability a real contradiction means a lie, not a memory error', 'Sannolikhet att en verklig motsägelse betyder en lögn, inte ett minnesfel'),
+    value: 0.7,
+    status: 'guess',
+    source: tx('Placeholder. He was first asked in 1994, eight years after the murder.', 'Platshållare. Han tillfrågades första gången 1994, åtta år efter mordet.'),
+  },
+  {
+    id: 'innocent_lies_about_night',
+    label: tx('Probability an innocent male lies to police about where he was that night', 'Sannolikhet att en oskyldig lögnaktigt uppger var han var den natten'),
+    value: 0.1,
+    status: 'guess',
+    source: tx(
+      'Placeholder. An innocent man may lie to hide something else, but in a murder inquiry most would rather reveal it.',
+      'Platshållare. En oskyldig kan ljuga för att dölja något annat, men i en mordutredning skulle de flesta hellre avslöja det.',
+    ),
+  },
+  {
     id: 'leader_attacks',
     label: tx('Attacks on well-known leaders in established democracies since 1945', 'Attacker mot välkända ledare i etablerade demokratier sedan 1945'),
     value: 10,
@@ -419,6 +446,7 @@ export const ITEM_SUMMARY: Record<string, Text> = {
   a_untested_gun: tx('Andersson’s .357 was never test-fired and has never been found.', 'Anderssons .357 provsköts aldrig och har aldrig hittats.'),
   a_range_quit: tx('Andersson stopped going to the shooting range around the time of the murder.', 'Andersson slutade gå till skjutbanan runt tiden för mordet.'),
   a_suicide: tx('Andersson killed himself in 2008 during a police welfare check.', 'Andersson tog sitt liv 2008 under ett polisbesök för att kontrollera hur han mådde.'),
+  a_false_alibi: tx('Andersson said he was bedridden with flu; his brother says he helped with a move and a heavy mirror.', 'Andersson sa att han låg sjuk i influensa; hans bror säger att han hjälpte till med en flytt och en tung spegel.'),
 }
 
 /** One sentence per tree box: what the evidence means for this suspect. */
@@ -484,6 +512,12 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
       'Han tog sitt liv 2008 efter att någon ringt 112 i tron att han redan var död. Han hade varit offentligt misstänkt sedan 1999.',
     ),
   },
+  a_false_alibi: {
+    andersson: tx(
+      'He said he was in bed with flu the days around the murder. His brother says he rented a car, drove and carried during a move, and hung a heavy mirror, possibly that evening.',
+      'Han sa att han låg sjuk i influensa dagarna runt mordet. Hans bror säger att han hyrde bil, körde och bar under en flytt, och satte upp en tung spegel, kanske den kvällen.',
+    ),
+  },
 }
 
 export const ITEM_SHORT: Record<string, Text> = {
@@ -497,6 +531,7 @@ export const ITEM_SHORT: Record<string, Text> = {
   a_untested_gun: tx('Untested gun', 'Oprovskjutet vapen'),
   a_range_quit: tx('Quit the range', 'Slutade skjuta'),
   a_suicide: tx('Suicide', 'Självmord'),
+  a_false_alibi: tx('False alibi', 'Falskt alibi'),
   a_lived_nearby: tx('Lived nearby', 'Bodde nära'),
   e_presence: tx('At the scene', 'På platsen'),
   e_gun: tx('Gun', 'Vapen'),
@@ -662,6 +697,14 @@ export const ITEM_SV: Record<string, ItemSv> = {
       'Kl. 02.37 den 12 augusti 2008 ringde någon 112, nästan säker på att han redan hade tagit sitt liv. Polisen kom kl. 03.17, knackade och ropade, och hörde ungefär tio minuter senare en kraftig duns; han hittades död kl. 04.06. Ett besök för att kontrollera hur han mådde, inte Palmeutredningen: krisen började innan polisen kom. Senast förhörd om Palme i februari 2007, i ett konfrontativt förhör.',
     formula: 'LR = P(självmord det året | skyldig) × P(medan polisen står vid dörren | skyldig) / samma om inte skyldig. Rimligt spann 2–8.',
     comment: 'Polisen utlöste inte krisen: den som ringde trodde att han redan var död. Det mesta av gärningsmäns förhöjda självmordsrisk beror på riskfaktorer som oskyldiga misstänkta också har.',
+  },
+  a_false_alibi: {
+    title: 'Hans alibi verkar falskt',
+    description:
+      'Han sa till polisen att han låg ensam hemma sjuk i influensa dagarna före, under och efter mordet, och bara gick ut för att handla (1994, 1995). Hans bror Kurt sa att Christer hyrde bil, körde och bar under Kurts veckolånga flytt i februari 1986, och hjälpte till att sätta upp en tung spegel, kanske på kvällen den 28 februari (1995). Polisens sammanfattning 1996 säger att påståendet om sängläge motsägs av annan utredning (SOU 1999:88). Se docs/research/andersson-alibi.md.',
+    formula:
+      'Han ljög = motsägelsen är verklig × den betyder en lögn, inte ett minnesfel. Om skyldig: hans berättelse är falsk (1). Om inte skyldig: han ljög ändå (han ljög × en oskyldig ljuger om den natten) + det var ingen lögn trots allt (1 − han ljög).',
+    comment: 'Platshållarvärden. Överlappar med inget alibi (räknat i urvalet): det här gäller en falsk berättelse, inte en saknad.',
   },
   a_escape: {
     title: 'Flyktvägen',

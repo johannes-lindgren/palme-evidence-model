@@ -182,14 +182,14 @@ export default function App() {
               <Section title={ui.tree}>
                 <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
               </Section>
-              {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
-              <Section title={ui.otherEvidence}>
+              {/* All the evidence that concerns him: what is counted (in the tree too), then what has no numbers yet. */}
+              <Section title={ui.evidence}>
                 <EvidenceList
                   model={model}
                   full={full}
                   items={model.items.filter(
                     // The pool and the alibi are the lone killers' starting probability, not the plot's.
-                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior'),
+                    (i) => (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior'),
                   )}
                   hyps={[hypOf(tab)]}
                   {...listProps}
