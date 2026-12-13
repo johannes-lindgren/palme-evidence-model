@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Paper, Typography } from '@mui/material'
+import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
@@ -152,6 +152,7 @@ export function TreeNode({
   const onEdge = hasCorner && !value
   const sideCorner = hasCorner && !onEdge
   const showInside = !!inside && open
+  const reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const clickable = onClick
     ? {
         role: 'button',
@@ -233,10 +234,13 @@ export function TreeNode({
         {/* The links wrap inside the node, however narrow it is. */}
         {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5, '& > *': { minWidth: 0, maxWidth: '100%' } }}>{links}</Box>}
       </Box>
-      {showInside && (
-        <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
-          {nest.inside(inside)}
-        </Box>
+      {/* The inside slides open and shut (none with reduced motion); it is only drawn while open or closing. */}
+      {!!inside && (
+        <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
+          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+            {nest.inside(inside)}
+          </Box>
+        </Collapse>
       )}
       {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
