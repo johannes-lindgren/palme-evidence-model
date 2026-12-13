@@ -513,6 +513,7 @@ export const STATUS_SV: Record<string, string> = {
   'computed (provisional)': 'beräknad (preliminär)',
   'not computed yet, LR 1': 'inte beräknad än, LR 1',
   'contradicted by the police papers, LR 1': 'motsägs av polisens handlingar, LR 1',
+  'not counted, LR 1': 'räknas inte, LR 1',
 }
 
 export const ITEM_SV: Record<string, ItemSv> = {
@@ -664,8 +665,8 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Bar glasögon 1986',
     description:
       'Hans bror sa att han var närsynt (omkring −4 på båda ögonen) och bar glasögon 1986, fram till en ögonoperation kring 1991; skytteklubbens förre ordförande sa att han alltid haft glasögon (IVA 16644-A, IVA 16655). Inget vittne på platsen är känt för att ha beskrivit glasögon på gärningsmannen. Han kan ha tagit av dem eller haft kontaktlinser, vilket handlingarna inte nämner.',
-    formula: 'LR = P(inget vittne nämner glasögon | han gjorde det) / P(inget vittne nämner glasögon | någon annan gjorde det). Under 1 om det bekräftas.',
-    comment: 'Talar emot honom. Räknas inte förrän vittnesförhören är genomgångna för glasögon, och om han hade kontaktlinser.',
+    formula: 'Räknas inte.',
+    comment: 'Räknas inte: inget vittne såg gärningsmannens ansikte tydligt, så det säger lite att ingen nämnde glasögon.',
   },
   a_ammo: {
     title: 'Hans klubb köpte mordets ammunitionstyp',

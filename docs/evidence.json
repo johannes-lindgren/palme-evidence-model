@@ -532,12 +532,12 @@
       "set": "B",
       "description": "His brother said he was short-sighted (about −4 in both eyes) and wore glasses in 1986, until eye surgery around 1991; the shooting club's former chairman said he had always worn glasses (IVA 16644-A, IVA 16655). No scene witness is known to have described glasses on the gunman. He could have taken them off, or worn contact lenses, which the papers don't mention.",
       "inputs": [],
-      "formula": "LR = P(no witness mentions glasses | he did it) / P(no witness mentions glasses | someone else did it). Below 1 if confirmed.",
+      "formula": "Not counted.",
       "lr": {},
-      "comment": "Counts against him. Not counted until the witness statements are checked for glasses, and whether he had contact lenses.",
+      "comment": "Not counted: no witness saw the gunman's face clearly, so it says little that no one mentioned glasses.",
       "overlaps": ["age", "height", "clothing"],
       "sources": ["IVA 16644-A", "IVA 16655-00-B"],
-      "status": "not computed yet, LR 1"
+      "status": "not counted, LR 1"
     },
     {
       "id": "a_ammo",
