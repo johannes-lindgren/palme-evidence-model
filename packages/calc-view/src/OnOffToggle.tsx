@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { Box, ButtonBase } from '@mui/material'
+import { Box, ButtonBase, Tooltip } from '@mui/material'
 
 /**
  * A small two-part switch in a node's top right corner, like the boxes/formula switch, with the on/off symbols
@@ -17,10 +17,10 @@ export function OnOffToggle({
   labels: { on: string; off: string }
 }) {
   const part = (active: boolean, value: boolean, label: string, icon: ReactNode) => (
+    <Tooltip title={label} arrow>
     <ButtonBase
       aria-pressed={active}
       aria-label={label}
-      title={label}
       onClick={(e: MouseEvent) => {
         e.stopPropagation()
         if (!active) onChange(value)
@@ -35,6 +35,7 @@ export function OnOffToggle({
     >
       {icon}
     </ButtonBase>
+    </Tooltip>
   )
   return (
     <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', mt: '3px' }}>
