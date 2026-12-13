@@ -34,7 +34,10 @@ export function OperationChip({ children, bg = 'action.hover', sx }: { children:
   )
 }
 
-/** A small round button in a node's top right corner: minus to collapse, plus to expand. */
+/**
+ * A small round button in a node's top right corner: a chevron, down to expand, up to collapse.
+ * It turns by flipping over its horizontal axis.
+ */
 function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   const toggle = (e: MouseEvent) => {
     e.stopPropagation()
@@ -50,8 +53,23 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
       title={label}
       sx={{ position: 'absolute', top: 4, right: 4 }}
     >
-      <Box component="svg" viewBox="0 0 16 16" sx={{ width: 16, height: 16, stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }}>
-        <path d={open ? 'M3,8 H13' : 'M3,8 H13 M8,3 V13'} />
+      <Box
+        component="svg"
+        viewBox="0 0 16 16"
+        sx={{
+          width: 16,
+          height: 16,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          transform: open ? 'rotateX(180deg)' : 'none',
+          transition: 'transform 250ms ease',
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}
+      >
+        <path d="M3,6 L8,11 L13,6" />
       </Box>
     </IconButton>
   )
@@ -59,8 +77,8 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
 
 /**
  * A node in a tree: a title, a description, its value in the top left corner, and the arrow out of it.
- * A node may have an inside (the boxes it is made of). Then a minus in the top right corner hides
- * the inside, and the node looks exactly like a leaf; the plus there shows it again. A leaf is a
+ * A node may have an inside (the boxes it is made of). Then a chevron in the top right corner hides
+ * the inside, and the node looks exactly like a leaf; the chevron there shows it again. A leaf is a
  * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
  */
 export function TreeNode({
@@ -105,7 +123,7 @@ export function TreeNode({
   /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
   stacked?: boolean
   toggleLabel?: (open: boolean) => string
-  /** More buttons in the top right corner, left of the minus/plus (e.g. boxes or formula). */
+  /** More buttons in the top right corner, left of the chevron (e.g. boxes or formula). */
   actions?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void

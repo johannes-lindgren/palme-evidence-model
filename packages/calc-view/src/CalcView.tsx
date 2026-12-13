@@ -20,7 +20,7 @@ export interface ViewContext<L> {
   onOpen?: (link: string) => void
   /** Links under a tree's description, e.g. to a write-up about it. */
   treeLinks?: (treeId: string) => ReactNode
-  /** The label of a node's minus/plus button. */
+  /** The label of a node's collapse chevron. */
   toggleLabel?: (open: boolean) => string
   /** The word above a formula's symbols ("where"). */
   formulaWhere?: string
