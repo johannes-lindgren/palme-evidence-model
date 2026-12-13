@@ -132,7 +132,6 @@ const en = {
   notCounted: 'Not counted yet',
   notCountedNote: 'Not counted yet. It has no effect until there are numbers for it.',
   evidence: 'Evidence',
-  otherEvidence: 'Other evidence',
   value: 'Value',
   unit: 'Unit',
   howSure: 'How sure',
@@ -268,7 +267,6 @@ const sv: Ui = {
   notCounted: 'Räknas inte än',
   notCountedNote: 'Räknas inte än. Det har ingen effekt tills det finns siffror.',
   evidence: 'Bevis',
-  otherEvidence: 'Övriga bevis',
   aboutTitle: 'Om sidan',
   aboutText:
     'Syftet är att ge upprättelse åt dem som felaktigt pekats ut som mördaren, och att göra en ärlig och öppen uppskattning. Det är inte tänkt som spekulation, utan som siffror där det har spekulerats vilt. Bevis som ännu inte kan uttryckas i siffror listas under varje misstänkt, under ”Övriga bevis”, och räknas inte in förrän siffror kan backa upp dem. Alla siffror och beräkningar publiceras öppet, som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra dem. Inget här är tänkt att ge en felaktig bild av någon; allt är gjort i god tro. Föreslå förbättringar i',
