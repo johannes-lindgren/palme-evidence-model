@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Box, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
+import { OP_ROOM, OpChip, VALUE_ROOM, ValueBadge } from './parts'
 
 /** A small round button in a node's top right corner: minus to collapse, plus to expand. */
 function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
@@ -36,6 +37,8 @@ export function TreeNode({
   description,
   links,
   corner,
+  op,
+  result,
   inside,
   body,
   exit,
@@ -53,6 +56,10 @@ export function TreeNode({
   links?: ReactNode
   /** The node's value, in its top left corner (× 483, ÷36, 1 in 14,000). */
   corner?: ReactNode
+  /** What the node does to the value coming in (× 483, ÷ 36): a chip half over its top edge, where the arrow comes in. */
+  op?: ReactNode
+  /** The value that comes out of the node, when no arrow below carries it: a badge half over its bottom edge. */
+  result?: ReactNode
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -108,7 +115,7 @@ export function TreeNode({
     return () => ro.disconnect()
   }, [hasCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
-  return (
+  const paper = (
     <Paper
       variant="outlined"
       {...clickable}
@@ -120,8 +127,9 @@ export function TreeNode({
         textAlign: 'center',
         bgcolor: nest.bg,
         px: { xs: 1, sm: 1.5 },
-        pt: 1.25,
-        pb: showInside && exit && !body ? 0 : 1.25,
+        pt: op ? `${10 + OP_ROOM}px` : 1.25,
+        // Room at the bottom for the upper half of the value badge that sits on the bottom edge.
+        pb: showInside && exit && !body ? 0 : `${10 + VALUE_ROOM}px`,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },
@@ -150,7 +158,7 @@ export function TreeNode({
           {nest.inside(inside)}
         </Box>
       )}
-      {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
+      {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 10 + VALUE_ROOM * 2, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {hasCorner && (
         <Box component="span" ref={cornerRef} sx={cornerSx}>
@@ -164,5 +172,13 @@ export function TreeNode({
         </Box>
       )}
     </Paper>
+  )
+  if (!op && !result) return paper
+  return (
+    <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      {op && <OpChip>{op}</OpChip>}
+      {paper}
+      {result && <ValueBadge>{result}</ValueBadge>}
+    </Box>
   )
 }

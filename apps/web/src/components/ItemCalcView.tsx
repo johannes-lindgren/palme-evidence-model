@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { calcsOf } from '../model/terms'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
+import Legend from './Legend'
 import { sharedResults } from './sharedCalcs'
 
 /**
@@ -51,6 +52,7 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.howWorkedOut}
       </Typography>
+      <Legend />
       <NestRoot>{body}</NestRoot>
     </Box>
   )

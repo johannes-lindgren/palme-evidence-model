@@ -4,6 +4,7 @@ import { CalcTreeView, NestRoot } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
+import Legend from './Legend'
 
 /** The counts above the tabs (people, guns), each drawn as its own calculation tree. */
 export default function FactsSection({ model, values, onOpen }: { model: Model; values: Values; onOpen?: (id: string) => void }) {
@@ -19,6 +20,7 @@ export default function FactsSection({ model, values, onOpen }: { model: Model; 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {ui.factsNote}
       </Typography>
+      <Legend />
       {model.facts.map((s, n) => (
         <Box key={n} sx={{ mb: 3 }}>
           <Typography variant="h6" sx={{ mb: 1 }}>

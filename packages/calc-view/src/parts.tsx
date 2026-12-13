@@ -2,33 +2,103 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 
+const VALUE_HEIGHT = 28
+const OP_HEIGHT = 24
+
+/** A value: what comes out of a box. A solid badge, set half over the bottom edge of the box it comes out of. */
+export function ValueBadge({ children, straddle = true }: { children: ReactNode; straddle?: boolean }) {
+  return (
+    <Typography
+      component="div"
+      sx={{
+        position: 'relative',
+        zIndex: 1,
+        boxSizing: 'border-box',
+        height: VALUE_HEIGHT,
+        display: 'flex',
+        alignItems: 'center',
+        width: 'fit-content',
+        mx: 'auto',
+        ...(straddle && { mt: `-${VALUE_HEIGHT / 2}px` }),
+        px: { xs: 0.75, sm: 1.25 },
+        border: 1,
+        borderColor: 'text.secondary',
+        borderRadius: 1,
+        bgcolor: 'background.paper',
+        fontWeight: 700,
+        fontSize: { xs: '0.85rem', sm: '0.95rem' },
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </Typography>
+  )
+}
+
+/** An operation: what a box does to the value coming in (× 483, ÷ 36, min). A solid grey pill, set half over the top edge where the arrow comes in. */
+export function OpChip({ children, straddle = true }: { children: ReactNode; straddle?: boolean }) {
+  return (
+    <Typography
+      component="div"
+      sx={(t) => ({
+        position: 'relative',
+        zIndex: 1,
+        boxSizing: 'border-box',
+        height: OP_HEIGHT,
+        display: 'flex',
+        alignItems: 'center',
+        width: 'fit-content',
+        mx: 'auto',
+        ...(straddle && { mb: `-${OP_HEIGHT / 2}px` }),
+        px: 1.25,
+        borderRadius: OP_HEIGHT / 2 + 'px',
+        bgcolor: t.palette.grey[300],
+        color: 'text.primary',
+        fontWeight: 700,
+        fontSize: { xs: '0.85rem', sm: '0.95rem' },
+        whiteSpace: 'nowrap',
+      })}
+    >
+      {children}
+    </Typography>
+  )
+}
+
+/** What the two marks mean: the grey pill is an operation, the outlined badge a value. One line each. */
+export function ValueLegend({ op, value }: { op: { example: string; text: ReactNode }; value: { example: string; text: ReactNode } }) {
+  const row = { display: 'flex', alignItems: 'center', gap: 1 } as const
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1, mb: 2 }}>
+      <Box sx={row}>
+        <OpChip straddle={false}>{op.example}</OpChip>
+        <Typography variant="body2" color="text.secondary">
+          {op.text}
+        </Typography>
+      </Box>
+      <Box sx={row}>
+        <ValueBadge straddle={false}>{value.example}</ValueBadge>
+        <Typography variant="body2" color="text.secondary">
+          {value.text}
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
+
+/** How far the top of a box moves down to make room for the lower half of its operation. */
+export const OP_ROOM = OP_HEIGHT / 2
+/** How much of a value badge lies inside the box above it. */
+export const VALUE_ROOM = VALUE_HEIGHT / 2
+
 /**
- * Vertical line with an arrow, optionally with the number that sits on it. Without a head it ends at
- * the number: a result that goes nowhere further.
+ * Vertical line with an arrow. With a label, the value that comes out of the box above: its badge
+ * sits half over that box's bottom edge, and the line runs on from it.
  */
 export function Connector({ label, head = true }: { label?: ReactNode; head?: boolean }) {
-  const line = { width: 2, height: label ? 14 : 28, bgcolor: 'text.secondary' }
+  const line = { width: 2, height: label ? 24 : 28, bgcolor: 'text.secondary' }
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Box sx={line} />
-      {label && (
-        <Typography
-          component="div"
-          sx={{
-            px: { xs: 0.75, sm: 1.25 },
-            py: 0.25,
-            border: 1,
-            borderColor: 'text.secondary',
-            borderRadius: 1,
-            bgcolor: 'background.paper',
-            fontWeight: 700,
-            fontSize: { xs: '0.85rem', sm: '0.95rem' },
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {label}
-        </Typography>
-      )}
+      {label ? <ValueBadge>{label}</ValueBadge> : <Box sx={line} />}
       {label && head && <Box sx={line} />}
       {head && (
         <Box

@@ -1,6 +1,7 @@
 import { Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, NestRoot, NodeCard, operation, TreeNode, type Block } from '@repo/calc-view'
+import { CalcTreeView, chainBlocks, Column, NestRoot, operation, TreeNode, type Block } from '@repo/calc-view'
+import Legend from './Legend'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -95,7 +96,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
             label={ui.probBefore(name)}
             title={ui.probBefore(name)}
             description={priorItem && t(priorItem.summary ?? priorItem.description)}
-            corner={f.chance(result.prior[h.id])}
             body={priorItem && <ParamSummary inputs={model.inputs.filter((i) => priorItem.inputs.includes(i.id))} values={values} />}
           />
         ),
@@ -152,6 +152,8 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
     const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
     const show = (x: number) => (relative ? f.frac(x) : f.chance(x))
     const mine = r?.likelihood[h.id]
+    // No value on the arrow into the comparison: what the evidence comes to for him is written there, next to
+    // what it comes to for someone else, and the probability carried down is the one from above.
     const evidence: Block = {
       node: (
         <EvidenceNode
@@ -165,7 +167,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           line={h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined}
           inputs={inputsFor(model, item, values, h.id).filter((id) => !shown.has(id))}
           calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed formulas={false} />)}
-          corner={mine !== undefined && show(mine)}
           factor={
             relative &&
             ownBlocks.length === 0 && (
@@ -184,7 +185,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
         <TreeNode
           key={`${id}-compare`}
           title={t(model.treeTitles?.[item.id] ?? item.short)}
-          corner={factorOf(r, h.id, f)}
+          op={factorOf(r, h.id, f)}
           body={
             <>
               <Typography variant="body2">{ui.ifHim(show(mine))}</Typography>
@@ -210,8 +211,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
     return f.factor(odds(counted[counted.length - 1].after[h.id]) / odds(counted[0].before[h.id]))
   }
 
-  // A group's value: its combined factor; for the starting probability, that probability.
-  const groupValue = (g: TreeGroup): string | undefined => (flattenTree(g.members).includes(PRIOR_STEPS) ? f.chance(result.prior[h.id]) : groupFactor(g))
   const blocks = (m: TreeMember): Block[] => {
     if (typeof m === 'string') return m === PRIOR_STEPS ? priorBoxes() : itemBox(m)
     const inner = m.members.flatMap(blocks)
@@ -223,7 +222,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
             key={m.id}
             title={t(m.title)}
             description={m.description && t(m.description)}
-            corner={groupValue(m)}
+            op={groupFactor(m)}
             inside={<Column blocks={inner} />}
             exit
             startCollapsed={m.collapsed}
@@ -234,44 +233,41 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
     ]
   }
 
-  // The last arrow carries no number: the final box shows it.
+  // The last arrow carries no number: the final box shows it, on its bottom edge.
   const body = top.flatMap(blocks).map((b, n, all) => (n === all.length - 1 ? { node: b.node } : b))
 
   return (
     <NestRoot>
       <Stack sx={{ alignItems: 'center', maxWidth: 900, mx: 'auto' }}>
+        <Legend />
         <Column
           blocks={[
             ...body,
             {
               node: (
-                <NodeCard key="final" strong>
-                  <Typography variant="body2" color="text.secondary">
-                    {ui.chanceItWas(caseName)}
-                  </Typography>
-                  <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                    {f.chance(result.posterior[h.id])}
-                  </Typography>
-                  {/* All his cases together (Andersson alone + Andersson hired): the probability it was him at all. */}
-                  {cases.length > 1 && (
+                // What it comes to: a value, so its number is the badge on its bottom edge. Under the title, the totals
+                // that are not on this chain.
+                <TreeNode
+                  key="final"
+                  title={ui.chanceItWas(caseName)}
+                  result={f.chance(result.posterior[h.id])}
+                  body={
                     <>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        {ui.chanceItWasAll(personName)}
-                      </Typography>
-                      <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                        {f.chance(cases.reduce((s, x) => s + result.posterior[x.id], 0))}
+                      {/* All his cases together (Andersson alone + Andersson hired): the probability it was him at all. */}
+                      {cases.length > 1 && (
+                        <Typography variant="body2">
+                          {ui.chanceItWasAll(personName)}: <b>{f.chance(cases.reduce((s, x) => s + result.posterior[x.id], 0))}</b>
+                        </Typography>
+                      )}
+                      {/* The opposite, summed from the others rather than 1 − p, so a tiny chance survives rounding.
+                          For a person, all his cases count as him (Andersson alone and Andersson hired). */}
+                      <Typography variant="body2">
+                        {ui.chanceItWasNot(personName)}:{' '}
+                        <b>{f.chance(Object.entries(result.posterior).reduce((s, [id, p]) => (id === h.id || (h.suspect && model.hypotheses.find((x) => x.id === id)?.suspect === h.suspect) ? s : s + p), 0))}</b>
                       </Typography>
                     </>
-                  )}
-                  {/* The opposite, summed from the others rather than 1 − p, so a tiny chance survives rounding.
-                      For a person, all his cases count as him (Andersson alone and Andersson hired). */}
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    {ui.chanceItWasNot(personName)}
-                  </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 700 }}>
-                    {f.chance(Object.entries(result.posterior).reduce((s, [id, p]) => (id === h.id || (h.suspect && model.hypotheses.find((x) => x.id === id)?.suspect === h.suspect) ? s : s + p), 0))}
-                  </Typography>
-                </NodeCard>
+                  }
+                />
               ),
             },
           ]}
