@@ -35,6 +35,21 @@ describe('person graph', () => {
     expect(missing).toEqual([])
   })
 
+  it.each(suspects)('%s: a piece switched off stays in the graph as ×1, and the graph equals the model without it', (s) => {
+    const all = result.items.map((r) => r.id)
+    for (const id of all) {
+      const without = evaluate(m, valuesOf(m), new Set(all.filter((x) => x !== id)))
+      const g = evaluateGraph(personGraph(m, result, caseOf(s), words, new Set([id])))
+      const offNodes = graphNodes(g).filter((x) => x.node.off)
+      expect(offNodes.length, id).toBeGreaterThan(0)
+      for (const x of offNodes) expect(x.value).toBe(1)
+      expect(g.value, id).toBeCloseTo(
+        mine(s).reduce((a, h) => a + without.posterior[h], 0),
+        12,
+      )
+    }
+  })
+
   it('counts shared evidence once: Andersson alone and hired add their starts, then one evidence', () => {
     const g = personGraph(m, result, 'andersson_alone', words)
     expect(g.op).toBe('normalise')

@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Divider, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Tex, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
-import { doubtOf, inputsUsed, personGraph, REFERENCE, type GraphWords } from '../model/personGraph'
+import { doubtOf, inputsUsed, personGraph, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
@@ -21,10 +21,15 @@ const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branch
 interface Props {
   model: Model
   result: Result
+  /** The result with every piece of evidence counted: the tree shows the switched-off ones too, as ×1. */
+  full: Result
+  /** Evidence switched off. */
+  off: ReadonlySet<string>
   hypId: string
   values: Values
   onChange: (id: string, x: number) => void
-  onToggle: (id: string) => void
+  /** Switches pieces of evidence off (×1) or back on. */
+  onSwitch: (ids: string[], off: boolean) => void
   /** Open a piece of evidence (its math and sources). */
   onOpen?: (itemId: string) => void
   /** The scenario picker, shown in the Inputs box: a scenario is a set of values for the inputs. */
@@ -37,7 +42,7 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, hypId, values, onChange, onOpen, scenario }: Props) {
+export default function PersonTree({ model, result, full, off, hypId, values, onChange, onSwitch, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
   // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
   const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
@@ -112,7 +117,7 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
     const itemBox = (id: string): Block[] => {
       const item = treeItems.find((i) => i.id === id)
       if (!item) return []
-      const r = result.items.find((x) => x.id === item.id)
+      const r = full.items.find((x) => x.id === item.id)
       let calcIds: string[] = []
       try {
         const term = item.breakdown!(values)[h.id]
@@ -226,7 +231,7 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
     shareNote: ui.shareNote,
     sumNote: ui.sumNote,
   }
-  const graph = evaluateGraph(personGraph(model, result, hypId, words))
+  const graph = evaluateGraph(personGraph(model, full, hypId, words, off))
   const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
 
   // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
@@ -237,7 +242,7 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
   }
   const leafOf = (id: string) => id.split(':')
   const relative = (itemId: string) => {
-    const r = result.items.find((x) => x.id === itemId)
+    const r = full.items.find((x) => x.id === itemId)
     return !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
   }
   const folds = useGraphFolds()
@@ -272,6 +277,11 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
         </Box>
       ),
     opName: (op) => ui.opNames[op],
+    // A piece of evidence or a group of them: counted, or switched off (×1).
+    actions: (r) =>
+      switchable(r).length > 0 ? (
+        <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
+      ) : undefined,
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()

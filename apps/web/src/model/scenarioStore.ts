@@ -7,6 +7,8 @@ export interface CustomScenario {
   n: number
   /** Only the inputs that differ from the defaults; the rest keep their default. */
   values: Partial<Values>
+  /** Evidence switched off (counted as ×1). */
+  off?: string[]
 }
 
 const DB = 'palme-bayes'

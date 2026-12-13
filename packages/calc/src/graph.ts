@@ -33,6 +33,11 @@ export interface GraphNode<L> {
   fold?: boolean
   /** The app's own card for this node (e.g. a piece of evidence with its sources). */
   view?: string
+  /**
+   * Switched off: the node becomes the identity of the product it goes into, its value 1, whatever its own
+   * inputs give. They are still worked out, so the switched-off node can still be shown and opened.
+   */
+  off?: boolean
 }
 
 export interface GraphResult<L> {
@@ -70,17 +75,20 @@ export function evaluateGraph<L>(node: GraphNode<L>): GraphResult<L> {
   if (!node.op) {
     if (node.inputs?.length) throw new Error(`Node "${node.id}" has inputs but no operation`)
     if (node.value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
-    return { node, value: node.value, inputs: [] }
+    return { node, value: node.off ? 1 : node.value, inputs: [] }
   }
   if (node.value !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
   const inputs = (node.inputs ?? []).map((x) => evaluateGraph(x))
   if (!OP_INPUTS[node.op](inputs.length)) throw new Error(`Node "${node.id}": ${node.op} cannot take ${inputs.length} inputs`)
+  for (const x of inputs) if (x.node.off && node.op !== 'product') throw new Error(`Node "${x.node.id}" is switched off, but goes into ${node.op}, not a product`)
   return {
     node,
-    value: applyOp(
-      node.op,
-      inputs.map((x) => x.value),
-    ),
+    value: node.off
+      ? 1
+      : applyOp(
+          node.op,
+          inputs.map((x) => x.value),
+        ),
     inputs,
   }
 }

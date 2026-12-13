@@ -68,8 +68,9 @@ export default function App() {
   const { t, ui, lang, setLang } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
   const scenarios = useScenarios(model.presets, defaults)
-  const { values } = scenarios
-  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(ALL_A))
+  const { values, off } = scenarios
+  // Evidence switched off counts as ×1; which is off belongs to the scenario.
+  const enabled = useMemo(() => new Set([...ALL_A].filter((id) => !off.has(id))), [off])
   // Evidence item opened from a tree box (its math and sources).
   const [open, setOpen] = useState<string | null>(null)
   // Write-ups and sources, in a dialog on top of everything (also on top of an opened piece of evidence).
@@ -96,13 +97,7 @@ export default function App() {
     error = e instanceof Error ? e.message : String(e)
   }
 
-  const toggle = (id: string) =>
-    setEnabled((s) => {
-      const next = new Set(s)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  const toggle = scenarios.toggle
   const setValue = scenarios.setValue
   const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
   // The person the open tab is about, if any (Andersson for "hired"; no one for the unknown assassin).
@@ -205,7 +200,7 @@ export default function App() {
               )}
               <Section title={ui.tree}>
                 <SetValueContext value={setValue}>
-                  <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} scenario={scenario} />
+                  <PersonTree model={model} result={result} full={full} off={off} hypId={hypOf(tab)} values={values} onChange={setValue} onSwitch={scenarios.switchOff} onOpen={setOpen} scenario={scenario} />
                 </SetValueContext>
               </Section>
               {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}

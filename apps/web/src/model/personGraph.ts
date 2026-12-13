@@ -1,4 +1,4 @@
-import { applyOp, evaluateGraph, type GraphNode, type GraphResult } from '@repo/calc'
+import { applyOp, evaluateGraph, graphNodes, type GraphNode, type GraphResult } from '@repo/calc'
 import type { Text } from '../i18n'
 import { evaluate, type Result } from './bayes'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
@@ -48,8 +48,11 @@ export const nodeId = {
  * - everyone else W: Σ over every other case of its own start × evidence.
  *
  * Cases whose evidence differs are each worked out this way and added up.
+ *
+ * `result` should hold every piece of evidence; those in `off` stay in the graph switched off (×1), so the graph
+ * equals the result with them left out.
  */
-export function personGraph(model: Model, result: Result, hypId: string, w: GraphWords): GraphNode<string> {
+export function personGraph(model: Model, result: Result, hypId: string, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
   const enabled = new Set(result.items.map((r) => r.id))
@@ -75,6 +78,8 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
         unit: 'factor',
         op: 'ratio',
         fold: true,
+        // Switched off, it stays in the graph and counts as ×1, for him and for every other case alike.
+        off: off.has(m),
         inputs: [
           { id: nodeId.likelihood(m, h), title: w.ifHim, value: lik(m, h), unit: 'likelihood', view: 'likelihood' },
           { id: nodeId.reference(m, h), title: w.ifReference, value: lik(m, reference), unit: 'likelihood', view: 'reference' },
@@ -88,6 +93,8 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
       unit: 'factor',
       op: 'product',
       fold: true,
+      // Every piece in it switched off: the group is off too.
+      off: flattenTree(m.members).filter((id) => enabled.has(id)).every((id) => off.has(id)),
       inputs: m.members.filter((x) => !isStart(x) && hasEvidence(x)).map((x) => factor(x, h, `${path}/${m.id}`)),
     }
   }
@@ -168,6 +175,14 @@ export const plainWords = (model: Model): GraphWords => ({
   shareNote: 'pF / (pF + W)',
   sumNote: 'His cases added up.',
 })
+
+/** The pieces of evidence a switchable node stands for (a piece, or a group of them); none for any other node. */
+export function switchable(r: GraphResult<string>): string[] {
+  if (r.node.unit !== 'factor' || !r.node.id.includes('/')) return []
+  return graphNodes(r)
+    .filter((x) => x.node.op === 'ratio')
+    .map((x) => x.node.id.split('/').pop()!)
+}
 
 /** A person's probability and the doubt left, worked out from the graph. */
 export function personResult(model: Model, result: Result, hypId: string) {
