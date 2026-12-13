@@ -28,6 +28,7 @@ import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
+import ModelOverview from './components/ModelOverview'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
@@ -152,6 +153,12 @@ export default function App() {
             </Section>
           </Box>
         )}
+        {/* How it works: one box of inputs, the model, the probability of each case. */}
+        <Box sx={{ mb: 3 }}>
+          <Section title={ui.overview.title}>
+            <ModelOverview model={model} />
+          </Section>
+        </Box>
         {/* The counts the suspect tabs build on: who and what could have been involved. */}
         <Section title={ui.factsTitle}>
           {/* Inside the trees, input values can be typed in where they are written. */}
