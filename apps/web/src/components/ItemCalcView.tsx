@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, NestRoot } from '@repo/calc-view'
+import { CalcTreeView, chainBlocks, Column, Legend, NestRoot } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import { calcsOf } from '../model/terms'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
-import Legend from './Legend'
 import { sharedResults } from './sharedCalcs'
 
 /**
@@ -52,7 +51,7 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.howWorkedOut}
       </Typography>
-      <Legend />
+      <Legend title={ui.legendTitle} labels={{ ...ui.legend, product: undefined }} sx={{ display: 'inline-block', mb: 2 }} />
       <NestRoot>{body}</NestRoot>
     </Box>
   )

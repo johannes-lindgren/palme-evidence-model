@@ -87,6 +87,10 @@ const en = {
   ifHim: (x: string) => `If he was the killer: ${x}`,
   ifSomeoneElse: (x: string) => `If someone else was the killer: ${x}`,
   restNote: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it, at this point.',
+  restNoteBefore: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it before any evidence.',
+  forkJoin: 'All of it together',
+  forkJoinNote: (x: string) =>
+    `The starting probability times every piece of evidence: all the evidence together is ${x} if it was him than if it was someone else. Not exactly the branches multiplied: who “someone else” most likely is shifts as the evidence adds up.`,
   relativeNote: 'Compared with a given male.',
   ageChartTitle: 'How old the witnesses said the gunman was',
   ageChartNote: (sd: string, together: string) =>
@@ -135,8 +139,8 @@ const en = {
   formula: 'Formula',
   mathAndSources: 'Math and sources',
   howWorkedOut: 'How it is worked out',
-  legendOp: 'What a box does to the number that comes into it',
-  legendValue: 'The number that comes out of a box',
+  legendTitle: 'How to read it',
+  legend: { valueCard: 'A value', badge: 'The value a card gives', operation: 'What it does to the value coming in', product: 'Multiplies everything coming in' },
   numbersYouCanChange: 'Numbers you can change',
   info: 'Information',
   noInfo: 'No information yet.',
@@ -244,6 +248,10 @@ const sv: Ui = {
   ifHim: (x: string) => `Om han var gärningsmannen: ${x}`,
   ifSomeoneElse: (x: string) => `Om någon annan var gärningsmannen: ${x}`,
   restNote: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det, vid det här laget.',
+  restNoteBefore: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det före all bevisning.',
+  forkJoin: 'Allt tillsammans',
+  forkJoinNote: (x: string) =>
+    `Startsannolikheten gånger varje bevis: all bevisning tillsammans är ${x} om det var han än om det var någon annan. Inte exakt grenarna multiplicerade: vem ”någon annan” troligast är skiftar när bevisen läggs ihop.`,
   relativeNote: 'Jämfört med en given man.',
   ageChartTitle: 'Hur gammal vittnena sa att gärningsmannen var',
   ageChartNote: (sd: string, together: string) =>
@@ -288,8 +296,8 @@ const sv: Ui = {
   formula: 'Formel',
   mathAndSources: 'Matematik och källor',
   howWorkedOut: 'Så räknas det ut',
-  legendOp: 'Vad en ruta gör med talet som kommer in i den',
-  legendValue: 'Talet som kommer ut ur en ruta',
+  legendTitle: 'Så läser du det',
+  legend: { valueCard: 'Ett värde', badge: 'Värdet ett kort ger', operation: 'Vad det gör med värdet som kommer in', product: 'Multiplicerar allt som kommer in' },
   numbersYouCanChange: 'Siffror du kan ändra',
   info: 'Information',
   noInfo: 'Ingen information ännu.',
