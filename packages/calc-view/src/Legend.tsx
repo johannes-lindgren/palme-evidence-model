@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, SvgIcon, Typography } from '@mui/material'
 import { OperationChip } from './node'
 import { ValueBadge } from './parts'
 import { Tex } from './Formula'
@@ -65,7 +65,18 @@ export function Legend({
       </Box>
       {operators && operators.length > 0 && (
         <>
-          <Button size="small" onClick={() => setOpen(true)} sx={{ mt: 0.5, px: 0.5, minWidth: 0, textTransform: 'none' }}>
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => setOpen(true)}
+            // A list icon: it opens the list of every operator.
+            startIcon={
+              <SvgIcon fontSize="small">
+                <path d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z" />
+              </SvgIcon>
+            }
+            sx={{ mt: 1, textTransform: 'none' }}
+          >
             {labels.allOperators}
           </Button>
           <Dialog open={open} onClose={() => setOpen(false)} maxWidth="xs" fullWidth>
