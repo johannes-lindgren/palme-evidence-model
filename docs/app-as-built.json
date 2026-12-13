@@ -1,0 +1,164 @@
+{
+  "title": "The app as built",
+  "date": "2026-12-11",
+  "howToMark": "Set \"mark\" to \"keep\", \"change\" or \"remove\" and write what you want in \"note\". Add missing things as new elements with mark \"add\".",
+  "screens": [
+    {
+      "id": "everywhere",
+      "name": "Everywhere",
+      "sections": [
+        {
+          "id": "topBar",
+          "name": "Top bar",
+          "elements": [
+            { "id": "title", "shows": "Title: \"Palme: bayesiansk modell över misstänkta\" / \"Palme: Bayesian suspect model\"", "mark": "", "note": "" },
+            { "id": "presetSelect", "shows": "Preset selector: Realistic, Pessimistic, plus saved presets. \"Custom\" when inputs match no preset. Hover shows the preset's note.", "mark": "", "note": "" },
+            { "id": "saveAs", "shows": "\"Save as…\": saves the current inputs under a name, in this browser only.", "mark": "", "note": "" },
+            { "id": "deletePreset", "shows": "\"Delete\": only when one of your own presets is selected.", "mark": "", "note": "" },
+            { "id": "language", "shows": "Language switch SV / EN. Swedish by default; choice remembered.", "mark": "", "note": "" }
+          ]
+        },
+        {
+          "id": "tabs",
+          "name": "Tabs (sticky)",
+          "elements": [
+            { "id": "tabList", "shows": "Overview, then one tab per hypothesis: Andersson, Engström, Pettersson, Someone else.", "mark": "", "note": "" },
+            { "id": "tabPosterior", "shows": "Posterior next to each name, e.g. \"Andersson · 96.18%\".", "mark": "", "note": "" },
+            { "id": "tabUrl", "shows": "The open tab is in the URL (#andersson).", "mark": "", "note": "" }
+          ]
+        },
+        {
+          "id": "numbers",
+          "name": "Numbers",
+          "elements": [
+            { "id": "fractions", "shows": "Small probabilities as fractions (\"1/3,600\"), larger as decimals (\"0.25\").", "mark": "", "note": "" },
+            { "id": "factors", "shows": "Likelihood ratios as factors (\"×65,000\", \"÷19\").", "mark": "", "note": "" },
+            { "id": "percentages", "shows": "Posteriors as percentages (\"96.18%\", \"<0.01%\").", "mark": "", "note": "" },
+            { "id": "swedishNumbers", "shows": "Swedish: decimal comma, space-grouped thousands, \"96,18 %\".", "mark": "", "note": "" },
+            { "id": "inputLabels", "shows": "Every input carries one label: sourced, rough estimate, guess or check.", "mark": "", "note": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overview",
+      "name": "Overview tab",
+      "sections": [
+        {
+          "id": "heading",
+          "name": "Heading",
+          "elements": [
+            { "id": "modelTitle", "shows": "\"Worked example: 4 hypotheses, 2 evidence items\".", "mark": "", "note": "" },
+            { "id": "overviewNote", "shows": "\"Lone-gunman branch only. Every result is conditional on the inputs below.\"", "mark": "", "note": "" }
+          ]
+        },
+        {
+          "id": "overviewTree",
+          "name": "Tree (top to bottom)",
+          "elements": [
+            { "id": "root", "shows": "Root box: \"Who shot Olof Palme?\"", "mark": "", "note": "" },
+            { "id": "branch", "shows": "Branch box: \"Lone gunman\", with its share before → after.", "mark": "", "note": "" },
+            { "id": "priorLabel", "shows": "Per hypothesis column: branch label P(H) as a fraction.", "mark": "", "note": "" },
+            { "id": "hypothesisBox", "shows": "Box with the name and prior in %. Clicking opens that person's tab.", "mark": "", "note": "" },
+            { "id": "stepBoxes", "shows": "Per evidence item: branch label \"<item> <P(E|H)>\", then a box with P(H) after that step and a thin bar.", "mark": "", "note": "" }
+          ]
+        },
+        {
+          "id": "overviewEvidence",
+          "name": "Evidence and inputs",
+          "elements": [
+            { "id": "boxOrder", "shows": "One box for the prior, then one box per evidence item, sorted by strength.", "mark": "", "note": "" },
+            { "id": "boxSwitch", "shows": "Evidence box: on/off switch.", "mark": "", "note": "" },
+            { "id": "boxTitle", "shows": "Evidence box title \"<short>: <full sentence>\"; hover shows the overlap note.", "mark": "", "note": "" },
+            { "id": "boxSet", "shows": "Evidence box chip: \"set A\".", "mark": "", "note": "" },
+            { "id": "boxLr", "shows": "LR for every hypothesis on one line: \"Andersson ×65,000 · Engström ÷19 · …\".", "mark": "", "note": "" },
+            { "id": "boxInputs", "shows": "Every input the item uses: name, number field, label chip. Hover on the name shows source and comment.", "mark": "", "note": "" },
+            { "id": "sharedInputs", "shows": "An input used by several items appears in each box with the same value, marked \"also in …\".", "mark": "", "note": "" },
+            { "id": "priorBox", "shows": "Prior box: P(H) per hypothesis and the pool inputs.", "mark": "", "note": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "suspect",
+      "name": "Suspect tab (Andersson, Engström, Pettersson, Someone else)",
+      "sections": [
+        {
+          "id": "profile",
+          "name": "Profile",
+          "elements": [
+            { "id": "photo", "shows": "Photo, or initials when there is none. Photos not downloaded yet.", "mark": "", "note": "" },
+            { "id": "photoCredit", "shows": "Photo credit and licence under the photo.", "mark": "", "note": "" },
+            { "id": "fullName", "shows": "Full name.", "mark": "", "note": "" },
+            {
+              "id": "facts",
+              "shows": "Facts table: label, value, label chip where the handover gives one.",
+              "perPerson": {
+                "andersson": ["age 1986", "build", "appearance", "home", "guns", "investigation", "died"],
+                "engstrom": ["age", "build", "work", "at the scene", "family", "guns", "investigation", "died"],
+                "pettersson": ["age", "height", "home", "that evening", "guns", "trial", "earlier record", "died"],
+                "other": ["people within reach", "men 30–44", "of those with no alibi", "licensed .357 owners"]
+              },
+              "mark": "",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "personTree",
+          "name": "Tree (top to bottom, one column)",
+          "elements": [
+            { "id": "priorNode", "shows": "Prior box: \"P(H) 1/3,600 (0.028%)\", plus a \"Formula\" toggle.", "mark": "", "note": "" },
+            { "id": "lrLabel", "shows": "Per evidence item: branch label \"LR ×65,000\".", "mark": "", "note": "" },
+            { "id": "itemNode", "shows": "Box: item name, (density) for height, one line: P(E|H) · P(E|¬H) · LR · P(H) before → after.", "mark": "", "note": "" },
+            { "id": "formula", "shows": "\"Formula\" toggle: breakdown as one formula, e.g. (1/55,000 + 1/100) × 1/650 = 1/65,000, then each number with its meaning and label chips.", "mark": "", "note": "" },
+            { "id": "posteriorNode", "shows": "Posterior box: big percentage.", "mark": "", "note": "" },
+            { "id": "restsOn", "shows": "\"Rests on N guesses and M unverified inputs\", then a table of the guesses: name, value, chip.", "mark": "", "note": "" }
+          ]
+        },
+        {
+          "id": "personEvidence",
+          "name": "Evidence and inputs",
+          "elements": [
+            { "id": "sameBoxes", "shows": "Same boxes as on the Overview.", "mark": "", "note": "" },
+            { "id": "profileTitles", "shows": "Titles from this person's profile, e.g. \"Licensed .357 never test-fired, never recovered\".", "mark": "", "note": "" },
+            { "id": "ownLr", "shows": "Only this person's LR.", "mark": "", "note": "" },
+            { "id": "profileHover", "shows": "Hover on a title shows the profile text.", "mark": "", "note": "" },
+            {
+              "id": "setB",
+              "shows": "\"Not counted yet (set B, ratio 1)\": one chip per piece of evidence not in the calculation; hover shows the text.",
+              "countPerPerson": { "andersson": 12, "engstrom": 7, "pettersson": 4, "other": 0 },
+              "mark": "",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "model": {
+    "hypotheses": ["Andersson", "Engström", "Pettersson", "Someone else"],
+    "branches": ["Lone gunman"],
+    "priors": {
+      "andersson": "1 / pool (3,600)",
+      "pettersson": "1 / pool (3,600)",
+      "engstrom": "1 / street pool (2,000)",
+      "other": "the rest"
+    },
+    "evidenceSetA": ["Gun", "Height"],
+    "resultsRealistic": { "andersson": "96.18%", "other": "3.81%", "engstrom": "<0.01%", "pettersson": "<0.01%" },
+    "presets": {
+      "realistic": "the defaults",
+      "pessimistic": "illegal .357s 50 instead of 10"
+    },
+    "mark": "",
+    "note": ""
+  },
+  "notBuilt": [
+    "Plot branch and other branches beyond lone gunman",
+    "Set B evidence with its own numbers",
+    "Ranges per input and a sensitivity ranking",
+    "Photos (waiting for OK)",
+    "Publishing on GitHub Pages"
+  ]
+}

@@ -1,0 +1,138 @@
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Box, IconButton, Paper, Typography } from '@mui/material'
+import { cornerSx, useNest } from './nest'
+
+/** A small round button in a node's top right corner: minus to collapse, plus to expand. */
+function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+  const toggle = (e: MouseEvent) => {
+    e.stopPropagation()
+    onToggle()
+  }
+  return (
+    <IconButton
+      size="small"
+      onClick={toggle}
+      onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      sx={{ position: 'absolute', top: 4, right: 4 }}
+    >
+      <Box component="svg" viewBox="0 0 16 16" sx={{ width: 16, height: 16, stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }}>
+        <path d={open ? 'M3,8 H13' : 'M3,8 H13 M8,3 V13'} />
+      </Box>
+    </IconButton>
+  )
+}
+
+/**
+ * A node in a tree: a title, a description, its value in the top left corner, and the arrow out of it.
+ * A node may have an inside (the boxes it is made of). Then a minus in the top right corner hides
+ * the inside, and the node looks exactly like a leaf; the plus there shows it again. A leaf is a
+ * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
+ */
+export function TreeNode({
+  title,
+  description,
+  links,
+  corner,
+  inside,
+  body,
+  exit,
+  startCollapsed,
+  toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
+  onClick,
+  label,
+  fallback = 'background.paper',
+  sx,
+}: {
+  title?: ReactNode
+  description?: ReactNode
+  /** Links under the description, e.g. to a write-up. */
+  links?: ReactNode
+  /** The node's value, in its top left corner (× 483, ÷36, 1 in 14,000). */
+  corner?: ReactNode
+  /** The boxes the node is made of. Without it, the node is a leaf. */
+  inside?: ReactNode
+  /** Shown under the description, and under the inside when it is open: the inputs, notes. */
+  body?: ReactNode
+  /** The inside's last arrow leaves the node: a line runs from the last box out through the bottom edge. */
+  exit?: boolean
+  startCollapsed?: boolean
+  toggleLabel?: (open: boolean) => string
+  /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
+  onClick?: () => void
+  label?: string
+  /** The background outside a NestRoot. */
+  fallback?: string
+  sx?: object
+}) {
+  const [open, setOpen] = useState(!startCollapsed)
+  const nest = useNest(fallback)
+  const hasCorner = corner !== undefined && corner !== null && corner !== false
+  const showInside = !!inside && open
+  const clickable = onClick
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        'aria-label': label,
+        onClick,
+        onKeyDown: (e: KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onClick()
+          }
+        },
+      }
+    : {}
+  // Room for the corner value and the toggle, on both sides of the title so it stays centred.
+  const side = hasCorner || inside ? { xs: 8, sm: 11.5 } : { xs: 0, sm: 0.5 }
+  const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
+  return (
+    <Paper
+      variant="outlined"
+      {...clickable}
+      sx={{
+        position: 'relative',
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        textAlign: 'center',
+        bgcolor: nest.bg,
+        px: { xs: 1, sm: 1.5 },
+        pt: 1.25,
+        pb: showInside && exit && !body ? 0 : 1.25,
+        ...(onClick && {
+          cursor: 'pointer',
+          '&:hover': { borderColor: 'primary.main' },
+          '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
+        }),
+        ...sx,
+      }}
+    >
+      {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
+      <Box>
+        {title && <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', px: side }}>{title}</Typography>}
+        {description && (
+          <Typography variant="body2" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
+            {description}
+          </Typography>
+        )}
+        {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5 }}>{links}</Box>}
+      </Box>
+      {showInside && (
+        <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+          {nest.inside(inside)}
+        </Box>
+      )}
+      {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
+      {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
+      {hasCorner && (
+        <Box component="span" sx={cornerSx}>
+          {corner}
+        </Box>
+      )}
+      {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
+    </Paper>
+  )
+}

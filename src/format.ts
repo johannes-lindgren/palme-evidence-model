@@ -1,0 +1,80 @@
+type Lang = 'sv' | 'en'
+
+function sig2(x: number): number {
+  if (x === 0 || !Number.isFinite(x)) return x
+  const p = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 1)
+  return Math.round(x / p) * p
+}
+
+export interface Format {
+  /** Probability as a percentage, with more digits for small values. */
+  pct: (p: number) => string
+  /** Compact number: exponent for very large or very small values. */
+  num: (x: number) => string
+  /** Probability as a fraction for small values ("1/3,600") and a decimal otherwise ("0.25", "1"). */
+  frac: (p: number) => string
+  /** A multiplying factor: "×65,000", "×1.4", "÷19". */
+  factor: (x: number) => string
+  /** An input value as typed: "0.01" / "0,01", "550000". */
+  value: (x: number) => string
+  /** A chance in plain words: "1 in 3,600" when small, otherwise a percentage ("43%", "> 99.99%"). */
+  chance: (p: number) => string
+  /** How many times: "3.8", "39,000". */
+  times: (x: number) => string
+}
+
+/** Number formats for one language. Swedish uses a decimal comma, space-grouped thousands and "96,18 %". */
+export function makeFormat(lang: Lang): Format {
+  const dec = (s: string) => (lang === 'sv' ? s.replace('.', ',') : s)
+  const group = (x: number) => Math.round(x).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en')
+  const percent = (s: string) => (lang === 'sv' ? `${s} %` : `${s}%`)
+
+  const pct = (p: number) => {
+    if (p === 0) return percent('0')
+    if (p < 0.0001) return percent(`<${dec('0.01')}`)
+    return percent(dec((p * 100).toFixed(p < 0.01 ? 3 : 2)))
+  }
+  const num = (x: number) => {
+    if (!Number.isFinite(x)) return '–'
+    if (x === 0) return '0'
+    const a = Math.abs(x)
+    return dec(a >= 1000 || a < 0.001 ? x.toExponential(2) : x.toPrecision(3))
+  }
+  const frac = (p: number) => {
+    if (!Number.isFinite(p)) return '–'
+    if (p === 0) return '0'
+    if (p >= 0.1) return dec(String(Number(p.toFixed(2))))
+    return `1/${group(sig2(1 / p))}`
+  }
+  const factor = (x: number) => {
+    if (!Number.isFinite(x) || x <= 0) return '–'
+    const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
+    return x >= 1 ? `×${part(x)}` : `÷${part(1 / x)}`
+  }
+  const value = (x: number) => (Number.isFinite(x) ? dec(String(x)) : '')
+  const times = (x: number) => {
+    if (!Number.isFinite(x)) return '–'
+    return x < 10 ? dec(x.toFixed(1)) : group(sig2(x))
+  }
+  const chance = (p: number) => {
+    if (!Number.isFinite(p)) return '–'
+    if (p <= 0) return percent('0')
+    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(sig2(1 / p))
+    if (p >= 1) return percent('100')
+    if (p > 0.9999) return percent(`> ${dec('99.99')}`)
+    if (p > 0.995) return percent(dec((p * 100).toFixed(2)))
+    return percent(dec(String(Number((p * 100).toFixed(p < 0.1 ? 1 : 0)))))
+  }
+  return { pct, num, frac, factor, value, chance, times }
+}
+
+/** Parse a typed number; accepts a decimal comma and spaces between digit groups. */
+export function parseNumber(s: string): number | null {
+  const clean = s.replace(/[\s ]/g, '').replace(',', '.')
+  if (clean === '') return null
+  const x = Number(clean)
+  return Number.isFinite(x) ? x : null
+}
+
+// English defaults, for tests and code outside React.
+export const { pct, num, frac, factor } = makeFormat('en')

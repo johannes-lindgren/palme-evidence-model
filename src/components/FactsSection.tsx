@@ -1,0 +1,45 @@
+import { Box, Typography } from '@mui/material'
+import { evaluateTrees } from '../calc'
+import { CalcTreeView, NestRoot } from '../calc-view'
+import { useI18n } from '../i18n'
+import type { Model, Values } from '../model/types'
+import { useCalcContext } from './calcContext'
+
+/** The counts above the tabs (people, guns), each drawn as its own calculation tree. */
+export default function FactsSection({ model, values, onOpen }: { model: Model; values: Values; onOpen?: (id: string) => void }) {
+  const { t, ui } = useI18n()
+  const ctx = useCalcContext(model, values, onOpen)
+  if (!model.facts) return null
+  const results = evaluateTrees(
+    model.facts.flatMap((s) => s.trees),
+    values,
+  )
+  return (
+    <Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {ui.factsNote}
+      </Typography>
+      {model.facts.map((s, n) => (
+        <Box key={n} sx={{ mb: 3 }}>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            {t(s.title)}
+          </Typography>
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: s.columns ?? (s.trees.length > 1 ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)') },
+              alignItems: 'start',
+            }}
+          >
+            {s.trees.map((tree) => (
+              <NestRoot key={tree.id}>
+                <CalcTreeView result={results[tree.id]} ctx={ctx} />
+              </NestRoot>
+            ))}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  )
+}

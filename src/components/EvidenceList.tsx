@@ -1,0 +1,220 @@
+import { entry, INPUT_REFS, ITEM_REFS } from '../library'
+import { RefLinks } from './Library'
+import { useState, type ReactNode } from 'react'
+import { Box, Button, Collapse, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { useI18n } from '../i18n'
+import type { ItemResult, Result } from '../model/bayes'
+import { handoverModel } from '../model/handover'
+import type { EvidenceItem, Model, Values } from '../model/types'
+import { explain, inputsFor, who } from './explain'
+import { InfoField, ParamRow } from './ParamField'
+import AgeChart from './AgeChart'
+
+interface Props {
+  model: Model
+  /** Result with every counted item on, so items switched off still show their numbers. */
+  full: Result
+  values: Values
+  onChange: (id: string, x: number) => void
+  enabled: Set<string>
+  onToggle: (id: string) => void
+  items: EvidenceItem[]
+  /** The people this evidence is explained for. */
+  hyps: string[]
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0, sm: 1.5 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ width: { sm: 110 }, flexShrink: 0 }}>
+        {label}
+      </Typography>
+      <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
+    </Stack>
+  )
+}
+
+/** How strongly an item moves any of these people's chances. */
+const strength = (r: ItemResult | undefined, hyps: string[]) =>
+  r ? Math.max(0, ...hyps.map((h) => (r.lr[h] > 0 && Number.isFinite(r.lr[h]) ? Math.abs(Math.log(r.lr[h])) : r.likelihood[h] === 0 ? Infinity : 0))) : -1
+
+function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: string[] }) {
+  const { t, ui, f } = useI18n()
+  const p = (x: number) => (r.density ? f.num(x) : f.frac(x))
+  return (
+    <Table size="small" sx={{ '& td, & th': { px: 1, py: 0.5 }, width: 'auto' }}>
+      <TableHead>
+        <TableRow>
+          {hyps.length > 1 && <TableCell>{ui.who}</TableCell>}
+          <TableCell align="right">{ui.pGuilty}</TableCell>
+          <TableCell align="right">{ui.pNotGuilty}</TableCell>
+          <TableCell align="right">{ui.factorHead}</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {hyps.map((h) => (
+          <TableRow key={h}>
+            {hyps.length > 1 && <TableCell>{t(model.hypotheses.find((x) => x.id === h)!.short)}</TableCell>}
+            <TableCell align="right">{p(r.likelihood[h])}</TableCell>
+            <TableCell align="right">{p(r.likelihood[h] / r.lr[h])}</TableCell>
+            <TableCell align="right">{f.factor(r.lr[h])}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+export type CardProps = Omit<Props, 'items'>
+
+/** One piece of evidence: what it is, how it moves each person's chance, its numbers, and the math behind a fold. */
+export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardProps }) {
+  const { t, ui, f } = useI18n()
+  const [mathOpen, setMathOpen] = useState(false)
+  const { model, full, values, onChange, enabled, onToggle, hyps } = props
+  const r = full.items.find((x) => x.id === item.id)
+  const counts = !!item.breakdown && item.set === 'A'
+  const on = counts ? enabled.has(item.id) : true
+  const countedIn = item.countedIn === 'prior' ? ui.thePrior : item.countedIn ? t(model.items.find((x) => x.id === item.countedIn)!.title) : null
+  // Opened for one person: only the inputs that concern them.
+  const own = hyps.length === 1 ? inputsFor(model, item, values, hyps[0]) : item.inputs
+  const params = model.inputs.filter((i) => own.includes(i.id))
+  const overlaps = item.overlaps.map((id) => t((model.items.find((x) => x.id === id) ?? handoverModel.items.find((x) => x.id === id))?.title ?? id))
+  // Write-ups and sources for the evidence and for each of its numbers.
+  const refs = [...(ITEM_REFS[item.id] ?? []), ...params.flatMap((i) => INPUT_REFS[i.id] ?? [])]
+  const hasMath = !!r || !!t(item.formula) || !!t(item.comment) || overlaps.length > 0 || item.sources.length > 0 || params.length > 0
+
+  return (
+    <Paper variant="outlined" sx={{ p: 2 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <Typography sx={{ fontWeight: 600, flex: 1, pt: counts ? 0.75 : 0 }}>{t(item.title)}</Typography>
+        {counts && <FormControlLabel labelPlacement="start" control={<Switch size="small" checked={on} onChange={() => onToggle(item.id)} />} label={ui.include} />}
+      </Stack>
+      <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
+        <Typography variant="body2">{t(item.description)}</Typography>
+        {item.id === 'age' && <AgeChart values={values} />}
+        <RefLinks ids={refs.filter((id) => entry(id)?.kind === 'writeup')} label={ui.readMore} />
+
+        {r && counts && (
+          <Stack spacing={0.75} sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1 }}>
+            {hyps.map((h) => (
+              <Typography key={h} variant="body2">
+                {explain(
+                  r,
+                  h,
+                  who(
+                    model.hypotheses.find((x) => x.id === h)!,
+                    t,
+                  ),
+                  ui,
+                  f,
+                ).join(' ')}
+              </Typography>
+            ))}
+          </Stack>
+        )}
+        {countedIn && <Typography variant="body2">{ui.countedIn(countedIn)}</Typography>}
+        {item.set === 'B' && <Typography variant="body2">{ui.notCountedNote}</Typography>}
+
+        {params.length > 0 && (
+          <Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
+              {ui.numbersYouCanChange}
+            </Typography>
+            <Stack spacing={0.75}>
+              {params.map((i) => (
+                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+              ))}
+            </Stack>
+            <Stack spacing={2} sx={{ mt: 2.5 }}>
+              {params.map((i) => (
+                <InfoField key={i.id} input={i} />
+              ))}
+            </Stack>
+          </Box>
+        )}
+
+        {hasMath && (
+          <Box>
+            <Button size="small" onClick={() => setMathOpen((o) => !o)} sx={{ px: 0, minWidth: 0, textTransform: 'none' }}>
+              {mathOpen ? ui.hideMath : ui.mathAndSources}
+            </Button>
+            <Collapse in={mathOpen} unmountOnExit>
+              <Stack spacing={1} sx={{ mt: 0.5 }}>
+                {r && <MathTable model={model} r={r} hyps={hyps} />}
+                {t(item.formula) && (
+                  <Field label={ui.formula}>
+                    <Typography variant="body2">{t(item.formula)}</Typography>
+                  </Field>
+                )}
+                {t(item.comment) && (
+                  <Field label={ui.comment}>
+                    <Typography variant="body2">{t(item.comment)}</Typography>
+                  </Field>
+                )}
+                {overlaps.length > 0 && (
+                  <Field label={ui.overlaps}>
+                    <Typography variant="body2">{overlaps.join('; ')}</Typography>
+                  </Field>
+                )}
+                {refs.some((id) => entry(id) && entry(id)!.kind !== 'writeup') && (
+                  <Field label={ui.library}>
+                    <RefLinks ids={refs.filter((id) => entry(id)?.kind !== 'writeup')} />
+                  </Field>
+                )}
+                {item.sources.length > 0 && (
+                  <Field label={ui.sources}>
+                    <Typography variant="body2">{item.sources.join('; ')}</Typography>
+                  </Field>
+                )}
+                {params.length > 0 && (
+                  <Field label={ui.numberSources}>
+                    <Stack spacing={0.25}>
+                      {params.map((i) => (
+                        <Typography key={i.id} variant="body2">
+                          <b>{t(i.label)}</b> ({ui.status[i.status]}): {t(i.source) || '–'}
+                        </Typography>
+                      ))}
+                    </Stack>
+                  </Field>
+                )}
+              </Stack>
+            </Collapse>
+          </Box>
+        )}
+      </Stack>
+    </Paper>
+  )
+}
+
+/** Evidence that counts, strongest first, then evidence not counted yet. */
+export default function EvidenceList(props: Props) {
+  const { ui } = useI18n()
+  const { full, items, hyps } = props
+  const strengthOf = (i: EvidenceItem) =>
+    strength(
+      full.items.find((x) => x.id === i.id),
+      hyps,
+    )
+  const groups = [
+    { title: ui.counted, list: items.filter((i) => i.set === 'A').sort((a, b) => strengthOf(b) - strengthOf(a)) },
+    { title: ui.notCounted, list: items.filter((i) => i.set === 'B') },
+  ]
+
+  return (
+    <Stack spacing={2}>
+      {groups.map(({ title, list }) =>
+        list.length === 0 ? null : (
+          <Stack key={title} spacing={1.5}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              {title} ({list.length})
+            </Typography>
+            {list.map((item) => (
+              <EvidenceCard key={item.id} item={item} props={props} />
+            ))}
+          </Stack>
+        ),
+      )}
+    </Stack>
+  )
+}

@@ -1,0 +1,165 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { Alert, AppBar, Button, Card, CardContent, Container, Dialog, DialogActions, DialogContent, Paper, Stack, Tab, Tabs, ToggleButton, ToggleButtonGroup, Toolbar, Typography } from '@mui/material'
+import EvidenceList, { EvidenceCard } from './components/EvidenceList'
+import FactsSection from './components/FactsSection'
+import { LibraryDialog } from './components/Library'
+import { OpenRefContext, useLibraryStack } from './components/libraryContext'
+import PersonTree from './components/PersonTree'
+import PresetBar from './components/PresetBar'
+import ProfileCard from './components/ProfileCard'
+import { LANGS, useI18n } from './i18n'
+import { evaluate, valuesOf, type Result } from './model/bayes'
+import { handoverModel as model } from './model/handover'
+import type { EvidenceItem, Values } from './model/types'
+
+function Section({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        {title && (
+          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+            {title}
+          </Typography>
+        )}
+        {children}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** One tab per suspect, nothing else. Shared evidence and inputs show inside each suspect's tree. */
+const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
+/** Evidence that is counted, and so drawn in the trees. */
+const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
+const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
+
+export default function App() {
+  const { t, ui, lang, setLang } = useI18n()
+  const defaults = useMemo(() => valuesOf(model), [])
+  const [values, setValues] = useState<Values>(defaults)
+  const [enabled, setEnabled] = useState<Set<string>>(() => new Set(ALL_A))
+  // Evidence item opened from a tree box (its math and sources).
+  const [open, setOpen] = useState<string | null>(null)
+  // Write-ups and sources, in a dialog on top of everything (also on top of an opened piece of evidence).
+  const library = useLibraryStack()
+
+  // The open tab lives in the URL (#andersson), so a link can point straight at one suspect.
+  const [tab, setTabState] = useState(() => {
+    const hash = window.location.hash.slice(1)
+    return SUSPECTS.includes(hash) ? hash : SUSPECTS[0]
+  })
+  const setTab = (next: string) => {
+    setTabState(next)
+    window.history.replaceState(null, '', next === SUSPECTS[0] ? window.location.pathname + window.location.search : `#${next}`)
+    window.scrollTo({ top: 0 })
+  }
+
+  let result: Result | null = null
+  let full: Result | null = null
+  let error: string | null = null
+  try {
+    result = evaluate(model, values, enabled)
+    full = evaluate(model, values, ALL_A)
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e)
+  }
+
+  const toggle = (id: string) =>
+    setEnabled((s) => {
+      const next = new Set(s)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  const setValue = (id: string, x: number) => setValues((v) => ({ ...v, [id]: x }))
+  const tabLabel = (id: string) => t(model.hypotheses.find((h) => h.suspect === id)!.short)
+  const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
+
+  return (
+    <OpenRefContext value={library.open}>
+      <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
+          <Typography variant="h6" component="div" sx={{ flex: 1 }}>
+            {ui.appTitle}
+          </Typography>
+          <Button size="small" onClick={() => library.open('all')}>
+            {ui.library}
+          </Button>
+          <PresetBar builtIn={model.presets} defaults={defaults} values={values} onApply={setValues} />
+          <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
+            {LANGS.map((l) => (
+              <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
+                {l.toUpperCase()}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        </Toolbar>
+      </AppBar>
+
+      {/* The counts the suspect tabs build on: who and what could have been involved. */}
+      <Container maxWidth="xl" sx={{ pt: 3 }}>
+        <Section title={ui.factsTitle}>
+          <FactsSection model={model} values={values} onOpen={setOpen} />
+        </Section>
+      </Container>
+
+      <Paper square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
+        <Container maxWidth="xl">
+          <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
+            {SUSPECTS.map((id) => (
+              <Tab key={id} value={id} label={tabLabel(id)} />
+            ))}
+          </Tabs>
+        </Container>
+      </Paper>
+
+      <Container maxWidth="xl" sx={{ py: 3 }}>
+        <Stack spacing={3}>
+          {error && (
+            <Alert severity="error">
+              {ui.calcError}: {error}
+            </Alert>
+          )}
+
+          {result && full && (
+            <>
+              <Section>
+                <ProfileCard suspect={tab} />
+              </Section>
+              <Section title={ui.tree}>
+                <PersonTree model={model} result={result} hypId={`${tab}_alone`} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+              </Section>
+              {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
+              <Section title={ui.otherEvidence}>
+                <EvidenceList
+                  model={model}
+                  full={full}
+                  items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab)))}
+                  hyps={[`${tab}_alone`]}
+                  {...listProps}
+                />
+              </Section>
+            </>
+          )}
+        </Stack>
+      </Container>
+
+      {open &&
+        full &&
+        (() => {
+          const item = model.items.find((i) => i.id === open)!
+          return (
+            <Dialog open onClose={() => setOpen(null)} maxWidth="md" fullWidth>
+              <DialogContent>
+                <EvidenceCard item={item} props={{ model, full, hyps: [`${tab}_alone`], ...listProps }} />
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setOpen(null)}>{ui.close}</Button>
+              </DialogActions>
+            </Dialog>
+          )
+        })()}
+      {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
+    </OpenRefContext>
+  )
+}

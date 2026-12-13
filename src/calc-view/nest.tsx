@@ -1,0 +1,18 @@
+import { createContext, useContext, type ReactNode } from 'react'
+
+/** How deep the enclosing frame or box sits, inside a NestRoot. Outside one, nothing alternates. */
+export const Level = createContext<number | undefined>(undefined)
+
+/**
+ * The background of a frame or box one level deeper than its parent (grey on odd levels, white on
+ * even ones), and a wrapper that puts its contents one level deeper still. Outside a NestRoot: the fallback.
+ */
+export function useNest(fallback: string): { bg: string; inside: (c: ReactNode) => ReactNode } {
+  const parent = useContext(Level)
+  if (parent === undefined) return { bg: fallback, inside: (c) => c }
+  const me = parent + 1
+  return { bg: me % 2 === 1 ? 'action.hover' : 'background.paper', inside: (c) => <Level.Provider value={me}>{c}</Level.Provider> }
+}
+
+/** The style of a box's or frame's value in its top left corner. */
+export const cornerSx = { position: 'absolute', top: 6, left: 12, fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.6, whiteSpace: 'nowrap' } as const
