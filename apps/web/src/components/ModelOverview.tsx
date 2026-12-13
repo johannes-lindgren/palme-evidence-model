@@ -49,6 +49,7 @@ export default function ModelOverview({ model, result, scenario }: { model: Mode
           <TreeNode
             exit
             title={o.model}
+            description={o.modelText}
             inside={
               <Fork
                 branches={[

@@ -94,10 +94,11 @@ const en = {
     title: 'How the model works',
     intro:
       'The model is one calculation. Numbers go in at the top, the probability of every case comes out at the bottom, and every step in between can be opened in the trees below.',
-    inputs: 'Inputs',
+    inputs: 'Parameters',
     inputsText:
-      'The numbers the model starts from, each with where it comes from: counts, rates and estimates. A scenario sets their values, and you can change any of them where it is used.',
+      'The input to the model: numbers, each with where it comes from (counts, rates and estimates). A scenario sets their values, and you can change any of them where it is used.',
     model: 'The model',
+    modelText: 'How the parameters are wired up: a starting probability and the evidence for each case, combined by Bayes’ rule.',
     start: 'Starting probability',
     startText: 'For each case, before any evidence: how many people could have done it, and how often attacks like this were plots.',
     evidence: 'Evidence',
@@ -105,12 +106,12 @@ const en = {
     result: 'Bayes’ rule',
     resultText: 'Start times evidence for each case, scaled so that all cases add up to 100%.',
     output: 'Probability of each case',
-    outputText: 'With the current inputs. The headline chart below and each suspect’s tab show the same numbers.',
+    outputText: 'With the current parameter values. The headline chart below and each suspect’s tab show the same numbers.',
   },
   frame: {
-    inputs: 'Inputs',
+    inputs: 'Parameters',
     inputsText: (n: number, all: number, who: string) =>
-      `The ${n} of the ${all} inputs that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
+      `The ${n} of the ${all} parameters that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
   },
   // The 1-norm: divide by the sum, so the cases add up to 1.
   shareChip: 'x / \\lVert x \\rVert_1',
@@ -318,10 +319,11 @@ const sv: Ui = {
     title: 'Så fungerar modellen',
     intro:
       'Modellen är en enda beräkning. Siffror går in överst, sannolikheten för varje fall kommer ut nederst, och varje steg däremellan kan öppnas i träden nedan.',
-    inputs: 'Indata',
+    inputs: 'Parametrar',
     inputsText:
-      'Siffrorna modellen utgår från, var och en med sin källa: antal, andelar och uppskattningar. Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
+      'Indata till modellen: siffror, var och en med sin källa (antal, andelar och uppskattningar). Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
     model: 'Modellen',
+    modelText: 'Hur parametrarna kopplas ihop: en startsannolikhet och bevisen för varje fall, sammanvägda med Bayes sats.',
     start: 'Startsannolikhet',
     startText: 'För varje fall, före alla bevis: hur många som kunde ha gjort det, och hur ofta sådana attacker var komplotter.',
     evidence: 'Bevis',
@@ -329,12 +331,12 @@ const sv: Ui = {
     result: 'Bayes sats',
     resultText: 'Start gånger bevis för varje fall, skalat så att alla fall blir 100 % tillsammans.',
     output: 'Sannolikheten för varje fall',
-    outputText: 'Med nuvarande indata. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
+    outputText: 'Med nuvarande parametervärden. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
   },
   frame: {
-    inputs: 'Indata',
+    inputs: 'Parametrar',
     inputsText: (n: number, all: number, who: string) =>
-      `De ${n} av ${all} indata som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
+      `De ${n} av ${all} parametrar som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
   },
   shareChip: 'x / \\lVert x \\rVert_1',
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
