@@ -104,14 +104,13 @@ const en = {
     evidenceText: (n: number) => `${n} pieces of evidence. Each one: how much likelier it is if it was him than if it was someone with an illegal .357.`,
     result: 'Bayes’ rule',
     resultText: (n: number) => `Start times evidence for each case, scaled so that all ${n} cases add up to 100%.`,
-    output: 'Output',
-    outputText: 'The probability of each case, with the current inputs. The headline chart below and each suspect’s tab show the same numbers.',
+    output: 'Probability of each case',
+    outputText: 'With the current inputs. The headline chart below and each suspect’s tab show the same numbers.',
   },
   frame: {
     inputs: 'Inputs',
     inputsText: (n: number, all: number, who: string) =>
       `The ${n} of the ${all} inputs that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
-    output: 'Output',
   },
   // The 1-norm: divide by the sum, so the cases add up to 1.
   shareChip: 'x / \\lVert x \\rVert_1',
@@ -329,14 +328,13 @@ const sv: Ui = {
     evidenceText: (n: number) => `${n} bevis. Vart och ett: hur mycket troligare det är om det var han än om det var någon med en illegal .357.`,
     result: 'Bayes sats',
     resultText: (n: number) => `Start gånger bevis för varje fall, skalat så att alla ${n} fall blir 100 % tillsammans.`,
-    output: 'Utdata',
-    outputText: 'Sannolikheten för varje fall, med nuvarande indata. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
+    output: 'Sannolikheten för varje fall',
+    outputText: 'Med nuvarande indata. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
   },
   frame: {
     inputs: 'Indata',
     inputsText: (n: number, all: number, who: string) =>
       `De ${n} av ${all} indata som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
-    output: 'Utdata',
   },
   shareChip: 'x / \\lVert x \\rVert_1',
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },

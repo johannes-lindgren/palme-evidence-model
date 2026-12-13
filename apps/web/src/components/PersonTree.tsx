@@ -323,13 +323,10 @@ export default function PersonTree({ model, result, hypId, values, onChange, onO
         />
         <TreeNode
           value
-          title={ui.frame.output}
-          // The answer first and large; how sure, and his cases' split, under it.
+          // Labelled by what it is, the end result; the answer large, how sure and his cases' split under it.
+          title={ui.chanceItWas(personName)}
           body={
-            <Stack sx={{ alignItems: 'center', mt: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">
-                {ui.chanceItWas(personName)}
-              </Typography>
+            <Stack sx={{ alignItems: 'center' }}>
               <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
                 {f.chance(graph.value)}
               </Typography>
