@@ -16,7 +16,8 @@ export function OnOffToggle({
   /** What each part does, shown as its tooltip. */
   labels: { on: string; off: string }
 }) {
-  const part = (active: boolean, value: boolean, label: string, icon: ReactNode) => (
+  // Off shows a little red; on, the default, stays plain.
+  const part = (active: boolean, value: boolean, label: string, icon: ReactNode, tone = 'primary.main', bg = 'action.selected') => (
     <ButtonBase
       aria-pressed={active}
       aria-label={label}
@@ -28,9 +29,9 @@ export function OnOffToggle({
       sx={{
         width: 22,
         height: 20,
-        color: active ? 'primary.main' : 'text.secondary',
-        bgcolor: active ? 'action.selected' : 'transparent',
-        '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
+        color: active ? tone : 'text.secondary',
+        bgcolor: active ? bg : 'transparent',
+        '&:hover': { bgcolor: active ? bg : 'action.hover' },
       }}
     >
       {icon}
@@ -53,6 +54,8 @@ export function OnOffToggle({
         <Box component="svg" viewBox="0 0 16 16" sx={{ width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 }}>
           <circle cx="8" cy="8" r="5" />
         </Box>,
+        'error.main',
+        'rgba(211, 47, 47, 0.12)',
       )}
     </Box>
   )
