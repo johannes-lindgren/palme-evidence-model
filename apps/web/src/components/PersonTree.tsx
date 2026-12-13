@@ -28,6 +28,7 @@ interface Props {
  * One person's path, top to bottom: the starting probability step by step, each piece of evidence,
  * the final probability. A box describes one step; the arrow under it carries the probability so far.
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
+ * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
 export default function PersonTree({ model, result, hypId, values, onOpen }: Props) {
   const { t, ui, f } = useI18n()
@@ -69,7 +70,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
       const ref = typeof o === 'object' && 'ref' in o ? o.ref : undefined
       if (!ref || !facts[ref] || own[ref]) return b
-      return { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} /> }
+      return { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} /> }
     })
   }
 
@@ -127,7 +128,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       const last = own.parts[own.parts.length - 1]
       const continues = first?.op === 'start' && typeof first.value === 'object' && 'ref' in first.value && first.value.ref === last?.id
       ownBlocks = [
-        ...own.parts.map((p) => ({ node: <CalcTreeView key={p.id} result={parts[p.id]} ctx={ctx} hideResult />, out: ctx.format(parts[p.id].value, parts[p.id].unit) })),
+        ...own.parts.map((p) => ({ node: <CalcTreeView key={p.id} result={parts[p.id]} ctx={ctx} hideResult startCollapsed />, out: ctx.format(parts[p.id].value, parts[p.id].unit) })),
         ...chainWithFacts(own.chain, parts).slice(continues ? 1 : 0),
       ]
     }
@@ -159,7 +160,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           title={model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id]}
           line={h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined}
           inputs={inputsFor(model, item, values, h.id).filter((id) => !shown.has(id))}
-          calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} />)}
+          calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed />)}
           corner={mine !== undefined && show(mine)}
           factor={
             relative &&

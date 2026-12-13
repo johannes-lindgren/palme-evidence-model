@@ -182,9 +182,12 @@ export function CalcTreeView<L>({
   ctx,
   hideResult,
   corner,
+  startCollapsed,
 }: {
   result: TreeResult<L>
   ctx: ViewContext<L>
+  /** Start with only the title, description and value; the plus shows the inside. */
+  startCollapsed?: boolean
   /** Leave out the result at the bottom (the arrow under the tree shows it). */
   hideResult?: boolean
   /** The top-left corner, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than its result. */
@@ -201,6 +204,7 @@ export function CalcTreeView<L>({
         links={ctx.treeLinks?.(tree.id)}
         corner={corner ?? ctx.format(result.value, result.unit)}
         exit={hideResult}
+        startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}
         fallback="action.hover"
         actions={d.action}

@@ -165,7 +165,8 @@ export const plot: CalcTree<Text> = {
     'How often attacks like Palme’s were planned by more than one person, rather than by one person alone: attacks since 1900 on well-known people in Western democracies, on foot in a public place, with little or no guard, with a gun. Counted from a list of attacks on well-known people worldwide; see the write-up for the list, the other subsets and the disputed cases.',
     'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
   ),
-  // Symbols for when it is shown as a formula.
+  // A ratio of two counts: a formula reads faster than two boxes.
+  display: 'formula',
   symbol: 'P_{\\text{plot}}',
   symbols: { leader_attacks_plots: 'n_{\\text{plot}}', leader_attacks: 'n' },
   steps: [

@@ -129,6 +129,10 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
       'More witnesses average out their own errors, but not what they share: the same dark street, the same man, the same coat. So seven witnesses are not seven separate checks.',
       'Fler vittnen jämnar ut sina egna fel, men inte det de delar: samma mörka gata, samma man, samma rock. Sju vittnen är alltså inte sju separata kontroller.',
     ),
+    // Five steps of arithmetic on one input: shown as one formula; the boxes are a click away.
+    display: 'formula',
+    symbol: '\\sigma',
+    symbols: { age_witness_mean_error: 'e' },
     steps: [
       { op: 'start', title: tx('How far off one witness is, on average', 'Hur fel ett vittne har, i snitt'), value: { input: 'age_witness_mean_error' }, unit: 'years' },
       {

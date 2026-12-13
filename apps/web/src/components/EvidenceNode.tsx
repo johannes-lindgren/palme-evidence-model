@@ -56,6 +56,8 @@ export default function EvidenceNode({ item, model, values, on, onOpen, title, l
       corner={on ? corner : undefined}
       inside={calcs ? <Box sx={dim}>{calcs}</Box> : undefined}
       exit={!!calcs && !hasBody}
+      // Folded at first: the tree reads as its pieces of evidence and their values; the plus shows how each was worked out.
+      startCollapsed
       toggleLabel={ctx.toggleLabel}
       body={
         hasBody && (
