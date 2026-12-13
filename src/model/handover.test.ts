@@ -76,13 +76,13 @@ describe('handover model', () => {
     expect(m.treeFor!('andersson_alone')).toEqual(m.tree)
   })
 
-  it('suicide counts ×1 until both probabilities are set, then guilty / not guilty', () => {
+  it('suicide counts ×1 until all four probabilities are set, then guilty / not guilty', () => {
     const item = m.items.find((i) => i.id === 'a_suicide')!
-    const unset = item.breakdown!(v)
+    const unset = item.breakdown!({ ...v, suicide_if_guilty: NaN, suicide_if_innocent: NaN })
     expect(valueOf(unset.andersson_alone)).toBe(1)
     expect(valueOf(unset.engstrom_alone)).toBe(1)
-    const set = item.breakdown!({ ...v, suicide_if_guilty: 0.3, suicide_if_innocent: 0.1 })
-    expect(valueOf(set.andersson_alone) / valueOf(set.engstrom_alone)).toBeCloseTo(3, 12)
+    const set = item.breakdown!({ ...v, suicide_if_guilty: 0.3, suicide_if_innocent: 0.1, suicide_at_door_if_guilty: 0.06, suicide_at_door_if_innocent: 0.04 })
+    expect(valueOf(set.andersson_alone) / valueOf(set.engstrom_alone)).toBeCloseTo(4.5, 12)
   })
 
   it('every set-A item either multiplies or says where it is counted', () => {

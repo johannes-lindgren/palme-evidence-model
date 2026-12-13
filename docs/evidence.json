@@ -534,12 +534,12 @@
       "set": "A",
       "description": "His brother asked police to check on him because he couldn't be reached; a shot was heard when they arrived. A welfare check, not the Palme investigation, though he may not have known that. Questioned in 2007 by an investigator who said he strongly suspected him.",
       "inputs": [],
-      "formula": "LR = P(suicide when police come | guilty) / P(suicide when police come | not guilty). Discussed range 2–5.",
+      "formula": "LR = P(suicide that year | guilty) × P(while police are at the door | guilty) / the same if not guilty. Plausible range 2–8.",
       "lr": {},
-      "comment": "Needed: suicide rates during welfare checks on men in crisis vs police visits to people with something serious to hide.",
+      "comment": "The police did not cause the crisis: the caller thought he was already dead. Most of killers' raised suicide risk comes from risk factors that innocent suspects share.",
       "overlaps": [],
-      "sources": [],
-      "status": "not computed yet, LR 1"
+      "sources": ["Police papers IVA 16636-17", "Jokinen et al. 2009", "Webb et al. 2011", "NASP 2008"],
+      "status": "computed (provisional)"
     },
     {
       "id": "a_escape",

@@ -14,6 +14,7 @@ export const ITEM_REFS: Record<string, string[]> = {
   weapon_type: ['illegal-guns'],
   e_gun: ['illegal-guns'],
   p_gun: ['illegal-guns'],
+  a_suicide: ['police-2008-andersson-death'],
 }
 
 export const TREE_REFS: Record<string, string[]> = {

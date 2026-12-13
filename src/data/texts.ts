@@ -150,22 +150,42 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'suicide_if_guilty',
-    label: tx('Probability someone kills themselves when police come, if guilty of the murder', 'Sannolikhet att någon tar sitt liv när polisen kommer, om skyldig till mordet'),
-    value: NaN,
-    status: 'needed',
+    label: tx('Probability a man like him kills himself in a given year, if guilty of the murder', 'Sannolikhet att en man som han tar sitt liv ett givet år, om skyldig till mordet'),
+    value: 0.003,
+    status: 'rough',
     source: tx(
-      'Not set yet. Needed: how often people with something serious to hide kill themselves when police come.',
-      'Inte satt ännu. Behövs: hur ofta personer med något allvarligt att dölja tar sitt liv när polisen kommer.',
+      'About twice the innocent rate (0.0015). Swedish killers who live on after the first years die by suicide at roughly 350 per 100,000 a year (our estimate from Jokinen et al. 2009: 29 suicides among 167 offenders, 72% within 2 years). Much of that comes from alcohol and mental illness, not guilt: in Denmark the violent-offence odds ratio falls from 4.6 to 1.8 after adjusting for them (Webb et al. 2011).',
+      'Ungefär dubbla risken för en oskyldig (0,0015). Svenska gärningsmän i mordfall som lever vidare efter de första åren tar sitt liv cirka 350 per 100 000 och år (vår uppskattning från Jokinen m.fl. 2009: 29 självmord bland 167 gärningsmän, 72 % inom 2 år). Mycket av det beror på alkohol och psykisk sjukdom, inte skuld: i Danmark sjunker oddskvoten för våldsbrott från 4,6 till 1,8 när man justerar för dem (Webb m.fl. 2011).',
     ),
   },
   {
     id: 'suicide_if_innocent',
-    label: tx('Probability someone kills themselves when police come, if not guilty of the murder', 'Sannolikhet att någon tar sitt liv när polisen kommer, om inte skyldig till mordet'),
-    value: NaN,
-    status: 'needed',
+    label: tx('Probability a man like him kills himself in a given year, if not guilty of the murder', 'Sannolikhet att en man som han tar sitt liv ett givet år, om inte skyldig till mordet'),
+    value: 0.0015,
+    status: 'rough',
     source: tx(
-      'Not set yet. Needed: how often men in crisis kill themselves when police come, for any reason.',
-      'Inte satt ännu. Behövs: hur ofta män i kris tar sitt liv när polisen kommer, oavsett anledning.',
+      'Swedish men aged 45–64: 32.4 suicides per 100,000 in 2008 (NASP, Karolinska Institutet). Times about 4–5 for a single man with money trouble, guns at home and nine years as a public murder suspect. Acquitted men in Denmark: odds ratio 2.25 (Webb et al. 2011).',
+      'Svenska män 45–64 år: 32,4 självmord per 100 000 år 2008 (NASP, Karolinska institutet). Gånger cirka 4–5 för en ensamstående man med skulder, vapen hemma och nio år som offentligt misstänkt för mord. Frikända män i Danmark: oddskvot 2,25 (Webb m.fl. 2011).',
+    ),
+  },
+  {
+    id: 'suicide_at_door_if_guilty',
+    label: tx('Probability he does it while police are at the door, if guilty', 'Sannolikhet att han gör det medan polisen står vid dörren, om skyldig'),
+    value: 0.05,
+    status: 'guess',
+    source: tx(
+      'Your judgement: he had no reason to expect police, so a knock and a shout of “Police” at 3 a.m. could well look like the Palme investigation coming for him. Set at 2.5 times the innocent value.',
+      'Din bedömning: han hade ingen anledning att vänta sig polisen, så en knackning och ropet ”Polisen” kl. 3 kunde mycket väl se ut som att Palmeutredningen kom för att hämta honom. Satt till 2,5 gånger värdet för en oskyldig.',
+    ),
+  },
+  {
+    id: 'suicide_at_door_if_innocent',
+    label: tx('Probability he does it while police are at the door, if not guilty', 'Sannolikhet att han gör det medan polisen står vid dörren, om inte skyldig'),
+    value: 0.02,
+    status: 'guess',
+    source: tx(
+      'Our guess for a man who dies by suicide that year: the share who do it during a police visit, given a crisis that someone reports. Toronto police got about 1,400 calls a year about suicidal behaviour and about 15% ended in a suicide (Psychiatric Services, 2005), but most were found dead; few acted while police were at the door. No Swedish figure found.',
+      'Vår gissning för en man som tar sitt liv det året: andelen som gör det under ett polisbesök, efter en kris som någon anmäler. Polisen i Toronto fick cirka 1 400 samtal per år om självmordsbeteende och cirka 15 % slutade i självmord (Psychiatric Services, 2005), men de flesta hittades döda; få gjorde det medan polisen stod vid dörren. Ingen svensk siffra hittad.',
     ),
   },
   {
@@ -398,7 +418,7 @@ export const ITEM_SUMMARY: Record<string, Text> = {
   weapon_type: tx('The bullets were fired from a .357 Magnum revolver.', 'Kulorna avfyrades med en .357 Magnum-revolver.'),
   a_untested_gun: tx('Andersson’s .357 was never test-fired and has never been found.', 'Anderssons .357 provsköts aldrig och har aldrig hittats.'),
   a_range_quit: tx('Andersson stopped going to the shooting range around the time of the murder.', 'Andersson slutade gå till skjutbanan runt tiden för mordet.'),
-  a_suicide: tx('Andersson killed himself in 2008 when police came to his door.', 'Andersson tog sitt liv 2008 när polisen kom till hans dörr.'),
+  a_suicide: tx('Andersson killed himself in 2008 during a police welfare check.', 'Andersson tog sitt liv 2008 under ett polisbesök för att kontrollera hur han mådde.'),
 }
 
 /** One sentence per tree box: what the evidence means for this suspect. */
@@ -460,8 +480,8 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
   },
   a_suicide: {
     andersson: tx(
-      'He killed himself in 2008 when police came to his door. He knew he was under investigation.',
-      'Han tog sitt liv 2008 när polisen kom till hans dörr. Han visste att han var föremål för utredning.',
+      'He killed himself in 2008 after someone called 112 fearing he was already dead. He had been a public suspect since 1999.',
+      'Han tog sitt liv 2008 efter att någon ringt 112 i tron att han redan var död. Han hade varit offentligt misstänkt sedan 1999.',
     ),
   },
 }
@@ -637,11 +657,11 @@ export const ITEM_SV: Record<string, ItemSv> = {
     comment: 'I andra hand, 33 år senare, efter att Andersson hade pekats ut offentligt. ~1.',
   },
   a_suicide: {
-    title: 'Självmord när polisen kom (2008)',
+    title: 'Självmord under ett polisbesök (2008)',
     description:
-      'Hans bror bad polisen titta till honom eftersom han inte gick att nå; ett skott hördes när de kom. Ett hembesök av omtanke, inte Palmeutredningen, men det visste han kanske inte. Förhörd 2007 av en utredare som sa att han starkt misstänkte honom.',
-    formula: 'LR = P(självmord när polisen kommer | skyldig) / P(självmord när polisen kommer | inte skyldig). Diskuterat spann 2–5.',
-    comment: 'Behövs: självmordsfrekvens vid hembesök hos män i kris jämfört med polisbesök hos personer som har något allvarligt att dölja.',
+      'Kl. 02.37 den 12 augusti 2008 ringde någon 112, nästan säker på att han redan hade tagit sitt liv. Polisen kom kl. 03.17, knackade och ropade, och hörde ungefär tio minuter senare en kraftig duns; han hittades död kl. 04.06. Ett besök för att kontrollera hur han mådde, inte Palmeutredningen: krisen började innan polisen kom. Senast förhörd om Palme i februari 2007, i ett konfrontativt förhör.',
+    formula: 'LR = P(självmord det året | skyldig) × P(medan polisen står vid dörren | skyldig) / samma om inte skyldig. Rimligt spann 2–8.',
+    comment: 'Polisen utlöste inte krisen: den som ringde trodde att han redan var död. Det mesta av gärningsmäns förhöjda självmordsrisk beror på riskfaktorer som oskyldiga misstänkta också har.',
   },
   a_escape: {
     title: 'Flyktvägen',
