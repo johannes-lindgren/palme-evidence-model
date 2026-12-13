@@ -27,8 +27,8 @@ const TREE: TreeMember[] = [
   {
     id: 'pool',
     title: tx(
-      'Probability the suspect is one of the people who could have planned the murder within a couple of hours',
-      'Sannolikhet att den misstänkte är en av dem som kan ha planerat mordet inom ett par timmar',
+      'Probability it was the suspect, out of all the people who could have planned the murder within a couple of hours',
+      'Sannolikhet att det var den misstänkte, av alla som kan ha planerat mordet inom ett par timmar',
     ),
     description: tx(
       'Before any evidence: 1 divided by the number of people who could have planned the murder within a couple of hours.',
@@ -110,7 +110,10 @@ function otherSuspects(s: string): TreeMember[] {
 /** Engström's starting probability: his pool is the people who could have shot Palme on first sight, not those who planned it. */
 const STREET_POOL: TreeMember = {
   id: 'pool',
-  title: tx('Probability the suspect is one of the people who could have shot him on first sight', 'Sannolikhet att den misstänkte är en av dem som kan ha skjutit honom när de först såg honom'),
+  title: tx(
+    'Probability it was the suspect, out of all the people who could have shot him on first sight',
+    'Sannolikhet att det var den misstänkte, av alla som kan ha skjutit honom när de först såg honom',
+  ),
   description: tx(
     'Before any evidence: 1 divided by the number of people who could have shot him on first sight.',
     'Före all bevisning: 1 delat med antalet personer som kan ha skjutit honom när de först såg honom.',
