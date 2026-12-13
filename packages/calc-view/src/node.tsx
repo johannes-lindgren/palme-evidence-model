@@ -1,24 +1,36 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, IconButton, Paper, Typography, type Theme } from '@mui/material'
+import { Box, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 
-/** An operation (× 33, 1 ÷, Π) as a small solid chip; on a card it sits half over the top edge, where the arrow comes in. */
-export function OperationChip({ children, bg = 'action.hover', sx }: { children: ReactNode; bg?: string; sx?: object }) {
+/** The operation chip's height, in pixels; half of it sticks out above the card. */
+const EDGE_CHIP_HEIGHT = 28
+
+/**
+ * An operation (× 33, 1 ÷, Π) as a small chip with a dashed dark outline on white, the same at every
+ * depth (card backgrounds alternate, chips do not): a value has a solid outline, an operation a dashed
+ * one. On a card it sits half over the top edge, where the arrow comes in.
+ */
+export function OperationChip({ children, sx }: { children: ReactNode; sx?: object }) {
   return (
     <Box
       component="span"
       sx={{
-        display: 'inline-block',
+        display: 'inline-flex',
+        alignItems: 'center',
+        height: EDGE_CHIP_HEIGHT,
+        boxSizing: 'border-box',
         px: 1,
         fontWeight: 700,
+        // The maths font, as in the formulas.
+        fontFamily: 'KaTeX_Main, Times New Roman, serif',
         fontSize: '1.05rem',
-        lineHeight: 1.5,
+        lineHeight: 1,
         whiteSpace: 'nowrap',
-        // Solid: the card's grey is see-through, so lay it over white, or the card's border would show through.
-        background: (t: Theme) =>
-          bg === 'action.hover' ? `linear-gradient(${t.palette.action.hover}, ${t.palette.action.hover}), ${t.palette.background.paper}` : t.palette.background.paper,
+        // Solid white, so the card's border does not show through.
+        bgcolor: 'background.paper',
         border: 1,
-        borderColor: 'divider',
+        borderStyle: 'dashed',
+        borderColor: 'text.secondary',
         borderRadius: 1,
         ...sx,
       }}
@@ -28,7 +40,10 @@ export function OperationChip({ children, bg = 'action.hover', sx }: { children:
   )
 }
 
-/** A small round button in a node's top right corner: minus to collapse, plus to expand. */
+/**
+ * A small round button in a node's top right corner: a chevron, down to expand, up to collapse.
+ * It turns by flipping over its horizontal axis.
+ */
 function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
   const toggle = (e: MouseEvent) => {
     e.stopPropagation()
@@ -44,8 +59,23 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
       title={label}
       sx={{ position: 'absolute', top: 4, right: 4 }}
     >
-      <Box component="svg" viewBox="0 0 16 16" sx={{ width: 16, height: 16, stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }}>
-        <path d={open ? 'M3,8 H13' : 'M3,8 H13 M8,3 V13'} />
+      <Box
+        component="svg"
+        viewBox="0 0 16 16"
+        sx={{
+          width: 16,
+          height: 16,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          transform: open ? 'rotateX(180deg)' : 'none',
+          transition: 'transform 250ms ease',
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}
+      >
+        <path d="M3,6 L8,11 L13,6" />
       </Box>
     </IconButton>
   )
@@ -53,8 +83,8 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
 
 /**
  * A node in a tree: a title, a description, its value in the top left corner, and the arrow out of it.
- * A node may have an inside (the boxes it is made of). Then a minus in the top right corner hides
- * the inside, and the node looks exactly like a leaf; the plus there shows it again. A leaf is a
+ * A node may have an inside (the boxes it is made of). Then a chevron in the top right corner hides
+ * the inside, and the node looks exactly like a leaf; the chevron there shows it again. A leaf is a
  * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
  */
 export function TreeNode({
@@ -68,6 +98,7 @@ export function TreeNode({
   startCollapsed,
   stacked,
   value,
+  arrowsBeside,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
   actions,
   onClick,
@@ -86,6 +117,8 @@ export function TreeNode({
   corner?: ReactNode
   /** The node is a value, not an operation: drawn like the badges on the arrows, white with a dark outline. */
   value?: boolean
+  /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
+  arrowsBeside?: boolean
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -96,7 +129,7 @@ export function TreeNode({
   /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
   stacked?: boolean
   toggleLabel?: (open: boolean) => string
-  /** More buttons in the top right corner, left of the minus/plus (e.g. boxes or formula). */
+  /** More buttons in the top right corner, left of the chevron (e.g. boxes or formula). */
   actions?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
@@ -161,10 +194,13 @@ export function TreeNode({
         display: 'flex',
         flexDirection: 'column',
         textAlign: 'center',
-        bgcolor: value ? 'background.paper' : nest.bg,
+        // Values keep the alternating depth colour too; only their dark outline marks them as values.
+        bgcolor: nest.bg,
         ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
         pt: onEdge ? 2 : 1.25,
+        // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
+        ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
         pb: showInside && exit && !body ? 0 : 2,
         ...(onClick && {
@@ -203,7 +239,7 @@ export function TreeNode({
         </Box>
       )}
       {onEdge && (
-        <OperationChip bg={nest.bg} sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
           {corner}
         </OperationChip>
       )}

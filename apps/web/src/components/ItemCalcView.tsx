@@ -51,7 +51,7 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.howWorkedOut}
       </Typography>
-      <Legend title={ui.legendTitle} labels={{ ...ui.legend, product: undefined }} sx={{ display: 'inline-block', mb: 2 }} />
+      <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ display: 'inline-block', mb: 2 }} />
       <NestRoot>{body}</NestRoot>
     </Box>
   )
