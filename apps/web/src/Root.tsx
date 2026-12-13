@@ -22,7 +22,11 @@ export default function Root() {
         palette: {
           mode: dark ? 'dark' : 'light',
           background: dark ? { default: '#121212', paper: '#191919' } : { default: '#f6f7f9', paper: '#ffffff' },
+          // Near-black (near-white in dark mode): a sober, report-like look. Links stay a muted ink blue, so they still read as links.
+          primary: dark ? { main: '#ececec', contrastText: '#121212' } : { main: '#1f1f1f', contrastText: '#ffffff' },
+          secondary: dark ? { main: '#9fb6da' } : { main: '#2c4a78' },
         },
+        components: { MuiLink: { defaultProps: { color: 'secondary' } } },
         shape: { borderRadius: 8 },
       }),
     [dark],

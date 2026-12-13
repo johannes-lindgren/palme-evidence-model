@@ -17,7 +17,6 @@ export function RefLink<L>({ id, ctx, children }: { id: string; ctx: ViewContext
       role="button"
       tabIndex={0}
       underline="hover"
-      color="primary"
       title={ctx.refLabel ?? 'Go to its definition'}
       onClick={go}
       onKeyDown={(e: KeyboardEvent) => {
