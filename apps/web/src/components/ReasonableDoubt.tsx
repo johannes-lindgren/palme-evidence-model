@@ -206,7 +206,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             </TableRow>
           </TableHead>
           <TableBody>
-            {people.map((s) => (
+            {/* Only the most likely suspect: the others' probabilities add up to less than his doubt, so none can clear a bar above 50%. */}
+            {people.slice(0, 1).map((s) => (
               <TableRow key={s.id}>
                 <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
                   {name(s)}{' '}
@@ -233,6 +234,9 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
           </TableBody>
         </Table>
       </Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 900 }}>
+        {ui.doubt.onlyOne}
+      </Typography>
 
       {/* What the standards are and where they come from: one short line each, links where they are named. */}
       <Box component="ul" sx={{ mt: 2, mb: 0, pl: 2.5, maxWidth: 1000, color: 'text.secondary', '& li': { typography: 'caption', lineHeight: 1.6 } }}>

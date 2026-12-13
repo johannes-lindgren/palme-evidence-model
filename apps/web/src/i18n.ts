@@ -118,6 +118,8 @@ const en = {
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
     outside: 'below 50%',
+    onlyOne:
+      'Only the most likely suspect is shown. At most one suspect can reach any of these standards: the probabilities of all suspects add up to at most 100%, and every standard is above 50%.',
     doubtItWasNot: 'sure it was him, and the doubt left →',
     tableTitle: 'Who would convict on this probability alone?',
     tableLead: 'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
@@ -311,6 +313,8 @@ const sv: Ui = {
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
     outside: 'under 50 %',
+    onlyOne:
+      'Bara den mest sannolika misstänkta visas. Högst en misstänkt kan nå upp till något av kraven: sannolikheterna för alla misstänkta blir tillsammans högst 100 %, och varje krav ligger över 50 %.',
     doubtItWasNot: 'säker på att det var han, och tvivlet som återstår →',
     tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
     tableLead: 'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
