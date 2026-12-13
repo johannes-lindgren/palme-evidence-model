@@ -117,7 +117,7 @@ export function TreeNode({
    * On a value node: its value, as a badge in the top left (only where no arrow below shows it).
    */
   corner?: ReactNode
-  /** The node is a value, not an operation: drawn like the badges on the arrows, white with a dark outline. */
+  /** The node is a value, not an operation: its value is a badge on its bottom edge, not a chip on its top. */
   value?: boolean
   /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
   arrowsBeside?: boolean
@@ -201,9 +201,9 @@ export function TreeNode({
         display: 'flex',
         flexDirection: 'column',
         textAlign: 'center',
-        // Values keep the alternating depth colour too; only their dark outline marks them as values.
+        // Every card has the same light border and alternating depth colour: what a card is shows on its
+        // chip (dashed: an operation) or badge (solid: a value), as in the legend, not on the card's own edge.
         bgcolor: nest.bg,
-        ...(value && { borderColor: 'text.secondary' }),
         px: { xs: 1, sm: 1.5 },
         pt: onEdge ? 2 : 1.25,
         // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
