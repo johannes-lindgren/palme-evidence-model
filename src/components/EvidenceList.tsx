@@ -9,6 +9,7 @@ import type { EvidenceItem, Model, Values } from '../model/types'
 import { explain, inputsFor, who } from './explain'
 import { InfoField, ParamRow } from './ParamField'
 import AgeChart from './AgeChart'
+import { CornerToggle } from '../calc-view'
 
 interface Props {
   model: Model
@@ -68,9 +69,11 @@ function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: stri
 export type CardProps = Omit<Props, 'items'>
 
 /** One piece of evidence: what it is, how it moves each person's chance, its numbers, and the math behind a fold. */
-export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardProps }) {
+export function EvidenceCard({ item, props, collapsible = false }: { item: EvidenceItem; props: CardProps; collapsible?: boolean }) {
   const { t, ui, f } = useI18n()
   const [mathOpen, setMathOpen] = useState(false)
+  // In the list, a card starts collapsed to its title; the corner button opens it.
+  const [open, setOpen] = useState(!collapsible)
   const { model, full, values, onChange, enabled, onToggle, hyps } = props
   const r = full.items.find((x) => x.id === item.id)
   const counts = !!item.breakdown && item.set === 'A'
@@ -85,104 +88,107 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
   const hasMath = !!r || !!t(item.formula) || !!t(item.comment) || overlaps.length > 0 || item.sources.length > 0 || params.length > 0
 
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+    <Paper variant="outlined" sx={{ p: 2, position: 'relative' }}>
+      {collapsible && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={open ? ui.collapseEvidence : ui.expandEvidence} />}
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', pr: collapsible ? 4 : 0 }}>
         <Typography sx={{ fontWeight: 600, flex: 1, pt: counts ? 0.75 : 0 }}>{t(item.title)}</Typography>
         {counts && <FormControlLabel labelPlacement="start" control={<Switch size="small" checked={on} onChange={() => onToggle(item.id)} />} label={ui.include} />}
       </Stack>
-      <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
-        <Typography variant="body2">{t(item.description)}</Typography>
-        {item.id === 'age' && <AgeChart values={values} />}
-        <RefLinks ids={refs.filter((id) => entry(id)?.kind === 'writeup')} label={ui.readMore} />
+      <Collapse in={open}>
+        <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
+          <Typography variant="body2">{t(item.description)}</Typography>
+          {item.id === 'age' && <AgeChart values={values} />}
+          <RefLinks ids={refs.filter((id) => entry(id)?.kind === 'writeup')} label={ui.readMore} />
 
-        {r && counts && (
-          <Stack spacing={0.75} sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1 }}>
-            {hyps.map((h) => (
-              <Typography key={h} variant="body2">
-                {explain(
-                  r,
-                  h,
-                  who(
-                    model.hypotheses.find((x) => x.id === h)!,
-                    t,
-                  ),
-                  ui,
-                  f,
-                ).join(' ')}
+          {r && counts && (
+            <Stack spacing={0.75} sx={{ bgcolor: 'action.hover', borderRadius: 1, px: 1.5, py: 1 }}>
+              {hyps.map((h) => (
+                <Typography key={h} variant="body2">
+                  {explain(
+                    r,
+                    h,
+                    who(
+                      model.hypotheses.find((x) => x.id === h)!,
+                      t,
+                    ),
+                    ui,
+                    f,
+                  ).join(' ')}
+                </Typography>
+              ))}
+            </Stack>
+          )}
+          {countedIn && <Typography variant="body2">{ui.countedIn(countedIn)}</Typography>}
+          {item.set === 'B' && <Typography variant="body2">{ui.notCountedNote}</Typography>}
+
+          {params.length > 0 && (
+            <Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
+                {ui.numbersYouCanChange}
               </Typography>
-            ))}
-          </Stack>
-        )}
-        {countedIn && <Typography variant="body2">{ui.countedIn(countedIn)}</Typography>}
-        {item.set === 'B' && <Typography variant="body2">{ui.notCountedNote}</Typography>}
-
-        {params.length > 0 && (
-          <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-              {ui.numbersYouCanChange}
-            </Typography>
-            <Stack spacing={0.75}>
-              {params.map((i) => (
-                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
-              ))}
-            </Stack>
-            <Stack spacing={2} sx={{ mt: 2.5 }}>
-              {params.map((i) => (
-                <InfoField key={i.id} input={i} />
-              ))}
-            </Stack>
-          </Box>
-        )}
-
-        {hasMath && (
-          <Box>
-            <Button size="small" onClick={() => setMathOpen((o) => !o)} sx={{ px: 0, minWidth: 0, textTransform: 'none' }}>
-              {mathOpen ? ui.hideMath : ui.mathAndSources}
-            </Button>
-            <Collapse in={mathOpen} unmountOnExit>
-              <Stack spacing={1} sx={{ mt: 0.5 }}>
-                {r && <MathTable model={model} r={r} hyps={hyps} />}
-                {t(item.formula) && (
-                  <Field label={ui.formula}>
-                    <Typography variant="body2">{t(item.formula)}</Typography>
-                  </Field>
-                )}
-                {t(item.comment) && (
-                  <Field label={ui.comment}>
-                    <Typography variant="body2">{t(item.comment)}</Typography>
-                  </Field>
-                )}
-                {overlaps.length > 0 && (
-                  <Field label={ui.overlaps}>
-                    <Typography variant="body2">{overlaps.join('; ')}</Typography>
-                  </Field>
-                )}
-                {refs.some((id) => entry(id) && entry(id)!.kind !== 'writeup') && (
-                  <Field label={ui.library}>
-                    <RefLinks ids={refs.filter((id) => entry(id)?.kind !== 'writeup')} />
-                  </Field>
-                )}
-                {item.sources.length > 0 && (
-                  <Field label={ui.sources}>
-                    <Typography variant="body2">{item.sources.join('; ')}</Typography>
-                  </Field>
-                )}
-                {params.length > 0 && (
-                  <Field label={ui.numberSources}>
-                    <Stack spacing={0.25}>
-                      {params.map((i) => (
-                        <Typography key={i.id} variant="body2">
-                          <b>{t(i.label)}</b> ({ui.status[i.status]}): {t(i.source) || '–'}
-                        </Typography>
-                      ))}
-                    </Stack>
-                  </Field>
-                )}
+              <Stack spacing={0.75}>
+                {params.map((i) => (
+                  <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+                ))}
               </Stack>
-            </Collapse>
-          </Box>
-        )}
-      </Stack>
+              <Stack spacing={2} sx={{ mt: 2.5 }}>
+                {params.map((i) => (
+                  <InfoField key={i.id} input={i} />
+                ))}
+              </Stack>
+            </Box>
+          )}
+
+          {hasMath && (
+            <Box>
+              <Button size="small" onClick={() => setMathOpen((o) => !o)} sx={{ px: 0, minWidth: 0, textTransform: 'none' }}>
+                {mathOpen ? ui.hideMath : ui.mathAndSources}
+              </Button>
+              <Collapse in={mathOpen} unmountOnExit>
+                <Stack spacing={1} sx={{ mt: 0.5 }}>
+                  {r && <MathTable model={model} r={r} hyps={hyps} />}
+                  {t(item.formula) && (
+                    <Field label={ui.formula}>
+                      <Typography variant="body2">{t(item.formula)}</Typography>
+                    </Field>
+                  )}
+                  {t(item.comment) && (
+                    <Field label={ui.comment}>
+                      <Typography variant="body2">{t(item.comment)}</Typography>
+                    </Field>
+                  )}
+                  {overlaps.length > 0 && (
+                    <Field label={ui.overlaps}>
+                      <Typography variant="body2">{overlaps.join('; ')}</Typography>
+                    </Field>
+                  )}
+                  {refs.some((id) => entry(id) && entry(id)!.kind !== 'writeup') && (
+                    <Field label={ui.library}>
+                      <RefLinks ids={refs.filter((id) => entry(id)?.kind !== 'writeup')} />
+                    </Field>
+                  )}
+                  {item.sources.length > 0 && (
+                    <Field label={ui.sources}>
+                      <Typography variant="body2">{item.sources.join('; ')}</Typography>
+                    </Field>
+                  )}
+                  {params.length > 0 && (
+                    <Field label={ui.numberSources}>
+                      <Stack spacing={0.25}>
+                        {params.map((i) => (
+                          <Typography key={i.id} variant="body2">
+                            <b>{t(i.label)}</b> ({ui.status[i.status]}): {t(i.source) || '–'}
+                          </Typography>
+                        ))}
+                      </Stack>
+                    </Field>
+                  )}
+                </Stack>
+              </Collapse>
+            </Box>
+          )}
+        </Stack>
+      </Collapse>
     </Paper>
   )
 }
@@ -210,7 +216,7 @@ export default function EvidenceList(props: Props) {
               {title} ({list.length})
             </Typography>
             {list.map((item) => (
-              <EvidenceCard key={item.id} item={item} props={props} />
+              <EvidenceCard key={item.id} item={item} props={props} collapsible />
             ))}
           </Stack>
         ),
