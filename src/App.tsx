@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert,
   AppBar,
+  Box,
   Button,
   Card,
   CardContent,
@@ -21,6 +22,7 @@ import {
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
+import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
@@ -144,6 +146,12 @@ export default function App() {
         <Section title={ui.factsTitle}>
           <FactsSection model={model} values={values} onOpen={setOpen} />
         </Section>
+        {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
+        <Box sx={{ mt: 3 }}>
+          <Section title={ui.openQuestionsTitle}>
+            <OpenQuestions model={model} values={values} onOpen={setOpen} issuesUrl={ISSUES_URL} />
+          </Section>
+        </Box>
       </Container>
 
       <Paper square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
