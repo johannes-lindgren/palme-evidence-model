@@ -25,4 +25,15 @@
 
 ## Note on the mirror date
 
-The page 7 transcription reads: "Detta kunde möjligen ha skett på kvällen den 28 februari, dagen före mordet eller möjligen någon dag dessförinnan". The murder was late on 28 Feb, so "28 februari" and "dagen före mordet" conflict; the scan (p. 7) is still needed. In IVA 16636-00-H Christer himself rejects the mirror evening.
+The page 7 transcription reads: "Detta kunde möjligen ha skett på kvällen den 28 februari, dagen före mordet eller möjligen någon dag dessförinnan". The murder was late on 28 Feb, so "28 februari" and "dagen före mordet" conflict. In IVA 16636-00-H Christer himself rejects the mirror evening.
+
+**Scan checked, 13 Dec 2026 (issue #13).** The scan of p. 7 reads word for word as the transcription, ending "tror [Kurt]". So the conflict is in the original record, not an OCR error. Kurt's corrections (p. 11–12, read through twice, signed off "utan erinran") change other sentences on p. 7 but **leave the mirror date alone**. The record therefore can't say whether the mirror evening was the 27th, the 28th or earlier; Kurt only says "possibly".
+
+Other points from the same scan that bear on the alibi:
+- p. 6: the move was spread over February, and "Vid tiden för mordet hade [Kurt] flyttat över alla sina grejer". In the corrections (p. 11) Kurt says the move itself took "cirka en veckas tid", not all of February, that Christer rented the car, drove and carried, and that Kurt "hade ingen annan hjälp". No dates are given, but since everything was moved by the murder, that week was before 28 Feb.
+- p. 6: Christer "lätt drabbades av förkylningar och influensor".
+- p. 7: Kurt recalls nothing special about Christer at the mirror evening: not stressed, not irritable. The interviewer asked specifically whether Christer "gick med krycka"; the record doesn't say why.
+- p. 7 and 12: Kurt does not know "med säkerhet" where Christer was on the murder night (his correction of "vet således inte").
+- p. 9 (IVA 16644-B, PM of a phone call 30 Jan 1995): on 18 Jan 1995, in Kurt's car, Christer said he had had flu when Palme was shot.
+
+Local copy of the combined A–C scan: `pdf/IVA_16644_A-C_Forhor_KA.pdf` (from https://wpu.nu/wiki/Special:FilePath/IVA_16644_A-C_F%C3%B6rh%C3%B6r_KA.pdf). No interview with Kurt's partner is in this file.
