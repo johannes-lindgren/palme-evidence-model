@@ -154,7 +154,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} op={operation(r, ctx)} body={body} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average'} body={body} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -187,6 +187,8 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
     <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <TreeNode
         title={b.chain.title && ctx.label(b.chain.title)}
+        // A value: its badge is on the arrow just below.
+        value
         inside={d.body}
         actions={d.action}
         exit
@@ -199,11 +201,7 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
   )
 }
 
-/**
- * A whole tree in a frame: title, description, the boxes (or its formula, when display is 'formula'). The
- * last box's line runs out through the frame's bottom edge, where the result sits (or, with hideResult,
- * where the arrow below puts it).
- */
+/** A whole tree in a frame: title, description, the boxes (or its formula, when display is 'formula'), and the result on the last arrow. */
 export function CalcTreeView<L>({
   result,
   ctx,
@@ -217,7 +215,7 @@ export function CalcTreeView<L>({
   startCollapsed?: boolean
   /** Leave out the result at the bottom (the arrow under the tree shows it). */
   hideResult?: boolean
-  /** What the tree does to the value before it (e.g. "÷ 14,000 people"), when it is used as an operation in a chain. */
+  /** The top-left corner, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than its result. */
   corner?: string
 }) {
   const tree = result.tree
@@ -229,17 +227,27 @@ export function CalcTreeView<L>({
         title={ctx.label(tree.title)}
         description={tree.description && ctx.label(tree.description)}
         links={ctx.treeLinks?.(tree.id)}
-        op={corner}
-        result={hideResult ? undefined : ctx.format(result.value, result.unit)}
-        exit
+        // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the
+        // arrow below when hideResult (shown in the corner only for a tree that stands alone, so it shows folded).
+        corner={corner ?? (hideResult ? undefined : ctx.format(result.value, result.unit))}
+        value={!corner}
+        exit={hideResult}
         startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}
         fallback="action.hover"
         actions={d.action}
         inside={
-          /* Too wide for the screen (branches side by side): the boxes scroll sideways. */
-          <Box sx={{ overflowX: 'auto' }}>
-            <Box sx={{ width: '100%', minWidth: 'fit-content' }}>{d.body}</Box>
+          /* Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them. */
+          <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
+            <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
+              {d.body}
+              {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
+              {!hideResult && (
+                <Box sx={column}>
+                  <Connector label={ctx.format(result.value, result.unit)} head={false} />
+                </Box>
+              )}
+            </Box>
           </Box>
         }
       />
