@@ -57,8 +57,6 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
   const allItems = result.items.map((r) => r.id)
   // Each case's weight: its starting probability times how much likelier all the evidence is for it than for the reference.
   const weights = Object.fromEntries(model.hypotheses.map((x) => [x.id, result.prior[x.id] * (factorOf(x.id, allItems) ?? 1)]))
-  const totalWeight = Object.values(weights).reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0)
-  const shareOf = (g: string) => weights[g] / totalWeight
 
   /** One case (Andersson alone): its starting probability and its evidence side by side, joined in its share of all cases. */
   const caseParts = (h: Hypothesis) => {
@@ -327,56 +325,40 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
    */
   const shareBlock = (group: Hypothesis[], start: Block, evidence: Block, width: number, title: string, startWidth = 1): Block => {
     const inGroup = (id: string) => group.some((x) => x.id === id)
-    const F = factorOf(group[0].id, allItems)
-    const rows = [
-      { id: 'group', name: title, p: group.reduce((a, x) => a + result.prior[x.id], 0), F, share: group.reduce((a, x) => a + shareOf(x.id), 0), mine: true },
-      ...model.hypotheses.filter((x) => !inGroup(x.id)).map((x) => ({ id: x.id, name: t(x.name), p: result.prior[x.id], F: factorOf(x.id, allItems), share: shareOf(x.id), mine: false })),
-    ].sort((a, b) => b.share - a.share)
+    // Every other case's weight: its starting probability times its evidence factor. Their sum is the third input.
+    const others = model.hypotheses
+      .filter((x) => !inGroup(x.id))
+      .map((x) => {
+        const F = factorOf(x.id, allItems)
+        return { id: x.id, name: t(x.name), p: result.prior[x.id], F, w: weights[x.id] }
+      })
+      .sort((a, b) => (b.w || 0) - (a.w || 0))
+    const rest = others.reduce((a, r) => a + (Number.isFinite(r.w) ? r.w : 0), 0)
+    // One line per case, start × evidence = weight: narrow enough for a fork branch.
+    const table = (
+      <Stack sx={{ mt: 1, gap: 0.75, fontSize: '0.85rem', textAlign: 'left' }}>
+        {others.map((row) => (
+          <Box key={row.id}>
+            <Box sx={{ fontWeight: 600 }}>{row.name}</Box>
+            <Box sx={{ fontFamily: 'KaTeX_Main, serif', whiteSpace: 'nowrap' }}>
+              {f.chance(row.p)} {row.F === undefined ? '' : row.F === 0 ? '× 0' : f.factor(row.F).replace(/^([×÷])/, '$1 ')} = {row.w === 0 ? '0' : f.num(row.w)}
+            </Box>
+          </Box>
+        ))}
+      </Stack>
+    )
+    const everyoneElse: Block = {
+      node: <TreeNode key="others" title={ui.othersTitle} description={ui.othersNote(refName)} value stacked inside={table} startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />,
+      out: f.num(rest),
+    }
     return {
       node: (
         <Fork
           key={`share-${group[0].id}`}
-          branches={[start, evidence]}
-          // Each side is as wide as its branches: the evidence fork, and one start per case.
-          weights={[startWidth, width]}
-          join={
-            <TreeNode
-              title={ui.chanceItWas(title)}
-              description={ui.shareNote(refName)}
-              arrowsBeside
-              corner={ui.shareChip}
-              body={
-                <Box component="table" sx={{ mx: 'auto', mt: 1, borderCollapse: 'collapse', fontSize: '0.85rem', '& td, & th': { px: 1, py: 0.25, textAlign: 'right' }, '& td:first-of-type, & th:first-of-type': { textAlign: 'left' } }}>
-                  <thead>
-                    <tr>
-                      <Box component="th" sx={{ fontWeight: 600 }}>
-                        {ui.shareCols.case}
-                      </Box>
-                      <Box component="th" sx={{ fontWeight: 600 }}>
-                        {ui.shareCols.start}
-                      </Box>
-                      <Box component="th" sx={{ fontWeight: 600 }}>
-                        {ui.shareCols.factor}
-                      </Box>
-                      <Box component="th" sx={{ fontWeight: 600 }}>
-                        {ui.shareCols.share}
-                      </Box>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => (
-                      <Box component="tr" key={row.id} sx={{ fontWeight: row.mine ? 700 : 400 }}>
-                        <td>{row.name}</td>
-                        <td>{f.chance(row.p)}</td>
-                        <td>{row.F === undefined ? '–' : row.F === 0 ? '0' : f.factor(row.F)}</td>
-                        <td>{f.chance(row.share)}</td>
-                      </Box>
-                    ))}
-                  </tbody>
-                </Box>
-              }
-            />
-          }
+          branches={[start, evidence, everyoneElse]}
+          // Each side is as wide as its branches: one start per case, the evidence fork, and everyone else.
+          weights={[startWidth, width, 1]}
+          join={<TreeNode title={ui.chanceItWas(title)} description={ui.shareNote} arrowsBeside corner={ui.shareChip} />}
         />
       ),
       out: f.chance(group.reduce((a, x) => a + result.posterior[x.id], 0)),
