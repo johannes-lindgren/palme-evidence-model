@@ -34,6 +34,8 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     treeLinks: (id) => <RefLinks ids={TREE_REFS[id] ?? []} />,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
     formulaWhere: ui.formulaWhere,
+    refLabel: ui.goToDefinition,
+    displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     // Whole numbers exactly (8,358,139, as in the inputs), others to three significant figures; the language's separators.
     formulaNumber: (x) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB'),
   }

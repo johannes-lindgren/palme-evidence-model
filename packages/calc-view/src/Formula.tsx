@@ -5,6 +5,7 @@ import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type ChainResult, 
 import type { ViewContext } from './CalcView'
 import { texNumber } from './tex'
 import { useNest } from './nest'
+import { RefLink } from './RefLink'
 
 /** LaTeX drawn with KaTeX, inline. Bad LaTeX is shown in red rather than thrown. */
 export function Tex({ latex, display }: { latex: string; /** Full-size fractions, on a line of their own. */ display?: boolean }) {
@@ -27,14 +28,18 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
   const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })
   // The result as the app writes it everywhere else (14,000 handguns), so the two never disagree.
   const result = ctx.format(r.value, r.unit).replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
-  const inNumbers = `${left}${toLatex(expr, { variable: (v) => number(v.value), number })} \\approx \\text{${result}}`
+  const inNumbers = `\\displaystyle ${left}${toLatex(expr, { variable: (v) => number(v.value), number })}`
   return (
     <Paper variant="outlined" sx={{ textAlign: 'center', bgcolor: nest.bg, px: { xs: 1, sm: 1.5 }, py: 1 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
         <Tex latex={inSymbols} display />
       </Box>
-      <Box sx={{ color: 'text.secondary', fontSize: '0.85rem', overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
-        <Tex latex={inNumbers} display />
+      {/* The numbers, then the result; in a narrow box the result goes on a line of its own. */}
+      <Box sx={{ color: 'text.secondary', fontSize: '0.85rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: '0.3em', rowGap: 0.5, my: 0.5 }}>
+        <Box sx={{ maxWidth: '100%', overflowX: 'auto', overflowY: 'hidden' }}>
+          <Tex latex={inNumbers} />
+        </Box>
+        <Tex latex={`\\approx \\text{${result}}`} />
       </Box>
       {vars.length > 0 && (
         <Box sx={{ textAlign: 'left', mt: 1 }}>
@@ -44,7 +49,13 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
           {vars.map((v) => (
             <Box key={varKey(v)} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
               <Box sx={{ minWidth: 40, flexShrink: 0, textAlign: 'right' }}>
-                <Tex latex={symbols.get(varKey(v))!} />
+                {v.source === 'ref' ? (
+                  <RefLink id={v.id} ctx={ctx}>
+                    <Tex latex={symbols.get(varKey(v))!} />
+                  </RefLink>
+                ) : (
+                  <Tex latex={symbols.get(varKey(v))!} />
+                )}
               </Box>
               <Box sx={{ minWidth: 0 }}>
                 <VarMeaning v={v} ctx={ctx} />
@@ -64,7 +75,14 @@ function VarMeaning<L>({ v, ctx }: { v: Var; ctx: ViewContext<L> }) {
   const value = v.unit !== undefined ? ctx.format(v.value, v.unit) : String(v.value)
   return (
     <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-      {title}: <b>{value}</b>
+      {v.source === 'ref' ? (
+        <RefLink id={v.id} ctx={ctx}>
+          {title}
+        </RefLink>
+      ) : (
+        title
+      )}
+      : <b>{value}</b>
     </Typography>
   )
 }

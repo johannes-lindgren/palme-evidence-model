@@ -41,6 +41,7 @@ export function TreeNode({
   exit,
   startCollapsed,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
+  actions,
   onClick,
   label,
   fallback = 'background.paper',
@@ -60,6 +61,8 @@ export function TreeNode({
   exit?: boolean
   startCollapsed?: boolean
   toggleLabel?: (open: boolean) => string
+  /** More buttons in the top right corner, left of the minus/plus (e.g. boxes or formula). */
+  actions?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
   label?: string
@@ -154,6 +157,11 @@ export function TreeNode({
         </Box>
       )}
       {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
+      {actions && (
+        <Box onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
+          {actions}
+        </Box>
+      )}
     </Paper>
   )
 }

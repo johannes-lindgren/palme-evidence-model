@@ -1,11 +1,14 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import type { StepResult, TreeResult, Unit } from '@repo/calc'
+import type { ChainResult, StepResult, TreeResult, Unit } from '@repo/calc'
 import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
 import { operation } from './operation'
 import { ChainFormula } from './Formula'
+import { DEF_ATTR } from './jump'
+import { RefLink } from './RefLink'
+import { DisplayToggle } from './DisplayToggle'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
 export interface ViewContext<L> {
@@ -22,6 +25,45 @@ export interface ViewContext<L> {
   formulaWhere?: string
   /** A number in a formula, as plain text (e.g. 14,000 or 0,25); defaults to whole numbers exactly, others to three significant figures. */
   formulaNumber?: (x: number) => string
+  /** Go to another tree (or named step) used here; defaults to scrolling to where it is defined on the page. */
+  onRef?: (id: string) => void
+  /** The tooltip of a link to another tree's definition. */
+  refLabel?: string
+  /** The label of a node's boxes/formula button: what a click does (formula: it is a formula now). */
+  displayLabel?: (formula: boolean) => string
+}
+
+const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
+
+/**
+ * A chain drawn as boxes or as one formula, switched by the button in its node's corner. The model's
+ * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
+ * brings back every nested box as it was left (collapsed, or itself switched to a formula).
+ */
+function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
+  const [formula, setFormula] = useState(r.chain.display === 'formula')
+  const label = (ctx.displayLabel ?? defaultDisplayLabel)(formula)
+  return {
+    formula,
+    // A single step is the same either way: no button.
+    action: r.steps.length > 1 || r.steps.some((s) => s.branches) ? <DisplayToggle formula={formula} onToggle={() => setFormula(!formula)} label={label} /> : undefined,
+    body: (
+      <>
+        <Box sx={{ display: formula ? 'none' : 'block' }}>
+          <Column blocks={chainBlocks(r, ctx)} />
+        </Box>
+        <Box sx={{ display: formula ? 'block' : 'none' }}>
+          <ChainFormula r={r} ctx={ctx} symbol={symbol} />
+        </Box>
+      </>
+    ),
+  }
+}
+
+/** The operand of a step, when it is another tree's result or a named step's value: its id. */
+const refId = <L,>(s: StepResult<L>['step']): string | undefined => {
+  const o = 'by' in s ? s.by : 'value' in s ? s.value : undefined
+  return typeof o === 'object' && 'ref' in o ? o.ref : undefined
 }
 
 /** A box (or group) and the value that comes out of it, written on the arrow below it. */
@@ -79,13 +121,15 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       {r.ref && (
         <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
           {r.ref.oneMinus && '1 − '}
-          {r.ref.title !== undefined && ctx.label(r.ref.title)}: <b>{ctx.format(r.ref.value, r.ref.unit)}</b>
+          {r.ref.title !== undefined && (refId(s) ? <RefLink id={refId(s)!} ctx={ctx}>{ctx.label(r.ref.title)}</RefLink> : ctx.label(r.ref.title))}: <b>{ctx.format(r.ref.value, r.ref.unit)}</b>
         </Typography>
       )}
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  return <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} body={body} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} body={body} />
+  // A named step can be used by other trees: mark where it is defined, so they can link to it.
+  return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
 
 /**
@@ -100,22 +144,31 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
       <Box sx={{ minWidth }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'stretch' }}>
           {r.branches!.map((b, n) => (
-            <Box key={n} sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <TreeNode
-                title={b.chain.title && ctx.label(b.chain.title)}
-                corner={ctx.format(b.value, b.unit)}
-                inside={b.chain.display === 'formula' ? <ChainFormula r={b} ctx={ctx} /> : <Column blocks={chainBlocks(b, ctx)} />}
-                exit
-                toggleLabel={ctx.toggleLabel}
-                fallback="transparent"
-                sx={{ flex: 1 }}
-              />
-              <Connector label={ctx.format(b.value, b.unit)} />
-            </Box>
+            <Branch key={n} b={b} ctx={ctx} />
           ))}
         </Box>
         <StepBox r={r} ctx={ctx} />
       </Box>
+    </Box>
+  )
+}
+
+/** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
+function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
+  const d = useDisplay(b, ctx)
+  return (
+    <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <TreeNode
+        title={b.chain.title && ctx.label(b.chain.title)}
+        corner={ctx.format(b.value, b.unit)}
+        inside={d.body}
+        actions={d.action}
+        exit
+        toggleLabel={ctx.toggleLabel}
+        fallback="transparent"
+        sx={{ flex: 1 }}
+      />
+      <Connector label={ctx.format(b.value, b.unit)} />
     </Box>
   )
 }
@@ -135,29 +188,34 @@ export function CalcTreeView<L>({
   corner?: string
 }) {
   const tree = result.tree
+  const d = useDisplay(result, ctx, tree.symbol)
   return (
-    <TreeNode
-      title={ctx.label(tree.title)}
-      description={tree.description && ctx.label(tree.description)}
-      links={ctx.treeLinks?.(tree.id)}
-      corner={corner ?? ctx.format(result.value, result.unit)}
-      exit={hideResult}
-      toggleLabel={ctx.toggleLabel}
-      fallback="action.hover"
-      inside={
-        /* Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them. */
-        <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
-          <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
-            {tree.display === 'formula' ? <ChainFormula r={result} ctx={ctx} symbol={tree.symbol} /> : <Column blocks={chainBlocks(result, ctx)} />}
-            {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
-            {!hideResult && (
-              <Box sx={column}>
-                <Connector label={ctx.format(result.value, result.unit)} head={false} />
-              </Box>
-            )}
+    // Marks where the tree is defined, so other trees can link to it.
+    <Box {...{ [DEF_ATTR]: tree.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>
+      <TreeNode
+        title={ctx.label(tree.title)}
+        description={tree.description && ctx.label(tree.description)}
+        links={ctx.treeLinks?.(tree.id)}
+        corner={corner ?? ctx.format(result.value, result.unit)}
+        exit={hideResult}
+        toggleLabel={ctx.toggleLabel}
+        fallback="action.hover"
+        actions={d.action}
+        inside={
+          /* Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them. */
+          <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
+            <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
+              {d.body}
+              {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
+              {!hideResult && (
+                <Box sx={column}>
+                  <Connector label={ctx.format(result.value, result.unit)} head={false} />
+                </Box>
+              )}
+            </Box>
           </Box>
-        </Box>
-      }
-    />
+        }
+      />
+    </Box>
   )
 }

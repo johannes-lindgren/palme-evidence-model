@@ -22,6 +22,7 @@ import {
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
+import { SetValueContext } from './components/setValue'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
@@ -144,7 +145,10 @@ export default function App() {
         </Alert>
         {/* The counts the suspect tabs build on: who and what could have been involved. */}
         <Section title={ui.factsTitle}>
-          <FactsSection model={model} values={values} onOpen={setOpen} />
+          {/* Inside the trees, input values can be typed in where they are written. */}
+          <SetValueContext value={setValue}>
+            <FactsSection model={model} values={values} onOpen={setOpen} />
+          </SetValueContext>
         </Section>
         {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
         <Box sx={{ mt: 3 }}>
@@ -180,7 +184,9 @@ export default function App() {
                 </Section>
               )}
               <Section title={ui.tree}>
-                <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+                <SetValueContext value={setValue}>
+                  <PersonTree model={model} result={result} hypId={hypOf(tab)} values={values} onChange={setValue} onToggle={toggle} onOpen={setOpen} />
+                </SetValueContext>
               </Section>
               {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
               <Section title={ui.otherEvidence}>

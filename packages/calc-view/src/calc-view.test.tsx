@@ -68,6 +68,13 @@ describe('CalcTreeView', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
+  it('offers boxes or a formula on a tree of more than one step, and not on a single step', () => {
+    expect(html('people')).toContain('aria-label="Show as a formula"')
+    expect(html('one')).toContain('aria-label="Show as a formula"')
+    const single = evaluateTrees([{ id: 's', title: 'Single', steps: [{ op: 'start', title: 'Only', value: 1, unit: 'guns' }] }], values)
+    expect(renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)).not.toContain('Show as a formula')
+  })
+
   it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
     expect(heads(html('people'))).toBe(2)
@@ -121,13 +128,18 @@ describe('formula display', () => {
   const r = evaluateTrees(formulaTrees, values)
   const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
 
-  it('draws a tree marked as a formula as its formula, numbers filled in, and its symbols instead of boxes', () => {
+  it('draws a tree marked as a formula as its formula, numbers filled in, and its symbols, keeping its boxes hidden', () => {
     const s = draw('h')
     // KaTeX keeps the LaTeX in its MathML annotation.
     expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
-    expect(s).toContain('H = \\frac{100{,}000 \\cdot 1}{0.5} \\approx \\text{200000 guns}')
-    expect(s).not.toContain('Within reach')
-    const at = order(s, ['where', 'inputs:reach', 'inputs:k', 'inputs:men'])
+    expect(s).toContain('\\displaystyle H = \\frac{100{,}000 \\cdot 1}{0.5}')
+    expect(s).toContain('\\approx \\text{200000 guns}')
+    // The boxes stay on the page, hidden, so switching back keeps them as they were.
+    expect(s).toContain('Within reach')
+    expect(s).toContain('aria-pressed="true"')
+    expect(s).toContain('aria-label="Show as boxes"')
+    const legend = s.slice(s.indexOf('>where<'))
+    const at = order(legend, ['where', 'inputs:reach', 'inputs:k', 'inputs:men'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
@@ -135,7 +147,9 @@ describe('formula display', () => {
   it('mixes: one branch as a formula that names another tree by its symbol, the other as boxes', () => {
     const s = draw('mixed')
     expect(s).toContain('H \\cdot 0.5')
-    expect(s).toContain('Handguns: <b>200000 guns</b>')
+    expect(s).toMatch(/<span[^>]*role="button"[^>]*>Handguns<\/span>: <b>200000 guns<\/b>/)
+    // The tree is marked where it is defined, for that link to jump to.
+    expect(draw('h')).toContain('data-calc-def="h"')
     expect(s).toContain('Illegal box')
   })
 })
