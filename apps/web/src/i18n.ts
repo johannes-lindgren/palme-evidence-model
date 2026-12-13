@@ -112,6 +112,17 @@ const en = {
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacks`),
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
+  doubt: {
+    title: 'Is it beyond reasonable doubt?',
+    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each labelled step to the right is ten times less doubt.',
+    doubtOf: (n: string) => `1 in ${n} doubt`,
+    offScale: 'Far below 50%, off the scale:',
+    tableTitle: 'Who would convict on this probability alone?',
+    tableLead: 'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
+    verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
+    footnote:
+      '≈ means on the line. The judges, all American, were surveyed three times: Simon & Mahan 1971 (89% on average, but split roughly into thirds at 100%, 90–95% and 80%), McCauliff 1982 (90.3%, 195 federal judges) and Hansberry et al. 2016 (90.1%, 124 judges). Jurors: Simon & Mahan 1971 (79%). The sayings "better n guilty go free than one innocent suffer" are read as the certainty they imply, n ÷ (n + 1); reading them that way is itself disputed. Swedish and US courts use the words without a number. Sources:',
+  },
   openQ: {
     intro:
       'Where we would like more input: questions to research, numbers that are guesses or need checking, and evidence that has no numbers yet. The lists of numbers and evidence update themselves as values get sources. Answers, sources and suggestions are welcome in the',
@@ -288,6 +299,17 @@ const sv: Ui = {
   revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357:or`),
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
+  doubt: {
+    title: 'Är det ställt utom rimligt tvivel?',
+    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje märkt steg åt höger är tio gånger mindre tvivel.',
+    doubtOf: (n: string) => `1 på ${n} tvivel`,
+    offScale: 'Långt under 50 %, utanför skalan:',
+    tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
+    tableLead: 'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
+    verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
+    footnote:
+      '≈ betyder på gränsen. Domarna, alla amerikanska, har tillfrågats i tre enkäter: Simon & Mahan 1971 (89 % i snitt, men ungefär en tredjedel vardera vid 100 %, 90–95 % och 80 %), McCauliff 1982 (90,3 %, 195 federala domare) och Hansberry m.fl. 2016 (90,1 %, 124 domare). Jurymedlemmar: Simon & Mahan 1971 (79 %). Talesätten "hellre n skyldiga fria än en oskyldig dömd" läses som den säkerhet de innebär, n ÷ (n + 1); den läsningen är i sig omstridd. Svenska och amerikanska domstolar använder orden utan siffra. Källor:',
+  },
   openQ: {
     intro:
       'Där vi vill ha mer underlag: frågor att utreda, siffror som är gissningar eller behöver kontrolleras, och bevis som ännu saknar siffror. Listorna över siffror och bevis uppdateras av sig själva när värden får källor. Svar, källor och förslag tas gärna emot i',
