@@ -205,6 +205,10 @@ export const stockholmHandguns: CalcTree<Text> = {
   id: 'stockholm_handguns',
   title: tx('Licensed handguns in Stockholm', 'Licensierade handeldvapen i Stockholm'),
   description: tx('Sweden’s licensed handguns, in proportion to Stockholm’s share of Sweden.', 'Sveriges licensierade handeldvapen, i proportion till Stockholms andel av Sverige.'),
+  // Plain arithmetic with no evidence in it: easier to read as one formula than as four boxes.
+  display: 'formula',
+  symbol: 'H',
+  symbols: { men_stockholm: 'M', share_men: 'p_{\\text{m}}', sweden_population: 'S', licensed_handguns_sweden: 'L' },
   steps: [
     { op: 'start', title: tx('Men in Stockholm', 'Män i Stockholm'), value: { input: 'men_stockholm' }, unit: 'people' },
     { op: 'divide', title: tx('Everyone in Stockholm', 'Alla i Stockholm'), line: tx('Divided by the share of men.', 'Delat med andelen män.'), by: { input: 'share_men' } },

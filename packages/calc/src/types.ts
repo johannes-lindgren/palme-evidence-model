@@ -44,12 +44,21 @@ export type Step<L> =
 export interface Chain<L> {
   title?: L
   steps: Step<L>[]
+  /**
+   * How to draw the chain: as boxes joined by arrows (the default), or as one formula with its variables
+   * listed under it. Short, purely numeric chains read better as a formula; steps that carry evidence as boxes.
+   */
+  display?: 'boxes' | 'formula'
+  /** Symbols for the formula, in LaTeX, by input id or ref id (e.g. { share_men: 'p_{m}' }). Others get x₁, x₂, … */
+  symbols?: Record<string, string>
 }
 
 export interface CalcTree<L> extends Chain<L> {
   id: string
   title: L
   description?: L
+  /** The tree's own symbol in LaTeX, for the left of its formula and wherever another formula uses it. */
+  symbol?: string
 }
 
 export interface StepResult<L> {
@@ -60,7 +69,7 @@ export interface StepResult<L> {
   /** The number the step used (its operand), when it has one. */
   operand?: number
   /** When the operand is another tree's result: that tree's title and its value (before any 1 − it). */
-  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean }
+  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string }
   /** Inputs the step reads or shows. */
   inputs: string[]
   branches?: ChainResult<L>[]
@@ -78,4 +87,4 @@ export interface TreeResult<L> extends ChainResult<L> {
 }
 
 /** Another tree's result, looked up by id. */
-export type RefLookup = (id: string) => { value: number; unit: Unit; title?: unknown }
+export type RefLookup = (id: string) => { value: number; unit: Unit; title?: unknown; symbol?: string }

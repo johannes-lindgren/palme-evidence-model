@@ -6,12 +6,12 @@ const noRefs: RefLookup = (id) => {
   throw new Error(`Unknown tree: ${id}`)
 }
 
-function operand(o: Operand, values: Values, refs: RefLookup): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean } } {
+function operand(o: Operand, values: Values, refs: RefLookup): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string } } {
   if (typeof o === 'number') return { value: o, inputs: [] }
   if ('ref' in o) {
     const r = refs(o.ref)
     const value = o.oneMinus ? 1 - r.value : r.value
-    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus } }
+    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol } }
   }
   const x = values[o.input] ?? NaN
   return { value: o.oneMinus ? 1 - x : x, inputs: [o.input] }
@@ -103,7 +103,7 @@ export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<s
         const owner = stepOwner.get(ref)
         if (owner && !byId.has(ref)) return stepValue(run(owner), ref)
         const x = run(ref)
-        return { value: x.value, unit: x.unit, title: x.tree.title }
+        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol }
       }),
       tree,
     }
@@ -120,7 +120,7 @@ export const refsFrom =
   <L>(results: Record<string, TreeResult<L>>): RefLookup =>
   (id) => {
     const r = results[id]
-    if (r) return { value: r.value, unit: r.unit, title: r.tree.title }
+    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol }
     const owner = Object.values(results).find((t) => findStep(t, id))
     if (!owner) throw new Error(`Unknown tree: ${id}`)
     return stepValue(owner, id)

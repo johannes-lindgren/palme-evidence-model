@@ -5,6 +5,7 @@ import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
 import { operation } from './operation'
+import { ChainFormula } from './Formula'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
 export interface ViewContext<L> {
@@ -17,6 +18,10 @@ export interface ViewContext<L> {
   treeLinks?: (treeId: string) => ReactNode
   /** The label of a node's minus/plus button. */
   toggleLabel?: (open: boolean) => string
+  /** The word above a formula's symbols ("where"). */
+  formulaWhere?: string
+  /** A number in a formula, as plain text (e.g. 14,000 or 0,25); defaults to whole numbers exactly, others to three significant figures. */
+  formulaNumber?: (x: number) => string
 }
 
 /** A box (or group) and the value that comes out of it, written on the arrow below it. */
@@ -99,7 +104,7 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
               <TreeNode
                 title={b.chain.title && ctx.label(b.chain.title)}
                 corner={ctx.format(b.value, b.unit)}
-                inside={<Column blocks={chainBlocks(b, ctx)} />}
+                inside={b.chain.display === 'formula' ? <ChainFormula r={b} ctx={ctx} /> : <Column blocks={chainBlocks(b, ctx)} />}
                 exit
                 toggleLabel={ctx.toggleLabel}
                 fallback="transparent"
@@ -115,7 +120,7 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
   )
 }
 
-/** A whole tree in a frame: title, description, the boxes, and the result on the last arrow. */
+/** A whole tree in a frame: title, description, the boxes (or its formula, when display is 'formula'), and the result on the last arrow. */
 export function CalcTreeView<L>({
   result,
   ctx,
@@ -143,7 +148,7 @@ export function CalcTreeView<L>({
         /* Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them. */
         <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
           <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
-            <Column blocks={chainBlocks(result, ctx)} />
+            {tree.display === 'formula' ? <ChainFormula r={result} ctx={ctx} symbol={tree.symbol} /> : <Column blocks={chainBlocks(result, ctx)} />}
             {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
             {!hideResult && (
               <Box sx={column}>

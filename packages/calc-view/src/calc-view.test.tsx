@@ -88,3 +88,54 @@ describe('CalcTreeView', () => {
     expect(operation(r.guns.steps[0], ctx)).toBeUndefined()
   })
 })
+
+describe('formula display', () => {
+  const formulaTrees: CalcTree<string>[] = [
+    {
+      id: 'h',
+      title: 'Handguns',
+      symbol: 'H',
+      display: 'formula',
+      symbols: { reach: 'N', men: 'p' },
+      steps: [
+        { op: 'start', title: 'Within reach', value: { input: 'reach' }, unit: 'people' },
+        { op: 'divide', title: 'Everyone', by: { input: 'men' } },
+        { op: 'times', title: 'Handguns', by: { input: 'k' }, unit: 'guns' },
+      ],
+    },
+    {
+      id: 'mixed',
+      title: 'Mixed',
+      steps: [
+        {
+          op: 'sum',
+          title: 'All guns',
+          branches: [
+            { title: 'As a formula', display: 'formula', steps: [{ op: 'start', title: 'H', value: { ref: 'h' }, unit: 'guns' }, { op: 'times', title: 'Half', by: 0.5 }] },
+            { title: 'As boxes', steps: [{ op: 'start', title: 'Illegal box', value: { input: 'illegal' }, unit: 'guns' }] },
+          ],
+        },
+      ],
+    },
+  ]
+  const r = evaluateTrees(formulaTrees, values)
+  const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
+
+  it('draws a tree marked as a formula as its formula, numbers filled in, and its symbols instead of boxes', () => {
+    const s = draw('h')
+    // KaTeX keeps the LaTeX in its MathML annotation.
+    expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
+    expect(s).toContain('H = \\frac{100{,}000 \\cdot 1}{0.5} \\approx \\text{200000 guns}')
+    expect(s).not.toContain('Within reach')
+    const at = order(s, ['where', 'inputs:reach', 'inputs:k', 'inputs:men'])
+    expect(at.every((x) => x >= 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it('mixes: one branch as a formula that names another tree by its symbol, the other as boxes', () => {
+    const s = draw('mixed')
+    expect(s).toContain('H \\cdot 0.5')
+    expect(s).toContain('Handguns: <b>200000 guns</b>')
+    expect(s).toContain('Illegal box')
+  })
+})
