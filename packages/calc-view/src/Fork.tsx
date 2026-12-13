@@ -4,7 +4,7 @@ import type { Block } from './CalcView'
 import { ArrowHead, ValueBadge } from './parts'
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
-export const FORK_MIN_WIDTH = 200
+export const FORK_MIN_WIDTH = 180
 
 /**
  * Independent pieces side by side, each with its value on the arrow under it, all joining in one box
@@ -18,7 +18,9 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
       <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
           {branches.map((b, n) => (
-            <Box key={n} sx={{ flex: w(n), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the
+            // outermost fork scrolls. With minWidth 0 a nested fork lost the gaps' worth and clipped its cards.
+            <Box key={n} sx={{ flex: w(n), minWidth: 'min-content', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <Box sx={{ width: '100%', display: 'flex', alignItems: 'flex-start' }}>{b.node}</Box>
               {/* The value on its own box's bottom edge; a shorter branch's line then runs down to the row's arrows. */}
               {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
