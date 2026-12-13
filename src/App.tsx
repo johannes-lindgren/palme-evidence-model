@@ -46,8 +46,8 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
   )
 }
 
-/** Where people can challenge the numbers and suggest improvements. Not set until the GitHub repository exists. */
-const ISSUES_URL: string | undefined = undefined
+/** Where people can challenge the numbers and suggest improvements. */
+const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
 /** One tab per suspect, nothing else. Shared evidence and inputs show inside each suspect's tree. */
 const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
