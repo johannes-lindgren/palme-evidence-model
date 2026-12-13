@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local copies of police PDFs (public on wpu.nu; kept out of the repo for size)
+docs/research/police-material/*/pdf/
