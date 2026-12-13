@@ -30,6 +30,8 @@ export interface ViewContext<L> {
   onRef?: (id: string) => void
   /** The tooltip of a link to another tree's definition. */
   refLabel?: string
+  /** Offer formulas (default). false: boxes only, with no boxes/formula switch, e.g. in an overview where the maths is in a detailed view. */
+  formulas?: boolean
   /** A vector (a list of numbers given as data): what it is and where it comes from. Defaults to its title and how many entries it has. */
   vector?: (v: Vector<L>) => ReactNode
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
@@ -39,21 +41,24 @@ export interface ViewContext<L> {
 const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
 
 /**
- * A chain drawn as boxes or as one formula, switched by the button in its node's corner. The model's
+ * A chain drawn as boxes or as one formula, switched by the button in its node's corner (boxes only when ctx.formulas is false). The model's
  * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
  * brings back every nested box as it was left (collapsed, or itself switched to a formula).
  */
 function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
-  const [formula, setFormula] = useState(r.chain.display === 'formula')
+  const offered = ctx.formulas !== false
+  const [formula, setFormula] = useState(offered && r.chain.display === 'formula')
   const label = ctx.displayLabel ?? defaultDisplayLabel
   return {
     formula,
     // A single step is the same either way: no switch.
     action:
-      r.steps.length > 1 || r.steps.some((s) => s.branches) ? (
+      offered && (r.steps.length > 1 || r.steps.some((s) => s.branches)) ? (
         <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
       ) : undefined,
-    body: (
+    body: !offered ? (
+      <Column blocks={chainBlocks(r, ctx)} />
+    ) : (
       <>
         <Box sx={{ display: formula ? 'none' : 'block' }}>
           <Column blocks={chainBlocks(r, ctx)} />

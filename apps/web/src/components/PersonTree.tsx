@@ -35,7 +35,8 @@ interface Props {
  */
 export default function PersonTree({ model, result, hypId, values, onOpen }: Props) {
   const { t, ui, f } = useI18n()
-  const ctx = useCalcContext(model, values, onOpen)
+  // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
+  const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
   const h = model.hypotheses.find((x) => x.id === hypId)!
   const name = who(h, t)
   // A person with more than one case (Andersson alone, Andersson hired): the result names the case; "not" means not him at all.
@@ -73,7 +74,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
       const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
       const ref = typeof o === 'object' && 'ref' in o ? o.ref : undefined
       if (!ref || !facts[ref] || own[ref]) return b
-      return { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} /> }
+      return { ...b, node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed formulas={false} corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} /> }
     })
   }
 
@@ -163,7 +164,7 @@ export default function PersonTree({ model, result, hypId, values, onOpen }: Pro
           title={model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id]}
           line={h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined}
           inputs={inputsFor(model, item, values, h.id).filter((id) => !shown.has(id))}
-          calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed />)}
+          calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed formulas={false} />)}
           corner={mine !== undefined && show(mine)}
           factor={
             relative &&
