@@ -62,6 +62,8 @@ export function makeFormat(lang: Lang): Format {
   const likelier = (x: number) => {
     if (!Number.isFinite(x) || x <= 0) return '–'
     const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
+    // Exactly 1 (e.g. evidence switched off): neither likelier nor less likely.
+    if (x === 1) return lang === 'sv' ? '1 gång så troligt' : '1× as likely'
     if (lang === 'sv') return x >= 1 ? `${part(x)} ggr troligare` : `${part(1 / x)} ggr mindre troligt`
     return x >= 1 ? `${part(x)}× likelier` : `${part(1 / x)}× less likely`
   }
