@@ -170,8 +170,8 @@ export default function App() {
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
-            <Typography variant="h3" component="div" sx={{ flex: 1 }}>
-              <Link component="button" variant="h3" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
+            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
+              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
                 {ui.appTitle}
               </Link>
             </Typography>
