@@ -1,7 +1,7 @@
 import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
 import { chipLatex, COMBINE_OPS, formulaOf, inlined, OPERATORS, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
-import { chainBlocks, computes } from './blocks'
+import { chainBlocks } from './blocks'
 import { Connector } from './parts'
 import { ExpandAllContext, TreeNode } from './node'
 import { operation } from './operation'
@@ -313,7 +313,12 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
 }
 
 /** How many columns a step's branches take: a branch that forks again takes one per branch inside it, so a deeper branch gets more room. */
-const columnsOf = <L,>(r: StepResult<L>): number => (r.branches ? r.branches.reduce((n, b) => n + chainColumns(inlined(b)), 0) : 1)
+const columnsOf = <L,>(r: StepResult<L>): number =>
+  r.branches ? r.branches.reduce((n, b) => n + chainColumns(inlined(b)), 0) : countedInputs(r) ?? 1
+
+/** A counted share (x of n) draws its inputs side by side, as a fork (CountedShare): one column each. */
+const countedInputs = <L,>(r: StepResult<L>): number | undefined =>
+  r.step.op === 'beta' && r.beta ? variablesOf(formulaOf({ chain: { steps: [r.step] }, steps: [r], value: r.value, unit: r.unit })).length : undefined
 const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.map(columnsOf))
 
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
@@ -373,20 +378,14 @@ export function CalcTreeView<L>({
 }) {
   const tree = result.tree
   const d = display(result, ctx, tree.symbol)
-  // Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them.
+  // Too wide for the screen (branches side by side): the boxes scroll sideways.
   const scroll = (content: ReactNode) => (
-    <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
-      <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
-        {content}
-        {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
-        {!hideResult && (
-          <Box sx={column}>
-            <Connector label={ctx.format(result.value, result.unit)} head={false} between={computes(result.steps[result.steps.length - 1])} />
-          </Box>
-        )}
-      </Box>
+    <Box sx={{ overflowX: 'auto' }}>
+      <Box sx={{ width: '100%', minWidth: 'fit-content' }}>{content}</Box>
     </Box>
   )
+  // A tree that stands alone has its value where every box has it: on the line leaving the card, folded or not.
+  const out = !hideResult
   return (
     // Marks where the tree is defined, so other trees can link to it.
     <Box {...{ [DEF_ATTR]: tree.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>
@@ -395,10 +394,10 @@ export function CalcTreeView<L>({
         description={tree.description && ctx.label(tree.description)}
         links={ctx.treeLinks?.(tree.id)}
         // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the
-        // arrow below when hideResult (shown in the corner only for a tree that stands alone, so it shows folded).
-        corner={corner ?? (hideResult ? undefined : ctx.format(result.value, result.unit))}
+        // arrow below (drawn by the caller when hideResult, else here).
+        corner={corner}
         value={!corner}
-        exit={hideResult}
+        exit={hideResult || out}
         startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}
         fallback="action.hover"
@@ -407,6 +406,12 @@ export function CalcTreeView<L>({
         startFormula={d.startFormula}
         displayLabel={d.displayLabel}
       />
+      {/* The tree's value: on the line out of its card, with no arrow into nothing. */}
+      {out && (
+        <Box sx={column}>
+          <Connector label={ctx.format(result.value, result.unit)} head={false} between={!!corner} />
+        </Box>
+      )}
     </Box>
   )
 }

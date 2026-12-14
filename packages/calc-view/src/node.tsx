@@ -348,7 +348,8 @@ function CardNode({
       {showInside && exit && !shown && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {sideCorner && (
-        <Box component="span" ref={cornerRef} sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
+        // Marked for checks over a whole view: a value belongs on the arrow below its card, not in its corner.
+        <Box component="span" ref={cornerRef} data-side-corner sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
           {corner}
         </Box>
       )}

@@ -116,7 +116,9 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     if (calcOnly && / class="[^"]*MuiPaper-root/.test(' ' + e.attrs) && !inBox() && !isCard(e)) found.push(`${name}: card drawn outside the shared box: "${text(e).slice(0, 70)}"`)
     if (calcOnly && / class="katex"/.test(' ' + e.attrs) && !inBox()) found.push(`${name}: maths drawn outside the shared box: "${text(e).slice(0, 40)}"`)
     if (calcOnly && e.tag === 'button' && !inBox()) found.push(`${name}: control drawn outside the shared box: "${val(e, 'aria-label') ?? text(e).slice(0, 40)}"`)
-    // 3. Descriptions are words: no equations.
+    // 3. A value is on the arrow below its box, never in the box's corner (where its controls go).
+    if (has(e, 'data-side-corner')) found.push(`${name}: value in a box's corner, not on its arrow: "${text(e).slice(0, 40)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
+    // 4. Descriptions are words: no equations.
     if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)
   }
   return found

@@ -21,7 +21,7 @@ export function Fork({ branches, join, weights, inner }: { branches: Block[]; jo
   const bare = isValidElement(join) && isBareOperation(join.props as Parameters<typeof isBareOperation>[0])
   const last = branches.length - 1
   // Half the gap between branches, so the joining line runs across it.
-  const halfGap = { xs: -0.375, sm: -0.625 }
+  const halfGap = { xs: '-3px', sm: '-5px' }
   return (
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
       <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
@@ -37,9 +37,10 @@ export function Fork({ branches, join, weights, inner }: { branches: Block[]; jo
               {b.out && <ValueBadge label={b.out} between={b.between} />}
               <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: 'text.secondary' }} />
               {bare ? (
-                <Box sx={{ alignSelf: 'stretch', display: 'flex', height: 2 }}>
-                  <Box sx={{ flex: 1, ml: n > 0 ? halfGap : 0, bgcolor: n > 0 ? 'text.secondary' : 'transparent' }} />
-                  <Box sx={{ flex: 1, mr: n < last ? halfGap : 0, bgcolor: n < last ? 'text.secondary' : 'transparent' }} />
+                // One segment: an outer branch's ends at its own line's outer edge (the centre ± 1px, under the whole 2px
+                // line), so the corner is square; an inner side runs on across half the gap to meet the next branch's.
+                <Box sx={{ alignSelf: 'stretch', position: 'relative', height: 2 }}>
+                  <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: 'text.secondary', left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
                 </Box>
               ) : (
                 <ArrowHead />
