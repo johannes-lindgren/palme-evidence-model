@@ -207,25 +207,25 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // The starting probability as one folded card: the count above, then why this person is one of them.
     const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
     const start = (): ReactNode => {
-      if (startMember && typeof startMember !== 'string') {
-        return (
-          <TreeNode
-            key={startMember.id}
-            title={t(startMember.title)}
-            description={(startMember.short ?? startMember.description) && t(startMember.short ?? startMember.description!)}
-            value
-            stacked
-            formula={priorFormula()}
-            inside={<Column blocks={priorBoxes()} />}
-            exit
-            startCollapsed
-            sx={{ flex: 1 }}
-            toggleLabel={ctx.toggleLabel}
-            displayLabel={ctx.displayLabel}
-          />
-        )
-      }
-      return <TreeNode key="start" title={ui.startOf(name)} value stacked formula={priorFormula()} inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} displayLabel={ctx.displayLabel} />
+      // Its group's title and text when the start is one, else "Starting probability: <name>".
+      const group = startMember && typeof startMember !== 'string' ? startMember : undefined
+      const text = group && (group.short ?? group.description)
+      return (
+        <TreeNode
+          key={group?.id ?? 'start'}
+          title={group ? t(group.title) : ui.startOf(name)}
+          description={text && t(text)}
+          value
+          stacked
+          formula={priorFormula()}
+          inside={<Column blocks={priorBoxes()} />}
+          exit
+          startCollapsed
+          sx={{ flex: 1 }}
+          toggleLabel={ctx.toggleLabel}
+          displayLabel={ctx.displayLabel}
+        />
+      )
     }
     // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
     const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node

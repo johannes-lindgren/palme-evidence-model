@@ -260,3 +260,33 @@ export const countedShareLatex = (): string => {
   const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, value: NaN, symbol })
   return toLatex({ kind: 'betaMean', x: v('x'), n: v('n') }, { variable: (x) => x.symbol!, closedForm: true })
 }
+
+/** The value of a constant expression (numbers, constants, sums, fractions, roots). */
+function constValue(e: Expr): number {
+  switch (e.kind) {
+    case 'num':
+    case 'const':
+      return e.value
+    case 'oneMinus':
+      return 1 - constValue(e.x)
+    case 'sum':
+      return e.terms.reduce((s, t) => (t.minus ? s - constValue(t.x) : s + constValue(t.x)), 0)
+    case 'frac':
+      return e.num.reduce((p, x) => p * constValue(x), 1) / e.den.reduce((p, x) => p * constValue(x), 1)
+    case 'square':
+      return constValue(e.x) ** 2
+    case 'sqrt':
+      return Math.sqrt(constValue(e.x))
+    default:
+      throw new Error(`not a constant: ${e.kind}`)
+  }
+}
+
+/**
+ * A constant operand (√(π/2), 1 − 1/7) from its expression: its value and its LaTeX both from the AST, so the
+ * two cannot disagree. Bracketed when it is a sum, so it reads right as a factor.
+ */
+export function constantOf(e: Expr): { constant: number; tex: string } {
+  const tex = toLatex(e, { variable: () => '?' })
+  return { constant: constValue(e), tex: e.kind === 'sum' || e.kind === 'oneMinus' ? `\\left(${tex}\\right)` : tex }
+}

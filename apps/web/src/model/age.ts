@@ -1,4 +1,5 @@
 import { tx, type Text } from '../i18n'
+import { witnessSaid, witnessUnsure } from './witnessFit'
 import type { CalcTree, Chain } from '@repo/calc'
 import { MEN_BY_AGE_1985, MEN_BY_AGE_VECTOR } from '../data/stockholmMen'
 import { WITNESS_AGE_VECTOR, WITNESS_AGES, witnessCentre, type WitnessAge } from '../data/witnessAges'
@@ -107,71 +108,18 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
 export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
   const at = comparedAge(v, suspect)
   const n = WITNESS_AGES.length
-  const said: CalcTree<Text> = {
-    id: 'witness_centre',
-    title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'),
-    description: tx('The average of what they said (a range: its middle).', 'Medelvärdet av vad de sa (ett spann: dess mitt).'),
-    symbol: '\\mu',
-    steps: [{ op: 'average', title: tx(`The average of the ${n} witnesses`, `Medelvärdet av de ${n} vittnena`), over: WITNESS_AGE_VECTOR, unit: 'years' }],
-  }
-  const unsure: CalcTree<Text> = {
+  const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years')
+  const unsure = witnessUnsure({
     id: 'witness_sd',
-    title: tx('How unsure they are, together (SD)', 'Hur osäkra de är, tillsammans (SD)'),
-    description: tx(
-      'More witnesses average out their own errors, but not what they share: the same dark street, the same man, the same coat. So seven witnesses are not seven separate checks.',
-      'Fler vittnen jämnar ut sina egna fel, men inte det de delar: samma mörka gata, samma man, samma rock. Sju vittnen är alltså inte sju separata kontroller.',
-    ),
-    // One witness's error as an SD, squared, minus the part of it that averages out: a formula reads faster than the boxes.
-    display: 'formula',
-    symbol: '\\sigma',
-    symbols: { age_witness_mean_error: 'e', age_witness_disagreement_sd: 's', witness_error_sd: 'T' },
-    steps: [
-      {
-        op: 'sum',
-        title: tx('Variance left', 'Kvar av variansen'),
-        line: tx('Variances add up, SDs don’t.', 'Varianser kan adderas, inte SD.'),
-        unit: '',
-        branches: [
-          {
-            title: tx('One witness’s error, squared', 'Ett vittnes fel, i kvadrat'),
-            steps: [
-              { op: 'start', title: tx('How far off one witness is, on average', 'Hur fel ett vittne har, i snitt'), value: { input: 'age_witness_mean_error' }, unit: 'years' },
-              {
-                op: 'times',
-                title: tx('As a bell curve’s SD', 'Som en klockkurvas SD'),
-                line: tx('The same uncertainty, other unit: SD = average miss × √(π/2), about 1.25.', 'Samma osäkerhet, annan enhet: SD = snittfel × √(π/2), ungefär 1,25.'),
-                by: { constant: Math.sqrt(Math.PI / 2), tex: '\\sqrt{\\pi/2}' },
-                unit: 'years',
-                id: 'witness_error_sd',
-              },
-              { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
-            ],
-          },
-          {
-            title: tx('Minus what averages out', 'Minus det som jämnas ut'),
-            negate: true,
-            steps: [
-              {
-                op: 'start',
-                title: tx('Their own errors', 'Deras egna fel'),
-                line: tx('How much they disagree with each other.', 'Hur mycket de skiljer sig från varandra.'),
-                value: { input: 'age_witness_disagreement_sd' },
-                unit: 'years',
-              },
-              { op: 'min', title: tx('At most the whole error', 'Högst hela felet'), by: { ref: 'witness_error_sd' } },
-              { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
-              {
-                op: 'times',
-                title: tx(`The part that averages out over ${n}`, `Den del som jämnas ut över ${n}`),
-                by: { constant: 1 - 1 / n, tex: `\\left(1 - \\frac{1}{${n}}\\right)` },
-              },
-            ],
-          },
-        ],
-      },
-      { op: 'sqrt', title: tx('Square root, back to years', 'Kvadratroten, tillbaka till år'), unit: 'years' },
-    ],
-  }
+    n,
+    unit: 'years',
+    shared: tx('the same dark street, the same man, the same coat', 'samma mörka gata, samma man, samma rock'),
+    meanError: 'age_witness_mean_error',
+    disagreement: 'age_witness_disagreement_sd',
+    errorSdId: 'witness_error_sd',
+    symbols: { meanError: 'e', disagreement: 's', errorSd: 'T' },
+    backTo: tx('years', 'år'),
+  })
   // How well an age fits the witnesses: the bell curve around what they said, as wide as how unsure they are.
   const curve = { centre: { ref: said.id }, sd: { ref: unsure.id } } as const
   const menAverage: CalcTree<Text> = {
