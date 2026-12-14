@@ -323,7 +323,15 @@ export const gunTypeOnly: CalcTree<Text> = {
   steps: [
     { op: 'start', title: competingGuns.title, value: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
-    { op: 'reciprocal', title: tx('His gun, one of them', 'Hans vapen, ett av dem'), unit: 'probability' },
+    {
+      op: 'reciprocal',
+      title: tx('His gun, one of them', 'Hans vapen, ett av dem'),
+      line: tx(
+        'The murder weapon is one of these guns, and by the weapon type alone each is as likely as any other. His is one of them, so his chance is 1 divided by how many there are.',
+        'Mordvapnet är ett av de här vapnen, och enbart efter vapentypen är vart och ett lika troligt som något annat. Hans är ett av dem, så hans chans är 1 delat med hur många de är.',
+      ),
+      unit: 'probability',
+    },
   ],
 }
 
@@ -344,7 +352,15 @@ export const gunWithHoldout: CalcTree<Text> = {
     { op: 'beta', title: tx('How often an innocent owner holds out', 'Hur ofta en oskyldig ägare håller sig undan'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
     { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
-    { op: 'reciprocal', title: tx('His gun’s share', 'Hans vapens andel'), unit: 'probability' },
+    {
+      op: 'reciprocal',
+      title: tx('His gun’s share', 'Hans vapens andel'),
+      line: tx(
+        'Each gun is weighed by how well it fits all that is known: his counts as a whole gun, each competing one only as much as the chance that Andersson, innocent, would still have held out. His chance is his 1 divided by the total weight.',
+        'Varje vapen vägs efter hur väl det stämmer med allt som är känt: hans räknas som ett helt vapen, varje konkurrerande bara så mycket som chansen att Andersson, oskyldig, ändå hade hållit sig undan. Hans chans är hans 1 delat med den totala vikten.',
+      ),
+      unit: 'probability',
+    },
   ],
 }
 
