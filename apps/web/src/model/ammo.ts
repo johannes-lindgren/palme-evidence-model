@@ -29,7 +29,7 @@ export function ammoCalc(v: Values): ItemCalc {
     parts: [
       {
         id: 'mp_factor',
-        title: tx('Metal Piercing: a × m ÷ the share', 'Metal Piercing: a × m ÷ andelen'),
+        title: tx('Metal Piercing: his access times the lot match, divided by the share', 'Metal Piercing: hans tillgång gånger partimatchningen, delat med andelen'),
         description: tx(
           `The share s of .357 owners with these rounds is counted as x of n, so it is uncertain: Beta(x + 1, n − x + 1). For anyone else with a .357 the chance is its mean, (x + 1) ÷ (n + 2). If the share is as low or as high as it plausibly is (5% to 95%), the factor is ×${r(lo)} to ×${r(hi)}.`,
           `Andelen s av .357-ägarna med de här patronerna räknas som x av n, så den är osäker: Beta(x + 1, n − x + 1). För vem som helst annan med en .357 är sannolikheten dess medelvärde, (x + 1) ÷ (n + 2). Om andelen är så låg eller så hög som den rimligen kan vara (5 % till 95 %) blir faktorn ×${r(lo)} till ×${r(hi)}.`,

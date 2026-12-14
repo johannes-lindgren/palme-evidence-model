@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Box, Typography } from '@mui/material'
 import { evaluateGraph } from '@repo/calc'
-import { Connector, graphBlock, GraphOpChip, NestRoot, TreeNode, useGraphFolds, type GraphViewContext } from '@repo/calc-view'
+import { Connector, graphBlock, GraphFormula, GraphOpChip, NestRoot, TreeNode, useGraphFolds, type GraphViewContext } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities } from '../model/demo'
 
@@ -66,7 +66,8 @@ export default function ModelOverview() {
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
   }
-  const model = graphBlock(graph, gctx)
+  // The model card folds and switches to a formula for the graph it holds, so the graph's own card does not.
+  const model = graphBlock(graph, gctx, { inner: true })
 
   return (
     <Box>
@@ -89,7 +90,7 @@ export default function ModelOverview() {
             }
           />
           <Connector />
-          <TreeNode exit title={o.model} description={o.modelText} inside={model.node} />
+          <TreeNode exit title={o.model} description={o.modelText} inside={model.node} formula={<GraphFormula r={graph} ctx={gctx} />} displayLabel={gctx.displayLabel} toggleLabel={gctx.toggleLabel} />
           <Connector label={model.out} />
           <TreeNode value title={o.output} description={o.outputText} body={<DemoTable rows={DEMO_CASES.map((k) => [d[k], f.chance(all[k])])} />} />
         </Box>

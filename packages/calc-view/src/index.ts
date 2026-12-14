@@ -2,7 +2,7 @@
 export { CalcTreeView, Column, GRAPH_OP_SIGN, GraphOpChip, SHARE_LATEX, ShareChip, StepBox, startsFolded, type Block, type Folds, type ViewContext } from './CalcView'
 export { chainBlocks } from './blocks'
 export { ArrowHead, Connector, NestRoot, NodeCard, ValueBadge } from './parts'
-export { OperationChip, TreeNode } from './node'
+export { ExpandAllContext, OperationChip, TreeNode } from './node'
 export { Legend, type OperatorInfo } from './Legend'
 export { cornerSx, useNest } from './nest'
 export { operation } from './operation'

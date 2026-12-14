@@ -1,3 +1,4 @@
+import { OPERATORS } from './operators'
 import { totalOf } from './evaluate'
 import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
 
@@ -93,14 +94,15 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
       e = { kind: 'betaMean', x, n }
     }
     else if (step.op === 'sum') {
-      const parts = (s.branches ?? []).map((b) => ({ x: formulaOf(b, each), minus: b.chain.negate }))
-      e = parts.length === 1 && !parts[0].minus ? parts[0].x : { kind: 'sum', terms: parts }
+      const bs = s.branches ?? []
+      e = OPERATORS.sum.expr(
+        bs.map((b) => formulaOf(b, each)),
+        bs.map((b) => !!b.chain.negate),
+      )
     } else if (step.op === 'product') {
-      const parts = (s.branches ?? []).map((b) => formulaOf(b, each))
-      e = parts.length === 1 ? parts[0] : { kind: 'frac', num: parts, den: [] }
+      e = OPERATORS.product.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
     } else if (step.op === 'share') {
-      const parts = (s.branches ?? []).map((b) => formulaOf(b, each))
-      e = { kind: 'frac', num: [parts[0]], den: [{ kind: 'sum', terms: parts.map((x) => ({ x })) }] }
+      e = OPERATORS.share.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
     } else if (step.op === 'average') {
       const of = vectorVar(step.over)
       e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }), n: step.over.entries.length }

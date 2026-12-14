@@ -1,9 +1,9 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useContext, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import { chipLatex, formulaOf, inlined, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { chipLatex, COMBINE_OPS, formulaOf, inlined, OPERATORS, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
-import { TreeNode } from './node'
+import { ExpandAllContext, TreeNode } from './node'
 import { operation } from './operation'
 import { ChainFormula, Tex } from './Formula'
 import { Fork } from './Fork'
@@ -65,7 +65,7 @@ export interface ViewContext<L> {
 const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
 
 /** A share in symbols: each value over the sum of all (the 1-norm). */
-export const SHARE_LATEX = 'x / \\lVert x \\rVert_1'
+export const SHARE_LATEX = OPERATORS.share.sign
 
 /** The chip of a share: the same wherever a share is drawn. */
 export const ShareChip = () => (
@@ -75,15 +75,13 @@ export const ShareChip = () => (
 )
 
 /** Each graph operation's sign, as its chip and the legend show it (maths between dollar signs). */
-export const GRAPH_OP_SIGN: Record<GraphOp, string> = { sum: 'Σ', product: 'Π', ratio: 'a ÷ b', normalise: `$${SHARE_LATEX}$` }
+export const GRAPH_OP_SIGN = Object.fromEntries(COMBINE_OPS.map((op) => [op, `$${OPERATORS[op].sign}$`])) as Record<GraphOp, string>
 
-/** A graph operation's chip, from the one table of signs. */
+/** An operator's chip: its sign from the one definition of the operator (operators.ts), in chains and graphs alike. */
 export function GraphOpChip({ op }: { op: GraphOp }) {
-  if (op === 'normalise') return <ShareChip />
-  if (op === 'ratio') return <>{GRAPH_OP_SIGN.ratio}</>
   return (
-    <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-      {GRAPH_OP_SIGN[op]}
+    <Box component="span" sx={{ fontSize: op === 'sum' || op === 'product' ? '1.25rem' : '1.1rem', lineHeight: 1 }}>
+      <Tex latex={OPERATORS[op].sign} />
     </Box>
   )
 }
@@ -173,8 +171,23 @@ const oneMinusInput = <L,>(s: StepResult<L>['step']) => {
   return typeof o === 'object' && 'input' in o && !!o.oneMinus
 }
 
-/** One step as a node: title, grey line(s), its inputs, and what it does (× 483) in its corner. */
-export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
+/** A step that joins branches drawn above it: whether they are drawn, and its fold and formula switch. */
+interface StepJoin {
+  open: boolean
+  onToggle: (open: boolean) => void
+  /** The step alone as a formula; none where formulas are not offered. */
+  formula?: ReactNode
+  asFormula: boolean
+  onFormula: (formula: boolean) => void
+  /** The branches are drawn above (open, as boxes). */
+  boxes: boolean
+}
+
+/**
+ * One step as a node: title, grey line(s), its inputs, and what it does (× 483) in its corner. `join`: the step joins
+ * branches drawn above it, and folds and switches to its formula for them.
+ */
+export function StepBox<L>({ r, ctx, join }: { r: StepResult<L>; ctx: ViewContext<L>; join?: StepJoin }) {
   const s = r.step
   const body = (
     <>
@@ -208,7 +221,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
   if (s.op === 'beta' && r.beta) return <CountedShare r={r} ctx={ctx} />
   // A start that is another calculation's value is that calculation, drawn exactly as if it were written here.
   if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return <ChainCard b={r.ref.result as ChainResult<L>} ctx={ctx} reused />
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'sum' || s.op === 'product' || s.op === 'share' ? <GraphOpChip op={s.op} /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'average' || s.op === 'beta'} arrowsBeside={(s.op === 'sum' || s.op === 'product' || s.op === 'share') && (!join || join.boxes)} body={body} {...(join && { inputsAbove: true, open: join.open, onToggle: join.onToggle, toggleLabel: ctx.toggleLabel, ...(join.formula && { formula: join.formula, asFormula: join.asFormula, onFormula: join.onFormula, displayLabel: ctx.displayLabel ?? defaultDisplayLabel }) })} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -253,7 +266,7 @@ function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) 
       title={ctx.label(s.title)}
       description={s.line && ctx.label(s.line)}
       value
-      inside={<Fork branches={vars.map(input)} join={operationBox} />}
+      inside={<Fork inner branches={vars.map(input)} join={operationBox} />}
       formula={ctx.formulas !== false ? <ChainFormula r={one} ctx={ctx} /> : undefined}
       displayLabel={ctx.displayLabel ?? defaultDisplayLabel}
       toggleLabel={ctx.toggleLabel}
@@ -270,6 +283,17 @@ function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) 
  * unbroken from its last box, down to the frame's edge, across it, and into the sum box.
  */
 export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
+  // The step folds and switches to its formula like every box with inputs: folded or as a formula, it stands alone
+  // (the formula inside it, the step alone, built like CountedShare's); open as boxes, the branches are drawn above it.
+  const expandAll = useContext(ExpandAllContext)
+  const [ownOpen, setOpen] = useState(true)
+  const [asFormula, setFormula] = useState(false)
+  const open = expandAll || ownOpen
+  const offered = ctx.formulas !== false
+  const boxes = open && !(offered && asFormula)
+  const one: ChainResult<L> = { chain: { steps: [r.step] }, steps: [r], value: r.value, unit: r.unit }
+  const join: StepJoin = { open, onToggle: setOpen, formula: offered ? <ChainFormula r={one} ctx={ctx} /> : undefined, asFormula, onFormula: setFormula, boxes }
+  if (!boxes) return <StepBox r={r} ctx={ctx} join={join} />
   // Branches always sit side by side and each needs room; the tree around them scrolls sideways.
   const minWidth = columnsOf(r) * BRANCH_MIN_WIDTH
   return (
@@ -280,7 +304,9 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
             <Branch key={n} b={inlined(b)} reused={inlined(b) !== b} ctx={ctx} />
           ))}
         </Box>
-        <StepBox r={r} ctx={ctx} />
+        <Box data-fork-join sx={{ display: 'contents' }}>
+          <StepBox r={r} ctx={ctx} join={join} />
+        </Box>
       </Box>
     </Box>
   )

@@ -49,7 +49,8 @@ export function Legend({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Paper component="aside" variant="outlined" sx={{ px: 1.5, py: 1, ...sx }}>
+    // Marked for checks over a whole view: the key to the boxes, not a box of the calculation.
+    <Paper component="aside" variant="outlined" data-calc-legend sx={{ px: 1.5, py: 1, ...sx }}>
       <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.25 }}>
         {title}
       </Typography>

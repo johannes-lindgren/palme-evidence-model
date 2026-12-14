@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { ReactNode } from 'react'
+import { ExpandAllContext } from '@repo/calc-view'
+import { I18nContext, makeI18n } from './i18n'
+import { handoverModel as model } from './model/handover'
+import { evaluate, valuesOf } from './model/bayes'
+import type { EvidenceItem } from './model/types'
+import PersonTree from './components/PersonTree'
+import FactsSection from './components/FactsSection'
+import ModelOverview from './components/ModelOverview'
+import { EvidenceCard } from './components/EvidenceList'
+import { EQUATION } from './data/equation'
+
+/**
+ * Every view of the app drawn at once, with every box open, and every box in it checked against the rules the
+ * shared box (calc-view's TreeNode) keeps. A view that draws a box of its own, or a box that lacks a control,
+ * fails here, whichever view it is in.
+ */
+
+interface El {
+  tag: string
+  attrs: string
+  children: (El | string)[]
+  parent?: El
+}
+
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
+
+/** React's static markup as a tree of elements. */
+function parse(html: string): El {
+  const root: El = { tag: 'root', attrs: '', children: [] }
+  let cur = root
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g)) {
+    if (m[5] !== undefined) {
+      cur.children.push(m[5])
+      continue
+    }
+    if (m[1]) {
+      while (cur.parent && cur.tag !== m[2]) cur = cur.parent
+      if (cur.parent) cur = cur.parent
+      continue
+    }
+    const el: El = { tag: m[2], attrs: m[3], children: [], parent: cur }
+    cur.children.push(el)
+    if (!m[4] && !VOID.has(m[2])) cur = el
+  }
+  return root
+}
+
+const attr = (e: El, name: string) => e.attrs.match(new RegExp(`(?:^|\\s)${name}(?:="([^"]*)")?(?=\\s|$)`))
+const has = (e: El, name: string) => !!attr(e, name)
+const val = (e: El, name: string) => attr(e, name)?.[1]
+const elements = (e: El): El[] => e.children.flatMap((c) => (typeof c === 'string' ? [] : [c, ...elements(c)]))
+const text = (e: El): string =>
+  e.children
+    .map((c) => (typeof c === 'string' ? c : text(c)))
+    .join(' ')
+    .replace(/&#x27;|&#39;/g, '’')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+const ancestors = (e: El): El[] => (e.parent ? [e.parent, ...ancestors(e.parent)] : [])
+const isCard = (e: El) => has(e, 'data-calc-node') && val(e, 'data-calc-node') !== 'bare'
+/** A box that folds and switches between boxes and a formula: what it holds is covered. */
+const full = (e: El) => isCard(e) && val(e, 'data-fold') === '1' && val(e, 'data-switch') === '1'
+/** A box's name, for the report: its title, or the start of its text. */
+const nameOf = (e: El) => text(elements(e).find((x) => x.tag === 'p') ?? e).slice(0, 70)
+
+
+function draw(node: ReactNode) {
+  return renderToStaticMarkup(
+    <I18nContext value={makeI18n('en', () => {})}>
+      <ExpandAllContext value={true}>{node}</ExpandAllContext>
+    </I18nContext>,
+  )
+}
+
+const values = valuesOf(model)
+const counted = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
+const all = new Set(model.items.filter(counted).map((i) => i.id))
+const result = evaluate(model, values, all)
+const noop = () => {}
+const suspects = ['andersson', 'engstrom', 'pettersson']
+
+/** Each view, by name: the parts of the page that draw calculations. The evidence dialog is drawn per counted item. */
+const views: [string, ReactNode, boolean][] = [
+  ...suspects.map((s): [string, ReactNode, boolean] => [`${s}'s tree`, <PersonTree model={model} result={result} full={result} off={new Set()} hypId={`${s}_alone`} values={values} onChange={noop} />, true]),
+  ['shared calculations', <FactsSection model={model} values={values} />, true],
+  ['how the model works', <ModelOverview />, true],
+  ...model.items
+    .filter(counted)
+    .map((i): [string, ReactNode, boolean] => [`evidence dialog: ${i.id}`, <EvidenceCard item={i} props={{ model, full: result, hyps: ['andersson_alone'], values, onChange: noop, enabled: all, onToggle: noop }} />, false]),
+]
+
+/** What breaks the rules in one view. `calcOnly`: the whole view is calculation, so every card, formula and button must be the shared box's. */
+function check(name: string, html: string, calcOnly: boolean): string[] {
+  const els = elements(parse(html))
+  const found: string[] = []
+  for (const e of els) {
+    // 1. A box with inputs, inside it or above it (a fork's join), folds and switches to a formula, itself or a box around it.
+    if (isCard(e) && val(e, 'data-inputs') === 'inside' && !full(e) && !ancestors(e).some(full))
+      found.push(`${name}: box with inputs inside, no fold or formula switch: "${nameOf(e)}"`)
+    // A fork's join folds and switches itself; only the join of a fork that is a card's whole inside leaves that to the card.
+    if (has(e, 'data-fork-join')) {
+      const join = elements(e).find((x) => has(x, 'data-calc-node'))
+      const holder = ancestors(e).find(isCard)
+      const covered = val(e, 'data-fork-join') === 'inner' ? !!holder && full(holder) : !!join && full(join)
+      if (join && !covered) found.push(`${name}: box with inputs above it, no fold or formula switch: "${nameOf(join)}"`)
+    }
+    // 2. Cards, formulas and buttons are the shared box's own.
+    // The legend is calc-view's own key to the boxes, so its sample chips and button count as the shared box's.
+    const ours = (x: El) => isCard(x) || has(x, 'data-calc-legend')
+    const inBox = () => ours(e) || ancestors(e).some(ours)
+    if (calcOnly && / class="[^"]*MuiPaper-root/.test(' ' + e.attrs) && !inBox() && !isCard(e)) found.push(`${name}: card drawn outside the shared box: "${text(e).slice(0, 70)}"`)
+    if (calcOnly && / class="katex"/.test(' ' + e.attrs) && !inBox()) found.push(`${name}: maths drawn outside the shared box: "${text(e).slice(0, 40)}"`)
+    if (calcOnly && e.tag === 'button' && !inBox()) found.push(`${name}: control drawn outside the shared box: "${val(e, 'aria-label') ?? text(e).slice(0, 40)}"`)
+    // 3. Descriptions are words: no equations.
+    if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)
+  }
+  return found
+}
+
+/** Each view's markup, drawn once (drawing them all takes seconds) and shared by the tests. */
+let drawn: [string, string, boolean][] | undefined
+const drawAll = () => (drawn ??= views.map(([name, node, calcOnly]) => [name, draw(node), calcOnly]))
+
+describe('every view', () => {
+  it('draws boxes', { timeout: 60_000 }, () => {
+    for (const [name, html] of drawAll().slice(0, 5)) expect(html, name).toContain('data-calc-node')
+    // Both kinds of fork are drawn, so the rule for their joins is checked.
+    const html = drawAll().map(([, h]) => h).join('')
+    expect(html).toContain('data-fork-join=""')
+    expect(html).toContain('data-fork-join="inner"')
+  })
+
+  it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
+    const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
+    expect(found).toEqual([])
+  })
+})

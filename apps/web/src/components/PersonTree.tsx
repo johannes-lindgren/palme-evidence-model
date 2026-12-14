@@ -276,6 +276,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     chanceItWas: ui.chanceItWas,
     bayes: ui.overview.result,
     shareNote: ui.shareNote,
+    weight: ui.weightOf,
+    weightNote: ui.weightNote,
     sumNote: ui.sumNote,
   }
   const graph = evaluateGraph(personGraph(model, full, hypId, words, off))
@@ -342,7 +344,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
   const used = useMemo(() => inputsUsed(model, values, enabled, hypId), [model, values, enabled, hypId])
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
-  const starts = graph.node.op === 'normalise' && graph.inputs[0].node.op === 'sum' ? graph.inputs[0] : undefined
+  const mine = graph.node.op === 'share' ? graph.inputs[0] : undefined
+  const starts = mine?.inputs[0]?.node.op === 'sum' ? mine.inputs[0] : undefined
   const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
 
   return (
