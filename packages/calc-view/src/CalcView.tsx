@@ -158,8 +158,13 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
         </>
       )}
       {r.inputs.length > 0 && !(s.op === 'beta' && s.where) && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
-      {/* A share counted as x of n: the formula in symbols, then what each symbol is. Its value is in the box below. */}
-      {s.op === 'beta' && r.beta && (
+    </>
+  )
+  // A share counted as x of n: the formula in symbols, then what each symbol is. Its value is in the box below.
+  // It is the box's inside, so it folds, and shows as the step's formula with its numbers, like every card with maths.
+  const math = s.op === 'beta' && r.beta && (
+    <>
+      {(
         <Box sx={{ mt: 0.5 }}>
           <Tex display latex={`\\frac{x + 1}{n + 2}`} />
           {s.where && (
@@ -183,7 +188,8 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       )}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
+  const asFormula = math && ctx.formulas !== false ? <ChainFormula r={{ chain: { steps: [s] }, steps: [r], value: r.value, unit: r.unit }} ctx={ctx} /> : undefined
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} inside={math || undefined} formula={asFormula} displayLabel={ctx.displayLabel ?? defaultDisplayLabel} toggleLabel={ctx.toggleLabel} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
