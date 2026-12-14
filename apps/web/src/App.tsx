@@ -247,6 +247,12 @@ export default function App() {
                   </Stack>
                 </Section>
               </Box>
+              {/* How the model works, before its results. */}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.overview.title}>
+                  <ModelOverview />
+                </Section>
+              </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
               {full && (
                 <Box sx={{ mb: 3 }}>
