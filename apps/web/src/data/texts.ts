@@ -58,8 +58,11 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     sourceSv: 'per icke-ägare',
   },
   coat_prob: {
-    label: tx('Probability that the killer wore a long coat rather than a padded jacket', 'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka'),
-    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
+    label: tx(
+      'Probability that the killer wore a long coat rather than a padded jacket, judged from the witnesses alone',
+      'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena',
+    ),
+    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga), 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
   },
   q_coat: {
     label: tx('Share of men out that night wearing a long dark coat', 'Andel män ute den kvällen som bar en lång mörk rock'),
@@ -641,7 +644,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Klädsel (rock eller jacka)',
     description:
       'De flesta vittnen beskrev en mörk knälång rock som fladdrade när han sprang; några nämnde en mössa. Lisbeth Palme, det närmaste vittnet, sa en blå vadderad jacka (kanske chock, en händelse på sekunder, gatubelysningens färger eller att hon såg någon annan – eller så hade hon rätt).',
-    formula: 'c = sannolikheten för rock, q = andelen män ute den kvällen som bar vardera. LR = c·P(bär rock)/q_rock + (1−c)·P(bär jacka)/q_jacka. Äger bara den ena: P(bär den) = 1. Äger båda: han bär vardera lika ofta som män i allmänhet (q_rock, q_jacka), så LR = 1.',
+    formula: 'c = sannolikheten för rock, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga); k = c/(1−c) är hur många gånger troligare vittnenas uppgifter är om han bar rock. q = andelen män ute den kvällen som bar vardera. LR = (P(bär rock)·k + P(bär jacka)) / (q_rock·k + q_jacka). Äger bara den ena: P(bär den) = 1. Äger båda: han bär vardera lika ofta som män i allmänhet (q_rock, q_jacka), så LR = 1.',
     comment:
       'Februarinatt: rockar nästan överallt, så svagt. Vittnen som säger ”rock” multipliceras bara om de är oberoende (samma ögonblick, samma ljus, kan ha pratat med varandra), så i praktiken mycket mindre.',
   },

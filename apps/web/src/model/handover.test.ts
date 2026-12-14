@@ -135,11 +135,14 @@ describe('handover model', () => {
     expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
-  it('clothing (c = 0.85, q_coat 0.8): owning both is exactly 1, coat only c/q_coat ≈ 1.06, jacket only (1−c)/q_jacket = 0.75', () => {
+  it('clothing (c = 0.85 from the witnesses alone, q_coat 0.8): owning both is exactly 1, coat only ≈ 1.20, jacket only ≈ 0.21', () => {
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
+    const k = 0.85 / 0.15
     expect(valueOf(t.andersson_alone)).toBeCloseTo(1, 9)
-    expect(valueOf(t.engstrom_alone)).toBeCloseTo(0.85 / 0.8, 6)
-    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.75, 6)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(k / (0.8 * k + 0.2), 9)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.2, 1)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(1 / (0.8 * k + 0.2), 9)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.21, 2)
   })
 
   it('owning both coat and jacket scores exactly 1 whatever the shares', () => {

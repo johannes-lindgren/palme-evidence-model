@@ -333,26 +333,36 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     )
   },
 
-  // c = chance the killer wore the coat. q = share of men out that night wearing each. A man who owns both wears
-  // each as often as men in general do, so he scores exactly 1: he can only wear one of them at a time.
+  // c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally common),
+  // so k = c / (1 − c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that
+  // night wearing each (normalised to sum to 1). Compared with a given male: (P(wears coat)·k + P(wears jacket)) / (q_coat·k + q_jacket).
+  // A man who owns both wears each as often as men in general do, so he scores exactly 1.
   clothing: (v) => {
     const c = v.coat_prob
+    const k = c / (1 - c)
+    const qCoat = v.q_coat / (v.q_coat + v.q_jacket)
+    const qJacket = v.q_jacket / (v.q_coat + v.q_jacket)
+    const anyMale = qCoat * k + qJacket
     const fit = (coatId: string, jacketId: string) => {
       const coat = v[coatId]
       const jacket = v[jacketId]
       const both = coat && jacket
-      const wearsCoat = both ? v.q_coat / (v.q_coat + v.q_jacket) : coat
-      const wearsJacket = both ? v.q_jacket / (v.q_coat + v.q_jacket) : jacket
+      const wearsCoat = both ? qCoat : coat
+      const wearsJacket = both ? qJacket : jacket
       const input = ['coat_prob', coatId, jacketId, 'q_coat', 'q_jacket']
-      return or(tx('c · P(wears coat) / q_coat + (1 − c) · P(wears jacket) / q_jacket', 'c · P(bär rock) / q_rock + (1 − c) · P(bär jacka) / q_jacka'), [
+      return or(tx('(P(wears coat) · k + P(wears jacket)) / (q_coat · k + q_jacket)', '(P(bär rock) · k + P(bär jacka)) / (q_rock · k + q_jacka)'), [
         leaf(
-          both ? tx('Coat: c × (owns both, so wears it as often as other men: q_coat) / q_coat', 'Rock: c × (äger båda, så bär den lika ofta som andra män: q_rock) / q_rock') : tx('Coat: c × [owns coat] / q_coat', 'Rock: c × [äger rock] / q_rock'),
-          (c * wearsCoat) / v.q_coat,
+          both
+            ? tx('Coat: owns both, so wears it as often as other men: q_coat × k / (q_coat · k + q_jacket)', 'Rock: äger båda, så bär den lika ofta som andra män: q_rock × k / (q_rock · k + q_jacka)')
+            : tx('Coat: [owns coat] × k / (q_coat · k + q_jacket)', 'Rock: [äger rock] × k / (q_rock · k + q_jacka)'),
+          (wearsCoat * k) / anyMale,
           { input },
         ),
         leaf(
-          both ? tx('Jacket: (1 − c) × (owns both: q_jacket) / q_jacket', 'Jacka: (1 − c) × (äger båda: q_jacka) / q_jacka') : tx('Jacket: (1 − c) × [owns jacket] / q_jacket', 'Jacka: (1 − c) × [äger jacka] / q_jacka'),
-          ((1 - c) * wearsJacket) / v.q_jacket,
+          both
+            ? tx('Jacket: owns both: q_jacket / (q_coat · k + q_jacket)', 'Jacka: äger båda: q_jacka / (q_rock · k + q_jacka)')
+            : tx('Jacket: [owns jacket] / (q_coat · k + q_jacket)', 'Jacka: [äger jacka] / (q_rock · k + q_jacka)'),
+          wearsJacket / anyMale,
           { input },
         ),
       ])

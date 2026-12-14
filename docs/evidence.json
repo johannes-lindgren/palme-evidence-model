@@ -137,7 +137,7 @@
       "value": 0.85,
       "unit": "",
       "label": "guess",
-      "source": "probability the killer wore a long coat rather than a padded jacket, 0.83-0.91; needs police count of coat vs jacket witnesses"
+      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common), 0.83-0.91; needs police count of coat vs jacket witnesses"
     },
     {
       "name": "q_coat",
@@ -347,11 +347,11 @@
       "set": "A",
       "description": "Most witnesses described a dark knee-length coat flapping as he ran; some mentioned a cap. Lisbeth Palme, the closest witness, said a blue padded jacket (possibly shock, seconds-long event, street-light colours, or looking at someone else — or she was right).",
       "inputs": [],
-      "formula": "c = coat_prob, q = share of men out that night wearing each. LR = c·P(wears coat)/q_coat + (1−c)·P(wears jacket)/q_jacket. Owns one only: P(wears it) = 1. Owns both: he wears each as often as men in general (q_coat, q_jacket), so LR = 1.",
+      "formula": "c = coat_prob, judged from the witnesses alone (as if coats and jackets were equally common); k = c/(1−c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that night wearing each. LR = (P(wears coat)·k + P(wears jacket)) / (q_coat·k + q_jacket). Owns one only: P(wears it) = 1. Owns both: he wears each as often as men in general (q_coat, q_jacket), so LR = 1.",
       "lr": {
-        "Andersson": "1.0 (owns both; 1.06 coat only)",
-        "Engstrom": "1.06 if coat (check)",
-        "Pettersson": 0.75
+        "Andersson": "1.0 (owns both; 1.2 coat only)",
+        "Engstrom": "1.2 if coat (check)",
+        "Pettersson": 0.21
       },
       "comment": "February night: coats near-universal, so weak. Witnesses saying 'coat' multiply only if independent (same moment, same light, may have talked), so in practice much less.",
       "overlaps": [],
