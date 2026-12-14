@@ -1,6 +1,6 @@
 import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
-import { parseNumber } from '../format'
+import { parseNumber } from '@repo/format'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
 import { SetValueContext } from './setValue'

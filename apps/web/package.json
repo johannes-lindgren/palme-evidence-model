@@ -17,6 +17,7 @@
     "@mui/material": "^9.6.0",
     "@repo/calc": "workspace:*",
     "@repo/calc-view": "workspace:*",
+    "@repo/format": "workspace:*",
     "@repo/math": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
