@@ -315,7 +315,7 @@ export const competingGuns: CalcTree<Text> = {
 
 export const gunTypeOnly: CalcTree<Text> = {
   id: 'gun_type_only',
-  title: tx('Andersson’s chance from the weapon type alone', 'Anderssons chans enbart från vapentypen'),
+  title: tx('Probability it was Andersson, from the weapon type alone', 'Sannolikhet att det var Andersson, enbart från vapentypen'),
   description: tx(
     'His gun and the competing guns, counted as equal: what the weapon type alone says, before the untested gun.',
     'Hans vapen och de konkurrerande vapnen, räknade som lika: vad vapentypen ensam säger, före det oprovskjutna vapnet.',
@@ -343,13 +343,13 @@ export const HOLDOUT_LINE = tx(
 
 export const gunWithHoldout: CalcTree<Text> = {
   id: 'gun_with_holdout',
-  title: tx('Andersson’s chance from the gun alone', 'Anderssons chans enbart från vapnet'),
+  title: tx('Probability it was Andersson, from the gun alone', 'Sannolikhet att det var Andersson, enbart från vapnet'),
   description: tx(
     'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
     'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
   ),
   steps: [
-    { op: 'beta', title: tx('How often an innocent owner holds out', 'Hur ofta en oskyldig ägare håller sig undan'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
+    { op: 'beta', title: tx('Probability Andersson, if innocent, would not have handed in his gun', 'Sannolikhet att Andersson, om oskyldig, inte hade lämnat in sitt vapen'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
     { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
     {
