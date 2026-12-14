@@ -138,10 +138,13 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     const VW = 360
     const AX = 118
     const LX = AX + 44
-    const TOP = 40
     const SCALE = 520
-    const yOf = (l: number) => TOP + (1 - l / (hi + 0.5)) * SCALE
-    const y50 = yOf(0)
+    // Read from the top: suspects below 50% first, then the break, then 50% and more certainty further down.
+    const below = people.filter((s) => s.p < 0.5).sort((a, b) => a.p - b.p)
+    const zoneY = 30
+    const y50 = zoneY + Math.max(below.length, 1) * 40 + 40
+    const yOf = (l: number) => y50 + (l / (hi + 0.5)) * SCALE
+    const yEnd = yOf(hi + 0.5)
     type Mark = { key: string; y: number; gap: number; draw: (ly: number) => ReactNode }
     const marks: Mark[] = [
       ...DOUBT_THRESHOLDS.map((th) => {
@@ -200,22 +203,20 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
       lastGap = m.gap
       return m.draw(ly)
     })
-    // Below 50%: far outside and not to scale, under the break, each with a downward arrow.
-    const below = people.filter((s) => s.p < 0.5)
-    const zoneY = y50 + 64
-    const VH = Math.max(last + lastGap, zoneY + below.length * 40 + 10, y50 + 90)
+    const VH = Math.max(last + lastGap, yEnd + 40)
     return (
       <Box component="svg" viewBox={`0 0 ${VW} ${VH}`} sx={{ width: '100%', maxWidth: 480, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
-        {/* What the scale counts, upwards. */}
-        <text x={8} y={16} fontSize={11} fill={muted} fontStyle="italic">
-          {'↑ ' + ui.doubt.doubtItWasNot.replace('→', '').trim()}
-        </text>
-        <line x1={AX} x2={AX} y1={TOP - 12} y2={y50 + 8} stroke={ink} strokeWidth={2} />
-        <line x1={AX - 8} x2={AX + 8} y1={y50 + 16} y2={y50 + 10} stroke={ink} strokeWidth={1.5} />
-        <line x1={AX - 8} x2={AX + 8} y1={y50 + 23} y2={y50 + 17} stroke={ink} strokeWidth={1.5} />
-        <line x1={AX} x2={AX} y1={y50 + 26} y2={zoneY + below.length * 40} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
-        <text x={AX - 12} y={y50 + 48} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
+        {/* Below 50%: far outside and not to scale, above the break, each with an upward arrow. */}
+        <line x1={AX} x2={AX} y1={zoneY - 20} y2={y50 - 26} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
+        <text x={AX - 12} y={zoneY + 4} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
           {ui.doubt.outside}
+        </text>
+        <line x1={AX - 8} x2={AX + 8} y1={y50 - 17} y2={y50 - 23} stroke={ink} strokeWidth={1.5} />
+        <line x1={AX - 8} x2={AX + 8} y1={y50 - 10} y2={y50 - 16} stroke={ink} strokeWidth={1.5} />
+        <line x1={AX} x2={AX} y1={y50 - 8} y2={yEnd} stroke={ink} strokeWidth={2} />
+        {/* What the scale counts, downwards. */}
+        <text x={8} y={yEnd + 24} fontSize={11} fill={muted} fontStyle="italic">
+          {'↓ ' + ui.doubt.doubtItWasNot.replace('→', '').trim()}
         </text>
         {minor
           .filter((l) => l < hi + 0.5)
@@ -245,7 +246,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
           const y = zoneY + i * 40
           return (
             <g key={s.id}>
-              <path d={`M${AX},${y + 8} L${AX - 8},${y - 6} L${AX + 8},${y - 6} Z`} fill={theme.palette.primary.main} />
+              <path d={`M${AX},${y - 8} L${AX - 8},${y + 6} L${AX + 8},${y + 6} Z`} fill={theme.palette.primary.main} />
               <text x={LX} y={y} fontSize={15} fontWeight={700} fill={ink}>
                 {s.name}
               </text>
