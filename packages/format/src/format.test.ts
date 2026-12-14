@@ -15,19 +15,21 @@ describe('frac', () => {
 describe('count', () => {
   const en = makeFormat('en')
   const sv = makeFormat('sv')
-  it('writes whole counts exactly and others to two significant figures, keeping the zero', () => {
+  it('writes whole counts exactly and others to four significant figures, as decimals', () => {
     expect(en.count(483)).toBe('483')
     expect(en.count(14000.000000000002)).toBe('14,000')
-    expect(en.count(1.0059)).toBe('1.0')
-    expect(en.count(4.83)).toBe('4.8')
-    expect(en.count(16.2)).toBe('16')
-    expect(en.count(13987.3)).toBe('14,000')
-    expect(sv.count(1.0059)).toBe('1,0')
+    expect(en.count(4.83)).toBe('4.83')
+    expect(en.count(16.2)).toBe('16.2')
+    expect(en.count(13987.3)).toBe('13,990')
+    expect(en.count(1.0059 / 484)).toBe('0.002078')
+    expect(en.count(0.5)).toBe('0.5')
+    expect(sv.count(0.0021)).toBe('0,0021')
   })
-  it('writes counts below 1 as a fraction, like the probabilities', () => {
-    expect(en.count(1.0059 / 484)).toBe('1/480')
-    expect(en.count(0.5)).toBe('1/2')
-    expect(sv.count(1 / 3600)).toMatch(/^1\/3\s600$/)
+  it('keeps a small addition visible, and a decimal where the count is not whole', () => {
+    expect(en.count(1.0059)).toBe('1.006')
+    expect(en.count(1 + 1.0059 / 484)).toBe('1.002')
+    expect(en.count(1.00001)).toBe('1.0')
+    expect(sv.count(1.0059)).toBe('1,006')
   })
 })
 

@@ -3,8 +3,8 @@ import type { Status } from './model/types'
 import type { Rating } from './model/profiles'
 import { makeFormat, type Format } from '@repo/format'
 
-/** A count read as one thing: exactly 1, or a fraction of one ("1/470 gun"). */
-const one = (n: string) => n === '1' || n.startsWith('1/')
+/** A count read as one thing: exactly 1. */
+const one = (n: string) => n === '1'
 
 export type Lang = 'sv' | 'en'
 export const LANGS: Lang[] = ['sv', 'en']

@@ -24,8 +24,8 @@ export interface Format {
   /** How many times: "3.8", "39,000". */
   times: (x: number) => string
   /**
-   * A count of things (people, guns): whole counts exactly ("483", "14,000"), others to two significant figures
-   * with the zero kept ("1.0", "4.8", "16"), and below 1 as a fraction ("1/470"), like the probabilities.
+   * A count of things (people, guns), always as a decimal: whole counts exactly ("483", "14,000"), others to four
+   * significant figures, trailing zeros dropped ("1.006", "0.002079", "16.2"), so a small addition still shows.
    */
   count: (x: number) => string
 }
@@ -93,9 +93,11 @@ export function makeFormat(lang: Lang): Format {
   const count = (x: number) => {
     if (!Number.isFinite(x)) return '–'
     if (Math.abs(x - Math.round(x)) < 1e-6) return group(x)
-    if (Math.abs(x) < 1) return `${x < 0 ? '−' : ''}1/${group(sig2(1 / Math.abs(x)))}`
-    if (Math.abs(x) < 99.5) return dec(x.toPrecision(2))
-    return group(sig2(x))
+    // Four significant figures, trailing zeros dropped, but at least one decimal (1.0, not 1, for 1.00001).
+    const r = Number(x.toPrecision(4))
+    if (Math.abs(r) >= 1000) return group(r)
+    const s = String(r)
+    return dec(s.includes('.') ? s : `${s}.0`)
   }
   return { pct, num, frac, factor, likelier, value, chance, times, count }
 }

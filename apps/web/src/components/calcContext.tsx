@@ -16,7 +16,7 @@ export const RefJumpContext = createContext<((id: string) => void) | undefined>(
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
   const { t, f, ui, lang } = useI18n()
   const onRef = useContext(RefJumpContext)
-  // Whole counts exactly (483), others to two significant figures (1.0, 4.8, 16), below 1 as a fraction (1/470),
+  // Whole counts exactly (483), others to four significant figures (1.006, 0.002079, 16.2),
   // with the language's separators: 14,000 / 14 000.
   const num = f.count
   const format = (x: number, unit: string): string => {
