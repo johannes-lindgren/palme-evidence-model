@@ -237,9 +237,10 @@ export function InfoField({ input }: { input: Input }) {
 export function ParamRow({ input, value, onChange, values, onSet }: { input: Input; value: number; onChange: (x: number) => void; values?: Values; onSet?: (id: string, x: number) => void }) {
   const { t } = useI18n()
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    // On a narrow screen the label has its own line, and the field, unit and status go on the next.
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
       <Tooltip title={t(input.source)}>
-        <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="body2" sx={{ flex: { xs: '1 1 100%', sm: 1 }, minWidth: 0 }}>
           {t(input.label)}
         </Typography>
       </Tooltip>
