@@ -373,7 +373,7 @@
       "title": "His .357 was never test-fired and vanished",
       "applies_to": ["Andersson"],
       "set": "A",
-      "description": "Registered owner of a Smith & Wesson .357 Magnum. Ignored two reminders to have it test-fired (January and May 1990); the investigation only noted in August 1993 that it was untested; never recovered; not seen after the murder. The 1999 Review Commission described an inner-city man who had disposed of a never-recovered revolver of the murder type. Claim: his was the only untested one (disputed by Gunnar Wall). He said he sold it in 1992 to a stranger, but the story changed between tellings (summer or autumn; Kungsträdgården or a café near Café Opera; the price; with 25 handloaded rounds), at a price well above what a dealer would pay, and police called it 'föga plausibel' (SOU 1999:88 pp. 253–258). He said it was in a bank box at the time of the murder; no check of that is recorded. He never named the buyer, up to 2007.",
+      "description": "Registered owner of a Smith & Wesson .357 Magnum. Ignored two reminders to have it test-fired (January and May 1990); the investigation only noted in August 1993 that it was untested; never recovered; not seen after the murder. The 1999 Review Commission described an inner-city man who had disposed of a never-recovered revolver of the murder type. Claim: his was the only untested one (from coverage of Jordås's 2024 book; disputed by Gunnar Wall). SvD (Mar 2025) says the narrower thing: his was the last revolver the police wanted to test-fire (SOU 1999:88 p. 204). He said he sold it in 1992 to a stranger, but the story changed between tellings (summer or autumn; Kungsträdgården or a café near Café Opera; the price; with 25 handloaded rounds), at a price well above what a dealer would pay, and police called it 'föga plausibel' (SOU 1999:88 pp. 253–258). He said it was in a bank box at the time of the murder; no check of that is recorded. He never named the buyer, up to 2007.",
       "inputs": [
         {
           "ref": "untested_licensed_357"
@@ -392,7 +392,7 @@
       "lr": {},
       "comment": "Drives almost the whole result. Bundles gun + ammunition + gun missing + never seen again. He lived nearby, so could fetch it after spotting Palme (whether he spotted Palme early enough is an open factor).",
       "overlaps": ["a_range_quit"],
-      "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD 2026 (add)"],
+      "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD Mar 2025, Mannen med revolvern (https://www.svd.se/story/mannen-med-revolvern)"],
       "status": "computed (provisional)"
     },
     {
