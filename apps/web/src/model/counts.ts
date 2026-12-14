@@ -351,10 +351,10 @@ export const gunWithHoldout: CalcTree<Text> = {
   steps: [
     {
       op: 'product',
-      title: tx('The competing guns’ weight', 'De konkurrerande vapnens vikt'),
+      title: tx('Illegal .357s in the vicinity, if Andersson held out', 'Illegala .357:or i närheten, om Andersson höll sig undan'),
       line: tx(
-        'Each competing gun counts only that much: if one of them was used, Andersson, innocent, must still have avoided the test. So their weight is their number times that likelihood.',
-        'Varje konkurrerande vapen räknas bara så mycket: om ett av dem användes måste Andersson, oskyldig, ändå ha undvikit provet. Så deras vikt är deras antal gånger den rimligheten.',
+        'If one of these was used, Andersson, innocent, must still have avoided the test. So each counts only as much as that likelihood.',
+        'Om ett av dessa användes måste Andersson, oskyldig, ändå ha undvikit provet. Så vart och ett räknas bara så mycket som den rimligheten.',
       ),
       unit: 'guns',
       branches: [
@@ -363,10 +363,10 @@ export const gunWithHoldout: CalcTree<Text> = {
             { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), line: HOLDOUT_LINE, where: { x: tx('other owners who never had their .357 tested', 'andra ägare som aldrig fick sin .357 provskjuten'), n: tx('other licensed Stockholm .357 owners', 'andra licensierade .357-ägare i Stockholm') }, count: 'innocent_holdouts', unit: 'probability' },
           ],
         },
-        { steps: [{ op: 'start', title: tx('The competing guns', 'De konkurrerande vapnen'), value: { ref: competingGuns.id }, unit: 'guns' }] },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
       ],
     },
-    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 counts as a whole gun: if he did it, his gun going untested is what you would expect. Together with the competing guns’ weight, this is the total weight.', 'Anderssons egen .357 räknas som ett helt vapen: om han gjorde det är det väntat att hans vapen förblev oprovskjutet. Tillsammans med de konkurrerande vapnens vikt blir det den totala vikten.'), by: 1, unit: 'guns' },
+    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 counts as a whole gun: if he did it, his gun going untested is what you would expect.', 'Anderssons egen .357 räknas som ett helt vapen: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), by: 1, unit: 'guns' },
     {
       op: 'reciprocal',
       title: tx('His gun’s share', 'Hans vapens andel'),
