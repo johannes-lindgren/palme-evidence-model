@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { jumpToDefinition } from '@repo/calc-view'
 import {
   Alert,
   AppBar,
@@ -24,6 +25,7 @@ import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import CaseIntro from './components/CaseIntro'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
+import { RefJumpContext } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
@@ -68,6 +70,8 @@ const hypOf = (tab: string) => `${tab}_alone`
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 
+type View = 'model' | 'calculations'
+
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
@@ -97,6 +101,41 @@ export default function App() {
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }))
   }
 
+  // Two pages: the model with the suspects, and the shared calculations (?view=calculations), linked from the top bar.
+  const viewFromUrl = (): View => (new URLSearchParams(window.location.search).get('view') === 'calculations' ? 'calculations' : 'model')
+  const [view, setViewState] = useState<View>(viewFromUrl)
+  const setView = (next: View) => {
+    if (next === viewFromUrl()) return
+    const url = new URL(window.location.href)
+    if (next === 'calculations') url.searchParams.set('view', 'calculations')
+    else url.searchParams.delete('view')
+    window.history.pushState(null, '', url)
+    setViewState(next)
+    window.scrollTo({ top: 0 })
+  }
+  useEffect(() => {
+    const onPop = () => setViewState(viewFromUrl())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  // A link to where something is calculated. From the model page, a shared calculation's definition is on its own
+  // page (the trees only draw it again), so look there first, then on the model page.
+  const afterRender = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn))
+  const onRef = (id: string) => {
+    if (view === 'calculations' && jumpToDefinition(id)) return
+    if (view === 'model') {
+      setView('calculations')
+      afterRender(() => {
+        if (jumpToDefinition(id)) return
+        setView('model')
+        afterRender(() => jumpToDefinition(id))
+      })
+    } else {
+      setView('model')
+      afterRender(() => jumpToDefinition(id))
+    }
+  }
+
   let result: Result | null = null
   let full: Result | null = null
   let error: string | null = null
@@ -118,140 +157,166 @@ export default function App() {
 
   return (
     <OpenRefContext value={library.open}>
-      <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-        <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
-          <Typography variant="h6" component="div" sx={{ flex: 1 }}>
-            {ui.appTitle}
-          </Typography>
-          <Button size="small" onClick={() => library.open('all')}>
-            {ui.library}
-          </Button>
-          {scenario}
-          <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
-            {LANGS.map((l) => (
-              <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
-                {l.toUpperCase()}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </Toolbar>
-      </AppBar>
-
-      <Container maxWidth="xl" sx={{ pt: 3 }}>
-        <Alert severity="info" sx={{ mb: 3 }}>
-          <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
-            {ui.aboutTitle}
-          </Typography>
-          <Typography variant="body2">
-            {ui.aboutText}{' '}
-            {ISSUES_URL ? (
-              <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
-                {ui.aboutIssues}
+      <RefJumpContext value={onRef}>
+        <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
+            <Typography variant="h6" component="div" sx={{ flex: 1 }}>
+              <Link component="button" variant="h6" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
+                {ui.appTitle}
               </Link>
-            ) : (
-              ui.aboutIssues
-            )}
-            .
-          </Typography>
-        </Alert>
-        {/* What it is about, first: the murder, the named suspects and why each is here. */}
-        <Box sx={{ mb: 3 }}>
-          <Section title={ui.caseIntro.title}>
-            <CaseIntro suspects={SUSPECTS} onPick={openTab} />
-          </Section>
-        </Box>
-        {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
-        <Box sx={{ mb: 3 }}>
-          <Section title={ui.overview.title}>
-            <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
-          </Section>
-        </Box>
-        {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
-        {full && (
-          <Box sx={{ mb: 3 }}>
-            <Section title={ui.doubt.title}>
-              <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
+            </Typography>
+            <Button size="small" variant={view === 'calculations' ? 'outlined' : 'text'} onClick={() => setView('calculations')}>
+              {ui.factsTitle}
+            </Button>
+            <Button size="small" onClick={() => library.open('all')}>
+              {ui.library}
+            </Button>
+            {scenario}
+            <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
+              {LANGS.map((l) => (
+                <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
+                  {l.toUpperCase()}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Toolbar>
+        </AppBar>
+
+        {view === 'calculations' && (
+          <Container maxWidth="xl" sx={{ py: 3 }}>
+            <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
+              ← {ui.backToModel}
+            </Button>
+            {/* The counts the suspect trees build on: who and what could have been involved. */}
+            <Section title={ui.factsTitle}>
+              {/* Inside the trees, input values can be typed in where they are written. */}
+              <SetValueContext value={setValue}>
+                <FactsSection model={model} values={values} onOpen={setOpen} />
+              </SetValueContext>
             </Section>
-          </Box>
+          </Container>
         )}
-        {/* The counts the suspect tabs build on: who and what could have been involved. */}
-        <Section title={ui.factsTitle}>
-          {/* Inside the trees, input values can be typed in where they are written. */}
-          <SetValueContext value={setValue}>
-            <FactsSection model={model} values={values} onOpen={setOpen} />
-          </SetValueContext>
-        </Section>
-        {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
-        <Box sx={{ mt: 3 }}>
-          <Section title={ui.openQuestionsTitle}>
-            <OpenQuestions model={model} values={values} onOpen={setOpen} issuesUrl={ISSUES_URL} />
-          </Section>
-        </Box>
-      </Container>
 
-      <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
-        <Container maxWidth="xl">
-          <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
-            {SUSPECTS.map((id) => (
-              <Tab key={id} value={id} label={tabLabel(id)} />
-            ))}
-          </Tabs>
-        </Container>
-      </Paper>
-
-      <Container maxWidth="xl" sx={{ py: 3 }}>
-        <Stack spacing={3}>
-          {error && (
-            <Alert severity="error">
-              {ui.calcError}: {error}
-            </Alert>
-          )}
-
-          {result && full && (
-            <>
-              {person && (
-                <Section>
-                  <ProfileCard suspect={person} />
-                </Section>
-              )}
-              <Section title={ui.tree}>
-                <SetValueContext value={setValue}>
-                  <PersonTree model={model} result={result} full={full} off={off} hypId={hypOf(tab)} values={values} onChange={setValue} onSwitch={scenarios.switchOff} onOpen={setOpen} scenario={scenario} />
-                </SetValueContext>
-              </Section>
-              {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
-              <Section title={ui.otherEvidence}>
-                <EvidenceList
-                  model={model}
-                  full={full}
-                  items={model.items.filter(
-                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))),
+        {view === 'model' && (
+          <>
+            <Container maxWidth="xl" sx={{ pt: 3 }}>
+              <Alert severity="info" sx={{ mb: 3 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
+                  {ui.aboutTitle}
+                </Typography>
+                <Typography variant="body2">
+                  {ui.aboutText}{' '}
+                  {ISSUES_URL ? (
+                    <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
+                      {ui.aboutIssues}
+                    </Link>
+                  ) : (
+                    ui.aboutIssues
                   )}
-                  hyps={[hypOf(tab)]}
-                  {...listProps}
-                />
-              </Section>
-            </>
-          )}
-        </Stack>
-      </Container>
+                  .
+                </Typography>
+              </Alert>
+              {/* What it is about, first: the murder, the named suspects and why each is here. */}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.caseIntro.title}>
+                  <CaseIntro suspects={SUSPECTS} onPick={openTab} />
+                </Section>
+              </Box>
+              {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.overview.title}>
+                  <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
+                </Section>
+              </Box>
+              {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
+              {full && (
+                <Box sx={{ mb: 3 }}>
+                  <Section title={ui.doubt.title}>
+                    <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
+                  </Section>
+                </Box>
+              )}
+            </Container>
 
-      {open &&
-        full &&
-        (() => {
-          const item = model.items.find((i) => i.id === open)!
-          return (
-            <Dialog open onClose={() => setOpen(null)} maxWidth="md" fullWidth>
-              <DialogContent>
-                <EvidenceCard item={item} props={{ model, full, hyps: [hypOf(tab)], ...listProps }} />
-              </DialogContent>
-              <DialogActions>
-                <Button onClick={() => setOpen(null)}>{ui.close}</Button>
-              </DialogActions>
-            </Dialog>
-          )
-        })()}
-      {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
+            <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
+              <Container maxWidth="xl">
+                <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
+                  {SUSPECTS.map((id) => (
+                    <Tab key={id} value={id} label={tabLabel(id)} />
+                  ))}
+                </Tabs>
+              </Container>
+            </Paper>
+
+            <Container maxWidth="xl" sx={{ py: 3 }}>
+              <Stack spacing={3}>
+                {error && (
+                  <Alert severity="error">
+                    {ui.calcError}: {error}
+                  </Alert>
+                )}
+
+                {result && full && (
+                  <>
+                    {person && (
+                      <Section>
+                        <ProfileCard suspect={person} />
+                      </Section>
+                    )}
+                    <Section title={ui.tree}>
+                      <SetValueContext value={setValue}>
+                        <PersonTree
+                          model={model}
+                          result={result}
+                          full={full}
+                          off={off}
+                          hypId={hypOf(tab)}
+                          values={values}
+                          onChange={setValue}
+                          onSwitch={scenarios.switchOff}
+                          onOpen={setOpen}
+                          scenario={scenario}
+                        />
+                      </SetValueContext>
+                    </Section>
+                    {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
+                    <Section title={ui.otherEvidence}>
+                      <EvidenceList
+                        model={model}
+                        full={full}
+                        items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))))}
+                        hyps={[hypOf(tab)]}
+                        {...listProps}
+                      />
+                    </Section>
+                  </>
+                )}
+                {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
+                <Section title={ui.openQuestionsTitle}>
+                  <OpenQuestions model={model} values={values} onOpen={setOpen} issuesUrl={ISSUES_URL} />
+                </Section>
+              </Stack>
+            </Container>
+          </>
+        )}
+
+        {open &&
+          full &&
+          (() => {
+            const item = model.items.find((i) => i.id === open)!
+            return (
+              <Dialog open onClose={() => setOpen(null)} maxWidth="md" fullWidth>
+                <DialogContent>
+                  <EvidenceCard item={item} props={{ model, full, hyps: [hypOf(tab)], ...listProps }} />
+                </DialogContent>
+                <DialogActions>
+                  <Button onClick={() => setOpen(null)}>{ui.close}</Button>
+                </DialogActions>
+              </Dialog>
+            )
+          })()}
+        {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
+      </RefJumpContext>
     </OpenRefContext>
   )
 }
