@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Chain, type Var } from './index'
+import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Chain, type ChainResult, type Operand, type Step, type Var } from './index'
 
 const values = { a: 2, b: 3, c: 4, d: 5, p: 0.25 }
 const latex = (c: Chain<string>, refs?: Parameters<typeof evaluateChain>[2]) => {
@@ -132,5 +132,116 @@ describe('variables and symbols', () => {
     const s = symbolsFor(variablesOf(e), user.symbols)
     expect([...s.values()]).toEqual(['N', 'x_{1}', 'H'])
     expect(toLatex(e, { variable: (v: Var) => s.get(varKey(v))! })).toBe('\\frac{N \\cdot x_{1} \\cdot N}{H}')
+  })
+})
+
+const start = (value: Operand): Step<string> => ({ op: 'start', title: '', value, unit: '' })
+const ref = (value: number, symbol?: string) => () => ({ value, unit: 'x', title: 'Other', symbol })
+
+describe('formula edge cases', () => {
+  it('writes 1 − another tree’s result, keeping the variable’s own value', () => {
+    const c: Chain<string> = { steps: [start({ input: 'a' }), { op: 'times', title: '', by: { ref: 'q', oneMinus: true } }] }
+    expect(latex(c, ref(0.25))).toBe('a \\cdot \\left(1 - q\\right)')
+    const e = formulaOf(evaluateChain(c, values, ref(0.25, 'Q')))
+    expect(variablesOf(e)).toEqual([
+      { kind: 'var', source: 'input', id: 'a', value: 2 },
+      { kind: 'var', source: 'ref', id: 'q', value: 0.25, symbol: 'Q', title: 'Other', unit: 'x' },
+    ])
+  })
+
+  it('flattens a run of additions into one sum, and brackets what is taken away', () => {
+    const c: Chain<string> = {
+      steps: [start({ input: 'a' }), { op: 'plus', title: '', by: { input: 'b' } }, { op: 'minus', title: '', by: { input: 'p', oneMinus: true } }, { op: 'plus', title: '', by: { input: 'c' } }],
+    }
+    expect(latex(c)).toBe('a + b - \\left(1 - p\\right) + c')
+    expect(variablesOf(formulaOf(evaluateChain(c, values))).map((v) => v.id)).toEqual(['a', 'b', 'p', 'c'])
+  })
+
+  it('writes a sum of one branch as that branch, but keeps the minus of a lone negated branch', () => {
+    const one = (negate?: boolean): Chain<string> => ({ steps: [{ op: 'sum', title: '', branches: [{ negate, steps: [start({ input: 'a' })] }] }] })
+    expect(latex(one())).toBe('a')
+    expect(formulaOf(evaluateChain(one(true), values))).toEqual({ kind: 'sum', terms: [{ x: { kind: 'var', source: 'input', id: 'a', value: 2 }, minus: true }] })
+  })
+
+  it('writes a product of ones as 1, and 1 over a value without a 1 on top', () => {
+    expect(latex({ steps: [start(1), { op: 'times', title: '', by: 1 }] })).toBe('1')
+    expect(latex({ steps: [start(1), { op: 'divide', title: '', by: { input: 'a' } }] })).toBe('\\frac{1}{a}')
+    expect(latex({ steps: [start({ input: 'a' }), { op: 'reciprocal', title: '', unit: '' }, { op: 'reciprocal', title: '', unit: '' }] })).toBe('a')
+  })
+
+  it('writes min and max, finds their variables, and needs no brackets to square them', () => {
+    const c: Chain<string> = { steps: [start({ input: 'a' }), { op: 'max', title: '', by: { input: 'b' } }, { op: 'square', title: '' }] }
+    expect(latex(c)).toBe('\\max\\left(a,\\ b\\right)^{2}')
+    expect(variablesOf(formulaOf(evaluateChain(c, values))).map((v) => v.id)).toEqual(['a', 'b'])
+  })
+
+  it('brackets a negative number or a fraction when it is squared, but not a positive number', () => {
+    expect(latex({ steps: [start(-2), { op: 'square', title: '' }] })).toBe('\\left(-2\\right)^{2}')
+    expect(latex({ steps: [start(3), { op: 'square', title: '' }] })).toBe('3^{2}')
+    expect(latex({ steps: [start({ input: 'a' }), { op: 'divide', title: '', by: { input: 'b' } }, { op: 'square', title: '' }] })).toBe('\\left(\\frac{a}{b}\\right)^{2}')
+  })
+
+  it('finds the variables under 1 − x, a square and a root', () => {
+    const c: Chain<string> = {
+      steps: [start({ input: 'p', oneMinus: true }), { op: 'square', title: '' }, { op: 'sqrt', title: '' }, { op: 'plus', title: '', by: { input: 'a' } }],
+    }
+    expect(latex(c)).toBe('\\sqrt{\\left(1 - p\\right)^{2}} + a')
+    expect(variablesOf(formulaOf(evaluateChain(c, values))).map((v) => v.id)).toEqual(['p', 'a'])
+  })
+
+  it('lists a variable used twice only once', () => {
+    const c: Chain<string> = { steps: [start({ input: 'a' }), { op: 'times', title: '', by: { input: 'a' } }, { op: 'plus', title: '', by: { input: 'a' } }] }
+    expect(latex(c)).toBe('a \\cdot a + a')
+    expect(variablesOf(formulaOf(evaluateChain(c, values)))).toHaveLength(1)
+  })
+
+  it('tidies factors of 1 inside every kind of expression', () => {
+    const c: Chain<string> = {
+      steps: [start({ input: 'a' }), { op: 'times', title: '', by: 1 }, { op: 'min', title: '', by: { input: 'b' } }, { op: 'normal', title: '', centre: { input: 'c' }, sd: { input: 'd' } }],
+    }
+    expect(latex(c)).toBe('e^{-\\frac{1}{2}\\left(\\frac{\\min\\left(a,\\ b\\right) - c}{d}\\right)^{2}}')
+  })
+
+  it('uses the given number format', () => {
+    const e = formulaOf(evaluateChain({ steps: [start(0.123456), { op: 'times', title: '', by: { input: 'a' } }] }, values))
+    expect(toLatex(e, { variable: (v) => v.id })).toBe('0.123 \\cdot a')
+    expect(toLatex(e, { variable: (v) => v.id, number: (x) => x.toFixed(1) })).toBe('0.1 \\cdot a')
+  })
+
+  it('keeps distinct keys for an input and a ref of the same name', () => {
+    const vars: Var[] = [
+      { kind: 'var', source: 'input', id: 'x', value: 1 },
+      { kind: 'var', source: 'ref', id: 'x', value: 2 },
+    ]
+    expect(vars.map(varKey)).toEqual(['input:x', 'ref:x'])
+    expect([...symbolsFor(vars).values()]).toEqual(['x_{1}', 'x_{2}'])
+  })
+})
+
+describe('formulas of hand-made results', () => {
+  // Results a renderer may build without evaluateChain: no ref details, no branches, an entry with no average around it.
+  it('falls back to NaN for a ref with no value and for an entry outside an average', () => {
+    const r = {
+      chain: { steps: [] },
+      value: NaN,
+      unit: '',
+      steps: [
+        { step: { op: 'start', title: '', value: { ref: 'gone' }, unit: '' }, value: NaN, unit: '', inputs: [] },
+        { step: { op: 'times', title: '', by: { each: true } }, value: NaN, unit: '', inputs: [] },
+      ],
+    } as unknown as ChainResult<string>
+    const e = formulaOf(r)
+    expect(e).toMatchObject({ kind: 'frac', num: [{ kind: 'var', source: 'ref', id: 'gone' }, { kind: 'num' }] })
+    expect(variablesOf(e)[0].value).toBeNaN()
+  })
+
+  it('writes a sum with no branches as an empty sum', () => {
+    const r = {
+      chain: { steps: [] },
+      value: 0,
+      unit: '',
+      steps: [{ step: { op: 'sum', title: '' }, value: 0, unit: '', inputs: [] }],
+    } as unknown as ChainResult<string>
+    expect(formulaOf(r)).toEqual({ kind: 'sum', terms: [] })
   })
 })

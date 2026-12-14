@@ -8,7 +8,8 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "check": "turbo run typecheck lint test"
+    "check": "turbo run typecheck lint test",
+    "coverage": "turbo run coverage"
   },
   "devDependencies": {
     "turbo": "^2.11.14"

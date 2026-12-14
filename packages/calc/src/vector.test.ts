@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, formulaOf, normal, toLatex, variablesOf, varKey, type Chain, type Vector } from './index'
+import { averagePoints, evaluateChain, formulaOf, normal, toLatex, variablesOf, varKey, type Chain, type Vector } from './index'
 
 const values = { e: 2, s: 9, mu: 40, sd: 5 }
 const tex = (c: Chain<string>) => toLatex(formulaOf(evaluateChain(c, values)), { variable: (v) => v.symbol ?? v.id })
@@ -34,6 +34,7 @@ describe('averages over a vector', () => {
     const c: Chain<string> = { steps: [{ op: 'average', title: '', over: said, unit: 'years' }] }
     expect(evaluateChain(c, values).value).toBe(40)
     expect(tex(c)).toBe('\\frac{1}{3} \\sum_{i=1}^{3} w_{i}')
+    expect(variablesOf(formulaOf(evaluateChain(c, values))).map(varKey)).toEqual(['vector:said'])
   })
 
   it('weights keys by their values, runs a chain at each, and writes Σ nₐ f(a) / Σ nₐ', () => {
@@ -93,5 +94,58 @@ describe('bell curve, min and constants', () => {
     const T = 2 * Math.sqrt(Math.PI / 2)
     expect(evaluateChain(c, values).value).toBeCloseTo(Math.sqrt(T * T - T * T), 12)
     expect(tex(c)).toBe('\\sqrt{\\left(e \\cdot \\sqrt{\\pi/2}\\right)^{2} - \\min\\left(s,\\ T\\right)^{2}}')
+  })
+})
+
+describe('vector edge cases', () => {
+  it('averages keys weighted by their values, and gives NaN for an entry with no key', () => {
+    expect(averagePoints(byAge)).toEqual([
+      { x: 20.5, w: 2 },
+      { x: 50.5, w: 1 },
+    ])
+    expect(evaluateChain<string>({ steps: [{ op: 'average', title: '', over: byAge, unit: 'years' }] }, values).value).toBeCloseTo((2 * 20.5 + 50.5) / 3, 12)
+    const missing: Vector<string> = { ...byAge, entries: [{ value: 1 }] }
+    expect(averagePoints(missing)[0].x).toBeNaN()
+  })
+
+  it('gives NaN for the average of nothing, and runs no inner chain', () => {
+    const empty: Vector<string> = { ...said, entries: [] }
+    const r = evaluateChain<string>({ steps: [{ op: 'average', title: '', over: empty, unit: '', of: { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }] } }] }, values)
+    expect(r.value).toBeNaN()
+    expect(r.steps[0].inner).toBeUndefined()
+  })
+
+  it('lists an inner chain’s inputs on the average step, each once, then the ones it shows', () => {
+    const r = evaluateChain<string>(
+      {
+        steps: [
+          {
+            op: 'average',
+            title: '',
+            over: said,
+            unit: '',
+            show: ['e', 'mu'],
+            of: { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }, { op: 'normal', title: '', centre: { input: 'mu' }, sd: { input: 'mu' } }] },
+          },
+        ],
+      },
+      values,
+    )
+    expect(r.steps[0].inputs).toEqual(['mu', 'e'])
+  })
+
+  it('writes the key as "a" when the vector names no symbol for it', () => {
+    const plain: Vector<string> = { ...byAge, key: { title: 'Age', unit: 'years' } }
+    expect(tex({ steps: [{ op: 'average', title: '', over: plain, unit: '' }] })).toBe('\\frac{\\sum_{a} n_{a} \\cdot a}{\\sum_{a} n_{a}}')
+    expect(
+      tex({ steps: [{ op: 'average', title: '', over: plain, unit: '', of: { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }, { op: 'times', title: '', by: 2 }] } }] }),
+    ).toBe('\\frac{\\sum_{a} n_{a} \\cdot a \\cdot 2}{\\sum_{a} n_{a}}')
+  })
+
+  it('is 1 at the centre as a fit, the peak height as a density, and symmetric', () => {
+    expect(normal(40, 40, 5)).toBe(1)
+    expect(normal(40, 40, 5, 'density')).toBeCloseTo(1 / (5 * Math.sqrt(2 * Math.PI)), 12)
+    // Symmetric about the centre.
+    expect(normal(30, 40, 5)).toBeCloseTo(normal(50, 40, 5), 12)
   })
 })
