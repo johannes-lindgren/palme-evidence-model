@@ -398,7 +398,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
-  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout] },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
