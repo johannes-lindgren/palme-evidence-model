@@ -226,6 +226,7 @@ export default function App() {
                     <Typography variant="body2">
                       {ui.about.murder} {ui.about.purpose}
                     </Typography>
+                    <Typography variant="body2">{ui.about.interactive}</Typography>
                     <Typography variant="body2">
                       {ui.aboutText}{' '}
                       {ISSUES_URL ? (

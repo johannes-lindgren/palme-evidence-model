@@ -190,6 +190,8 @@ const en = {
   about: {
     murder: 'On 28 February 1986, at 23:21, Prime Minister Olof Palme was shot dead on Sveavägen in Stockholm, walking home from the cinema with his wife Lisbeth. The killer fired two shots and ran. The bullets came from a .357 Magnum revolver; the gun has never been found. In 2020 the prosecutor closed the case and named Stig Engström, who had died in 2000, so no court has tried it.',
     purpose: 'This work attempts to compute the probability that each suspect committed the murder.',
+    interactive:
+      'The model is interactive. Change any number where it is used, switch a piece of evidence on or off, and unfold a card to see how its number is worked out, as boxes or as one formula. Your changes are kept in this browser as your own scenario ("Custom 1"), and the scenarios that come with the model stay as they are.',
   },
   aboutTitle: 'About this work',
   suspectsTitle: 'The suspects',
@@ -483,6 +485,8 @@ const sv: Ui = {
   about: {
     murder: 'Den 28 februari 1986, klockan 23.21, sköts statsminister Olof Palme till döds på Sveavägen i Stockholm, på väg hem från bion med sin fru Lisbeth. Gärningsmannen sköt två skott och sprang. Kulorna kom från en .357 Magnum-revolver; vapnet har aldrig hittats. År 2020 lade åklagaren ned utredningen och pekade ut Stig Engström, som hade dött år 2000, så ingen domstol har prövat det.',
     purpose: 'Arbetet försöker räkna ut sannolikheten att var och en av de misstänkta begick mordet.',
+    interactive:
+      'Modellen är interaktiv. Ändra vilken siffra som helst där den används, slå av eller på ett bevis, och fäll ut ett kort för att se hur dess siffra räknas fram, som rutor eller som en formel. Dina ändringar sparas i den här webbläsaren som ett eget scenario (”Eget 1”), och scenarierna som följer med modellen förblir som de är.',
   },
   aboutTitle: 'Om arbetet',
   suspectsTitle: 'De misstänkta',
