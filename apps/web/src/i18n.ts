@@ -154,7 +154,7 @@ const en = {
   openQuestionsTitle: 'Open questions',
   doubt: {
     title: 'Should any of the suspects have been convicted?',
-    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each big step to the right is ten times less doubt. Suspects below 50% are far outside it, shown left of the break.',
+    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each big step towards "sure" is ten times less doubt. Suspects below 50% are far outside it, shown past the break.',
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
     outside: 'below 50%',
@@ -400,7 +400,7 @@ const sv: Ui = {
   openQuestionsTitle: 'Öppna frågor',
   doubt: {
     title: 'Borde någon av de misstänkta ha dömts?',
-    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje stort steg åt höger är tio gånger mindre tvivel. Misstänkta under 50 % ligger långt utanför och visas till vänster om brytet.',
+    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje stort steg mot "säker" är tio gånger mindre tvivel. Misstänkta under 50 % ligger långt utanför och visas bortom brytet.',
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
     outside: 'under 50 %',
