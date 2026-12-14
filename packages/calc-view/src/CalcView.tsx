@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import { chipLatex, formulaOf, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { chipLatex, formulaOf, inlined, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -9,7 +9,6 @@ import { ChainFormula, Tex } from './Formula'
 import { Fork } from './Fork'
 import { texNumber } from './tex'
 import { DEF_ATTR } from './jump'
-import { RefLink } from './RefLink'
 import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
@@ -94,24 +93,35 @@ function display<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
   }
 }
 
-/** A number a step used, when it is another tree's result: its title (a link to it) and value. */
-function RefValue<L>({ o, id, ctx, label }: { o: OperandValue; id?: string; ctx: ViewContext<L>; label?: string }) {
+/**
+ * A number a step used, when it comes from another calculation: that calculation itself, drawn exactly as where it is
+ * worked out (the same card, title, value and inside), never a copy or a link. A value from earlier in the same chain
+ * is in sight above: its name and value.
+ */
+function RefValue<L>({ o, ctx, label }: { o: OperandValue; ctx: ViewContext<L>; label?: string }) {
   if (!o.ref) return null
+  if (o.ref.result)
+    return (
+      <Box sx={{ mt: 1, textAlign: 'left' }}>
+        {(label || o.ref.oneMinus) && (
+          <Typography variant="caption" color="text.secondary" component="div">
+            {label}
+            {o.ref.oneMinus && '1 − '}
+          </Typography>
+        )}
+        <ChainCard b={o.ref.result as ChainResult<L>} ctx={ctx} />
+        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+          <Connector label={ctx.format(o.ref.value, o.ref.unit)} head={false} />
+        </Box>
+      </Box>
+    )
   return (
     <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
       {label}
       {o.ref.oneMinus && '1 − '}
-      {o.ref.title !== undefined && (id ? <RefLink id={id} ctx={ctx}>{ctx.label(o.ref.title as L)}</RefLink> : ctx.label(o.ref.title as L))}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
+      {o.ref.title !== undefined && ctx.label(o.ref.title as L)}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
     </Typography>
   )
-}
-
-const opRef = (o: unknown): string | undefined => (typeof o === 'object' && o !== null && 'ref' in o ? (o as { ref: string }).ref : undefined)
-
-/** The operand of a step, when it is another tree's result or a named step's value: its id. */
-const refId = <L,>(s: StepResult<L>['step']): string | undefined => {
-  const o = 'by' in s ? s.by : 'value' in s ? s.value : undefined
-  return typeof o === 'object' && 'ref' in o ? o.ref : undefined
 }
 
 /** A box (or group) and the value that comes out of it, written on the arrow below it. */
@@ -168,18 +178,20 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
           {ctx.label(l.text)}
         </Typography>
       ))}
-      {r.ref && <RefValue o={{ value: r.operand ?? NaN, ref: r.ref }} id={refId(s)} ctx={ctx} />}
+      {r.ref && <RefValue o={{ value: r.operand ?? NaN, ref: r.ref }} ctx={ctx} />}
       {s.op === 'average' && <VectorInfo v={s.over} ctx={ctx} />}
       {s.op === 'normal' && r.parts && (
         <>
-          <RefValue o={r.parts.centre} id={opRef(s.centre)} ctx={ctx} />
-          <RefValue o={r.parts.sd} id={opRef(s.sd)} ctx={ctx} />
+          <RefValue o={r.parts.centre} ctx={ctx} />
+          <RefValue o={r.parts.sd} ctx={ctx} />
         </>
       )}
       {r.inputs.length > 0 && !(s.op === 'beta' && s.where) && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
   if (s.op === 'beta' && r.beta) return <CountedShare r={r} ctx={ctx} />
+  // A start that is another calculation's value is that calculation, drawn exactly as if it were written here.
+  if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return <ChainCard b={r.ref.result as ChainResult<L>} ctx={ctx} />
   const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
@@ -249,7 +261,7 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
       <Box sx={{ minWidth }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'stretch' }}>
           {r.branches!.map((b, n) => (
-            <Branch key={n} b={b} ctx={ctx} />
+            <Branch key={n} b={inlined(b)} ctx={ctx} />
           ))}
         </Box>
         <StepBox r={r} ctx={ctx} />
@@ -259,7 +271,7 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
 }
 
 /** How many columns a step's branches take: a branch that forks again takes one per branch inside it, so a deeper branch gets more room. */
-const columnsOf = <L,>(r: StepResult<L>): number => (r.branches ? r.branches.reduce((n, b) => n + chainColumns(b), 0) : 1)
+const columnsOf = <L,>(r: StepResult<L>): number => (r.branches ? r.branches.reduce((n, b) => n + chainColumns(inlined(b)), 0) : 1)
 const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.map(columnsOf))
 
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
@@ -277,21 +289,33 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
     )
   return (
     <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <TreeNode
-        title={b.chain.title && ctx.label(b.chain.title)}
-        // A value: its badge is on the arrow just below.
-        value
-        inside={d.boxes}
-        formula={d.formula}
-        startFormula={d.startFormula}
-        displayLabel={d.displayLabel}
-        exit
-        toggleLabel={ctx.toggleLabel}
-        fallback="transparent"
-        sx={{ flex: 1 }}
-      />
+      <ChainCard b={b} ctx={ctx} />
       <Connector label={ctx.format(b.value, b.unit)} />
     </Box>
+  )
+}
+
+/**
+ * A titled chain as a card: title, description, its boxes (or formula) inside. The same card wherever the chain is
+ * drawn: as a branch, or where another calculation uses its value, so a reused calculation looks as if written there.
+ */
+function ChainCard<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
+  const d = display(b, ctx)
+  return (
+    <TreeNode
+      title={b.chain.title !== undefined ? ctx.label(b.chain.title) : undefined}
+      description={b.chain.description !== undefined ? ctx.label(b.chain.description) : undefined}
+      // A value: its badge is on the arrow just below.
+      value
+      inside={d.boxes}
+      formula={d.formula}
+      startFormula={d.startFormula}
+      displayLabel={d.displayLabel}
+      exit
+      toggleLabel={ctx.toggleLabel}
+      fallback="transparent"
+      sx={{ flex: 1 }}
+    />
   )
 }
 

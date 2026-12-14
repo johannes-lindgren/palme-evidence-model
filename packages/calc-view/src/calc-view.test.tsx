@@ -154,11 +154,12 @@ describe('formula display', () => {
     expect(s).not.toContain('aria-pressed')
   })
 
-  it('mixes: one branch as a formula that names another tree by its symbol, the other as boxes', () => {
+  it('mixes: one branch as a formula that uses another tree, written out as if it were there, the other as boxes', () => {
     const s = draw('mixed')
-    expect(s).toContain('H \\cdot 0.5')
-    expect(s).toMatch(/<span[^>]*role="button"[^>]*>Handguns<\/span>: <b>200000 guns<\/b>/)
-    // The tree is marked where it is defined, for that link to jump to.
+    // The used tree is written out in the formula, and drawn as its own card (its boxes inside), with no link line.
+    expect(s).toContain('\\cdot 0.5')
+    expect(s).toContain('Within reach')
+    expect(s).not.toMatch(/role="button"[^>]*>Handguns/)
     expect(draw('h')).toContain('data-calc-def="h"')
     expect(s).toContain('Illegal box')
   })
@@ -294,5 +295,31 @@ describe('bare operation', () => {
     expect(s).not.toContain('MuiPaper')
     const card = renderToStaticMarkup(<TreeNode corner="Σ" title="Sum" />)
     expect(card).toContain('MuiPaper')
+  })
+})
+
+describe('a reused calculation', () => {
+  const part = { title: 'Nearby guns', description: 'Counted from the list', steps: [{ op: 'start' as const, title: 'Guns', value: { input: 'reach' }, unit: 'guns' }, { op: 'times' as const, title: 'Nearby', by: 0.5 }] }
+  const other = { steps: [{ op: 'start' as const, title: 'Illegal', value: { input: 'illegal' }, unit: 'guns' }] }
+  const inline: CalcTree<string> = { id: 'w', title: 'Weight', steps: [{ op: 'product', title: 'Both', branches: [part, other] }] }
+  const extracted: CalcTree<string>[] = [
+    { id: 'nearby', ...part },
+    { id: 'w', title: 'Weight', steps: [{ op: 'product', title: 'Both', branches: [{ steps: [{ op: 'start', title: 'Nearby guns', value: { ref: 'nearby' }, unit: 'guns' }] }, other] }] },
+  ]
+  const draw = (r: ReturnType<typeof evaluateTrees<string>>[string], startCollapsed?: boolean) =>
+    renderToStaticMarkup(<CalcTreeView result={r} ctx={{ ...ctx, formulaWhere: 'where' }} startCollapsed={startCollapsed} />)
+
+  it('draws exactly as if it were written where it is used, folded or not as the view says', () => {
+    const a = evaluateTrees([inline], values).w
+    const b = evaluateTrees(extracted, values).w
+    expect(b.value).toBe(a.value)
+    expect(draw(b)).toBe(draw(a))
+    expect(draw(b, true)).toBe(draw(a, true))
+  })
+
+  it('has no link line in any box: the calculation itself is drawn', () => {
+    const s = draw(evaluateTrees(extracted, values).w)
+    expect(s).not.toContain('role="button"')
+    expect(s).toContain('Counted from the list')
   })
 })

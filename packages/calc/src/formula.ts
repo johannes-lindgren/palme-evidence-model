@@ -83,7 +83,7 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
   for (const s of r.steps as StepResult<unknown>[]) {
     const step = s.step
     const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
-    if (step.op === 'start') e = leaf(step.value, used, each)
+    if (step.op === 'start') e = s.ref?.result && !s.ref.oneMinus && !s.off ? formulaOf(s.ref.result, each) : leaf(step.value, used, each)
     else if (step.op === 'beta') {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!

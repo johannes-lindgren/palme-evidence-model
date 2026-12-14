@@ -109,6 +109,8 @@ export type Step<L> =
 
 export interface Chain<L> {
   title?: L
+  /** A line under the title. */
+  description?: L
   steps: Step<L>[]
   /**
    * How to draw the chain: as boxes joined by arrows (the default), or as one formula with its variables
@@ -139,7 +141,7 @@ export interface StepResult<L> {
   /** The number the step used (its operand), when it has one. */
   operand?: number
   /** When the operand is another tree's result: that tree's title and its value (before any 1 − it). */
-  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string }
+  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
   /** Inputs the step reads or shows. */
   inputs: string[]
   branches?: ChainResult<L>[]
@@ -156,7 +158,7 @@ export interface StepResult<L> {
 /** A number a step used, and when it is another tree's result (or a named step's value), which. */
 export interface OperandValue {
   value: number
-  ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string }
+  ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
 }
 
 export interface ChainResult<L> {
@@ -171,4 +173,11 @@ export interface TreeResult<L> extends ChainResult<L> {
 }
 
 /** Another tree's result, looked up by id. */
-export type RefLookup = (id: string) => { value: number; unit: Unit; title?: unknown; symbol?: string }
+export type RefLookup = (id: string) => {
+  value: number
+  unit: Unit
+  title?: unknown
+  symbol?: string
+  /** The calculation the value comes from, worked out: drawn where it is used exactly as if it were written there. */
+  result?: ChainResult<unknown>
+}

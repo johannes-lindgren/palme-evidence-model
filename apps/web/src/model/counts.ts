@@ -303,11 +303,11 @@ export const competingGuns: CalcTree<Text> = {
       branches: [
         {
           steps: [
-            { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: people.id }, unit: 'people' },
+            { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), value: { ref: people.id }, unit: 'people' },
             { op: 'divide', title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'), by: { input: 'men_stockholm' }, unit: 'probability' },
           ],
         },
-        { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
       ],
     },
   ],
@@ -385,7 +385,7 @@ export const FACTS: FactSection[] = [
  */
 export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
   // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
-  const plotStart = { op: 'start' as const, title: plot.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: plot.id }, unit: 'probability' }
+  const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
   if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
   if (hypId === 'other_plot')
     return {
@@ -413,7 +413,7 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
   return {
     steps: [
-      { op: 'start', title: from.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: w.count }, unit: 'people' },
+      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
       { op: 'reciprocal', title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
       ...(pPlot(v) > 0
         ? [

@@ -6,7 +6,7 @@ const noRefs: RefLookup = (id) => {
   throw new Error(`Unknown tree: ${id}`)
 }
 
-function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string } } {
+function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> } } {
   if (typeof o === 'number') return { value: o, inputs: [] }
   if ('constant' in o) return { value: o.constant, inputs: [] }
   if ('each' in o) {
@@ -16,7 +16,7 @@ function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { 
   if ('ref' in o) {
     const r = refs(o.ref)
     const value = o.oneMinus ? 1 - r.value : r.value
-    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol } }
+    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol, result: r.result } }
   }
   const x = values[o.input] ?? NaN
   return { value: o.oneMinus ? 1 - x : x, inputs: [o.input] }
@@ -164,10 +164,34 @@ function findStep<L>(r: ChainResult<L>, id: string): StepResult<L> | undefined {
 /** Ids of the named steps in a chain and its branches. */
 const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ? [s.id] : []), ...(s.op === 'sum' || s.op === 'product' || s.op === 'share' ? s.branches.flatMap(stepIds) : [])])
 
-/** The value after a named step of an evaluated tree, for use as a ref. */
+/** A named step's chain, from its start up to and including the step, titled by the step: what works out its value. */
+function chainUpTo<L>(r: ChainResult<L>, id: string): ChainResult<L> | undefined {
+  for (const [n, s] of r.steps.entries()) {
+    if (s.step.id === id) return { chain: { ...r.chain, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
+    for (const b of s.branches ?? []) {
+      const f = chainUpTo(b, id)
+      if (f) return f
+    }
+  }
+  return undefined
+}
+
+/** The value after a named step of an evaluated tree, for use as a ref, with the chain that works it out. */
 function stepValue<L>(r: ChainResult<L>, id: string) {
   const s = findStep(r, id)!
-  return { value: s.value, unit: s.unit, title: s.step.title }
+  return { value: s.value, unit: s.unit, title: s.step.title, result: chainUpTo(r, id) as ChainResult<unknown> | undefined }
+}
+
+/**
+ * A branch that is only another calculation's value (no title of its own, one start step that uses it) is that
+ * calculation: drawn and written exactly as if it were written there, so moving a part into a calculation of its
+ * own changes nothing on the page.
+ */
+export function inlined<L>(b: ChainResult<L>): ChainResult<L> {
+  const s = b.steps[0]
+  const r = s?.ref?.result
+  if (b.chain.title !== undefined || b.steps.length !== 1 || s.step.op !== 'start' || !r || s.ref!.oneMinus || s.off) return b
+  return { ...(r as ChainResult<L>), chain: { ...(r.chain as Chain<L>), negate: b.chain.negate } }
 }
 
 /** Runs every tree; a tree can use another's result, or a named step's value, through { ref: id }. Cycles are an error. */
@@ -187,7 +211,7 @@ export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<s
         const owner = stepOwner.get(ref)
         if (owner && !byId.has(ref)) return stepValue(run(owner), ref)
         const x = run(ref)
-        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol }
+        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol, result: x as ChainResult<unknown> }
       }),
       tree,
     }
@@ -204,7 +228,7 @@ export const refsFrom =
   <L>(results: Record<string, TreeResult<L>>): RefLookup =>
   (id) => {
     const r = results[id]
-    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol }
+    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol, result: r as ChainResult<unknown> }
     const owner = Object.values(results).find((t) => findStep(t, id))
     if (!owner) throw new Error(`Unknown tree: ${id}`)
     return stepValue(owner, id)
