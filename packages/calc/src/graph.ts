@@ -1,24 +1,17 @@
 import { toLatex, type Expr } from './formula'
+import { OPERATORS, type Combine } from './operators'
 
 /**
  * A calculation graph: every value is a node, and a node that is worked out names all of its inputs, so a view
  * drawn from it cannot leave one out. Folding a node hides its inputs behind its value; it never drops them.
  *
- * Unlike a chain (one running value through steps), a graph node combines several independent inputs at once:
- * Σ adds them, Π multiplies them, a ratio divides the first by the second, and normalise gives one case's part
- * of all cases (Bayes' rule).
+ * Unlike a chain (one running value through steps), a graph node combines several independent inputs at once, with
+ * the same operators a chain's branches use (operators.ts): Σ, Π, a ratio, and a share of them all (normalising).
+ * A graph has no operators of its own.
  *
  * L is the label type; this package never reads it.
  */
-
-/**
- * - sum: Σ of the inputs.
- * - product: Π of the inputs.
- * - ratio: the first input divided by the second (exactly two inputs).
- * - normalise: the product of every input but the last (this case's weight w), divided by that plus the last
- *   (everyone else's weight W): w / (w + W). Every case's result then adds up to 1.
- */
-export type GraphOp = 'sum' | 'product' | 'ratio' | 'normalise'
+export type GraphOp = Combine
 
 export interface GraphNode<L> {
   id: string
@@ -50,28 +43,9 @@ export interface GraphResult<L> {
   inputs: GraphResult<L>[]
 }
 
-const OP_INPUTS: Record<GraphOp, (n: number) => boolean> = {
-  sum: (n) => n >= 1,
-  product: (n) => n >= 1,
-  ratio: (n) => n === 2,
-  normalise: (n) => n >= 2,
-}
-
-/** Applies an operation to its inputs' values. */
+/** Applies an operator to its inputs' values: the one definition in operators.ts. */
 export function applyOp(op: GraphOp, xs: number[]): number {
-  switch (op) {
-    case 'sum':
-      return xs.reduce((a, x) => a + x, 0)
-    case 'product':
-      return xs.reduce((a, x) => a * x, 1)
-    case 'ratio':
-      return xs[0] / xs[1]
-    case 'normalise': {
-      const w = xs.slice(0, -1).reduce((a, x) => a * x, 1)
-      const rest = xs[xs.length - 1]
-      return w === 0 ? 0 : w / (w + rest)
-    }
-  }
+  return OPERATORS[op].apply(xs)
 }
 
 /** Works out every node from its inputs. A leaf must have a value; an operation must have inputs it can take. */
@@ -83,7 +57,7 @@ export function evaluateGraph<L>(node: GraphNode<L>): GraphResult<L> {
   }
   if (node.value !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
   const inputs = (node.inputs ?? []).map((x) => evaluateGraph(x))
-  if (!OP_INPUTS[node.op](inputs.length)) throw new Error(`Node "${node.id}": ${node.op} cannot take ${inputs.length} inputs`)
+  if (!OPERATORS[node.op].takes(inputs.length)) throw new Error(`Node "${node.id}": ${node.op} cannot take ${inputs.length} inputs`)
   for (const x of inputs) if (x.node.off && node.op !== 'product') throw new Error(`Node "${x.node.id}" is switched off, but goes into ${node.op}, not a product`)
   return {
     node,
@@ -107,27 +81,20 @@ export function findNode<L>(r: GraphResult<L>, id: string): GraphResult<L> | und
   return graphNodes(r).find((x) => x.node.id === id)
 }
 
-/** An operation over its inputs as an expression of the formula AST: the same writer draws it as for chains. */
+/** An operator over its inputs as an expression of the formula AST: the one definition in operators.ts. */
 export function opExpr(op: GraphOp, xs: Expr[]): Expr {
-  switch (op) {
-    case 'sum':
-      return { kind: 'sum', terms: xs.map((x) => ({ x })) }
-    case 'product':
-      return { kind: 'frac', num: xs, den: [] }
-    case 'ratio':
-      return { kind: 'frac', num: [xs[0]], den: [xs[1]] }
-    case 'normalise': {
-      // This case's weight (every input but the last), over itself plus everyone else's (the last).
-      const w = xs.slice(0, -1)
-      const weight: Expr = w.length === 1 ? w[0] : { kind: 'frac', num: w, den: [] }
-      return { kind: 'frac', num: w, den: [{ kind: 'sum', terms: [{ x: weight }, { x: xs[xs.length - 1] }] }] }
-    }
-  }
+  return OPERATORS[op].expr(xs)
 }
 
-/** A graph node's formula: its operation over its inputs, each a variable with its symbol, title and value. */
+/**
+ * A graph node's formula: its operator over its inputs. An input drawn as its own operation beside it (not folded,
+ * no symbol of its own) is written out in it, as it is drawn; any other input is a variable with its symbol, title
+ * and value.
+ */
 export function graphExpr<L>(r: GraphResult<L>): Expr {
-  const vars: Expr[] = r.inputs.map((x, n) => ({ kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: x.node.symbol ?? String.fromCharCode(97 + n), title: x.node.title }))
+  const vars: Expr[] = r.inputs.map((x, n) =>
+    x.node.op && !x.node.fold && !x.node.symbol ? graphExpr(x) : { kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: x.node.symbol ?? String.fromCharCode(97 + n), title: x.node.title },
+  )
   return opExpr(r.node.op!, vars)
 }
 

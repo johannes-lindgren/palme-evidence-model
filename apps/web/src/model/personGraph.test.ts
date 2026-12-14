@@ -52,9 +52,12 @@ describe('person graph', () => {
 
   it('counts shared evidence once: Andersson alone and hired add their starts, then one evidence', () => {
     const g = personGraph(m, result, 'andersson_alone', words)
-    expect(g.op).toBe('normalise')
-    expect(g.inputs?.[0].op).toBe('sum')
-    expect(g.inputs?.[0].inputs?.map((x) => x.id)).toEqual(['start:andersson_alone', 'start:andersson_hired'])
+    expect(g.op).toBe('share')
+    // His weight first: his starts added up, times his evidence, each its own box.
+    const weight = g.inputs![0]
+    expect(weight.op).toBe('product')
+    expect(weight.inputs?.[0].op).toBe('sum')
+    expect(weight.inputs?.[0].inputs?.map((x) => x.id)).toEqual(['start:andersson_alone', 'start:andersson_hired'])
     for (const r of result.items) expect(r.likelihood.andersson_hired).toBe(r.likelihood.andersson_alone)
   })
 })

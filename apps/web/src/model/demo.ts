@@ -70,10 +70,10 @@ export function demoGraph(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string
     title: w.probability(w.name[k]),
     description: w.bayes,
     unit: 'probability',
-    op: 'normalise',
+    op: 'share',
     inputs: [
-      { ...start(k, w, d), symbol: 'p' },
-      { ...evidence(k, w, d), symbol: 'F' },
+      // The case's weight: its start times its evidence, its own Π.
+      { id: `weight/${k}`, title: w.weight(w.name[k]), unit: 'weight', op: 'product', inputs: [{ ...start(k, w, d), symbol: 'p' }, { ...evidence(k, w, d), symbol: 'F' }] },
       {
         id: `others/${k}`,
         title: w.others,

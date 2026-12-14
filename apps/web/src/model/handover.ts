@@ -295,7 +295,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       if (own[h]) {
         const [suspect, id] = own[h]
         const at = Math.round(comparedAge(v, suspect) * 10) / 10
-        return leaf(tx(`The witnesses’ curves at ${at} ÷ the same averaged over Stockholm’s men`, `Vittnenas kurvor vid ${at} ÷ samma i snitt över Stockholms män`), ageLikelihood(v, suspect), {
+        return leaf(tx(`The witnesses’ curves at ${at}, divided by the same averaged over Stockholm’s men`, `Vittnenas kurvor vid ${at}, delat med samma i snitt över Stockholms män`), ageLikelihood(v, suspect), {
           input: [id, 'age_witness_mean_error', 'age_witness_disagreement_sd'],
         })
       }
@@ -318,7 +318,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       if (!suspect) return leaf(tx('A given male: the average, 1', 'En given man: genomsnittet, 1'), 1)
       const cm = suspectHeight(v, suspect)
       if (!Number.isFinite(cm)) return leaf(tx('Height not known: counted as a given male', 'Längden okänd: räknas som en given man'), 1, { input: [`${suspect}_height_cm`] })
-      return leaf(tx(`The witnesses’ curve at ${cm} cm ÷ the same averaged over men’s heights`, `Vittnenas kurva vid ${cm} cm ÷ samma i snitt över mäns längder`), heightLikelihood(v, suspect), {
+      return leaf(tx(`The witnesses’ curve at ${cm} cm, divided by the same averaged over men’s heights`, `Vittnenas kurva vid ${cm} cm, delat med samma i snitt över mäns längder`), heightLikelihood(v, suspect), {
         input: [`${suspect}_height_cm`, ...witnessInputs],
       })
     })
@@ -337,9 +337,9 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     const fit = (woreCoatId: string) => {
       const w = v[woreCoatId]
       const input = ['coat_prob', woreCoatId, 'q_coat', 'q_jacket']
-      return or(tx('(w · k + (1 − w)) / (q_coat · k + q_jacket)', '(w · k + (1 − w)) / (q_rock · k + q_jacka)'), [
-        leaf(tx('Coat: w × k / (q_coat · k + q_jacket)', 'Rock: w × k / (q_rock · k + q_jacka)'), (w * k) / anyMale, { input }),
-        leaf(tx('Jacket: (1 − w) / (q_coat · k + q_jacket)', 'Jacka: (1 − w) / (q_rock · k + q_jacka)'), (1 - w) / anyMale, { input }),
+      return or(tx('What he wore, compared with a given male', 'Vad han bar, jämfört med en given man'), [
+        leaf(tx('Coat: his chance of a coat, weighed against a given male', 'Rock: hans sannolikhet för rock, vägd mot en given man'), (w * k) / anyMale, { input }),
+        leaf(tx('Jacket: his chance of a jacket, weighed against a given male', 'Jacka: hans sannolikhet för jacka, vägd mot en given man'), (1 - w) / anyMale, { input }),
       ])
     }
     return each((h) => {
@@ -395,7 +395,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
         return and(tx('Andersson holds out innocently × the killer’s own gun got past the test', 'Andersson håller sig undan oskyldigt × gärningsmannens eget vapen tog sig förbi provet'), [
           holdout,
           or(tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'), [
-            leaf(tx('Among the other owners who held out: x/n', 'Bland de andra ägarna som höll sig undan: x/n'), n > 0 ? x / n : 0, {
+            leaf(tx('Among the other owners who held out', 'Bland de andra ägarna som höll sig undan'), n > 0 ? x / n : 0, {
               input: 'innocent_holdouts',
             }),
             and(tx('Handed in by the killer, then wrongly cleared', 'Inlämnat av gärningsmannen, sedan felaktigt avskrivet'), [

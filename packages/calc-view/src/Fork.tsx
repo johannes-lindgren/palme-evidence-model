@@ -11,14 +11,16 @@ export const FORK_MIN_WIDTH = 135
  * Independent pieces side by side, each with its value on the arrow under it, all joining in one box
  * below (e.g. a Π that multiplies them). Unlike a column, the order of the branches means nothing.
  */
-/** `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three. */
+/**
+ * `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three.
+ */
 export function Fork({ branches, join, weights }: { branches: Block[]; join: ReactNode; weights?: number[] }) {
   const w = (n: number) => weights?.[n] ?? 1
   // A join that is only an operation's chip: the branches' lines meet in one arrow down to it, not one arrow each onto a card.
   const bare = isValidElement(join) && isBareOperation(join.props as Parameters<typeof isBareOperation>[0])
   const last = branches.length - 1
   // Half the gap between branches, so the joining line runs across it.
-  const halfGap = { xs: -0.375, sm: -0.625 }
+  const halfGap = { xs: '-3px', sm: '-5px' }
   return (
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
       <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
@@ -34,9 +36,10 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
               {b.out && <ValueBadge label={b.out} between={b.between} />}
               <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: 'text.secondary' }} />
               {bare ? (
-                <Box sx={{ alignSelf: 'stretch', display: 'flex', height: 2 }}>
-                  <Box sx={{ flex: 1, ml: n > 0 ? halfGap : 0, bgcolor: n > 0 ? 'text.secondary' : 'transparent' }} />
-                  <Box sx={{ flex: 1, mr: n < last ? halfGap : 0, bgcolor: n < last ? 'text.secondary' : 'transparent' }} />
+                // One segment: an outer branch's ends at its own line's outer edge (the centre ± 1px, under the whole 2px
+                // line), so the corner is square; an inner side runs on across half the gap to meet the next branch's.
+                <Box sx={{ alignSelf: 'stretch', position: 'relative', height: 2 }}>
+                  <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: 'text.secondary', left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
                 </Box>
               ) : (
                 <ArrowHead />
@@ -50,7 +53,8 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
             <ArrowHead />
           </Box>
         )}
-        {join}
+        {/* Marked for checks over a whole view: the box its branches go into. */}
+        <Box data-fork-join sx={{ display: 'contents' }}>{join}</Box>
       </Box>
     </Box>
   )

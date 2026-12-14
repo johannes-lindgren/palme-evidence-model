@@ -1,3 +1,4 @@
+import { OPERATORS } from './operators'
 import type { CalcTree, Chain, ChainResult, Operand, RefLookup, Step, StepResult, TreeResult, Unit, Vector } from './types'
 
 type Values = Record<string, number>
@@ -114,17 +115,17 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
       push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
     } else if (step.op === 'sum') {
       const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
-      value = branches.reduce((s, b) => (b.chain.negate ? s - b.value : s + b.value), 0)
+      value = OPERATORS.sum.apply(branches.map((b) => (b.chain.negate ? -b.value : b.value)))
       unit = step.unit ?? branches[0]?.unit ?? ''
       push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'product') {
       const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
-      value = branches.reduce((p, b) => p * b.value, 1)
+      value = OPERATORS.product.apply(branches.map((b) => b.value))
       unit = step.unit ?? branches[0]?.unit ?? ''
       push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'share') {
       const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
-      value = branches[0].value / branches.reduce((s, b) => s + b.value, 0)
+      value = OPERATORS.share.apply(branches.map((b) => b.value))
       unit = step.unit ?? 'probability'
       push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'square') {

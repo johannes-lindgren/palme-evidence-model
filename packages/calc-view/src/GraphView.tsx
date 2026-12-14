@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Box, Tooltip } from '@mui/material'
 import type { GraphOp, GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
-import { Column, offStyle } from './CalcView'
-import { Fork } from './Fork'
+import { offStyle } from './CalcView'
 import { GraphFormula } from './GraphFormula'
-import { TreeNode } from './node'
+import { NodeTree, type GraphFolds, type ViewNode } from './view-node'
 
+export { useGraphFolds, type GraphFolds } from './view-node'
 /** What drawing a graph needs from the app. */
 export interface GraphViewContext<L> {
   label: (l: L) => string
@@ -19,7 +19,7 @@ export interface GraphViewContext<L> {
   /** The operator's name, shown when hovering its chip (Product, Sum, Normalisation). */
   opTitle?: (op: GraphOp) => string
   /** The app's own card for a node that names one (node.view). Its value is still the graph's. */
-  custom?: (r: GraphResult<L>, into: GraphResult<L>) => ReactNode | undefined
+  custom?: (r: GraphResult<L>, into: GraphResult<L>) => ViewNode | undefined
   toggleLabel?: (open: boolean) => string
   /** Which folded nodes are open, kept by the caller (useGraphFolds), so a fork widens the branch that opens. */
   folds?: GraphFolds
@@ -36,106 +36,48 @@ export interface GraphViewContext<L> {
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
 const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
 
-/** Which folded nodes of a graph are open. */
-export interface GraphFolds {
-  isOpen: (id: string) => boolean
-  toggle: (id: string, open: boolean) => void
-}
-
-/** Keeps which folded nodes are open; give it to the view as ctx.folds. */
-export function useGraphFolds(): GraphFolds {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
-  return {
-    isOpen: (id) => open.has(id),
-    toggle: (id, x) =>
-      setOpen((s) => {
-        const n = new Set(s)
-        if (x) n.add(id)
-        else n.delete(id)
-        return n
-      }),
-  }
-}
-
-/** How many branch widths a node takes in a fork: a card one, an open operation the sum of its inputs'. */
-export function graphWidth<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>): number {
-  if (!r.node.op || (r.node.fold && !ctx.folds?.isOpen(r.node.id)) || (r.node.view && into && ctx.custom?.(r, into))) return 1
-  return r.inputs.reduce((a, x) => a + graphWidth(x, ctx, r), 0)
-}
-
 /**
- * An operation drawn from the graph: every input side by side, each with its value on its arrow, joined in the
- * operation's card; its own value goes on the arrow below. Nothing is drawn that is not in the graph, and nothing
- * in the graph is left out: a folded input still shows its value. `titled` false leaves the card's title to an
- * enclosing card (a folded node opened).
+ * A graph as nodes for the one drawing (view-node.tsx): every node with its inputs, nothing that is not in the graph.
+ * `into`: the node it goes into, for how its value is written.
  */
-export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, titled = true): Block {
+export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>): ViewNode {
   const n = r.node
-  if (!n.op) throw new Error(`graphBlock: "${n.id}" is a leaf, not an operation`)
-  return {
-    node: (
-      <Fork
-        key={n.id}
-        branches={r.inputs.map((x) => inputBlock(x, r, ctx))}
-        weights={r.inputs.map((x) => graphWidth(x, ctx, r))}
-        join={
-          <TreeNode
-            title={titled ? (n.title !== undefined ? ctx.label(n.title) : undefined) : ctx.opName?.(n.op)}
-            description={titled && n.description !== undefined ? ctx.label(n.description) : undefined}
-            arrowsBeside
-            corner={
-              ctx.opTitle ? (
-                <Tooltip title={ctx.opTitle(n.op)} arrow>
-                  <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>{ctx.chip(n.op)}</Box>
-                </Tooltip>
-              ) : (
-                ctx.chip(n.op)
-              )
-            }
-          />
-        }
-      />
-    ),
-    out: ctx.format(r),
-    // Worked out here: on the arrow, clear of the card.
-    between: true,
-  }
-}
-
-/** One input of an operation, as a branch of its fork. */
-function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewContext<L>): Block {
-  const n = r.node
-  const out = ctx.format(r, into)
-  const own = n.view ? ctx.custom?.(r, into) : undefined
-  if (own) return { node: own, out }
+  const base = { key: n.id, out: ctx.format(r, into), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
+  // The app's own node for it (a piece of evidence, with how it was worked out above it), its value the graph's.
+  const own = into && n.view ? ctx.custom?.(r, into) : undefined
+  if (own) return { ...own, key: n.id, out: base.out }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.controls?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
-  if (!n.fold) return graphBlock(r, ctx)
-  return { node: <FoldedNode key={n.id} r={r} ctx={ctx} title={title} description={description} />, out }
+  if (!n.op) return { ...base, card: { title, description, value: true, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }, inputs: [], folds: false, startOpen: true }
+  const chip = ctx.opTitle ? (
+    <Tooltip title={ctx.opTitle(n.op)} arrow>
+      <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>{ctx.chip(n.op)}</Box>
+    </Tooltip>
+  ) : (
+    ctx.chip(n.op)
+  )
+  return {
+    ...base,
+    between: true,
+    card: {
+      title,
+      description,
+      corner: chip,
+      arrowsBeside: true,
+      leading: ctx.controls?.(r),
+      // In a fork the card may be narrow: its controls get a row of their own above the title.
+      stacked: true,
+      sx: offSx(r),
+    },
+    inputs: r.inputs.map((x) => graphNode(x, ctx, r)),
+    folds: true,
+    startOpen: !n.fold,
+    formula: ctx.formulas !== false ? <GraphFormula r={r} ctx={ctx} /> : undefined,
+  }
 }
 
-/** Folded: its title and value; opened, its inputs forked into its operation (the line leaving to its value), or the same as one formula. */
-function FoldedNode<L>({ r, ctx, title, description }: { r: GraphResult<L>; ctx: GraphViewContext<L>; title?: string; description?: string }) {
-  const n = r.node
-  const inner = graphBlock(r, ctx, false)
-  const label = ctx.displayLabel ?? ((f: boolean) => (f ? 'Show as boxes' : 'Show as a formula'))
-  const offered = ctx.formulas !== false
-  return (
-    <TreeNode
-      title={title}
-      description={description}
-      value
-      stacked
-      inside={<Column blocks={[{ ...inner, out: undefined }]} />}
-      formula={offered ? <GraphFormula r={r} ctx={ctx} /> : undefined}
-      displayLabel={label}
-      exit
-      startCollapsed
-      {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
-      leading={ctx.controls?.(r)}
-      sx={{ flex: 1, ...offSx(r) }}
-      toggleLabel={ctx.toggleLabel}
-    />
-  )
+/** A graph drawn as one block: its root's card with everything above it, its value on the arrow below. */
+export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>): Block {
+  if (!r.node.op) throw new Error(`graphBlock: "${r.node.id}" is a leaf, not an operation`)
+  return { node: <NodeTree key={r.node.id} root={graphNode(r, ctx)} folds={ctx.folds} />, out: ctx.format(r), between: true }
 }

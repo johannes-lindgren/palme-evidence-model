@@ -35,6 +35,8 @@ describe('demo model', () => {
     expect(more).toBeLessThan(demoProbabilities(w).a)
   })
   it('names p, F and W in Bayes’ rule', () => {
-    expect(demoGraph('a', w).inputs!.map((x) => x.symbol)).toEqual(['p', 'F', 'W'])
+    const [weight, others] = demoGraph('a', w).inputs!
+    expect(weight.inputs!.map((x) => x.symbol)).toEqual(['p', 'F'])
+    expect(others.symbol).toBe('W')
   })
 })

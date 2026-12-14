@@ -69,9 +69,15 @@ export function Connector({ label, head = true, between }: { label?: ReactNode; 
   )
 }
 
-/** Frames and boxes inside this alternate their backgrounds by depth: grey, white, grey, … */
+/** Where a calculation is drawn: white boxes on a grey backdrop. */
 export function NestRoot({ children }: { children: ReactNode }) {
-  return <Level.Provider value={0}>{children}</Level.Provider>
+  return (
+    <Level.Provider value={0}>
+      <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: { xs: 1, sm: 2 } }}>
+        {children}
+      </Box>
+    </Level.Provider>
+  )
 }
 
 /** A box in the tree. With onClick, the whole box is a button. A corner value (× 483, ÷36, 1 in 14,000) sits in the top left. */

@@ -11,7 +11,8 @@ export function useNest(fallback: string): { bg: string; inside: (c: ReactNode) 
   const parent = useContext(Level)
   if (parent === undefined) return { bg: fallback, inside: (c) => c }
   const me = parent + 1
-  return { bg: me % 2 === 1 ? 'action.hover' : 'background.paper', inside: (c) => <Level.Provider value={me}>{c}</Level.Provider> }
+  // Every box the same white: an operation's inputs are drawn above it, not inside it, so depth needs no colour.
+  return { bg: 'background.paper', inside: (c) => <Level.Provider value={me}>{c}</Level.Provider> }
 }
 
 /** The style of a box's or frame's value in its top left corner. */

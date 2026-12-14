@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
+import { createContext, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Box, Collapse, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 import { DisplayToggle } from './DisplayToggle'
 
@@ -15,6 +15,8 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
   return (
     <Box
       component="span"
+      // Marked for checks over a whole view: the card works its value out (it is not only passing one on).
+      data-op-chip
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -41,47 +43,6 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
   )
 }
 
-/**
- * A small round button in a node's top right corner: a chevron, down to expand, up to collapse.
- * It turns by flipping over its horizontal axis.
- */
-function CornerToggle({ open, onToggle, label, inRow }: { open: boolean; onToggle: () => void; label: string; inRow?: boolean }) {
-  const toggle = (e: MouseEvent) => {
-    e.stopPropagation()
-    onToggle()
-  }
-  return (
-    <IconButton
-      size="small"
-      onClick={toggle}
-      onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
-      aria-expanded={open}
-      aria-label={label}
-      title={label}
-      sx={inRow ? undefined : { position: 'absolute', top: 4, right: 4 }}
-    >
-      <Box
-        component="svg"
-        viewBox="0 0 16 16"
-        sx={{
-          width: 16,
-          height: 16,
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-          transform: open ? 'rotateX(180deg)' : 'none',
-          transition: 'transform 250ms ease',
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-        }}
-      >
-        <path d="M3,6 L8,11 L13,6" />
-      </Box>
-    </IconButton>
-  )
-}
-
 /** Whether a node is only an operation: a chip and nothing of its own, so it is drawn without a card. */
 export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; onClick?: unknown }): boolean {
   const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
@@ -94,11 +55,14 @@ export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?
  * the inside, and the node looks exactly like a leaf; the chevron there shows it again. A leaf is a
  * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
  */
+/** Every box starts open, whatever it says: for drawing a whole view at once (e.g. to check every box in it). */
+export const ExpandAllContext = createContext(false)
+
 export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
   if (isBareOperation(props))
     return (
-      <Box className="bare-operation" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
+      <Box className="bare-operation" data-calc-node="bare" data-node={props.nodeKey} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
         <OperationChip>{props.corner}</OperationChip>
         {/* The line on to the value badge, so the badge never touches the chip. */}
         <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
@@ -121,14 +85,18 @@ function CardNode({
   stacked,
   value,
   arrowsBeside,
-  toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
+  toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
   startFormula,
-  displayLabel = (f) => (f ? 'Show as boxes' : 'Show as a formula'),
+  asFormula: asFormulaProp,
+  onFormula,
+  inputsAbove,
+  displayLabel = (f) => (f ? 'Hide the formula' : 'Show the formula'),
   leading,
   onClick,
   label,
   fallback = 'background.paper',
+  nodeKey,
   sx,
 }: {
   title?: ReactNode
@@ -164,6 +132,14 @@ function CardNode({
   formula?: ReactNode
   /** Show the formula first. */
   startFormula?: boolean
+  /** Boxes or formula, when the caller keeps it (e.g. a fork above the card that goes away for the formula); with onFormula. */
+  asFormula?: boolean
+  onFormula?: (formula: boolean) => void
+  /**
+   * The node's inputs are drawn above it (it joins a fork), not inside it. It folds and switches like a node with
+   * an inside: the caller takes the inputs away when it is folded or shows the formula, which then opens inside it.
+   */
+  inputsAbove?: boolean
   /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
   /**
@@ -176,19 +152,27 @@ function CardNode({
   label?: string
   /** The background outside a NestRoot. */
   fallback?: string
+  /** Set by the one drawing (NodeView): the node this card is. A view's checks find any card drawn otherwise. */
+  nodeKey?: string
   sx?: object
 }) {
-  const [ownOpen, setOwnOpen] = useState(!startCollapsed)
-  const open = openProp ?? ownOpen
-  const [asFormula, setAsFormula] = useState(!!startFormula)
+  const expandAll = useContext(ExpandAllContext)
+  const [ownOpen, setOwnOpen] = useState(expandAll || !startCollapsed)
+  const open = expandAll || (openProp ?? ownOpen)
+  const [ownFormula, setOwnFormula] = useState(!!startFormula)
+  const asFormula = asFormulaProp ?? ownFormula
+  const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula
   const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
+  // Inputs above the card: they are the fork above, shown or hidden by the caller; nothing opens inside the card.
+  if (inputsAbove) inside = undefined
+  const folds = !!inside || !!inputsAbove
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
   // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.
   const onEdge = hasCorner && !value
   const sideCorner = hasCorner && !onEdge
-  const showInside = !!inside && open
+  const showInside = (!!inside && open) || !!shown
   const reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const clickable = onClick
     ? {
@@ -208,9 +192,9 @@ function CardNode({
   // With the boxes/formula switch beside the toggle, a little more on narrow screens.
   const side = sideCorner
     ? { xs: formula ? 10.5 : 8, sm: 11.5 }
-    : inside || formula || leading
+    : folds || formula || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: leading ? 9.5 : formula ? 7 : 3.5, sm: leading ? 10 : formula ? 7.5 : 4 }
+        { xs: leading ? 9.5 : formula ? 9 : 3.5, sm: leading ? 10 : formula ? 9.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -232,22 +216,31 @@ function CardNode({
   const lead = leading && !sideCorner
   // A narrow (stacked) node has its controls in a row of their own above the title, which wraps rather than
   // letting the left and right controls overlap. A wide node keeps them in its corners, beside the title.
-  const row = stacked && (lead || inside)
+  const row = stacked && (lead || folds)
   const leadBox = lead && (
     <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, left: 4, display: 'flex' }}>
       {leading}
     </Box>
   )
-  const formulaBox = formula && inside && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, right: 34, display: 'flex', gap: 0.5 }}>
-      <DisplayToggle formula={asFormula} onChange={setAsFormula} labels={{ boxes: displayLabel(true), formula: displayLabel(false) }} />
+  // Two on/off buttons, each on its own: the inputs coming in (or the inside), and the formula.
+  const formulaBox = (folds || formula) && (
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: 4, right: 6, display: 'flex' }}>
+      <DisplayToggle
+        inputs={folds ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
+        formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
+      />
     </Box>
   )
-  const chevron = inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} inRow={!!row} />
   return (
     <Paper
       variant="outlined"
       {...clickable}
+      // What the box is, for checks over a whole view: what it holds, and whether it folds and switches to a formula.
+      data-calc-node={value ? 'value' : 'operation'}
+      data-node={nodeKey}
+      data-inputs={inputsAbove ? 'above' : inside ? 'inside' : 'none'}
+      data-fold={folds ? '1' : '0'}
+      data-switch={formula ? '1' : '0'}
       sx={{
         position: 'relative',
         width: '100%',
@@ -268,14 +261,7 @@ function CardNode({
           '&:hover': { borderColor: 'primary.main' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
         }),
-        // The switches on the right (on/off, boxes/formula) show while the card is hovered (not one inside it) or
-        // has focus, and always on touch screens, which cannot hover; one marked "stays" (a switched-off piece of
-        // evidence) always shows. Hidden by opacity, so nothing moves and they stay tabbable. The top left button
-        // (edit) and the fold chevron always show.
-        '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 0, transition: 'opacity 120ms' },
-        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-switches > *, &:focus-within > .node-switches > *, &:hover:not(:has(.MuiPaper-root:hover)) > .node-row .node-switches > *, &:focus-within > .node-row .node-switches > *':
-          { opacity: 1 },
-        '@media (hover: none)': { '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 1 } },
+        // The closed/expanded/expression switch always shows: it is how the card folds, as the chevron was.
         ...sx,
       }}
     >
@@ -284,7 +270,6 @@ function CardNode({
           {leadBox || <span />}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
             {formulaBox}
-            {chevron}
           </Box>
         </Box>
       )}
@@ -296,7 +281,7 @@ function CardNode({
           </Typography>
         )}
         {description && (
-          <Typography variant="body2" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
+          <Typography variant="body2" color="text.secondary" component="div" data-description sx={{ mb: 0.5 }}>
             {description}
           </Typography>
         )}
@@ -307,23 +292,23 @@ function CardNode({
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
           <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
-            {nest.inside(
-              formula ? (
-                <>
-                  <Box sx={{ display: asFormula ? 'none' : 'block' }}>{inside}</Box>
-                  <Box sx={{ display: asFormula ? 'block' : 'none' }}>{formula}</Box>
-                </>
-              ) : (
-                inside
-              ),
-            )}
+            {nest.inside(inside)}
+          </Box>
+        </Collapse>
+      )}
+      {/* The formula, on its own switch: shown with or without the inputs. */}
+      {!!formula && (
+        <Collapse in={!!asFormula} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
+          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+            {nest.inside(formula)}
           </Box>
         </Collapse>
       )}
       {showInside && exit && !shown && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {sideCorner && (
-        <Box component="span" ref={cornerRef} sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
+        // Marked for checks over a whole view: a value belongs on the arrow below its card, not in its corner.
+        <Box component="span" ref={cornerRef} data-side-corner sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
           {corner}
         </Box>
       )}
@@ -334,7 +319,6 @@ function CardNode({
       )}
       {!row && (
         <>
-          {chevron}
           {leadBox}
           {formulaBox}
         </>

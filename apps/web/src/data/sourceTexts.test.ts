@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import data from '../../../../docs/evidence.json'
 import { EXTRA_PARAMS } from './texts'
+import { EQUATION } from './equation'
 
 /**
  * No text in the model or the app's wording may write a model value as a fixed number: a description must follow
@@ -36,6 +37,20 @@ describe('source texts', () => {
           const plain = s.replace(/\s/g, ' ')
           return patterns.filter(([, rs]) => rs.some((r) => r.test(plain))).map(([x]) => `${file}: ${x} in ${s.slice(0, 90)}`)
         }),
+    )
+    expect(found).toEqual([])
+  })
+  it('write no equation in words', () => {
+    // Texts only: literals of three words or more. Code strings (ids, keys, LaTeX) are shorter or have no spaces.
+    // A part filled in from code is a value (a number), not a gap, so "is ×${lo}" does not read as "is × to".
+    // LaTeX (tex: fields, or with a backslash) is maths by design.
+    const words = (src: string) =>
+      [...src.replace(/tex:\s*'(?:[^'\\\n]|\\.)*'/g, '').matchAll(/'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g)].map((m) => m[0].replace(/\$\{[^}]*\}/g, '0'))
+    const found = Object.entries(sources).flatMap(([file, src]) =>
+      words(src)
+        .filter((s) => s.trim().split(/\s+/).length >= 3 && !s.includes('\\'))
+        .filter((s) => EQUATION.test(s.slice(1, -1)))
+        .map((s) => `${file}: ${s.slice(0, 90)}`),
     )
     expect(found).toEqual([])
   })

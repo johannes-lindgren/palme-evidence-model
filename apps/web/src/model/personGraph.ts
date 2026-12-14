@@ -27,6 +27,9 @@ export interface GraphWords {
   /** The title of the step that weighs his case against everyone else's, where the box under it already names him. */
   bayes: string
   shareNote: string
+  /** A case's weight among all cases (its start times its evidence), by name ("Andersson's weight"). */
+  weight: (name: string) => string
+  weightNote: string
   sumNote: string
 }
 
@@ -41,7 +44,7 @@ export const nodeId = {
  * One person's probability as a graph, every input named, down to the starting probabilities and each piece of
  * evidence's likelihoods (which the app's own cards break down further):
  *
- *   P(him) = normalise(start, evidence, everyone else) = p·F / (p·F + W)
+ *   P(him) = share(his weight, everyone else), his weight = Π(start, evidence): p·F / (p·F + W)
  *
  * - start p: his case's starting probability; with several cases that share all evidence (Andersson alone and
  *   hired), their starting probabilities added up (Σ), so the evidence is counted once.
@@ -132,10 +135,20 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
     title,
     description: w.shareNote,
     unit: 'probability',
-    op: 'normalise',
+    op: 'share',
     inputs: [
-      { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
-      { ...evidence(group[0].id, false), symbol: 'F' },
+      // His weight: his start times his evidence, its own Π, drawn as such.
+      {
+        id: `weight-of:${group.map((x) => x.id).join('+')}`,
+        title: w.weight(name),
+        description: w.weightNote,
+        unit: 'weight',
+        op: 'product',
+        inputs: [
+          { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
+          { ...evidence(group[0].id, false), symbol: 'F' },
+        ],
+      },
       everyoneElse(group),
     ],
   })
@@ -153,10 +166,9 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
  * doubt keeps its digits (1 − 99.9999% would not).
  */
 export function doubtOf(r: GraphResult<string>): number {
-  if (r.node.op === 'normalise') {
-    const xs = r.inputs.map((x) => x.value)
-    const mine = xs.slice(0, -1).reduce((a, x) => a * x, 1)
-    return applyOp('normalise', [xs[xs.length - 1], mine])
+  if (r.node.op === 'share') {
+    const [mine, others] = r.inputs.map((x) => x.value)
+    return applyOp('share', [others, mine])
   }
   return 1 - r.value
 }
@@ -178,7 +190,9 @@ export const plainWords = (model: Model): GraphWords => ({
   othersNote: 'Every other case’s start × evidence, added up.',
   chanceItWas: (n) => `Probability it was ${n}`,
   bayes: 'Bayes’ rule',
-  shareNote: 'pF / (pF + W)',
+  shareNote: 'His weight as a part of all the weight.',
+  weight: (n) => `${n}’s weight`,
+  weightNote: 'His starting probability times all the evidence.',
   sumNote: 'His cases added up.',
 })
 
