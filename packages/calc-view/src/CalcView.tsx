@@ -5,7 +5,7 @@ import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
 import { operation } from './operation'
-import { ChainFormula } from './Formula'
+import { ChainFormula, Tex } from './Formula'
 import { DEF_ATTR } from './jump'
 import { RefLink } from './RefLink'
 import { DisplayToggle } from './DisplayToggle'
@@ -154,6 +154,12 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
         </>
       )}
       {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
+      {/* A share counted as x of n: the sum it is, with the counts filled in. */}
+      {s.op === 'beta' && r.beta && (
+        <Box sx={{ mt: 0.5 }}>
+          <Tex display latex={`\\frac{x + 1}{n + 2} = \\frac{${r.beta.alpha - 1} + 1}{${r.beta.alpha + r.beta.beta - 2} + 2} = \\frac{${r.beta.alpha}}{${r.beta.alpha + r.beta.beta}}`} />
+        </Box>
+      )}
     </>
   )
   const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} body={body} />

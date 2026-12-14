@@ -2,6 +2,7 @@ import { totalOf } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
 import { tx } from '../i18n'
 import type { ItemCalc, Values } from './types'
+import { HOLDOUT_LINE } from './counts'
 
 /**
  * How often an innocent owner holds out: keeps his licensed .357 from the test-firing to the end. Counted from the
@@ -44,7 +45,7 @@ export function holdoutCalc(v: Values): ItemCalc {
         symbol: 'F',
         symbols: { innocent_holdouts: 'x', [totalOf('innocent_holdouts')]: 'n' },
         steps: [
-          { op: 'beta', title: tx('How often an innocent owner holds out (q)', 'Hur ofta en oskyldig ägare håller sig undan (q)'), count: 'innocent_holdouts', unit: 'probability' },
+          { op: 'beta', title: tx('How often an innocent owner holds out (q)', 'Hur ofta en oskyldig ägare håller sig undan (q)'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
           { op: 'reciprocal', title: tx('One over it', 'Ett delat med den'), unit: '' },
         ],
       },

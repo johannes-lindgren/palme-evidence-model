@@ -327,6 +327,12 @@ export const gunTypeOnly: CalcTree<Text> = {
   ],
 }
 
+/** Why 0 of 482 is not counted as never: one more holdout and two more owners are added. */
+export const HOLDOUT_LINE = tx(
+  'None of the 482 other owners held out. That does not mean an innocent owner never would, only rarely: had it been 1 in 100, we would expect about 5. So one more holdout and two more owners are counted, which turns 0 of 482 into a small chance, 1 in 484, not none (Laplace’s rule of succession).',
+  'Ingen av de 482 andra ägarna höll sig undan. Det betyder inte att en oskyldig ägare aldrig skulle göra det, bara sällan: om det varit 1 på 100 skulle vi vänta oss ungefär 5. Så en ägare till som håller sig undan och två ägare till räknas, vilket gör 0 av 482 till en liten chans, 1 på 484, inte ingen (Laplaces successionsregel).',
+)
+
 export const gunWithHoldout: CalcTree<Text> = {
   id: 'gun_with_holdout',
   title: tx('Andersson’s chance from the gun alone', 'Anderssons chans enbart från vapnet'),
@@ -335,7 +341,7 @@ export const gunWithHoldout: CalcTree<Text> = {
     'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
   ),
   steps: [
-    { op: 'beta', title: tx('How often an innocent owner holds out', 'Hur ofta en oskyldig ägare håller sig undan'), count: 'innocent_holdouts', unit: 'probability' },
+    { op: 'beta', title: tx('How often an innocent owner holds out', 'Hur ofta en oskyldig ägare håller sig undan'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
     { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
     { op: 'reciprocal', title: tx('His gun’s share', 'Hans vapens andel'), unit: 'probability' },
