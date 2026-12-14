@@ -246,6 +246,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           startCollapsed
           startFormula
           leading={gctx.actions?.(r)}
+          switches={gctx.switches?.(r)}
           formula={<ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />}
           inside={<Column blocks={chainBlocks(parts[part.id], ctx)} />}
           sx={{ flex: 1 }}
@@ -326,20 +327,18 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       ),
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
-    // A piece of evidence or a group of them: counted, or switched off (×1).
-    // A piece of evidence: a pencil that opens it (its model, inputs, maths and sources).
+    // A piece of evidence: a pencil in its top left corner that opens it (its model, inputs, maths and sources).
     actions: (r) => {
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
-      const opens = !!onOpen && !!itemId && model.items.some((i) => i.id === itemId)
-      const toggle = switchable(r).length > 0 && <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
-      if (!toggle && !opens) return undefined
-      return (
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-          {toggle}
-          {opens && <EditButton label={ui.editEvidence} onClick={() => onOpen!(itemId!)} />}
-        </Stack>
-      )
+      return onOpen && itemId && model.items.some((i) => i.id === itemId) ? <EditButton label={ui.editEvidence} onClick={() => onOpen(itemId)} /> : undefined
     },
+    // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
+    switches: (r) =>
+      switchable(r).length > 0 ? (
+        <Box className={r.node.off ? 'stays' : undefined} sx={{ display: 'flex' }}>
+          <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
+        </Box>
+      ) : undefined,
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()

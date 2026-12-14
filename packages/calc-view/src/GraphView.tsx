@@ -26,6 +26,8 @@ export interface GraphViewContext<L> {
   folds?: GraphFolds
   /** A button in a node's top left corner, e.g. a switch that turns it off (node.off). */
   actions?: (r: GraphResult<L>) => ReactNode
+  /** Switches in a node's top right corner, beside its fold chevron (e.g. on/off); shown on hover or focus. */
+  switches?: (r: GraphResult<L>) => ReactNode
   /** Offer formulas on folded nodes (default). false: boxes only, with no boxes/formula switch. */
   formulas?: boolean
   /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
@@ -111,7 +113,7 @@ function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewCo
   if (own) return { node: own, out }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
+  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} actions={ctx.switches?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
   if (!n.fold) return graphBlock(r, ctx)
   return { node: <FoldedNode key={n.id} r={r} ctx={ctx} title={title} description={description} />, out }
 }
@@ -134,7 +136,12 @@ function FoldedNode<L>({ r, ctx, title, description }: { r: GraphResult<L>; ctx:
       startCollapsed
       {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
       leading={ctx.actions?.(r)}
-      actions={offered ? <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} /> : undefined}
+      actions={
+        <>
+          {ctx.switches?.(r)}
+          {offered && <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />}
+        </>
+      }
       sx={{ flex: 1, ...offSx(r) }}
       toggleLabel={ctx.toggleLabel}
     />
