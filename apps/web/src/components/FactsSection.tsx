@@ -22,7 +22,7 @@ export default function FactsSection({ model, values, onOpen }: { model: Model; 
       <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ display: 'inline-block', mb: 2 }} />
       {model.facts.map((s, n) => (
         <Box key={n} sx={{ mb: 3 }}>
-          <Typography variant="h6" sx={{ mb: 1 }}>
+          <Typography variant="h3" sx={{ mb: 1 }}>
             {t(s.title)}
           </Typography>
           <Box

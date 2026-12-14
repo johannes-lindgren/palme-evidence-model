@@ -6,6 +6,9 @@ import type { Model } from './types'
 
 const ITEM_IDS = ['a_untested_gun', 'height']
 const HYP_IDS = ['andersson_alone', 'engstrom_alone', 'someone_else_lone']
+/** Most witnesses' height range, for this simplified example only (the full model uses each witness's estimate). */
+const RANGE_MIN = 180
+const RANGE_MAX = 185
 
 /**
  * Worked example (handover §0 item 11): 3 hypotheses, 2 evidence items, lone branch only.
@@ -42,13 +45,14 @@ export const workedExample: Model = {
               return { andersson_alone: leaf(tx('If guilty ≈ 1', 'Om skyldig ≈ 1'), 1), engstrom_alone: kn, someone_else_lone: kn }
             }
           : (v) => {
-              const share = normalCdf(v.height_range_max, v.height_mean_cm, v.height_sd_cm) - normalCdf(v.height_range_min, v.height_mean_cm, v.height_sd_cm)
+              // Simplified on purpose: a fixed 180–185 cm range, inside or not.
+              const share = normalCdf(RANGE_MAX, v.height_mean_cm, v.height_sd_cm) - normalCdf(RANGE_MIN, v.height_mean_cm, v.height_sd_cm)
               const inside = leaf(tx('Counted as inside the witnesses’ range', 'Räknas som inom vittnenas spann'), 1)
               return {
                 andersson_alone: inside,
                 engstrom_alone: inside,
-                someone_else_lone: leaf(tx('Share of men inside the range', 'Andel män inom spannet'), share, {
-                  input: ['height_range_min', 'height_range_max', 'height_mean_cm', 'height_sd_cm'],
+                someone_else_lone: leaf(tx(`Share of men from ${RANGE_MIN} to ${RANGE_MAX} cm`, `Andel män från ${RANGE_MIN} till ${RANGE_MAX} cm`), share, {
+                  input: ['height_mean_cm', 'height_sd_cm'],
                 }),
               }
             },

@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Text } from '../i18n'
 import { Box, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { ParamSummary } from './ParamField'
-import { TreeNode } from '@repo/calc-view'
+import { DisplayToggle, TreeNode } from '@repo/calc-view'
 import { useCalcContext } from './calcContext'
 
 interface Props {
@@ -23,6 +23,8 @@ interface Props {
   inputs?: string[]
   /** Shared calculations: the node's inside, drawn above its inputs; the minus hides them. */
   calcs?: ReactNode
+  /** The same calculation as one formula: offered by the boxes/formula switch in the corner. */
+  formula?: ReactNode
   /** A value card (dark outline); its number is then listed elsewhere, e.g. in the comparison below. */
   value?: boolean
   /** The box's value, in its top left corner (shown only when counted). */
@@ -42,7 +44,8 @@ interface Props {
  * value in the corner. Clicking it opens the evidence, where the inputs can be changed. A shared
  * calculation behind it is its inside. Switched off, it stays in the tree, greyed.
  */
-export default function EvidenceNode({ item, model, values, on, onOpen, title, line, inputs = item.inputs, calcs, corner, value, factor, footer }: Props) {
+export default function EvidenceNode({ item, model, values, on, onOpen, title, line, inputs = item.inputs, calcs, formula, corner, value, factor, footer }: Props) {
+  const [asFormula, setAsFormula] = useState(false)
   const { t, ui } = useI18n()
   const ctx = useCalcContext(model, values, onOpen)
   const dim = { opacity: on ? 1 : 0.55 }
@@ -57,8 +60,16 @@ export default function EvidenceNode({ item, model, values, on, onOpen, title, l
       description={<Box sx={dim}>{t(line ?? item.summary ?? item.description)}</Box>}
       corner={on ? corner : undefined}
       value={value}
-      inside={calcs ? <Box sx={dim}>{calcs}</Box> : undefined}
-      exit={!!calcs && !hasBody}
+      inside={
+        calcs ? (
+          <Box sx={dim}>
+            <Box sx={{ display: asFormula && formula ? 'none' : 'block' }}>{calcs}</Box>
+            {formula && <Box sx={{ display: asFormula ? 'block' : 'none' }}>{formula}</Box>}
+          </Box>
+        ) : undefined
+      }
+      actions={calcs && formula ? <DisplayToggle formula={asFormula} onChange={setAsFormula} labels={{ boxes: ui.showAsBoxes, formula: ui.showAsFormula }} /> : undefined}
+      exit={!!calcs && !hasBody && !(asFormula && formula)}
       // Folded at first: the tree reads as its pieces of evidence and their values; the plus shows how each was worked out.
       startCollapsed
       toggleLabel={ctx.toggleLabel}

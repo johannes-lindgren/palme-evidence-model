@@ -28,7 +28,7 @@ export default function ParameterTable({ model, values, onChange }: Props) {
           <TableRow key={i.id}>
             <TableCell sx={{ minWidth: 180 }}>{t(i.label)}</TableCell>
             <TableCell align="right">
-              <ParamInput input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+              <ParamInput input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
             </TableCell>
             <TableCell>{i.unit === '0/1' ? '' : (i.unit ?? '')}</TableCell>
             <TableCell>

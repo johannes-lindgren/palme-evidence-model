@@ -10,7 +10,8 @@ import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
-import { normalCdf, normalPdf } from '@repo/math'
+import { ammoCalc, ammoFactor } from './ammo'
+import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
 import { and, leaf, or, rest, type Term } from './terms'
 import { REFERENCE } from './personGraph'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
@@ -21,8 +22,8 @@ import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Inpu
  */
 const COMBINED = (what: string, vad: string) =>
   tx(
-    `${what} together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was. The probability is multiplied by it.`,
-    `${vad} tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det. Sannolikheten multipliceras med det.`,
+    `${what} together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case). The probability is multiplied by it.`,
+    `${vad} tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall). Sannolikheten multipliceras med det.`,
   )
 const TREE: TreeMember[] = [
   {
@@ -47,9 +48,9 @@ const TREE: TreeMember[] = [
   {
     id: 'gun',
     title: tx('How well the gun evidence fits him', 'Hur väl vapenbevisningen stämmer på honom'),
-    description: COMBINED('The weapon type and the untested gun', 'Vapentypen och det oprovskjutna vapnet'),
-    short: tx('The weapon type and the untested gun.', 'Vapentypen och det oprovskjutna vapnet.'),
-    members: ['weapon_type', 'a_untested_gun'],
+    description: COMBINED('The weapon type, the untested gun and the ammunition', 'Vapentypen, det oprovskjutna vapnet och ammunitionen'),
+    short: tx('The weapon type, the untested gun and the ammunition.', 'Vapentypen, det oprovskjutna vapnet och ammunitionen.'),
+    members: ['weapon_type', 'a_untested_gun', 'a_ammo'],
   },
   {
     id: 'behaviour',
@@ -89,8 +90,8 @@ function otherSuspects(s: string): TreeMember[] {
     id: `about_${t}`,
     title: tx(`How well the evidence about ${NAME[t]} fits him`, `Hur väl bevisningen om ${NAME[t]} stämmer på honom`),
     description: tx(
-      `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was.`,
-      `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det.`,
+      `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case).`,
+      `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall).`,
     ),
     short: tx(`Whatever points to ${NAME[t]} points away from him.`, `Det som pekar mot ${NAME[t]} pekar bort från honom.`),
     members: ownItems(t),
@@ -102,8 +103,8 @@ function otherSuspects(s: string): TreeMember[] {
       id: 'other_suspects',
       title: tx('How well the evidence about the other suspects fits him', 'Hur väl bevisningen om de andra misstänkta stämmer på honom'),
       description: tx(
-        'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was. The probability is multiplied by it.',
-        'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det. Sannolikheten multipliceras med det.',
+        'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case). The probability is multiplied by it.',
+        'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall). Sannolikheten multipliceras med det.',
       ),
       short: tx('Evidence about each of the others.', 'Bevisning om var och en av de andra.'),
       members: nodes,
@@ -165,6 +166,7 @@ const TREE_TITLES: Record<string, Text> = {
   clothing: tx('How well his clothing fits', 'Hur väl hans klädsel stämmer'),
   weapon_type: tx('How well a .357 fits him', 'Hur väl en .357 stämmer på honom'),
   a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
+  a_ammo: tx('How well the Metal Piercing ammunition fits Andersson', 'Hur väl Metal Piercing-ammunitionen stämmer på Andersson'),
   a_range_quit: tx('How well Andersson quitting the range fits him', 'Hur väl att Andersson slutade skjuta stämmer på honom'),
   a_board_absence: tx('How well Andersson’s absence from the board meetings fits him', 'Hur väl Anderssons frånvaro från styrelsemötena stämmer på honom'),
   a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
@@ -176,6 +178,7 @@ const LIKELIHOOD_TITLES: Record<string, Text> = {
   clothing: tx('Likelihood of the described clothing, if he did it', 'Rimlighet för den beskrivna klädseln, om han gjorde det'),
   weapon_type: tx('Likelihood he had a .357', 'Rimlighet för att han hade en .357'),
   a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
+  a_ammo: tx('Likelihood the killer had Metal Piercing rounds, if it was Andersson', 'Rimlighet för att gärningsmannen hade Metal Piercing-patroner, om det var Andersson'),
   a_range_quit: tx('Likelihood of Andersson quitting the range, if he did it', 'Rimlighet för att Andersson slutade skjuta, om han gjorde det'),
   a_board_absence: tx('Likelihood of Andersson’s absence from the board meetings, if he did it', 'Rimlighet för Anderssons frånvaro från styrelsemötena, om han gjorde det'),
   a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
@@ -232,13 +235,12 @@ const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
 }))
 
 const isAndersson = (h: string) => h === 'andersson_alone' || h === 'andersson_hired'
-const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', 'pettersson_alone'])
 
 /** One term per hypothesis. */
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
 
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
-const HIRED_INPUTS = ['leader_attacks_handgun', 'weapon_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
+const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
@@ -300,52 +302,49 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     })
   },
 
+  // Height, like age: each witness's estimate as a curve, combined with their shared error (src/model/height.ts);
+  // a suspect's likelihood is the curve at his height, divided by its average over men's heights, so a given male averages 1.
   height: (v) => {
-    const sw = v.height_witness_error_cm
-    if (Number.isFinite(sw) && sw > 0) {
-      // Planned version: witness error modelled as a normal curve.
-      const own: Record<string, [number, string]> = {
-        andersson_alone: [v.andersson_height_cm, 'andersson_height_cm'],
-        andersson_hired: [v.andersson_height_cm, 'andersson_height_cm'],
-        engstrom_alone: [v.engstrom_height_cm, 'engstrom_height_cm'],
-        pettersson_alone: [Number.isFinite(v.pettersson_height_cm) ? v.pettersson_height_cm : v.height_witness_cm, 'pettersson_height_cm'],
-      }
-      return each((h) => {
-        if (own[h]) {
-          const [cm, id] = own[h]
-          return leaf(tx(`N(witness; ${cm}, σ_w)`, `N(vittnen; ${cm}, σ_w)`), normalPdf(v.height_witness_cm, cm, sw), {
-            input: [id, 'height_witness_cm', 'height_witness_error_cm'],
-          })
-        }
-        return leaf(tx('Unknown man: N(witness; μ, √(σ² + σ_w²))', 'Okänd man: N(vittnen; μ, √(σ² + σ_w²))'), normalPdf(v.height_witness_cm, v.height_mean_cm, Math.hypot(v.height_sd_cm, sw)), {
-          input: ['height_witness_cm', 'height_mean_cm', 'height_sd_cm', 'height_witness_error_cm'],
-        })
-      })
+    const own: Record<string, HeightSuspect> = {
+      andersson_alone: 'andersson',
+      andersson_hired: 'andersson',
+      engstrom_alone: 'engstrom',
+      pettersson_alone: 'pettersson',
     }
-    // Simple version: named suspects count as inside the range; an unknown man is inside with the population share.
-    const share = normalCdf(v.height_range_max, v.height_mean_cm, v.height_sd_cm) - normalCdf(v.height_range_min, v.height_mean_cm, v.height_sd_cm)
-    return each((h) =>
-      NAMED.has(h)
-        ? leaf(tx('Counted as inside the witnesses’ range (provisional)', 'Räknas som inom vittnenas spann (preliminärt)'), 1)
-        : leaf(tx('Share of men inside the range: Φ((max−μ)/σ) − Φ((min−μ)/σ)', 'Andel män inom spannet: Φ((max−μ)/σ) − Φ((min−μ)/σ)'), share, {
-            input: ['height_range_min', 'height_range_max', 'height_mean_cm', 'height_sd_cm'],
-          }),
-    )
+    const witnessInputs = ['height_witness_mean_error', 'height_witness_disagreement_sd', 'height_mean_cm', 'height_sd_cm']
+    return each((h) => {
+      const suspect = own[h]
+      if (!suspect) return leaf(tx('A given male: the average, 1', 'En given man: genomsnittet, 1'), 1)
+      const cm = suspectHeight(v, suspect)
+      if (!Number.isFinite(cm)) return leaf(tx('Height not known: counted as a given male', 'Längden okänd: räknas som en given man'), 1, { input: [`${suspect}_height_cm`] })
+      return leaf(tx(`The witnesses’ curve at ${cm} cm ÷ the same averaged over men’s heights`, `Vittnenas kurva vid ${cm} cm ÷ samma i snitt över mäns längder`), heightLikelihood(v, suspect), {
+        input: [`${suspect}_height_cm`, ...witnessInputs],
+      })
+    })
   },
 
+  // c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally common),
+  // so k = c / (1 − c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that
+  // night wearing each (normalised to sum to 1). w = probability the suspect wore a coat that night, if he did it.
+  // Compared with a given male: (w·k + (1 − w)) / (q_coat·k + q_jacket). While we don't know what he wore, w = q_coat, so 1.
   clothing: (v) => {
     const c = v.coat_prob
-    const fit = (coatId: string, jacketId: string) =>
-      or(tx('c·[owns coat]/q_coat + (1−c)·[owns jacket]/q_jacket', 'c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka'), [
-        leaf(tx('Coat: c × [owns coat] / q_coat', 'Rock: c × [äger rock] / q_rock'), (c * v[coatId]) / v.q_coat, { input: ['coat_prob', coatId, 'q_coat'] }),
-        leaf(tx('Jacket: (1 − c) × [owns jacket] / q_jacket', 'Jacka: (1 − c) × [äger jacka] / q_jacka'), ((1 - c) * v[jacketId]) / v.q_jacket, {
-          input: ['coat_prob', jacketId, 'q_jacket'],
-        }),
+    const k = c / (1 - c)
+    const qCoat = v.q_coat / (v.q_coat + v.q_jacket)
+    const qJacket = v.q_jacket / (v.q_coat + v.q_jacket)
+    const anyMale = qCoat * k + qJacket
+    const fit = (woreCoatId: string) => {
+      const w = v[woreCoatId]
+      const input = ['coat_prob', woreCoatId, 'q_coat', 'q_jacket']
+      return or(tx('(w · k + (1 − w)) / (q_coat · k + q_jacket)', '(w · k + (1 − w)) / (q_rock · k + q_jacka)'), [
+        leaf(tx('Coat: w × k / (q_coat · k + q_jacket)', 'Rock: w × k / (q_rock · k + q_jacka)'), (w * k) / anyMale, { input }),
+        leaf(tx('Jacket: (1 − w) / (q_coat · k + q_jacket)', 'Jacka: (1 − w) / (q_rock · k + q_jacka)'), (1 - w) / anyMale, { input }),
       ])
+    }
     return each((h) => {
-      if (isAndersson(h)) return fit('andersson_owns_coat', 'andersson_owns_jacket')
-      if (h === 'engstrom_alone') return fit('engstrom_owns_coat', 'engstrom_owns_jacket')
-      if (h === 'pettersson_alone') return fit('pettersson_owns_coat', 'pettersson_owns_jacket')
+      if (isAndersson(h)) return fit('andersson_wore_coat')
+      if (h === 'engstrom_alone') return fit('engstrom_wore_coat')
+      if (h === 'pettersson_alone') return fit('pettersson_wore_coat')
       return leaf(tx('Unknown man: baseline', 'Okänd man: utgångsläge'), 1)
     })
   },
@@ -365,9 +364,9 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
         })
       // A plot can use any weapon: a handgun at close range (rather than a rifle, a knife, a bomb), and then a .357.
       const handgun = leaf(
-        tx('Attacked with a handgun at close range: handgun attacks / attacks on leaders', 'Attackerade med ett handeldvapen på nära håll: attacker med handeldvapen / attacker mot ledare'),
+        tx('Used a handgun at close range: of the gun attacks like Palme’s, those with a handgun at close range', 'Använde ett handeldvapen på nära håll: av vapenattackerna som liknar Palmes, de med handeldvapen på nära håll'),
         plotHandgunShare(v),
-        { input: ['leader_attacks_handgun', 'weapon_attacks'] },
+        { input: ['leader_attacks_handgun', 'leader_attacks'] },
       )
       const a357 = leaf(
         tx(
@@ -432,6 +431,16 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       ])
     }),
 
+  // Of those with a .357, who had Metal Piercing: Andersson a × m, anyone else the share s (as the reference), so 1.
+  a_ammo: (v) =>
+    each((h) =>
+      isAndersson(h)
+        ? leaf(tx('His access, times what the lead test leaves, over the share of .357 owners with it', 'Hans tillgång, gånger vad blytestet lämnar, delat med andelen .357-ägare med den'), ammoFactor(v), {
+            input: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
+          })
+        : leaf(tx('No known access: like any .357 owner, 1', 'Ingen känd tillgång: som vilken .357-ägare som helst, 1'), 1),
+    ),
+
   // Until all four probabilities are set, the item counts as ×1. Suicide that year × doing it while police are at the door.
   a_suicide: (v) => {
     const ids = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
@@ -471,19 +480,18 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   no_alibi: ['share_living_alone'],
   age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [
-    'height_witness_cm',
-    'height_range_min',
-    'height_range_max',
+    'height_witness_mean_error',
+    'height_witness_disagreement_sd',
     'height_mean_cm',
     'height_sd_cm',
-    'height_witness_error_cm',
     'andersson_height_cm',
     'engstrom_height_cm',
     'pettersson_height_cm',
   ],
-  clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_owns_coat', 'andersson_owns_jacket', 'engstrom_owns_coat', 'engstrom_owns_jacket', 'pettersson_owns_coat', 'pettersson_owns_jacket'],
-  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'weapon_attacks', 'licensed_handguns_sweden', 'sweden_population'],
+  clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_wore_coat', 'engstrom_wore_coat', 'pettersson_wore_coat'],
+  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
+  a_ammo: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
@@ -515,7 +523,6 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
     status: STATUS_SV[e.status] ? tx(e.status, STATUS_SV[e.status]) : e.status,
     inputs: ids,
     countedIn: e.set === 'A' ? COUNTED_IN[e.id] : undefined,
-    density: e.id === 'height' ? (v: Values) => Number.isFinite(v.height_witness_error_cm) && v.height_witness_error_cm > 0 : undefined,
     breakdown: e.set === 'A' ? BREAKDOWNS[e.id] : undefined,
   }
 })
@@ -542,8 +549,11 @@ export const handoverModel: Model = {
   start: (hypId, v) => startChain(hypId, v, items),
   tree: TREE,
   treeFor,
+  formulaCards: ['a_ammo'],
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
+    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
+    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc(v)
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
     return undefined
   },

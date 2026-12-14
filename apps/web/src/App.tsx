@@ -39,13 +39,19 @@ import { evaluate, valuesOf, type Result } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
 
-function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** A section of the page: its title, and under it, smaller and muted, an optional subtitle. */
+function Section({ title, subtitle, level = 2, children }: { title?: string; subtitle?: string; level?: 2 | 3; children: ReactNode }) {
   return (
     <Card variant="outlined">
       <CardContent>
         {title && (
-          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+          <Typography variant={`h${level}`} component={`h${level}`} sx={{ mb: subtitle ? 0.5 : 1.5 }}>
             {title}
+          </Typography>
+        )}
+        {subtitle && (
+          <Typography variant="subtitle1" component="p" color="text.secondary" sx={{ mb: 1.5 }}>
+            {subtitle}
           </Typography>
         )}
         {children}
@@ -164,8 +170,8 @@ export default function App() {
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
-            <Typography variant="h6" component="div" sx={{ flex: 1 }}>
-              <Link component="button" variant="h6" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
+            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
+              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
                 {ui.appTitle}
               </Link>
             </Typography>
@@ -226,6 +232,7 @@ export default function App() {
                     <Typography variant="body2">
                       {ui.about.murder} {ui.about.purpose}
                     </Typography>
+                    <Typography variant="body2">{ui.about.interactive}</Typography>
                     <Typography variant="body2">
                       {ui.aboutText}{' '}
                       {ISSUES_URL ? (
@@ -240,17 +247,23 @@ export default function App() {
                   </Stack>
                 </Section>
               </Box>
+              {/* How the model works, before its results. */}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.overview.title}>
+                  <ModelOverview />
+                </Section>
+              </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
               {full && (
                 <Box sx={{ mb: 3 }}>
-                  <Section title={ui.doubt.title}>
+                  <Section title={ui.doubt.section} subtitle={ui.doubt.title}>
                     <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
                   </Section>
                 </Box>
               )}
               {/* A heading above the tabs; only the tab bar below it sticks. */}
-              {/* Same look as the section titles above (h6 set as h2). */}
-              <Typography variant="h6" component="h2" sx={{ mt: 3, mb: 1 }}>
+              {/* Same look as the section titles above. */}
+              <Typography variant="h2" sx={{ mt: 3, mb: 1 }}>
                 {ui.suspectsTitle}
               </Typography>
             </Container>
@@ -280,7 +293,7 @@ export default function App() {
                         <ProfileCard suspect={person} />
                       </Section>
                     )}
-                    <Section title={ui.tree}>
+                    <Section title={ui.tree} level={3}>
                       <SetValueContext value={setValue}>
                         <PersonTree
                           model={model}
@@ -297,7 +310,7 @@ export default function App() {
                       </SetValueContext>
                     </Section>
                     {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
-                    <Section title={ui.otherEvidence}>
+                    <Section title={ui.otherEvidence} level={3}>
                       <EvidenceList
                         model={model}
                         full={full}
@@ -309,7 +322,7 @@ export default function App() {
                   </>
                 )}
                 {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
-                <Section title={ui.openQuestionsTitle}>
+                <Section title={ui.openQuestionsTitle} level={3}>
                   <OpenQuestions model={model} values={values} onOpen={setOpen} issuesUrl={ISSUES_URL} />
                 </Section>
               </Stack>

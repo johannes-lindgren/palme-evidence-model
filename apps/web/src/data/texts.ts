@@ -6,6 +6,7 @@
 import { tx, type Text } from '../i18n'
 import { sampleSd } from '@repo/math'
 import { WITNESS_AGES } from './witnessAges'
+import { WITNESS_HEIGHTS, heightCentre } from './witnessHeights'
 import { witnessCentre } from '../model/age'
 
 export interface ItemSv {
@@ -58,18 +59,19 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     sourceSv: 'per icke-ägare',
   },
   coat_prob: {
-    label: tx('Probability that the killer wore a long coat rather than a padded jacket', 'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka'),
-    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
+    label: tx(
+      'Probability that the killer wore a long coat rather than a padded jacket, judged from the witnesses alone',
+      'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena',
+    ),
+    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga), 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
   },
-  q_coat: { label: tx('Share of men who owned a long dark coat', 'Andel män som ägde en lång mörk rock'), sourceSv: 'andel män som äger en mörk lång rock' },
-  q_jacket: { label: tx('Share of men who owned a padded jacket', 'Andel män som ägde en vadderad jacka'), sourceSv: 'andel män som äger en vadderad jacka' },
-  height_witness_cm: { label: tx('Height according to the witnesses', 'Längd enligt vittnena'), sourceSv: 'de flesta vittnen 180–185 (bloggsammanfattning)' },
+  q_coat: {
+    label: tx('Share of men out that night wearing a long dark coat', 'Andel män ute den kvällen som bar en lång mörk rock'),
+    sourceSv: 'andel män ute en februarikväll som bar en lång mörk rock; rocken var vanligast, så den säger lite',
+  },
+  q_jacket: { label: tx('Share of men out that night wearing a padded jacket', 'Andel män ute den kvällen som bar en vadderad jacka'), sourceSv: 'resten: 1 − andelen med rock' },
   height_mean_cm: { label: tx('Mean height, men born 1940–55', 'Medellängd, män födda 1940–55'), sourceSv: 'män födda ~1940–1955; hittades inte' },
   height_sd_cm: { label: tx('How much men’s heights vary (SD)', 'Hur mycket mäns längd varierar (SD)'), sourceSv: 'mönstringsregistret visar SD 6,5–8,5; oklart om det är längd' },
-  height_witness_error_cm: {
-    label: tx('How far off witnesses’ height estimates usually are', 'Hur mycket vittnens längdbedömningar brukar slå fel'),
-    sourceSv: 'forskning om vittnens längdbedömningar',
-  },
 }
 
 /**
@@ -80,10 +82,43 @@ export const EXTRA_PARAMS: {
   id: string
   label: Text
   value: number
+  /** For a share counted as x of n: n (value is x). */
+  total?: number
   unit?: string
   status: 'sourced' | 'rough' | 'guess' | 'check' | 'needed'
   source: Text
 }[] = [
+  {
+    id: 'mp_share',
+    label: tx('.357 owners with Metal Piercing rounds, of all .357 owners in Sweden', '.357-ägare med Metal Piercing-patroner, av alla .357-ägare i Sverige'),
+    value: 2000,
+    total: 10000,
+    status: 'guess',
+    source: tx(
+      'A rough guess, not from a source. The top: 5,900 Metal Piercing rounds reached 19 Swedish dealers from October 1979 to December 1980, and about 350 possible buyers were questioned (SOU 1999:88 p. 206). The bottom, all .357 owners in Sweden in 1986, is not in any report found; it is in the police binders from the March 1986 check of every S&W .357 licence holder (SOU 1999:88 pp. 200–201). See docs/research/metal-piercing-ammunition.md.',
+      'En grov gissning, inte från en källa. Täljaren: 5 900 Metal Piercing-patroner gick till 19 svenska handlare från oktober 1979 till december 1980, och omkring 350 möjliga köpare hördes (SOU 1999:88 s. 206). Nämnaren, alla .357-ägare i Sverige 1986, finns inte i någon rapport vi hittat; den finns i polisens pärmar från kontrollen i mars 1986 av alla licensinnehavare av S&W .357 (SOU 1999:88 s. 200–201). Se docs/research/metal-piercing-ammunition.md.',
+    ),
+  },
+  {
+    id: 'mp_access_andersson',
+    label: tx('Probability Andersson had Metal Piercing rounds', 'Sannolikhet att Andersson hade Metal Piercing-patroner'),
+    value: 0.9,
+    status: 'guess',
+    source: tx(
+      'A rough guess: his club bought a box about 1983–84 and members bought their ammunition through the club (IVA 20894-01, IVA 16655); below 1 because he may not have taken rounds from it.',
+      'En grov gissning: hans klubb köpte en ask omkring 1983–84 och medlemmarna köpte sin ammunition genom klubben (IVA 20894-01, IVA 16655); under 1 eftersom han kanske inte tog patroner ur den.',
+    ),
+  },
+  {
+    id: 'mp_lot_match',
+    label: tx('What is left after the club box’s lead did not match', 'Vad som återstår sedan klubbaskens bly inte stämde'),
+    value: 0.6,
+    status: 'guess',
+    source: tx(
+      'A rough guess: the club’s box was from another lead melt than the murder bullets (IVA 20894-07, 2011). A non-match is common even from the right source: 9 of 31 seized lots matched (SOU 1999:88 p. 207), so it lowers the factor only somewhat.',
+      'En grov gissning: klubbens ask kom från en annan blysmälta än mordkulorna (IVA 20894-07, 2011). Att det inte stämmer är vanligt även från rätt källa: 9 av 31 beslagtagna partier stämde (SOU 1999:88 s. 207), så det sänker faktorn bara något.',
+    ),
+  },
   {
     id: 'sweden_population',
     label: tx('Population of Sweden', 'Sveriges folkmängd'),
@@ -212,23 +247,13 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
-    id: 'weapon_attacks',
-    label: tx('Attacks on leaders in established democracies since 1945, for the weapon share', 'Attacker mot ledare i etablerade demokratier sedan 1945, för vapenandelen'),
-    value: 10,
-    status: 'rough',
-    source: tx(
-      'Claude’s quick count from memory, used only for how often attacks are with a handgun at close range. Serving or former heads of state or government in Western Europe, North America, Israel and Japan, plus Anna Lindh, killed or shot at; Palme left out: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). The full list in the plot write-up does not yet record the kind of gun.',
-      'Claudes snabba räkning ur minnet, används bara för hur ofta attacker sker med ett handeldvapen på nära håll. Sittande eller tidigare stats- eller regeringschefer i Västeuropa, Nordamerika, Israel och Japan, plus Anna Lindh, dödade eller beskjutna; Palme utelämnad: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). Den fullständiga listan i utredningen om konspiration anger ännu inte vapentyp.',
-    ),
-  },
-  {
     id: 'leader_attacks_handgun',
-    label: tx('Of those attacks, with a handgun at close range', 'Av de attackerna, med ett handeldvapen på nära håll'),
-    value: 4,
+    label: tx('Of the attacks like Palme’s, those with a handgun at close range', 'Av attackerna som den mot Palme, de med ett handeldvapen på nära håll'),
+    value: 22,
     status: 'rough',
     source: tx(
-      'From the same quick count, from memory; check: Ford 1975 (a revolver), Reagan 1981 (a revolver), Rabin 1995 (a pistol), Fico 2024 (a pistol). The others: rifles (Kennedy, Chirac, Trump), a knife (Lindh), a homemade gun (Abe), an armed ambush and kidnapping (Moro). Counted over all the attacks, not only the plots, which are too few. A revolver leaves no cartridge cases, which a professional might prefer; not counted.',
-      'Ur samma snabba räkning, ur minnet; kontrollera: Ford 1975 (en revolver), Reagan 1981 (en revolver), Rabin 1995 (en pistol), Fico 2024 (en pistol). De andra: gevär (Kennedy, Chirac, Trump), en kniv (Lindh), ett hemgjort vapen (Abe), ett väpnat bakhåll och en kidnappning (Moro). Räknat över alla attacker, inte bara konspirationerna, som är för få. En revolver lämnar inga hylsor, vilket en yrkesmördare kan föredra; inte medräknat.',
+      'Claude’s classification from memory of the 26 attacks like Palme’s in the case list (check; the list does not record the kind of gun yet). Handgun at close range: McKinley, Canalejas, T. Roosevelt, George I, Jaurès, Eisner, Erzberger, Ritavuori, Wilson, Narutowicz, O’Higgins, Doumer, F. D. Roosevelt, R. Kennedy, Dutschke, Wallace, John Paul II, Schäuble, Cools, Fortuyn, Giffords, Fico. Not: Martin Luther King and Charlie Kirk (rifles from a distance), Malcolm X (a shotgun first, then pistols), Jo Cox (a modified rifle). Counted over all the attacks, not only the plots (5 of the 6 plots were handguns). A revolver leaves no cartridge cases, which a professional might prefer; not counted.',
+      'Claudes klassning ur minnet av de 26 attackerna som liknar den mot Palme i fallistan (kontrollera; listan anger ännu inte vapentyp). Handeldvapen på nära håll: McKinley, Canalejas, T. Roosevelt, Georg I, Jaurès, Eisner, Erzberger, Ritavuori, Wilson, Narutowicz, O’Higgins, Doumer, F. D. Roosevelt, R. Kennedy, Dutschke, Wallace, Johannes Paulus II, Schäuble, Cools, Fortuyn, Giffords, Fico. Inte: Martin Luther King och Charlie Kirk (gevär på avstånd), Malcolm X (först ett hagelgevär, sedan pistoler), Jo Cox (ett ombyggt gevär). Räknat över alla attacker, inte bara konspirationerna (5 av de 6 konspirationerna var med handeldvapen). En revolver lämnar inga hylsor, vilket en yrkesmördare kan föredra; inte medräknat.',
     ),
   },
   {
@@ -286,28 +311,37 @@ export const EXTRA_PARAMS: {
     source: tx('Flashback post, 11 Jan 2023: on the board 1982–1992. No document cited (issue #8).', 'Inlägg på Flashback, 11 jan 2023: i styrelsen 1982–1992. Ingen handling anges (ärende #8).'),
   },
   {
-    id: 'height_range_min',
-    label: tx('Witness height range, from', 'Vittnenas längdspann, från'),
-    value: 180,
+    id: 'height_witness_mean_error',
+    label: tx('How far off a witness is about height, on average', 'Hur fel ett vittne har om längd, i snitt'),
+    value: 6,
     unit: 'cm',
-    status: 'check',
-    source: tx('Handover §9: most witnesses 180–185 (blog summary).', 'Överlämningen §9: de flesta vittnen 180–185 (bloggsammanfattning).'),
+    status: 'rough',
+    source: tx(
+      'Crowds guessing people’s heights from photos are off by about 6.3 cm on average, even after averaging many guesses (Dutta et al., arXiv 2009.07828). A single witness at night, under stress, likely does worse, so this is on the low side. Tall people tend to be underestimated and short people overestimated (Flin & Shepherd 1986, in Meissner, Sporer & Schooler 2007). As a bell curve, the SD is this × √(π/2).',
+      'Folk som gissar längd utifrån foton har i snitt omkring 6,3 cm fel, även när många gissningar slås ihop (Dutta m.fl., arXiv 2009.07828). Ett enskilt vittne en mörk kväll, under stress, har troligen mer fel, så det här är i underkant. Långa personer underskattas ofta och korta överskattas (Flin & Shepherd 1986, i Meissner, Sporer & Schooler 2007). Som klockkurva är SD detta × √(π/2).',
+    ),
   },
   {
-    id: 'height_range_max',
-    label: tx('Witness height range, to', 'Vittnenas längdspann, till'),
-    value: 185,
+    id: 'height_witness_disagreement_sd',
+    label: tx('How much the witnesses disagree with each other about height (SD)', 'Hur mycket vittnena skiljer sig från varandra om längd (SD)'),
+    value: Math.round(sampleSd(WITNESS_HEIGHTS.map(heightCentre)) * 100) / 100,
     unit: 'cm',
-    status: 'check',
-    source: tx('As above.', 'Som ovan.'),
+    status: 'sourced',
+    source: tx(
+      'The SD of what the six witnesses said (a range: its middle), from their statements on wpu.nu. This is the part of each witness’s error that is their own; the rest they share.',
+      'SD för vad de sex vittnena sa (ett spann: dess mitt), från deras förhör på wpu.nu. Det är den del av varje vittnes fel som är deras egen; resten delar de.',
+    ),
   },
   {
     id: 'andersson_height_cm',
     label: tx('Andersson’s height', 'Anderssons längd'),
-    value: 186,
+    value: 185,
     unit: 'cm',
-    status: 'check',
-    source: tx('Handover §6 (case-file summaries).', 'Överlämningen §6 (sammanfattningar av förundersökningen).'),
+    status: 'sourced',
+    source: tx(
+      'His own statements to the police (IVA 16636-C, 1994; IVA 16636-D, 1995); SOU 1999:88, p. 254: “omkring 185 cm”. The wpu.nu biography says 186, with no source.',
+      'Hans egna uppgifter till polisen (IVA 16636-C, 1994; IVA 16636-D, 1995); SOU 1999:88, s. 254: ”omkring 185 cm”. Biografin på wpu.nu säger 186, utan källa.',
+    ),
   },
   {
     id: 'engstrom_height_cm',
@@ -323,55 +357,49 @@ export const EXTRA_PARAMS: {
     value: NaN,
     unit: 'cm',
     status: 'needed',
-    source: tx('Not found; assumed in range (handover §8).', 'Hittades inte; antas inom spannet (överlämningen §8).'),
+    source: tx(
+      'Not found. Until it is, his height counts as a given male’s (factor 1). One witness, Göte Forsgren, put him at about 185 cm (1989).',
+      'Hittades inte. Tills den hittas räknas hans längd som en given mans (faktor 1). Ett vittne, Göte Forsgren, uppskattade honom till omkring 185 cm (1989).',
+    ),
   },
   {
-    id: 'andersson_owns_coat',
-    label: tx('Andersson owned a dark coat', 'Andersson ägde en mörk rock'),
-    value: 1,
-    unit: '0/1',
-    status: 'check',
-    source: tx('Handover §6 item 7 (YouTube claim, weak).', 'Överlämningen §6 punkt 7 (påstående på YouTube, svagt).'),
+    id: 'andersson_wore_coat',
+    label: tx(
+      'Probability Andersson wore a long coat (rather than a padded jacket) that night, if he did it',
+      'Sannolikhet att Andersson bar lång rock (snarare än vadderad jacka) den kvällen, om han gjorde det',
+    ),
+    value: 0.8,
+    status: 'needed',
+    source: tx(
+      'No record of what he wore that night has been found yet, so set to the same as for any male out that night. Weak hint: he is said to have owned both a coat and a jacket (handover §6 item 7, a YouTube claim).',
+      'Inga uppgifter om vad han bar den kvällen har hittats än, så satt till samma som för vilken man som helst ute den kvällen. Svagt tecken: han sägs ha ägt både rock och jacka (överlämningen §6 punkt 7, ett påstående på YouTube).',
+    ),
   },
   {
-    id: 'andersson_owns_jacket',
-    label: tx('Andersson owned a padded jacket', 'Andersson ägde en vadderad jacka'),
-    value: 1,
-    unit: '0/1',
-    status: 'check',
-    source: tx('Handover §6 item 7 (YouTube claim, weak). Pessimistic: 0.', 'Överlämningen §6 punkt 7 (påstående på YouTube, svagt). Pessimistiskt: 0.'),
+    id: 'engstrom_wore_coat',
+    label: tx(
+      'Probability Engström wore a long coat (rather than a padded jacket) that night, if he did it',
+      'Sannolikhet att Engström bar lång rock (snarare än vadderad jacka) den kvällen, om han gjorde det',
+    ),
+    value: 0.8,
+    status: 'needed',
+    source: tx(
+      'No record of what he wore that night has been found yet, so set to the same as for any male out that night.',
+      'Inga uppgifter om vad han bar den kvällen har hittats än, så satt till samma som för vilken man som helst ute den kvällen.',
+    ),
   },
   {
-    id: 'engstrom_owns_coat',
-    label: tx('Engström owned a dark coat', 'Engström ägde en mörk rock'),
-    value: 1,
-    unit: '0/1',
-    status: 'check',
-    source: tx('evidence.json: "check".', 'evidence.json: ”kontrollera”.'),
-  },
-  {
-    id: 'engstrom_owns_jacket',
-    label: tx('Engström owned a padded jacket', 'Engström ägde en vadderad jacka'),
-    value: 0,
-    unit: '0/1',
-    status: 'check',
-    source: tx('evidence.json: "check".', 'evidence.json: ”kontrollera”.'),
-  },
-  {
-    id: 'pettersson_owns_coat',
-    label: tx('Pettersson owned a long coat', 'Pettersson ägde en lång rock'),
-    value: 0,
-    unit: '0/1',
-    status: 'check',
-    source: tx('Handover §8: jackets only (site on Swedish political murders).', 'Överlämningen §8: bara jackor (sajt om svenska politiska mord).'),
-  },
-  {
-    id: 'pettersson_owns_jacket',
-    label: tx('Pettersson owned a padded jacket', 'Pettersson ägde en vadderad jacka'),
-    value: 1,
-    unit: '0/1',
-    status: 'check',
-    source: tx('As above.', 'Som ovan.'),
+    id: 'pettersson_wore_coat',
+    label: tx(
+      'Probability Pettersson wore a long coat (rather than a padded jacket) that night, if he did it',
+      'Sannolikhet att Pettersson bar lång rock (snarare än vadderad jacka) den kvällen, om han gjorde det',
+    ),
+    value: 0.8,
+    status: 'needed',
+    source: tx(
+      'No record of what he wore that night has been found yet, so set to the same as for any male out that night. Weak hint: he is said to have worn only jackets (handover §8, a website on Swedish political murders).',
+      'Inga uppgifter om vad han bar den kvällen har hittats än, så satt till samma som för vilken man som helst ute den kvällen. Svagt tecken: han sägs bara ha burit jackor (överlämningen §8, en sajt om svenska politiska mord).',
+    ),
   },
   {
     id: 'age_witness_mean_error',
@@ -490,17 +518,14 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     pettersson: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
   },
   height: {
-    andersson: tx('Witnesses estimated the killer’s height. His height is counted as fitting for now.', 'Vittnena bedömde gärningsmannens längd. Hans längd räknas som att den stämmer tills vidare.'),
-    engstrom: tx(
-      'Witnesses estimated the killer’s height. He gave his own height; it is counted as fitting for now.',
-      'Vittnena bedömde gärningsmannens längd. Han uppgav själv sin längd; den räknas som att den stämmer tills vidare.',
-    ),
-    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it is assumed to fit.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd och antas stämma.'),
+    andersson: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
+    engstrom: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
+    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it counts as a given male’s.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd, så den räknas som en given mans.'),
   },
   clothing: {
-    andersson: tx('Most witnesses saw a dark coat. He owned one.', 'De flesta vittnen såg en mörk rock. Han ägde en.'),
-    engstrom: tx('Most witnesses saw a dark coat. He wore one that night.', 'De flesta vittnen såg en mörk rock. Han bar en den kvällen.'),
-    pettersson: tx('Most witnesses saw a dark coat. He owned a padded jacket, not a long coat.', 'De flesta vittnen såg en mörk rock. Han ägde en täckjacka, inte en lång rock.'),
+    andersson: tx('Most witnesses saw a dark coat. What he wore that night is not known yet.', 'De flesta vittnen såg en mörk rock. Vad han bar den kvällen är inte känt än.'),
+    engstrom: tx('Most witnesses saw a dark coat. What he wore that night is not known yet.', 'De flesta vittnen såg en mörk rock. Vad han bar den kvällen är inte känt än.'),
+    pettersson: tx('Most witnesses saw a dark coat. What he wore that night is not known yet.', 'De flesta vittnen såg en mörk rock. Vad han bar den kvällen är inte känt än.'),
   },
   weapon_type: {
     andersson: tx('The bullets were fired from a .357 Magnum revolver. He owned one.', 'Kulorna avfyrades med en .357 Magnum-revolver. Han ägde en.'),
@@ -567,6 +592,7 @@ export const ITEM_SHORT: Record<string, Text> = {
   a_range_quit: tx('Quit the range', 'Slutade skjuta'),
   a_board_absence: tx('Board meetings', 'Styrelsemöten'),
   a_glasses: tx('Glasses', 'Glasögon'),
+  grand_man: tx('The man at the Grand', 'Mannen vid Grand'),
   a_ammo: tx('Ammunition', 'Ammunition'),
   a_suicide: tx('Suicide', 'Självmord'),
   a_lived_nearby: tx('Lived nearby', 'Bodde nära'),
@@ -638,17 +664,17 @@ export const ITEM_SV: Record<string, ItemSv> = {
   height: {
     title: 'Längden stämmer',
     description:
-      'De flesta vittnen bedömde gärningsmannens längd till ett spann (bloggsammanfattning; kontrollera mot polisens sammanställning). Anderssons och Engströms längder är kända; Petterssons inte (antas inom spannet).',
+      'Sex vittnen på platsen angav gärningsmannens längd som ett tal eller spann (polisförhör, wpu.nu): från ”170-180 cm” till ”180-190cm”, i snitt omkring 180 cm. Anderssons och Engströms längder är kända från deras egna uppgifter; Petterssons inte.',
     formula:
-      'Enkel: LR = 1 / [Φ((max−μ)/σ) − Φ((min−μ)/σ)], μ och σ för mäns längd. Planerad: LR = N(mitt; h, σ_w) / N(mitt; μ, √(σ²+σ_w²)), mitt = spannets mitt, så att lite utanför kostar lite och långt utanför mycket.',
+      'Som för ålder. Per vittne: talet eller spannets mitt, med felet σ = height_witness_mean_error × √(π/2). Vittnena delar en del av sitt fel (samma gata, samma man): eget fel = deras spridning (height_witness_disagreement_sd), resten delat; tillsammans en klockkurva kring snittet av vad de sa, med SD σ_c. Mäns längd är en klockkurva N(m, s), så en given mans genomsnittliga passform är exakt σ_c/√(σ_c²+s²) × exp(−(μ−m)²/(2(σ_c²+s²))). Rimlighet = kurvan vid hans längd ÷ det genomsnittet. Okänd längd: 1, räknas som en given man.',
     comment:
-      'Andersson ligger strax utanför spannet; får full faktor tills vidare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
+      'Långa personer underskattas ofta av vittnen och korta överskattas, så en lång gärningsman kan ha beskrivits som kortare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
   },
   clothing: {
     title: 'Klädsel (rock eller jacka)',
     description:
       'De flesta vittnen beskrev en mörk knälång rock som fladdrade när han sprang; några nämnde en mössa. Lisbeth Palme, det närmaste vittnet, sa en blå vadderad jacka (kanske chock, en händelse på sekunder, gatubelysningens färger eller att hon såg någon annan – eller så hade hon rätt).',
-    formula: 'c = sannolikheten för rock. LR =c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka.',
+    formula: 'c = sannolikheten för rock, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga); k = c/(1−c) är hur många gånger troligare vittnenas uppgifter är om han bar rock. q = andelen män ute den kvällen som bar vardera. w = sannolikheten att den misstänkte bar rock den kvällen, om han gjorde det. LR = (w·k + (1−w)) / (q_rock·k + q_jacka). Så länge vi inte vet vad han bar är w = q_rock, så LR = 1.',
     comment:
       'Februarinatt: rockar nästan överallt, så svagt. Vittnen som säger ”rock” multipliceras bara om de är oberoende (samma ögonblick, samma ljus, kan ha pratat med varandra), så i praktiken mycket mindre.',
   },
@@ -707,11 +733,14 @@ export const ITEM_SV: Record<string, ItemSv> = {
     formula: '',
     comment: 'Räkna de faktiska vittnesuppgifterna först.',
   },
-  a_grand_man: {
-    title: 'Man som väntade utanför biografen Grand',
-    description: 'En man som stämde med beskrivningen sågs vänta utanför Grand; en skiss liknar honom. Passar ett scenario där någon såg Palme gå in runt 21.00 och väntade.',
-    formula: 'Dela upp i P(den väntande mannen = gärningsmannen) och P(den väntande mannen = Andersson).',
-    comment: 'Vittnesminnen kan ha påverkats av mediebevakningen.',
+  grand_man: {
+    title: 'Mannen som väntade utanför biografen Grand',
+    description:
+      'En ensam man gick fram och tillbaka utanför Grand från omkring 22.50 till 23.15 och var borta när paret Palme kom ut (Lars-Eric Eriksson, L14-00-B, 5 mars 1986: 35–40, omkring 180 cm, inga glasögon, vindjacka, stickad mössa). Mårten Palme såg en man på Sveavägen vid bokhandeln i ABF-huset strax efter 23.00, som troligen gick efter hans föräldrar söderut: omkring 40, 180 cm, kraftigt byggd, eventuellt glasögon med tunna guldfärgade bågar, en mörk keps av ”ovanlig” modell, en mörkblå jacka av ”vildmarkstyp” (fantombild nr 10, T2-00-F; bilden visar inga glasögon). Andra publicerade fantombilder kan visa samma man: nr 18, en man vid busshållplatsen på Sveavägen 41 från 20.45 till 21.15 som föreföll hålla Grand under uppsikt (Hubert Falk, L859-00-D); nr 9, en man inne på Grand framför bänkrad 8 som gick strax innan filmen slutade, omkring 23.00 (en biobesökare, L862-00-D); nr 21, en man som klev ur en bil och stod minst fem minuter i nordvästra hörnet av Tunnelgatan och Sveavägen med blicken norrut, från 23.10 till 23.15 (Jonny Wiklund, EAD622-00-F). Det kan vara en man som sågs flera gånger, eller olika män. En namnlös kvinna i foajén (SVT 2020) pekade senare ut Engström; Eriksson sa 1989 att Pettersson liknade honom; Jordås (2024) rapporterade 57 % likhet i FaceShape mellan fantombilden och Andersson, men slumpvis valda män får högre värden i det verktyget, så det mäter ingenting.',
+    formula:
+      'faktor = g × (1/f) + (1 − g). g = sannolikheten att Grandmannen var gärningsmannen = a × b. a = sannolikheten att gärningsmannen följde efter paret Palme från Grand (i stället för att vänta längre fram eller komma en annan väg; deras väg bestämdes på stället). Stöds av Ljubisa Najic i gatuköket vid Adolf Fredriks kyrkogata, som kl. 04.55 morgonen efter berättade för polisen (E23-00, 1 mars 1986) att en man gick tätt bakom paret Palme och föll in i Palmes gångtakt: omkring 180 cm, kraftigt byggd, en sliten knälång rock (cirka tre meter bakom dem, E23-00-A; 30–40 år, ljushårig, E23-00-C, 24 mars 1986). Stöds också av att gärningsmannen kom upp bakom Palme. Emot b: Najics man bar en knälång rock, medan Mårten Palmes man bar en jacka, så det är kanske inte samma man. Hans utpekande av Pettersson 1989 används inte här: det kom efter att Petterssons ansikte blivit offentligt. b = sannolikheten att mannen Mårten Palme såg var den som följde efter = 1/n, n = antalet ensamma män som kunde nå paret under promenaden, från att de kom ut från Grand efter filmen (från omkring 23.05; Mårten såg sin man strax efter 23) till att Palme sköts (23.21), en kvart: de som var på eller nära Sveavägen mellan Grand och Tunnelgatan under de minuterna, inte alla som var ute i området. Varken a eller n är satt än; n är en räkning av människor på en gatusträcka vid den tiden, utifrån vittnena där och gaturäkningar, inte en gissning om hela staden. f = andelen män som stämmer med Grandmannen (ansikte, glasögon, keps) lika väl som den misstänkte; inte ålder eller längd, som vittnena på platsen redan räknar.',
+    comment:
+      'Räknas inte. Ansikte: ×1, eftersom det saknas en jämförelse för hur många män som liknar fantombilden. Glasögon: alla tre misstänkta bar glasögon 1986, så det skiljer dem inte åt, och det måste räknas ihop med att vittnena på platsen inte nämnde glasögon (Glasögon), vilket blir ungefär ×1. Engström stämplade ut 23.19, efter att mannen hade gått, så om Grandmannen var gärningsmannen var han inte Engström. Om det visas att en misstänkt var Grandmannen är han åtminstone en av de ensamma männen ute nära platsen, som Engström (gaturvalet i stället för det vidare urvalet), och att han sågs på parets väg, som en gärningsman skulle, höjer det ytterligare. Hela lyftet vilar på att visa att han var Grandmannen: en likhet med en jämförelse mot vanliga män, eller ett utpekande gjort innan hans ansikte var offentligt.',
   },
   a_late_drawing: {
     title: 'Teckning som dök upp decennier senare',
@@ -751,14 +780,15 @@ export const ITEM_SV: Record<string, ItemSv> = {
     description:
       'Hans bror sa att han var närsynt (omkring −4 på båda ögonen) och bar glasögon 1986, fram till en ögonoperation kring 1991; skytteklubbens förre ordförande sa att han alltid haft glasögon (IVA 16644-A, IVA 16655). Inget vittne på platsen är känt för att ha beskrivit glasögon på gärningsmannen. Han kan ha tagit av dem eller haft kontaktlinser, vilket handlingarna inte nämner.',
     formula: 'Räknas inte.',
-    comment: 'Räknas inte: inget vittne såg gärningsmannens ansikte tydligt, så det säger lite att ingen nämnde glasögon.',
+    comment:
+      'Räknas inte för sig: räkna det bara ihop med Grandmannen (Mårten Palmes man hade eventuellt glasögon med tunna guldfärgade bågar), eftersom att vittnena på platsen inte nämnde glasögon och Grandmannens glasögon drar åt olika håll. Det gäller även Pettersson (guldfärgade stålbågade, KD10405-00-O) och Engström (stålbågade, E63-00-C). Ungefär var fjärde (15–35 %) man i åldern 30–45 bar glasögon utomhus; 22 % av svenska mönstrande var närsynta 1975.',
   },
   a_ammo: {
     title: 'Hans klubb köpte mordets ammunitionstyp',
     description:
       'Mordkulorna var Winchester-Western .357 Metal Piercing, en ovanlig typ. En tidigare medlem i hans klubb sa att klubben köpte en ask Winchester Super X Metal Piercing .357 omkring 1983–84 och att medlemmarna köpte sin ammunition genom klubben (IVA 20894-01, IVA 16655). Blyisotopanalyserna var negativa: den asken kom inte från samma blysmälta som mordkulorna (2011, IVA 20894-07), och mantelbiten från hans eget vådaskott stämde inte heller (SOU 1999:88 s. 256). 1995 sa han att han inte mindes att han använt det märket.',
-    formula: 'LR = P(hade tillgång till Metal Piercing | skyldig) / P(samma | en oskyldig .357-ägare).',
-    comment: 'Överlappar med vapentypen och det oprovskjutna vapnet, som redan samlar vapen och ammunition. Isotopanalyserna talar bara svagt emot: en ask från en annan smälta säger lite om andra askar.',
+    formula: 'Faktor = a · m ÷ s. a = sannolikheten att han hade Metal Piercing-patroner. m = vad som återstår sedan klubbaskens bly inte stämde. s = andelen .357-ägare med Metal Piercing, räknad som x av n: (x + 1) ÷ (n + 2), medelvärdet av en betafördelning. För Engström och Pettersson, utan känd tillgång, är det 1.',
+    comment: 'Utöver vapentypen: av dem som hade en .357, vilka hade den här ovanliga ammunitionen. Det oprovskjutna vapnet räknar bara vapnet, inte ammunitionen, så det räknas inte två gånger. Isotopanalyserna talar bara svagt emot: en ask från en annan smälta säger lite om andra askar.',
   },
   a_suicide: {
     title: 'Självmord under ett polisbesök (2008)',

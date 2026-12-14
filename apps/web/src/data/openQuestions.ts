@@ -39,6 +39,22 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     items: ['a_glasses'],
   },
   {
+    id: 'grand_man_face',
+    question: tx(
+      'How well do the composite sketches of men around the Grand (nos. 18, 9, 10 and 21) match each suspect, compared with ordinary men?',
+      'Hur väl stämmer fantombilderna av män kring Grand (nr 18, 9, 10 och 21) med var och en av de misstänkta, jämfört med vanliga män?',
+    ),
+    why: tx(
+      'A resemblance only counts if it is unusual. Today the face counts ×1, because no one has measured how many men of that age look as much like the sketch. A single similarity score for one suspect says nothing without that baseline.',
+      'En likhet räknas bara om den är ovanlig. I dag räknas ansiktet som ×1, eftersom ingen har mätt hur många män i den åldern som liknar fantombilden lika mycket. Ett enda likhetsvärde för en misstänkt säger ingenting utan den jämförelsen.',
+    ),
+    whoKnows: tx(
+      'A face-comparison test: the same face-matching tool, or people who don’t know the case, rating each of sketches nos. 18, 9, 10 and 21 against photos of Andersson, Engström and Pettersson from the 1980s, mixed with photos of ordinary Swedish men aged 30–45 from the same years (for example from old passports, school catalogues or newspaper archives). Then the share of ordinary men who score at least as high as each suspect is the number the model needs. Rating the sketches against each other also shows whether they look like one man.',
+      'Ett test av ansiktslikhet: samma verktyg för ansiktsjämförelse, eller personer som inte känner till fallet, bedömer var och en av fantombilderna nr 18, 9, 10 och 21 mot foton av Andersson, Engström och Pettersson från 1980-talet, blandade med foton av vanliga svenska män i åldern 30–45 från samma år (till exempel ur gamla pass, skolkataloger eller tidningsarkiv). Andelen vanliga män som får minst lika högt som varje misstänkt är det tal modellen behöver. Att jämföra bilderna med varandra visar också om de ser ut att föreställa samma man.',
+    ),
+    items: ['grand_man', 'a_glasses'],
+  },
+  {
     id: 'survey_andersson_age',
     question: tx(
       'How old did Andersson look? Ask many people to guess his age from photos.',
@@ -107,6 +123,23 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     items: ['a_suicide'],
     refs: ['police-2008-andersson-death'],
   },
+  {
+    id: 'metal_piercing_share',
+    question: tx(
+      'How many .357 owners were there in Sweden in 1986, and how many of them had Metal Piercing rounds?',
+      'Hur många ägare av .357 fanns det i Sverige 1986, och hur många av dem hade Metal Piercing-ammunition?',
+    ),
+    why: tx(
+      'The Metal Piercing factor (now ×2.7) rests on a guessed share, 2000 of 10000. The rarer the rounds were among .357 owners, the more it counts that Andersson’s club had them.',
+      'Faktorn för Metal Piercing (nu ×2,7) vilar på en gissad andel, 2000 av 10000. Ju ovanligare ammunitionen var bland ägare av .357, desto mer väger det att Anderssons klubb hade den.',
+    ),
+    whoKnows: tx(
+      'The March 1986 national check of every S&W .357 licence holder, whose results fill four binders of police records and were never evaluated (SOU 1999:88, part 1, pp. 200–204); the National Police Board’s (Rikspolisstyrelsen) weapon register statistics; the 1992–94 survey of Metal Piercing buyers (87 clubs, about 350 private buyers).',
+      'Den rikstäckande kontrollen i mars 1986 av alla licensinnehavare för S&W .357, vars resultat fyller fyra pärmar i polisens material och aldrig utvärderades (SOU 1999:88, del 1, s. 200–204); Rikspolisstyrelsens statistik ur vapenregistret; kartläggningen 1992–94 av köpare av Metal Piercing (87 klubbar, cirka 350 privata köpare).',
+    ),
+    items: ['a_ammo'],
+    inputs: ['mp_share'],
+  },
 ]
 
 /** Who might know a better value for an uncertain input. Inputs not listed here show only what we have. */
@@ -116,13 +149,14 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
     'The witness statements in the case file, word for word, rather than summaries.',
     'Vittnesförhören i förundersökningen, ordagrant, i stället för sammanfattningar.',
   ),
-  height_witness_error_cm: tx(
-    'Research on eyewitness height estimates; a psychologist who studies witness statements.',
-    'Forskning om vittnens längdbedömningar; en psykolog som forskar om vittnesmål.',
+  height_witness_mean_error: tx(
+    'Research on eyewitness height estimates, ideally of strangers at night; a psychologist who studies witness statements.',
+    'Forskning om vittnens längdbedömningar, helst av okända personer i mörker; en psykolog som forskar om vittnesmål.',
   ),
-  height_witness_cm: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
-  height_range_min: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
-  height_range_max: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
+  height_witness_disagreement_sd: tx(
+    'The witness statements in the case file, word for word; the rest of wpu.nu’s witness list, not all checked yet.',
+    'Vittnesförhören i förundersökningen, ordagrant; resten av wpu.nus vittneslista, som inte är genomgången än.',
+  ),
   height_mean_cm: tx(
     'Conscription records for men born 1940–55 (today the Swedish Defence Conscription and Assessment Agency), or SCB.',
     'Mönstringsuppgifter för män födda 1940–55 (i dag Totalförsvarets rekryteringsmyndighet), eller SCB.',
@@ -130,8 +164,8 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
   height_sd_cm: tx('Same as the mean height: conscription records.', 'Som medellängden: mönstringsuppgifter.'),
   andersson_height_cm: tx('The case file, or his passport or driving-licence records.', 'Förundersökningen, eller hans pass- eller körkortsuppgifter.'),
   pettersson_height_cm: tx(
-    'The court papers from 1989, prison or police records, or the case file.',
-    'Domstolshandlingarna från 1989, kriminalvårdens eller polisens uppgifter, eller förundersökningen.',
+    'The court papers from 1989, prison or police records (a measured height from an arrest or the 1988 lineup), or the case file. Until then his height counts as a given male’s.',
+    'Domstolshandlingarna från 1989, kriminalvårdens eller polisens uppgifter (en uppmätt längd från ett gripande eller konfrontationen 1988), eller förundersökningen. Tills dess räknas hans längd som en given mans.',
   ),
   coat_prob: tx(
     'The case file: a count of witnesses who described a long coat and those who described a jacket.',
@@ -142,12 +176,18 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
     'Gatufoton från Stockholm vintern 1986, eller försäljningssiffror för kläder från tiden; ett museum för vardagskläder.',
   ),
   q_jacket: tx('As for the coat.', 'Som för rocken.'),
-  andersson_owns_coat: tx('The case file; people who knew him.', 'Förundersökningen; personer som kände honom.'),
-  andersson_owns_jacket: tx('The case file; people who knew him.', 'Förundersökningen; personer som kände honom.'),
-  engstrom_owns_coat: tx('The case file; photos of him from the time.', 'Förundersökningen; foton av honom från tiden.'),
-  engstrom_owns_jacket: tx('The case file; photos of him from the time.', 'Förundersökningen; foton av honom från tiden.'),
-  pettersson_owns_coat: tx('The case file; the court papers.', 'Förundersökningen; domstolshandlingarna.'),
-  pettersson_owns_jacket: tx('The case file; the court papers.', 'Förundersökningen; domstolshandlingarna.'),
+  andersson_wore_coat: tx(
+    'The case file; photos of him from the time; what witnesses who knew him said about what he wore that winter.',
+    'Förundersökningen; foton av honom från tiden; vad vittnen som kände honom sa om vad han bar den vintern.',
+  ),
+  engstrom_wore_coat: tx(
+    'The case file, including the witnesses who saw him at the scene that night; photos of him from the time; what people who knew him said.',
+    'Förundersökningen, även vittnena som såg honom på platsen den kvällen; foton av honom från tiden; vad personer som kände honom sa.',
+  ),
+  pettersson_wore_coat: tx(
+    'The case file; the court papers from 1989; photos of him from the time; what witnesses who knew him said about what he wore that winter.',
+    'Förundersökningen; domstolshandlingarna från 1989; foton av honom från tiden; vad vittnen som kände honom sa om vad han bar den vintern.',
+  ),
   untested_licensed_357: tx(
     'The case file’s list of test-fired guns; Gunnar Wall, who questioned the claim.',
     'Förundersökningens lista över provskjutna vapen; Gunnar Wall, som ifrågasatte påståendet.',

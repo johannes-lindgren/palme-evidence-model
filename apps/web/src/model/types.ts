@@ -16,6 +16,11 @@ export interface Input {
   value: number
   unit?: string
   status: Status
+  /**
+   * A share known by counting, x of n: value is x, total is n (stored as its own value, totalOf(id)). Read by
+   * a beta step as Beta(x + 1, n − x + 1).
+   */
+  total?: number
   source?: Text
   /** Longer explanation of where the value comes from. Read-only for now; editable once there is a backend. */
   info?: Text
@@ -123,6 +128,8 @@ export interface Model {
   /** An item's calculation for one suspect, drawn inside its likelihood node. */
   /** An item's own calculation for one suspect (by suspect id) or one hypothesis without a suspect (by hypothesis id). */
   itemCalc?: (itemId: string, who: string, v: Values) => ItemCalc | undefined
+  /** Items drawn in the suspect's tree as one card that unfolds to its own calculation as a formula, not into its two likelihoods. */
+  formulaCards?: string[]
   /** Box titles in the tree, saying what each box's number is. Missing: the item's short title. */
   treeTitles?: TreeTitles
   /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */

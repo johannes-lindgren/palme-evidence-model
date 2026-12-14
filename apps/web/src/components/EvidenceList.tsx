@@ -2,7 +2,7 @@ import { entry, INPUT_REFS, ITEM_REFS } from '../library'
 import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
-import { Box, Button, Collapse, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material'
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
 import { handoverModel } from '../model/handover'
@@ -133,7 +133,7 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
             </Typography>
             <Stack spacing={0.75}>
               {params.map((i) => (
-                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
               ))}
             </Stack>
             <Stack spacing={2} sx={{ mt: 2.5 }}>
@@ -146,7 +146,18 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
 
         {hasMath && (
           <Box>
-            <Button size="small" onClick={() => setMathOpen((o) => !o)} sx={{ px: 0, minWidth: 0, textTransform: 'none' }}>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setMathOpen((o) => !o)}
+              // A magnifying glass: it opens how the evidence was worked out, and where it comes from.
+              startIcon={
+                <SvgIcon fontSize="small">
+                  <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14" />
+                </SvgIcon>
+              }
+              sx={{ textTransform: 'none' }}
+            >
               {mathOpen ? ui.hideMath : ui.mathAndSources}
             </Button>
             <Collapse in={mathOpen} unmountOnExit>
@@ -211,20 +222,22 @@ export default function EvidenceList(props: Props) {
     { title: ui.notCounted, list: items.filter((i) => i.set === 'B') },
   ]
 
+  // Counted first, chosen at the start; each tab says how many it holds.
+  const shown = groups.filter((g) => g.list.length > 0)
+  const [tab, setTab] = useState(0)
+  const current = shown[Math.min(tab, shown.length - 1)]
+  if (!current) return null
+
   return (
-    <Stack spacing={2}>
-      {groups.map(({ title, list }) =>
-        list.length === 0 ? null : (
-          <Stack key={title} spacing={1.5}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {title} ({list.length})
-            </Typography>
-            {list.map((item) => (
-              <EvidenceCard key={item.id} item={item} props={props} />
-            ))}
-          </Stack>
-        ),
-      )}
+    <Stack spacing={1.5}>
+      <Tabs value={Math.min(tab, shown.length - 1)} onChange={(_, x: number) => setTab(x)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        {shown.map(({ title, list }) => (
+          <Tab key={title} label={`${title} (${list.length})`} sx={{ textTransform: 'none' }} />
+        ))}
+      </Tabs>
+      {current.list.map((item) => (
+        <EvidenceCard key={item.id} item={item} props={props} />
+      ))}
     </Stack>
   )
 }

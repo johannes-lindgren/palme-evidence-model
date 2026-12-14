@@ -3,7 +3,9 @@ import { Box, Tooltip } from '@mui/material'
 import type { GraphOp, GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
 import { Column } from './CalcView'
+import { DisplayToggle } from './DisplayToggle'
 import { Fork } from './Fork'
+import { GraphFormula } from './GraphFormula'
 import { TreeNode } from './node'
 
 /** What drawing a graph needs from the app. */
@@ -24,6 +26,14 @@ export interface GraphViewContext<L> {
   folds?: GraphFolds
   /** A button in a node's top left corner, e.g. a switch that turns it off (node.off). */
   actions?: (r: GraphResult<L>) => ReactNode
+  /** Switches in a node's top right corner, beside its fold chevron (e.g. on/off); shown on hover or focus. */
+  switches?: (r: GraphResult<L>) => ReactNode
+  /** Offer formulas on folded nodes (default). false: boxes only, with no boxes/formula switch. */
+  formulas?: boolean
+  /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
+  displayLabel?: (formula: boolean) => string
+  /** The word above a formula's symbols ("where"). */
+  formulaWhere?: string
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
@@ -103,27 +113,37 @@ function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewCo
   if (own) return { node: own, out }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
+  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} actions={ctx.switches?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
   if (!n.fold) return graphBlock(r, ctx)
-  // Folded: its title and value; opened, its inputs forked into its operation, the line leaving to its value.
+  return { node: <FoldedNode key={n.id} r={r} ctx={ctx} title={title} description={description} />, out }
+}
+
+/** Folded: its title and value; opened, its inputs forked into its operation (the line leaving to its value), or the same as one formula. */
+function FoldedNode<L>({ r, ctx, title, description }: { r: GraphResult<L>; ctx: GraphViewContext<L>; title?: string; description?: string }) {
+  const [formula, setFormula] = useState(false)
+  const n = r.node
   const inner = graphBlock(r, ctx, false)
-  return {
-    node: (
-      <TreeNode
-        key={n.id}
-        title={title}
-        description={description}
-        value
-        stacked
-        inside={<Column blocks={[{ ...inner, out: undefined }]} />}
-        exit
-        startCollapsed
-        {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
-        leading={ctx.actions?.(r)}
-        sx={{ flex: 1, ...offSx(r) }}
-        toggleLabel={ctx.toggleLabel}
-      />
-    ),
-    out,
-  }
+  const label = ctx.displayLabel ?? ((f: boolean) => (f ? 'Show as boxes' : 'Show as a formula'))
+  const offered = ctx.formulas !== false
+  return (
+    <TreeNode
+      title={title}
+      description={description}
+      value
+      stacked
+      inside={formula ? <GraphFormula r={r} ctx={ctx} /> : <Column blocks={[{ ...inner, out: undefined }]} />}
+      exit={!formula}
+      startCollapsed
+      {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
+      leading={ctx.actions?.(r)}
+      actions={
+        <>
+          {ctx.switches?.(r)}
+          {offered && <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />}
+        </>
+      }
+      sx={{ flex: 1, ...offSx(r) }}
+      toggleLabel={ctx.toggleLabel}
+    />
+  )
 }

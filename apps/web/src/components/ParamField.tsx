@@ -1,5 +1,7 @@
 import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
+import { totalOf } from '@repo/calc'
+import { betaQuantile } from '@repo/math'
 import { parseNumber } from '@repo/format'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
@@ -56,11 +58,40 @@ function YesNo({ label, value, onChange }: { label: string; value: number; onCha
   )
 }
 
-/** The input for one parameter: a switch for yes/no, otherwise a number field. */
-export function ParamInput({ input, value, onChange }: { input: Input; value: number; onChange: (x: number) => void }) {
+/**
+ * A share counted as x of n, edited as two numbers in one row, with its mean and the range it plausibly lies
+ * in (5% to 95% of Beta(x + 1, n − x + 1)).
+ */
+function CountOf({ label, x, n, onX, onN }: { label: string; x: number; n: number; onX: (x: number) => void; onN: (x: number) => void }) {
+  const { f, ui, lang } = useI18n()
+  const a = x + 1
+  const b = n - x + 1
+  const ok = Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0
+  const pct = (p: number) => f.value(Math.round(p * 1000) / 10) + (lang === 'sv' ? ' %' : '%')
+  return (
+    <Stack spacing={0.25} sx={{ alignItems: 'flex-end' }}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+        <NumberField key={lang + 'x'} label={label} value={x} onChange={onX} width={90} />
+        <Typography variant="body2" color="text.secondary">
+          {ui.countOf}
+        </Typography>
+        <NumberField key={lang + 'n'} label={`${label}: ${ui.countOf}`} value={n} onChange={onN} width={90} />
+      </Stack>
+      {ok && (
+        <Typography variant="caption" color="text.secondary">
+          {ui.shareRange(pct(a / (a + b)), pct(betaQuantile(0.05, a, b)), pct(betaQuantile(0.95, a, b)))}
+        </Typography>
+      )}
+    </Stack>
+  )
+}
+
+/** The input for one parameter: a switch for yes/no, x of n for a counted share, otherwise a number field. */
+export function ParamInput({ input, value, onChange, values, onSet }: { input: Input; value: number; onChange: (x: number) => void; /** For a counted share: all values, and a setter by id. */ values?: Values; onSet?: (id: string, x: number) => void }) {
   const { t, lang } = useI18n()
   const label = t(input.label)
   if (input.unit === '0/1') return <YesNo label={label} value={value} onChange={onChange} />
+  if (input.total !== undefined && values && onSet) return <CountOf label={label} x={value} n={values[totalOf(input.id)]} onX={onChange} onN={(x) => onSet(totalOf(input.id), x)} />
   // Keyed by language so the typed text is rewritten with the new decimal mark.
   return <NumberField key={lang} label={label} value={value} onChange={onChange} />
 }
@@ -79,7 +110,7 @@ export function ParamGrid({ inputs, values, onChange }: { inputs: Input[]; value
             </Typography>
           </Tooltip>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <ParamInput input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+            <ParamInput input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
             {i.unit && i.unit !== '0/1' && (
               <Typography variant="caption" color="text.secondary">
                 {i.unit}
@@ -160,11 +191,12 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
     const v = values[i.id]
     if (i.unit === '0/1') return v === 1 ? ui.yes : ui.no
     if (!Number.isFinite(v)) return ui.noValue
+    if (i.total !== undefined) return `${f.value(v)} ${ui.countOf} ${f.value(values[totalOf(i.id)])}`
     // Large whole numbers get thousands separators, so 8358139 reads as 8,358,139.
     return Number.isInteger(v) && Math.abs(v) >= 10000 ? v.toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB') : f.value(v)
   }
   const value = (i: Input) => {
-    if (!setValue || i.unit === '0/1') return <b>{i.unit && i.unit !== '0/1' ? `${written(i)} ${i.unit}` : written(i)}</b>
+    if (!setValue || i.unit === '0/1' || i.total !== undefined) return <b>{i.unit && i.unit !== '0/1' ? `${written(i)} ${i.unit}` : written(i)}</b>
     return (
       <>
         <InlineNumber key={lang} label={t(i.label)} value={values[i.id]} shown={Number.isFinite(values[i.id]) ? written(i) : ''} onChange={(x) => setValue(i.id, x)} />
@@ -202,16 +234,17 @@ export function InfoField({ input }: { input: Input }) {
 }
 
 /** One parameter on one line: name (source on hover), field, unit, how sure. */
-export function ParamRow({ input, value, onChange }: { input: Input; value: number; onChange: (x: number) => void }) {
+export function ParamRow({ input, value, onChange, values, onSet }: { input: Input; value: number; onChange: (x: number) => void; values?: Values; onSet?: (id: string, x: number) => void }) {
   const { t } = useI18n()
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    // On a narrow screen the label has its own line, and the field, unit and status go on the next.
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
       <Tooltip title={t(input.source)}>
-        <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
+        <Typography variant="body2" sx={{ flex: { xs: '1 1 100%', sm: 1 }, minWidth: 0 }}>
           {t(input.label)}
         </Typography>
       </Tooltip>
-      <ParamInput input={input} value={value} onChange={onChange} />
+      <ParamInput input={input} value={value} onChange={onChange} values={values} onSet={onSet} />
       <Typography variant="caption" color="text.secondary" sx={{ width: 28 }}>
         {input.unit === '0/1' ? '' : (input.unit ?? '')}
       </Typography>

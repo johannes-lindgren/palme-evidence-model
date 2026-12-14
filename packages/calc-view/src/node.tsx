@@ -176,7 +176,7 @@ export function TreeNode({
     ? { xs: actions ? 10.5 : 8, sm: 11.5 }
     : inside || actions || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: actions || leading ? 7 : 3.5, sm: actions || leading ? 7.5 : 4 }
+        { xs: leading ? 9.5 : actions ? 7 : 3.5, sm: leading ? 10 : actions ? 7.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -219,6 +219,13 @@ export function TreeNode({
           '&:hover': { borderColor: 'primary.main' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
         }),
+        // The switches on the right (on/off, boxes/formula) show while the card is hovered (not one inside it) or
+        // has focus, and always on touch screens, which cannot hover; one marked "stays" (a switched-off piece of
+        // evidence) always shows. Hidden by opacity, so nothing moves and they stay tabbable. The top left button
+        // (edit) and the fold chevron always show.
+        '& > .node-switches > *': { opacity: 0, transition: 'opacity 120ms' },
+        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-switches > *, &:focus-within > .node-switches > *, & > .node-switches > .stays': { opacity: 1 },
+        '@media (hover: none)': { '& > .node-switches > *': { opacity: 1 } },
         ...sx,
       }}
     >
@@ -264,7 +271,7 @@ export function TreeNode({
         </Box>
       )}
       {actions && (
-        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex' }}>
+        <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex', gap: 0.5 }}>
           {actions}
         </Box>
       )}

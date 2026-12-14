@@ -137,28 +137,21 @@
       "value": 0.85,
       "unit": "",
       "label": "guess",
-      "source": "probability the killer wore a long coat rather than a padded jacket, 0.83-0.91; needs police count of coat vs jacket witnesses"
+      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common), 0.83-0.91; needs police count of coat vs jacket witnesses"
     },
     {
       "name": "q_coat",
-      "value": 0.5,
+      "value": 0.8,
       "unit": "",
       "label": "guess",
-      "source": "share of men owning a dark long coat"
+      "source": "share of men out on a February night wearing a long dark coat; the coat was the common choice, so owning one says little"
     },
     {
       "name": "q_jacket",
-      "value": 0.5,
+      "value": 0.2,
       "unit": "",
       "label": "guess",
-      "source": "share of men owning a padded jacket"
-    },
-    {
-      "name": "height_witness_cm",
-      "value": 182.5,
-      "unit": "cm",
-      "label": "check",
-      "source": "most witnesses 180-185 (blog summary)"
+      "source": "the rest: 1 − q_coat"
     },
     {
       "name": "height_mean_cm",
@@ -173,13 +166,6 @@
       "unit": "cm",
       "label": "check",
       "source": "conscription register shows SDs 6.5-8.5; unclear it's height"
-    },
-    {
-      "name": "height_witness_error_cm",
-      "value": null,
-      "unit": "cm",
-      "label": "source needed",
-      "source": "eyewitness height-estimation research"
     }
   ],
   "presets": {
@@ -188,8 +174,7 @@
       "illegal_357_stockholm": 50,
       "test_clearance_error": 0.05,
       "borrowed_357_chance": 0.01,
-      "coat_prob": 0.83,
-      "andersson_owns_jacket": false
+      "coat_prob": 0.83
     }
   },
   "suspects": {
@@ -199,8 +184,7 @@
       "build": "~95 kg, heavily built, dark hair, steel-rimmed glasses (case-file summaries, check)",
       "home": "Hälsingegatan 19, Vasastan, lived alone, ~15 min walk from the Grand cinema",
       "guns": "registered since 1980: Smith & Wesson .357 Magnum, 6-inch barrel, among others (wpu.nu)",
-      "owns_coat": true,
-      "owns_jacket": "True (YouTube claim, weak)",
+      "wore_coat": "unknown; weak hint: said to have owned both a coat and a jacket (YouTube claim)",
       "timeline": "TV shot ~1980, licence suspended; first questioned 17 Jan 1995; questioned 1995-1998 and 2007; suicide 2008"
     },
     "Engstrom": {
@@ -209,8 +193,7 @@
       "build": "just over 80 kg, ash-blond hair (interrogation transcript)",
       "home": "worked at Skandia next to the scene; married (check)",
       "guns": "no licence",
-      "owns_coat": "check",
-      "owns_jacket": "check",
+      "wore_coat": "unknown; may be in the statements of witnesses who saw him at the scene",
       "timeline": "clocked out 23:19; admitted being at scene; gave interviews as witness; named by prosecutor 2020"
     },
     "Pettersson": {
@@ -218,8 +201,7 @@
       "height_cm": "not found; assumed in range",
       "home": "Rotebro, Sollentuna (~20 km north); in central Stockholm that evening by own account",
       "guns": "no licence; theory he borrowed Sigge Cedergren's .357 (never found)",
-      "owns_coat": false,
-      "owns_jacket": true,
+      "wore_coat": "unknown; weak hint: said to have worn only jackets (website on Swedish political murders)",
       "timeline": "earlier manslaughter conviction; 1988 lineup; convicted 1989, acquitted on appeal 1989"
     }
   },
@@ -327,15 +309,15 @@
       "title": "Height matches",
       "applies_to": "shared",
       "set": "A",
-      "description": "Most witnesses put the killer’s height in a range (blog summary; check against police compiled descriptions). Andersson’s and Engström’s heights are known; Pettersson’s is not (assumed in range).",
+      "description": "Six scene witnesses gave the gunman's height as a number or range (police interviews, wpu.nu): from '170-180 cm' to '180-190cm', about 180 cm on average. Andersson's and Engström's heights are known from their own statements; Pettersson's is not.",
       "inputs": [],
-      "formula": "Simple: LR = 1 / [Φ((max−μ)/σ) − Φ((min−μ)/σ)], μ and σ for men’s heights. Planned: LR = N(mid; h, σ_w) / N(mid; μ, √(σ²+σ_w²)), mid = the middle of the range, so a little outside loses a little and far outside loses a lot.",
+      "formula": "As for age. Per witness: the number or the middle of the range, with error σ = height_witness_mean_error × √(π/2). The witnesses share part of their error (same street, same man): own error = their spread (height_witness_disagreement_sd), the rest shared; together a bell curve around the average of what they said, with SD σ_c. Men's heights are a bell curve N(m, s), so a given male's average fit is exactly σ_c/√(σ_c²+s²) × exp(−(μ−m)²/(2(σ_c²+s²))). Likelihood = the curve at his height ÷ that average. Height not known: 1, counted as a given male.",
       "lr": {
-        "Andersson": 3.8,
-        "Engstrom": 3.8,
-        "Pettersson": "3.8 (assumed)"
+        "Andersson": 1.04,
+        "Engstrom": 1.33,
+        "Pettersson": "1 (height not known)"
       },
-      "comment": "Andersson is just outside the range; given the full factor provisionally. Allow for shoes and running posture. Check Leif GW Persson's claim that technical evidence matched Andersson's height.",
+      "comment": "Witnesses tend to underestimate tall people and overestimate short ones, so a tall gunman may have been described as shorter. Allow for shoes and running posture. Check Leif GW Persson's claim that technical evidence matched Andersson's height.",
       "overlaps": [],
       "sources": [],
       "status": "computed (provisional)"
@@ -347,11 +329,11 @@
       "set": "A",
       "description": "Most witnesses described a dark knee-length coat flapping as he ran; some mentioned a cap. Lisbeth Palme, the closest witness, said a blue padded jacket (possibly shock, seconds-long event, street-light colours, or looking at someone else — or she was right).",
       "inputs": [],
-      "formula": "c = coat_prob. LR =c·[owns coat]/q_coat + (1−c)·[owns jacket]/q_jacket.",
+      "formula": "c = coat_prob, judged from the witnesses alone (as if coats and jackets were equally common); k = c/(1−c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that night wearing each. w = probability the suspect wore a coat that night, if he did it. LR = (w·k + (1−w)) / (q_coat·k + q_jacket). While we don't know what he wore, w = q_coat, so LR = 1.",
       "lr": {
-        "Andersson": "2.0 (both; 1.7 coat only)",
-        "Engstrom": "1.7 if coat (check)",
-        "Pettersson": 0.3
+        "Andersson": "1.0 (not known what he wore; 1.2 if a coat, 0.21 if a jacket)",
+        "Engstrom": "1.0 (not known what he wore; 1.2 if a coat, 0.21 if a jacket)",
+        "Pettersson": "1.0 (not known what he wore; 1.2 if a coat, 0.21 if a jacket)"
       },
       "comment": "February night: coats near-universal, so weak. Witnesses saying 'coat' multiply only if independent (same moment, same light, may have talked), so in practice much less.",
       "overlaps": [],
@@ -428,6 +410,20 @@
       "status": "contradicted by the police papers, LR 1"
     },
     {
+      "id": "a_ammo",
+      "title": "His club bought the murder's ammunition type",
+      "applies_to": ["Andersson"],
+      "set": "A",
+      "description": "The murder bullets were Winchester-Western .357 Metal Piercing, a rare type. A former member of his club said the club bought a box of Winchester Super X Metal Piercing .357 around 1983–84, and members bought their ammunition through the club (IVA 20894-01, IVA 16655). Lead-isotope tests were negative: that box was not from the same lead melt as the murder bullets (2011, IVA 20894-07), and the jacket fragment from his own accidental shot did not match either (SOU 1999:88 p. 256). In 1995 he said he couldn't recall using that brand.",
+      "inputs": [],
+      "formula": "Factor = a × m ÷ s. a = probability he had Metal Piercing rounds. m = what is left after the club box's lead did not match. s = the share of .357 owners with Metal Piercing, counted as x of n: (x + 1) ÷ (n + 2), the mean of a Beta distribution. For Engström and Pettersson, with no known access, it is 1.",
+      "lr": {},
+      "comment": "On top of the weapon type: of those with a .357, which had this rare ammunition. The untested gun counts only the gun, not the ammunition, so it is not counted twice. The isotope tests are weak evidence against: one box from another melt says little about other boxes.",
+      "overlaps": ["weapon_type", "a_untested_gun"],
+      "sources": ["IVA 20894", "IVA 16655", "SOU 1999:88"],
+      "status": "not computed yet, LR 1"
+    },
+    {
       "id": "a_board_absence",
       "title": "Stopped attending the shooting club's board meetings at the murder",
       "applies_to": ["Andersson"],
@@ -470,18 +466,18 @@
       "status": "not computed yet, LR 1"
     },
     {
-      "id": "a_grand_man",
-      "title": "Man waiting outside the Grand cinema",
-      "applies_to": ["Andersson"],
+      "id": "grand_man",
+      "title": "The man waiting outside the Grand cinema",
+      "applies_to": ["Andersson", "Pettersson", "Engstrom"],
       "set": "B",
-      "description": "A man matching the description was seen waiting outside the Grand cinema; a sketch resembles him. Fits a scenario where someone spotted Palme going in around 21:00 and waited.",
+      "description": "A lone man paced outside the Grand from about 10:50 to 11:15 pm and was gone when the Palmes came out (Lars-Eric Eriksson, L14-00-B, 5 March 1986: 35–40, about 180 cm, no glasses, windbreaker, knitted hat). Mårten Palme saw a man on Sveavägen by the bookshop in the ABF building just after 11 pm, who probably followed his parents south: about 40, 180 cm, heavily built, possibly glasses with thin gold-coloured frames, an unusual dark cap, a dark blue wilderness-type jacket (composite sketch no. 10, T2-00-F; the sketch shows no glasses). Other published sketches may show the same man: no. 18, a man at the bus stop at Sveavägen 41 from 8:45 to 9:15 pm who seemed to be watching the Grand (Hubert Falk, L859-00-D); no. 9, a man inside the Grand in front of row 8 who left just before the film ended, about 11 pm (a cinema-goer, L862-00-D); no. 21, a man who got out of a car and stood for at least five minutes at the north-west corner of Tunnelgatan and Sveavägen, looking north, from 11:10 to 11:15 pm (Jonny Wiklund, EAD622-00-F). They may be one man seen several times, or different men. An unnamed woman in the foyer (SVT 2020) later pointed to Engström; Eriksson said in 1989 that Pettersson resembled him; Jordås (2024) reported a 57% FaceShape similarity between the sketch and Andersson, but random men score higher on that tool, so it measures nothing.",
       "inputs": [],
-      "formula": "Split into P(waiting man = killer) and P(waiting man = Andersson).",
+      "formula": "factor = g × (1/f) + (1 − g). g = probability the Grand man was the killer = a × b. a = probability the killer followed the Palmes from the Grand (rather than waiting ahead or coming another way; their route was decided on the spot). Supported by Ljubisa Najic at the food kiosk by Adolf Fredriks kyrkogata, who told the police at 4:55 am the morning after (E23-00, 1 March 1986) that a man walked right behind the Palmes and fell into Palme's pace: about 180 cm, heavily built, a worn knee-length coat (about 3 metres behind them, E23-00-A; 30–40 years, fair-haired, E23-00-C, 24 March 1986). Also supported by the killer coming up behind Palme. Against b: Najic's man wore a knee-length coat, while Mårten Palme's man wore a jacket, so they may not be the same man. His identification of Pettersson in 1989 is not used here: it came after Pettersson's face was public. b = probability the man Mårten Palme saw was that follower = 1/n, n = the number of lone men who could reach the couple on their walk, from when they came out of the Grand after the film (from about 11:05 pm; Mårten saw his man just after 11) to Palme being shot (11:21 pm), a quarter of an hour: those on or near Sveavägen between the Grand and Tunnelgatan in those minutes, not everyone out in the area. Neither a nor n is set yet; n is a count of people on one street stretch at that hour, from the witnesses there and street counts, not a guess at the whole city. f = the share of men who match the Grand man (face, glasses, cap) as well as the suspect does; not age or height, which the scene witnesses already count.",
       "lr": {},
-      "comment": "Witness memory may be contaminated by press coverage.",
-      "overlaps": [],
-      "sources": [],
-      "status": "not computed yet, LR 1"
+      "comment": "Not counted. Face: ×1, since there is no baseline for how many men resemble the sketch. Glasses: all three suspects wore glasses in 1986, so it doesn't separate them, and it must be counted together with the scene witnesses not mentioning glasses (Glasses), which nets to about ×1. Engström clocked out at 23:19, after the pacer was gone, so if the Grand man was the killer he was not Engström. If a suspect is shown to have been the Grand man, he is at least one of the lone men out near the scene, like Engström (the street pool rather than the wider pool), and being seen on the couple's path, as a killer would be, raises it further. The whole jump rests on showing he was the Grand man: a resemblance with a baseline, or an identification made before his face was public.",
+      "overlaps": ["a_glasses", "p_later_witnesses", "e_svt_witnesses"],
+      "sources": ["L14-00-B", "T2-00-F", "E23-00", "E23-00-A", "E23-00-C", "L859-00-D", "L862-00-D", "EAD622-00-F", "A5863-00-A", "SVT, 18 June 2020", "Jordås 2024"],
+      "status": "not counted, LR 1"
     },
     {
       "id": "a_late_drawing",
@@ -562,24 +558,10 @@
       "inputs": [],
       "formula": "Not counted.",
       "lr": {},
-      "comment": "Not counted: no witness saw the gunman's face clearly, so it says little that no one mentioned glasses.",
+      "comment": "Not counted on its own: count it only together with the Grand man (Mårten Palme's man possibly had glasses with thin gold-coloured frames), since the scene witnesses not mentioning glasses and the Grand man's glasses pull opposite ways. It applies to Pettersson (gold steel-rimmed, KD10405-00-O) and Engström (steel-framed, E63-00-C) as well. About a quarter (15–35%) of men aged 30–45 wore glasses outdoors; 22% of Swedish conscripts were short-sighted in 1975.",
       "overlaps": ["age", "height", "clothing"],
       "sources": ["IVA 16644-A", "IVA 16655-00-B"],
       "status": "not counted, LR 1"
-    },
-    {
-      "id": "a_ammo",
-      "title": "His club bought the murder's ammunition type",
-      "applies_to": ["Andersson"],
-      "set": "B",
-      "description": "The murder bullets were Winchester-Western .357 Metal Piercing, a rare type. A former member of his club said the club bought a box of Winchester Super X Metal Piercing .357 around 1983–84, and members bought their ammunition through the club (IVA 20894-01, IVA 16655). Lead-isotope tests were negative: that box was not from the same lead melt as the murder bullets (2011, IVA 20894-07), and the jacket fragment from his own accidental shot did not match either (SOU 1999:88 p. 256). In 1995 he said he couldn't recall using that brand.",
-      "inputs": [],
-      "formula": "LR = P(had access to Metal Piercing | guilty) / P(the same | an innocent .357 owner).",
-      "lr": {},
-      "comment": "Overlaps with the weapon type and the untested gun, which already bundles gun and ammunition. The isotope tests are weak evidence against: one box from another melt says little about other boxes.",
-      "overlaps": ["weapon_type", "a_untested_gun"],
-      "sources": ["IVA 20894", "IVA 16655", "SOU 1999:88"],
-      "status": "not computed yet, LR 1"
     },
     {
       "id": "a_suicide",
