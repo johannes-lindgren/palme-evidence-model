@@ -7,6 +7,7 @@ import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
 import { doubtOf, inputsUsed, personGraph, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
+import EditButton from './EditButton'
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
 import { ParamRow, ParamSummary } from './ParamField'
@@ -301,10 +302,19 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
     // A piece of evidence or a group of them: counted, or switched off (×1).
-    actions: (r) =>
-      switchable(r).length > 0 ? (
-        <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
-      ) : undefined,
+    // A piece of evidence: a pencil that opens it (its model, inputs, maths and sources).
+    actions: (r) => {
+      const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
+      const opens = !!onOpen && !!itemId && model.items.some((i) => i.id === itemId)
+      const toggle = switchable(r).length > 0 && <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
+      if (!toggle && !opens) return undefined
+      return (
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+          {toggle}
+          {opens && <EditButton label={ui.editEvidence} onClick={() => onOpen!(itemId!)} />}
+        </Stack>
+      )
+    },
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()

@@ -176,7 +176,7 @@ export function TreeNode({
     ? { xs: actions ? 10.5 : 8, sm: 11.5 }
     : inside || actions || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: actions || leading ? 7 : 3.5, sm: actions || leading ? 7.5 : 4 }
+        { xs: leading ? 9.5 : actions ? 7 : 3.5, sm: leading ? 10 : actions ? 7.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
