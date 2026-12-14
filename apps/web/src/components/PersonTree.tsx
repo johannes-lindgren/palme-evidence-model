@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type StepResult, type TreeResult } from '@repo/calc'
+import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
 import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
@@ -209,7 +209,27 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     }
     // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
     const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node
-    return { start, likelihood }
+    // A piece of evidence as one card: its title and factor, unfolding to its own calculation as one formula.
+    const formulaCard = (id: string, r: GraphResult<string>): ReactNode => {
+      const own = model.itemCalc?.(id, h.suspect ?? h.id, values)
+      const part = own?.parts[own.parts.length - 1]
+      if (!own || !part) return undefined
+      const parts = evaluateTrees(own.parts, values)
+      return (
+        <TreeNode
+          key={r.node.id}
+          title={r.node.title}
+          value
+          stacked
+          startCollapsed
+          leading={gctx.actions?.(r)}
+          inside={<CalcTreeView result={parts[part.id]} ctx={{ ...ctx, formulas: undefined }} hideResult />}
+          sx={{ flex: 1 }}
+          toggleLabel={ctx.toggleLabel}
+        />
+      )
+    }
+    return { start, likelihood, formulaCard }
   }
 
   // The whole calculation as one graph: every value the tree shows is a node of it, every node names all its inputs.
@@ -289,6 +309,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()
       if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
+      if (r.node.view === 'formula') return cardsOf(hypId).formulaCard(r.node.id.split('/').at(-1)!, r)
       return undefined
     },
   }

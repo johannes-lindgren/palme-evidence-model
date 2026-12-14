@@ -549,6 +549,7 @@ export const handoverModel: Model = {
   start: (hypId, v) => startChain(hypId, v, items),
   tree: TREE,
   treeFor,
+  formulaCards: ['a_ammo'],
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
     if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
