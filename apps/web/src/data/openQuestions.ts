@@ -188,9 +188,9 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
     'The case file; the court papers from 1989; photos of him from the time; what witnesses who knew him said about what he wore that winter.',
     'Förundersökningen; domstolshandlingarna från 1989; foton av honom från tiden; vad vittnen som kände honom sa om vad han bar den vintern.',
   ),
-  untested_licensed_357: tx(
-    'The case file’s list of test-fired guns; Gunnar Wall, who questioned the claim.',
-    'Förundersökningens lista över provskjutna vapen; Gunnar Wall, som ifrågasatte påståendet.',
+  innocent_holdouts: tx(
+    'The police memos listing the last 8 guns and how 7 of them were cleared (XÖ13903-00, X8408-05 to -07); Gunnar Wall, who questioned the “only one” claim.',
+    'Polisens PM som listar de sista 8 vapnen och hur 7 av dem skrevs av (XÖ13903-00, X8408-05 till -07); Gunnar Wall, som ifrågasatte påståendet om ”bara en”.',
   ),
   test_clearance_error: tx('Firearms examiners at the National Forensic Centre (NFC).', 'Vapentekniker vid Nationellt forensiskt centrum (NFC).'),
   killer_hands_in_gun: tx('Investigators who ran the test-firing; criminologists.', 'Utredare som ledde provskjutningarna; kriminologer.'),

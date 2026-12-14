@@ -7,7 +7,7 @@ export const INPUT_REFS: Record<string, string[]> = {
   illegal_handgun_share: ['illegal-guns', 'sou-1989-44', 'svenskjakt-rps-1995'],
   licensed_handguns_sweden: ['illegal-guns', 'swedishprepper-2015'],
   licensed_357_stockholm: ['sou-1999-88'],
-  untested_licensed_357: ['sou-1999-88'],
+  innocent_holdouts: ['sou-1999-88'],
   leader_attacks: ['plot-base-rate', 'assassination-cases#like-palme'],
   leader_attacks_plots: ['plot-base-rate', 'assassination-cases#like-palme'],
 }

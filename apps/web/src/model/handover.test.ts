@@ -4,6 +4,7 @@ import { handoverModel as m, leavesOf } from './handover'
 import { valueOf } from './terms'
 import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
+import { holdoutFactor, holdoutShare } from './holdout'
 import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
 import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
 import { normalPdf } from '@repo/math'
@@ -187,11 +188,21 @@ describe('handover model', () => {
     expect(heightCalc(v, 'pettersson')).toBeUndefined()
   })
 
-  it('Andersson comes out on top, and more untested guns lower him', () => {
+  it('Andersson comes out on top, and more innocent owners holding out lower him', () => {
     const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
     const best = a(v)
     expect(best).toBeGreaterThan(0.98)
-    expect(a({ ...v, untested_licensed_357: 20 })).toBeLessThan(best)
+    expect(a({ ...v, innocent_holdouts: 19 })).toBeLessThan(best)
+  })
+
+  it('untested gun: q = (x + 1) / (n + 2) from 0 of 482 other owners, so ×484 for Andersson', () => {
+    expect(v.innocent_holdouts).toBe(0)
+    expect(v.innocent_holdouts_total).toBe(482)
+    expect(holdoutShare(v).mean).toBeCloseTo(1 / 484, 12)
+    expect(holdoutFactor(v)).toBeCloseTo(484, 9)
+    const t = m.items.find((i) => i.id === 'a_untested_gun')!.breakdown!(v)
+    expect(valueOf(t.andersson_alone)).toBe(1)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1 / 484, 12)
   })
 })
 
@@ -203,15 +214,15 @@ describe('worked example', () => {
   })
 
   it('matches a hand calculation', () => {
-    // Priors: A = 1/3640, E = 1/2000, rest. Gun: A 1, others 1/483. Height: named 1, other ≈ 0.2610.
+    // Priors: A = 1/3640, E = 1/2000, rest. Gun: A 1, others q = 1/484. Height: named 1, other ≈ 0.2610.
     const r = evaluate(workedExample, v)
     const pa = 1 / 3640
     const pe = 1 / 2000
     const po = 1 - pa - pe
     const share = 0.26096 // Φ(6/6.5) − Φ(1/6.5)
     const a = pa
-    const e = pe / 483
-    const o = (po / 483) * share
+    const e = pe / 484
+    const o = (po / 484) * share
     expect(r.posterior.andersson_alone).toBeCloseTo(a / (a + e + o), 3)
   })
 

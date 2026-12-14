@@ -40,10 +40,6 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     label: tx('Licensed .357s in Stockholm', 'Licensierade .357:or i Stockholm'),
     sourceSv: 'SOU 1999:88, s. 152 och 203: 620 på polisens provskjutningslista, minus 75 av fel typ eller kaliber, 44 med en pipa kortare än tre tum och 18 som var dubbelregistrerade',
   },
-  untested_licensed_357: {
-    label: tx('Licensed .357s never test-fired', 'Licensierade .357:or som aldrig provsköts'),
-    sourceSv: 'påståendet ”bara en” ifrågasätts av Gunnar Wall; testa 1–20',
-  },
   illegal_357_stockholm: {
     label: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'),
     sourceSv:
@@ -88,6 +84,20 @@ export const EXTRA_PARAMS: {
   status: 'sourced' | 'rough' | 'guess' | 'check' | 'needed'
   source: Text
 }[] = [
+  {
+    id: 'innocent_holdouts',
+    label: tx(
+      'Innocent owners who never had their .357 tested, of all other licensed Stockholm .357 owners',
+      'Oskyldiga ägare som aldrig fick sin .357 provskjuten, av alla andra licensierade .357-ägare i Stockholm',
+    ),
+    value: 0,
+    total: 482,
+    status: 'sourced',
+    source: tx(
+      'SOU 1999:88, pp. 152 and 203–204. The 1990–91 test-firing list of Stockholm county held 620 revolvers; 75 of the wrong type or calibre, 44 with a barrel under three inches and 18 registered twice could not have fired the bullets, which leaves 483. By 1999 only one of them was left untested, Andersson’s; the other 7 of the last 8 were cleared. So of the 482 others, 0 held out. 31 guns were excluded without a check (9 of them diplomats’); they are not counted here.',
+      'SOU 1999:88, s. 152 och 203–204. Listan för provskjutningen i Stockholms län 1990–91 hade 620 revolvrar; 75 av fel typ eller kaliber, 44 med en pipa under tre tum och 18 dubbelregistrerade kan inte ha avfyrat kulorna, vilket lämnar 483. År 1999 var bara en av dem oprovskjuten, Anderssons; de andra 7 av de sista 8 var avskrivna. Av de 482 andra höll alltså 0 sig undan. 31 vapen avfördes utan kontroll (9 av dem diplomaters); de räknas inte här.',
+    ),
+  },
   {
     id: 'mp_share',
     label: tx('.357 owners with Metal Piercing rounds, of all .357 owners in Sweden', '.357-ägare med Metal Piercing-patroner, av alla .357-ägare i Sverige'),
@@ -700,7 +710,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     description:
       'Registrerad ägare till en Smith & Wesson .357 Magnum. Struntade i två påminnelser om provskjutning (januari och maj 1990); utredningen noterade först i augusti 1993 att den inte var provskjuten; aldrig hittad; inte sedd efter mordet. Granskningskommissionen 1999 beskrev en man i innerstaden som gjort sig av med en aldrig återfunnen revolver av mordvapentypen. Påstående: hans var den enda oprovskjutna (ifrågasatt av Gunnar Wall). Han sa att han sålde den 1992 till en okänd man, men berättelsen ändrades mellan förhören (sommar eller höst; Kungsträdgården eller ett café nära Café Opera; priset; med 25 handladdade patroner), långt över en handlares pris, och polisen kallade den ”föga plausibel” (SOU 1999:88 s. 253–258). Han sa att den låg i ett bankfack vid mordet; ingen kontroll av det finns noterad. Han namngav aldrig köparen, fram till 2007.',
     formula:
-      'Om oskyldig: P(hans vapen bland de k oprovskjutna av N) ≈ k/N. Om skyldig ≈ 1. Andra lokala ägare behöver en felaktig avskrivning (testfel) eller vara bland de andra oprovskjutna. Lokala ägare = licensierade .357:or × lokal andel × andel ensamboende.',
+      'Jämför hur ofta en ägare håller sin licensierade .357 borta från provskjutningen till slutet: om skyldig nästan alltid (1); om oskyldig sällan (q). De andra ägarna på samma lista mäter q: av de 482 andra licensierade .357:orna som kan ha avfyrat kulorna höll x = 0 sig undan, så q är Beta(x + 1, n − x + 1) med medelvärde (x + 1)/(n + 2) ≈ 1/484, och faktorn är 1/q. Med bara ett vapen på listan vore det fortfarande ett bevis att inte lämna in det, men q skulle behöva en annan källa. Om en annan lokal ägare gjorde det höll Andersson ändå sig undan oskyldigt (q), och gärningsmannens eget vapen tog sig förbi provet: bland de andra som höll sig undan (x/n) eller inlämnat och felaktigt avskrivet.',
     comment:
       'Driver nästan hela resultatet. Samlar vapen + ammunition + försvunnet vapen + aldrig sett igen. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
   },
