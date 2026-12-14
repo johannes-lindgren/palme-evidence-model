@@ -322,6 +322,7 @@ export const HOLDOUT_LINE = tx(
 export const gunWithHoldout: CalcTree<Text> = {
   id: 'gun_with_holdout',
   title: tx('Probability the murder weapon was Andersson’s gun, given he never had it test-fired', 'Sannolikhet att mordvapnet var Anderssons vapen, givet att han aldrig lät provskjuta det'),
+  titleOff: tx('Probability the murder weapon was Andersson’s gun, counting every gun as equal', 'Sannolikhet att mordvapnet var Anderssons vapen, om alla vapen räknas som lika'),
   description: tx(
     'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
     'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',

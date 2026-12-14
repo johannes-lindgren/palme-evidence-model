@@ -122,6 +122,8 @@ export interface Chain<L> {
 }
 
 export interface CalcTree<L> extends Chain<L> {
+  /** The title while some evidence in it is switched off (it then says something else, e.g. counting every gun as equal). */
+  titleOff?: L
   id: string
   title: L
   description?: L

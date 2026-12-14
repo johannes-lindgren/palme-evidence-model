@@ -184,7 +184,7 @@ describe('controls come from the box itself', () => {
     format: (x) => String(x),
     inputs: (ids) => <span>{ids.map((id) => `[input ${id}]`).join('')}</span>,
     editValue: (id) => <span>[edit {id}]</span>,
-    evidenceSwitch: (ids) => <span>[switch {ids.join(',')}]</span>,
+    evidenceControls: (ids) => <span>[switch {ids.join(',')}]</span>,
   }
   const draw = (values: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], values).held} ctx={ctx} />)
 
@@ -194,6 +194,22 @@ describe('controls come from the box itself', () => {
     expect(html).toContain('[edit holdouts]')
     expect(html).toContain('[edit holdouts_total]')
     expect(html).toContain('[input guns]')
+  })
+
+  it('places the evidence controls itself: in the box’s top left, apart from the fold and formula buttons', () => {
+    const html = draw(v)
+    const at = html.indexOf('[switch untested]')
+    // The shared box puts them in its own top-left holder (node-actions), not the top-right one (node-switches).
+    const holder = html.lastIndexOf('node-actions', at)
+    expect(holder).toBeGreaterThan(-1)
+    expect(html.slice(holder, at)).not.toContain('node-switches')
+  })
+
+  it('gives the tree its other title while its evidence is switched off', () => {
+    const titled = { ...tree, titleOff: 'Every gun equal' }
+    const html = renderToStaticMarkup(<CalcTreeView result={evaluateTrees([titled], { ...v, [offKey('untested')]: 1 }).held} ctx={ctx} />)
+    expect(html).toContain('Every gun equal')
+    expect(renderToStaticMarkup(<CalcTreeView result={evaluateTrees([titled], v).held} ctx={ctx} />)).not.toContain('Every gun equal')
   })
 
   it('switched off, the evidence counts as nothing and its switch stays', () => {

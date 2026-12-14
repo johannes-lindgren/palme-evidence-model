@@ -37,13 +37,16 @@ export interface ViewContext<L> {
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
   /**
-   * The on/off switch of one or more pieces of evidence, the same one everywhere a box stands for evidence:
+   * The controls of one or more pieces of evidence (a pencil that opens it, its on/off switch), the same everywhere a box stands for evidence:
    * the suspect's tree and any calculation with a step that is evidence (step.evidence).
    */
-  evidenceSwitch?: (ids: string[]) => ReactNode
+  evidenceControls?: (ids: string[]) => ReactNode
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
 }
+
+/** Some step of the chain, or of a branch inside it, is evidence that is switched off. */
+const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
 
 /** A switched-off piece of evidence: greyed out, its switch still in sight. */
 export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } }
@@ -189,7 +192,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       )}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={'x / \\lVert x \\rVert_1'} /></Box> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} actions={s.evidence && ctx.evidenceSwitch?.([s.evidence])} sx={r.off ? offStyle : undefined} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={'x / \\lVert x \\rVert_1'} /></Box> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -263,7 +266,7 @@ export function CalcTreeView<L>({
     // Marks where the tree is defined, so other trees can link to it.
     <Box {...{ [DEF_ATTR]: tree.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>
       <TreeNode
-        title={ctx.label(tree.title)}
+        title={ctx.label(tree.titleOff && anyOff(result) ? tree.titleOff : tree.title)}
         description={tree.description && ctx.label(tree.description)}
         links={ctx.treeLinks?.(tree.id)}
         // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the

@@ -168,7 +168,7 @@ export default function App() {
 
   return (
     <OpenRefContext value={library.open}>
-      <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff }}>
+      <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
