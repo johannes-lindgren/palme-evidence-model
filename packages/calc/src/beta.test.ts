@@ -22,9 +22,11 @@ describe('beta step', () => {
     expect(totalOf('mp_share')).toBe('mp_share_total')
   })
 
-  it('is written as (x + 1) / (n + 2)', () => {
+  it('is written as the mean of Beta(x + 1, n − x + 1), and in full also as (x + 1) / (n + 2)', () => {
     const e = formulaOf(evaluateChain({ steps: [chain.steps[0]] }, values))
-    expect(toLatex(e, { variable: (v) => v.id })).toBe('\\frac{holders + 1}{holders_total + 2}')
+    const mean = '\\mathbb{E}\\left[\\mathrm{Beta}\\left(holders + 1,\\ holders_total - holders + 1\\right)\\right]'
+    expect(toLatex(e, { variable: (v) => v.id })).toBe(mean)
+    expect(toLatex(e, { variable: (v) => v.id, closedForm: true })).toBe(mean + ' = \\frac{holders + 1}{holders_total + 2}')
   })
 
   it('can only begin a chain', () => {

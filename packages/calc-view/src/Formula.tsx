@@ -1,11 +1,10 @@
-import { Box, Paper, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type ChainResult, type Var, type Vector } from '@repo/calc'
 import type { ViewContext } from './CalcView'
 import { VectorInfo } from './VectorInfo'
 import { texNumber } from './tex'
-import { useNest } from './nest'
 import { RefLink } from './RefLink'
 
 /** LaTeX drawn with KaTeX, inline. Bad LaTeX is shown in red rather than thrown. */
@@ -20,17 +19,16 @@ const defaultNumber = (x: number) => (Number.isInteger(x) ? x : Number(x.toPreci
  * (an input with its value, or another tree with its result), and last what the formula comes to.
  */
 export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: ViewContext<L>; /** The chain's own symbol, for the left of the formula. */ symbol?: string }) {
-  const nest = useNest('background.paper')
   const expr = formulaOf(r)
   const vars = variablesOf(expr)
   const symbols = symbolsFor(vars, r.chain.symbols)
   const number = (x: number) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))
   const left = symbol ? `${symbol} = ` : ''
-  const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })
+  const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number, closedForm: true })
   // The result as the app writes it everywhere else (14,000 handguns), so the two never disagree.
   const result = ctx.format(r.value, r.unit).replace(/\u00a0/g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
   return (
-    <Paper variant="outlined" sx={{ textAlign: 'center', bgcolor: nest.bg, px: { xs: 1, sm: 1.5 }, py: 1 }}>
+    <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
         <Tex latex={inSymbols} display />
       </Box>
@@ -61,7 +59,7 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
       <Box sx={{ textAlign: 'left', mt: 1, overflowX: 'auto', overflowY: 'hidden' }}>
         <Tex latex={`${symbol ? `${symbol} ` : ''}\\approx \\text{${result}}`} />
       </Box>
-    </Paper>
+    </Box>
   )
 }
 

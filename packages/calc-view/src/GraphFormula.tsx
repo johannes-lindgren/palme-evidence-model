@@ -1,8 +1,7 @@
-import { Box, Paper, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import type { GraphResult } from '@repo/calc'
 import type { GraphViewContext } from './GraphView'
 import { Tex } from './Formula'
-import { useNest } from './nest'
 
 /** The symbol of a node's n-th input: a, b, c, … */
 const letter = (n: number) => String.fromCharCode(97 + n)
@@ -30,12 +29,11 @@ export function graphLatex(op: NonNullable<GraphResult<unknown>['node']['op']>, 
  * what each symbol stands for (the input's title and value), and last what it comes to.
  */
 export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewContext<L> }) {
-  const nest = useNest('background.paper')
   const op = r.node.op!
   // The value as the tree writes it, so the two never disagree.
   const result = ctx.format(r).replace(/ /g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
   return (
-    <Paper variant="outlined" sx={{ textAlign: 'center', bgcolor: nest.bg, px: { xs: 1, sm: 1.5 }, py: 1 }}>
+    <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
         <Tex latex={graphLatex(op, r.inputs.length)} display />
       </Box>
@@ -57,6 +55,6 @@ export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewC
       <Box sx={{ textAlign: 'left', mt: 1 }}>
         <Tex latex={`\\approx \\text{${result}}`} />
       </Box>
-    </Paper>
+    </Box>
   )
 }
