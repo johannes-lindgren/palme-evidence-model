@@ -97,7 +97,7 @@ const en = {
   overview: {
     title: 'How the model works',
     intro:
-      'The model is one calculation. Numbers go in at the top, the probability of every case comes out at the bottom, and every step in between can be opened in the trees below.',
+      'The model is one calculation. Numbers go in at the top and the probability of every case comes out at the bottom. To show how, the boxes below hold a small demo with two made-up suspects, A and B. The demo numbers are not the model’s own; each suspect’s tab on the start page shows the real calculation, step by step.',
     inputs: 'Parameters',
     inputsText:
       'The input to the model: numbers, each with where it comes from (counts, rates and estimates). A scenario sets their values, and you can change any of them where it is used.',
@@ -110,7 +110,16 @@ const en = {
     result: 'Bayes’ rule',
     resultText: 'Start times evidence for each case, scaled so that all cases add up to 100%.',
     output: 'Probability of each case',
-    outputText: 'The results for the current parameter values are shown further down the page.',
+    outputText: 'Here, for the demo. The real results are on the start page.',
+    demo: {
+      label: 'Demo',
+      people: 'People who could have done it',
+      gunShare: 'Share of people who own that kind of gun',
+      a: 'Suspect A (owns that kind of gun)',
+      b: 'Suspect B (no known gun)',
+      others: 'Everyone else',
+      evidence: 'How likely it is that the killer had that kind of gun, if it was',
+    },
   },
   frame: {
     inputs: 'Parameters',
@@ -330,7 +339,7 @@ const sv: Ui = {
   overview: {
     title: 'Så fungerar modellen',
     intro:
-      'Modellen är en enda beräkning. Siffror går in överst, sannolikheten för varje fall kommer ut nederst, och varje steg däremellan kan öppnas i träden nedan.',
+      'Modellen är en enda beräkning. Siffror går in överst och sannolikheten för varje fall kommer ut nederst. För att visa hur innehåller rutorna nedan ett litet demo med två påhittade misstänkta, A och B. Demosiffrorna är inte modellens egna; varje misstänkts flik på startsidan visar den riktiga beräkningen, steg för steg.',
     inputs: 'Parametrar',
     inputsText:
       'Indata till modellen: siffror, var och en med sin källa (antal, andelar och uppskattningar). Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
@@ -343,7 +352,16 @@ const sv: Ui = {
     result: 'Bayes sats',
     resultText: 'Start gånger bevis för varje fall, skalat så att alla fall blir 100 % tillsammans.',
     output: 'Sannolikheten för varje fall',
-    outputText: 'Resultaten för nuvarande parametervärden visas längre ner på sidan.',
+    outputText: 'Här för demot. De riktiga resultaten finns på startsidan.',
+    demo: {
+      label: 'Demo',
+      people: 'Personer som kunde ha gjort det',
+      gunShare: 'Andel som äger ett sådant vapen',
+      a: 'Misstänkt A (äger ett sådant vapen)',
+      b: 'Misstänkt B (inget känt vapen)',
+      others: 'Alla andra',
+      evidence: 'Hur troligt det är att gärningsmannen hade ett sådant vapen, om det var',
+    },
   },
   frame: {
     inputs: 'Parametrar',

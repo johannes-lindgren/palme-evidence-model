@@ -69,7 +69,8 @@ const hypOf = (tab: string) => `${tab}_alone`
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 
-type View = 'model' | 'calculations'
+type View = 'model' | 'calculations' | 'how'
+const VIEWS: View[] = ['calculations', 'how']
 
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
@@ -100,14 +101,18 @@ export default function App() {
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }))
   }
 
-  // Two pages: the model with the suspects, and the shared calculations (?view=calculations), linked from the top bar.
-  const viewFromUrl = (): View => (new URLSearchParams(window.location.search).get('view') === 'calculations' ? 'calculations' : 'model')
+  // Three pages: the suspects, the shared calculations (?view=calculations) and how the model works (?view=how),
+  // the last two linked from the top bar.
+  const viewFromUrl = (): View => {
+    const v = new URLSearchParams(window.location.search).get('view')
+    return VIEWS.find((x) => x === v) ?? 'model'
+  }
   const [view, setViewState] = useState<View>(viewFromUrl)
   const setView = (next: View) => {
     if (next === viewFromUrl()) return
     const url = new URL(window.location.href)
-    if (next === 'calculations') url.searchParams.set('view', 'calculations')
-    else url.searchParams.delete('view')
+    if (next === 'model') url.searchParams.delete('view')
+    else url.searchParams.set('view', next)
     window.history.pushState(null, '', url)
     setViewState(next)
     window.scrollTo({ top: 0 })
@@ -122,7 +127,7 @@ export default function App() {
   const afterRender = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn))
   const onRef = (id: string) => {
     if (view === 'calculations' && jumpToDefinition(id)) return
-    if (view === 'model') {
+    if (view !== 'calculations') {
       setView('calculations')
       afterRender(() => {
         if (jumpToDefinition(id)) return
@@ -164,6 +169,9 @@ export default function App() {
                 {ui.appTitle}
               </Link>
             </Typography>
+            <Button size="small" variant={view === 'how' ? 'outlined' : 'text'} onClick={() => setView('how')}>
+              {ui.overview.title}
+            </Button>
             <Button size="small" variant={view === 'calculations' ? 'outlined' : 'text'} onClick={() => setView('calculations')}>
               {ui.factsTitle}
             </Button>
@@ -196,10 +204,22 @@ export default function App() {
           </Container>
         )}
 
+        {view === 'how' && (
+          <Container maxWidth="xl" sx={{ py: 3 }}>
+            <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
+              ← {ui.backToModel}
+            </Button>
+            {/* How it works: one box of inputs, the model, the probability of each case. */}
+            <Section title={ui.overview.title}>
+              <ModelOverview />
+            </Section>
+          </Container>
+        )}
+
         {view === 'model' && (
           <>
             <Container maxWidth="xl" sx={{ pt: 3 }}>
-              {/* What it is about, first: the murder and what the page does, then how it is done. */}
+              {/* What it is about, first: the murder and what the page does. Then straight to the suspects. */}
               <Box sx={{ mb: 3 }}>
                 <Section title={ui.aboutTitle}>
                   <Stack spacing={1.5} sx={{ maxWidth: 900 }}>
@@ -218,12 +238,6 @@ export default function App() {
                       .
                     </Typography>
                   </Stack>
-                </Section>
-              </Box>
-              {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
-              <Box sx={{ mb: 3 }}>
-                <Section title={ui.overview.title}>
-                  <ModelOverview model={model} scenario={scenario} />
                 </Section>
               </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
