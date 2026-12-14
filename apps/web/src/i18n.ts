@@ -97,7 +97,7 @@ const en = {
   overview: {
     title: 'How the model works',
     intro:
-      'The model is one calculation. Numbers go in at the top, the probability of every case comes out at the bottom, and every step in between can be opened in the trees below.',
+      'The model is one calculation. Numbers go in at the top and the probability of every case comes out at the bottom. To show how, the boxes below hold a small demo with two made-up suspects, A and B. The demo numbers are not the model’s own; each suspect’s tab on the start page shows the real calculation, step by step.',
     inputs: 'Parameters',
     inputsText:
       'The input to the model: numbers, each with where it comes from (counts, rates and estimates). A scenario sets their values, and you can change any of them where it is used.',
@@ -110,7 +110,16 @@ const en = {
     result: 'Bayes’ rule',
     resultText: 'Start times evidence for each case, scaled so that all cases add up to 100%.',
     output: 'Probability of each case',
-    outputText: 'With the current parameter values. The headline chart below and each suspect’s tab show the same numbers.',
+    outputText: 'Here, for the demo. The real results are on the start page.',
+    demo: {
+      label: 'Demo',
+      people: 'People who could have done it',
+      gunShare: 'Share of people who own that kind of gun',
+      a: 'Suspect A (owns that kind of gun)',
+      b: 'Suspect B (no known gun)',
+      others: 'Everyone else',
+      evidence: 'How likely it is that the killer had that kind of gun, if it was',
+    },
   },
   frame: {
     inputs: 'Parameters',
@@ -144,7 +153,7 @@ const en = {
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
   doubt: {
-    title: 'Is it beyond reasonable doubt?',
+    title: 'Should any of the suspects have been convicted?',
     lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each big step to the right is ten times less doubt. Suspects below 50% are far outside it, shown left of the break.',
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
@@ -153,7 +162,7 @@ const en = {
     doubtItWasNot: 'sure it was him, and the doubt left →',
     tableTitle: 'Who would convict on this probability alone?',
     tableLead:
-      'Each column is a standard of proof: what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
+      'The standards of proof are what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
     verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
     notes: [
       'Surveys: US judges were asked three times. [Simon & Mahan 1971](simonMahan) got 89% on average, but the answers split into roughly equal groups at 100%, 90–95% and 80%. McCauliff 1982 got 90.3% (195 federal judges) and [Hansberry et al. 2016](judicature) 90.1% (124 judges). The jurors’ 79% is also from Simon & Mahan.',
@@ -178,11 +187,17 @@ const en = {
     notCountedNote: 'These have no effect on the result until someone can put numbers on them: how much more likely each is if the person did it than if someone else did.',
     numbersByStatus: { needed: 'Numbers with no source yet', check: 'Numbers that need checking', guess: 'Numbers that are guesses' } as Record<string, string>,
   },
-  aboutTitle: 'About this page',
+  about: {
+    murder: 'On 28 February 1986, at 23:21, Prime Minister Olof Palme was shot dead on Sveavägen in Stockholm, walking home from the cinema with his wife Lisbeth. The killer fired two shots and ran. The bullets came from a .357 Magnum revolver; the gun has never been found. In 2020 the prosecutor closed the case and named Stig Engström, who had died in 2000, so no court has tried it.',
+    purpose: 'This work attempts to compute the probability that each suspect committed the murder.',
+  },
+  aboutTitle: 'About this work',
+  suspectsTitle: 'The suspects',
   aboutText:
-    'The aim is to give people who were wrongly pointed out as the murderer some vindication, and to make an honest, transparent estimate. It is not meant as speculation, but to put numbers where there has been wild speculation. Evidence that cannot be put into numbers yet is listed under each suspect, under “Other evidence”, and is left out of the calculation until numbers can back it up. Every number and calculation is published openly, as open source, so that anyone can check, challenge and improve it. Nothing here is meant to misrepresent anyone; it is all done in good faith. Suggest improvements in the',
+    'The aim is to put numbers where there has been wild speculation, and to give some vindication to people wrongly pointed out as the murderer. Evidence that cannot yet be given a defensible number is listed under each suspect and left out of the calculation. Everything is done in good faith and published as open source, so anyone can check, challenge and improve it. Suggest improvements in the',
   aboutIssues: 'issues on GitHub',
-  factsNote: 'These calculations are used below, in the probability calculation for each suspect.',
+  factsNote: 'These calculations are used in the probability calculation for each suspect.',
+  backToModel: 'Back to the suspects',
   comment: 'Comment',
   overlaps: 'Overlaps',
   sources: 'Sources',
@@ -325,7 +340,7 @@ const sv: Ui = {
   overview: {
     title: 'Så fungerar modellen',
     intro:
-      'Modellen är en enda beräkning. Siffror går in överst, sannolikheten för varje fall kommer ut nederst, och varje steg däremellan kan öppnas i träden nedan.',
+      'Modellen är en enda beräkning. Siffror går in överst och sannolikheten för varje fall kommer ut nederst. För att visa hur innehåller rutorna nedan ett litet demo med två påhittade misstänkta, A och B. Demosiffrorna är inte modellens egna; varje misstänkts flik på startsidan visar den riktiga beräkningen, steg för steg.',
     inputs: 'Parametrar',
     inputsText:
       'Indata till modellen: siffror, var och en med sin källa (antal, andelar och uppskattningar). Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
@@ -338,7 +353,16 @@ const sv: Ui = {
     result: 'Bayes sats',
     resultText: 'Start gånger bevis för varje fall, skalat så att alla fall blir 100 % tillsammans.',
     output: 'Sannolikheten för varje fall',
-    outputText: 'Med nuvarande parametervärden. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
+    outputText: 'Här för demot. De riktiga resultaten finns på startsidan.',
+    demo: {
+      label: 'Demo',
+      people: 'Personer som kunde ha gjort det',
+      gunShare: 'Andel som äger ett sådant vapen',
+      a: 'Misstänkt A (äger ett sådant vapen)',
+      b: 'Misstänkt B (inget känt vapen)',
+      others: 'Alla andra',
+      evidence: 'Hur troligt det är att gärningsmannen hade ett sådant vapen, om det var',
+    },
   },
   frame: {
     inputs: 'Parametrar',
@@ -370,7 +394,7 @@ const sv: Ui = {
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
   doubt: {
-    title: 'Är det ställt utom rimligt tvivel?',
+    title: 'Borde någon av de misstänkta ha dömts?',
     lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje stort steg åt höger är tio gånger mindre tvivel. Misstänkta under 50 % ligger långt utanför och visas till vänster om brytet.',
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
@@ -379,7 +403,7 @@ const sv: Ui = {
     doubtItWasNot: 'säker på att det var han, och tvivlet som återstår →',
     tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
     tableLead:
-      'Varje kolumn är ett beviskrav: vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
+      'Beviskraven är vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
     verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
     notes: [
       'Enkäter: amerikanska domare har tillfrågats tre gånger. [Simon & Mahan 1971](simonMahan) fick 89 % i snitt, men svaren delade sig i ungefär lika stora grupper vid 100 %, 90–95 % och 80 %. McCauliff 1982 fick 90,3 % (195 federala domare) och [Hansberry m.fl. 2016](judicature) 90,1 % (124 domare). Jurymedlemmarnas 79 % kommer också från Simon & Mahan.',
@@ -405,7 +429,8 @@ const sv: Ui = {
     numbersByStatus: { needed: 'Siffror som saknar källa', check: 'Siffror som behöver kontrolleras', guess: 'Siffror som är gissningar' },
   },
   factsTitle: 'Gemensamma beräkningar',
-  factsNote: 'De här beräkningarna används nedan, i sannolikhetsberäkningen för varje misstänkt.',
+  factsNote: 'De här beräkningarna används i sannolikhetsberäkningen för varje misstänkt.',
+  backToModel: 'Tillbaka till de misstänkta',
   comment: 'Kommentar',
   overlaps: 'Överlapp',
   sources: 'Källor',
@@ -445,9 +470,14 @@ const sv: Ui = {
   notCountedNote: 'Räknas inte än. Det har ingen effekt tills det finns siffror.',
   evidence: 'Bevis',
   otherEvidence: 'Övriga bevis',
-  aboutTitle: 'Om sidan',
+  about: {
+    murder: 'Den 28 februari 1986, klockan 23.21, sköts statsminister Olof Palme till döds på Sveavägen i Stockholm, på väg hem från bion med sin fru Lisbeth. Gärningsmannen sköt två skott och sprang. Kulorna kom från en .357 Magnum-revolver; vapnet har aldrig hittats. År 2020 lade åklagaren ned utredningen och pekade ut Stig Engström, som hade dött år 2000, så ingen domstol har prövat det.',
+    purpose: 'Arbetet försöker räkna ut sannolikheten att var och en av de misstänkta begick mordet.',
+  },
+  aboutTitle: 'Om arbetet',
+  suspectsTitle: 'De misstänkta',
   aboutText:
-    'Syftet är att ge upprättelse åt dem som felaktigt pekats ut som mördaren, och att göra en ärlig och öppen uppskattning. Det är inte tänkt som spekulation, utan som siffror där det har spekulerats vilt. Bevis som ännu inte kan uttryckas i siffror listas under varje misstänkt, under ”Övriga bevis”, och räknas inte in förrän siffror kan backa upp dem. Alla siffror och beräkningar publiceras öppet, som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra dem. Inget här är tänkt att ge en felaktig bild av någon; allt är gjort i god tro. Föreslå förbättringar i',
+    'Syftet är att sätta siffror där det har spekulerats vilt, och att ge upprättelse åt dem som felaktigt pekats ut som mördaren. Bevis som ännu inte kan ges en försvarbar siffra listas under varje misstänkt och räknas inte in. Allt är gjort i god tro och publicerat som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra det. Föreslå förbättringar i',
   aboutIssues: 'ärendena (issues) på GitHub',
   value: 'Värde',
   unit: 'Enhet',
