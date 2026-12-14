@@ -14,8 +14,8 @@ const W = 1000
 const PAD = 24
 const ROW = 30
 const LABEL_GAP = 150
-/** Room left of 50% for suspects far below it. */
-const OUTSIDE = 110
+/** Room right of the scale for the labels of the bars nearest its end. */
+const LABEL_ROOM = 180
 const pos = (chance: number, doubt: number) => Math.log10(chance / doubt)
 
 /** Whether a certainty p clears the bar t: yes, no, or on the line (doubts within about 10% of each other). */
@@ -46,26 +46,38 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     })
     .sort((a, b) => b.p - a.p)
 
-  // The scale runs from 50% to at least 1 in 10,000 doubt, widened to whole steps if a suspect is surer still.
-  // Anyone below 50% is drawn in a zone left of a break mark, with an arrow: far outside, not to scale.
-  const hi = Math.max(4, Math.ceil(Math.max(...people.map((s) => pos(s.p, s.doubt)))))
-  const start = PAD + OUTSIDE
-  // A little room past the last step on the right, so its labels can be centred too.
-  const xOf = (l: number) => start + (l / (hi + 0.5)) * (W - PAD - start)
-  const xOfPerson = (s: { p: number; doubt: number }) => (s.p < 0.5 ? PAD + 8 : xOf(pos(s.p, s.doubt)))
+  // One continuous scale, the same length per step on both sides of 50%. Above it, from 50% to at least 1 in 10,000
+  // doubt; below it, down to whole steps past the least likely suspect. Each widened if a suspect is further out.
+  const ls = people.map((s) => pos(s.p, s.doubt))
+  const hi = Math.max(4, Math.ceil(Math.max(...ls)))
+  const lo = Math.min(0, Math.floor(Math.min(...ls)))
+  // Half a step of room at each end, so the end labels can be centred too.
+  const span = hi - lo + 1
+  const frac = (l: number) => (l - lo + 0.5) / span
+  // The scale stops short of the right edge, so the labels of the bars near its end still fit beside them.
+  const xOf = (l: number) => PAD + frac(l) * (W - 2 * PAD - LABEL_ROOM)
+  const xEnd = xOf(hi + 0.5)
+  const xOfPerson = (s: { p: number; doubt: number }) => xOf(pos(s.p, s.doubt))
 
-  // Big ticks at 50%, then each step ten times less doubt; small ticks at 2–9 within each step.
+  // Big ticks at 50%, then each step ten times less doubt above it, and ten times less likely below it;
+  // small ticks at 2–9 within each step.
   type Tick = { l: number; top?: string; bottom?: string; low?: boolean }
   const ticks: Tick[] = [{ l: 0, top: f.chance(0.5) }]
   for (let k = 1; k <= hi; k++) {
     const d = 10 ** -k
     ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d), bottom: ui.doubt.oneIn(f.times(1 / d)), low: k % 2 === 0 })
   }
+  for (let k = 1; k <= -lo; k++) {
+    const p = 10 ** -k
+    ticks.push({ l: pos(p, 1 - p), bottom: ui.doubt.oneIn(f.times(1 / p)), low: k % 2 === 0 })
+  }
   const minor: number[] = []
-  for (let e = 1; e <= hi; e++)
+  for (let e = 1; e <= Math.max(hi, -lo); e++)
     for (let m = 2; m <= 9; m++) {
       const v = m * 10 ** -e
-      if (v < 0.5) minor.push(pos(1 - v, v))
+      if (v >= 0.5) continue
+      if (e <= hi) minor.push(pos(1 - v, v))
+      if (e <= -lo) minor.push(pos(v, 1 - v))
     }
 
   // Suspect labels below the line, placed right to left; one that would overlap its right neighbour moves a row down,
@@ -131,20 +143,19 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     )
   }
 
-  // On a phone the same scale stands upright: least doubt at the top, 50% at the bottom, and below it everyone under 50%.
+  // On a phone the same scale stands upright: least likely at the top, then 50%, then least doubt at the bottom.
   // Tick labels on the left; the bars and the suspects on the right, each moved down just enough not to overlap,
   // with a line back to its place on the scale.
   const upright = () => {
     const VW = 360
     const AX = 118
     const LX = AX + 44
-    const SCALE = 520
-    // Read from the top: suspects below 50% first, then the break, then 50% and more certainty further down.
-    const below = people.filter((s) => s.p < 0.5).sort((a, b) => a.p - b.p)
-    const zoneY = 30
-    const y50 = zoneY + Math.max(below.length, 1) * 40 + 40
-    const yOf = (l: number) => y50 + (l / (hi + 0.5)) * SCALE
-    const yEnd = yOf(hi + 0.5)
+    // Read from the top: least likely first, then 50%, then more certainty further down. Same scale as the wide chart.
+    // Long enough per step that the bars between 79% and 99.9% fit beside their places.
+    const STEP = 88
+    const TOP = 34
+    const yOf = (l: number) => TOP + frac(l) * span * STEP
+    const yEnd = TOP + span * STEP
     type Mark = { key: string; y: number; gap: number; draw: (ly: number) => ReactNode }
     const marks: Mark[] = [
       ...DOUBT_THRESHOLDS.map((th) => {
@@ -173,7 +184,6 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         }
       }),
       ...people
-        .filter((s) => s.p >= 0.5)
         .map((s) => {
           const y = yOf(pos(s.p, s.doubt))
           return {
@@ -206,20 +216,16 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     const VH = Math.max(last + lastGap, yEnd + 40)
     return (
       <Box component="svg" viewBox={`0 0 ${VW} ${VH}`} sx={{ width: '100%', maxWidth: 480, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
-        {/* Below 50%: far outside and not to scale, above the break, each with an upward arrow. */}
-        <line x1={AX} x2={AX} y1={zoneY - 20} y2={y50 - 26} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
-        <text x={AX - 12} y={zoneY + 4} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
-          {ui.doubt.outside}
+        {/* What the scale counts, up and down. */}
+        <text x={8} y={16} fontSize={11} fill={muted} fontStyle="italic">
+          {'↑ ' + ui.doubt.lessLikely.replace('←', '').trim()}
         </text>
-        <line x1={AX - 8} x2={AX + 8} y1={y50 - 17} y2={y50 - 23} stroke={ink} strokeWidth={1.5} />
-        <line x1={AX - 8} x2={AX + 8} y1={y50 - 10} y2={y50 - 16} stroke={ink} strokeWidth={1.5} />
-        <line x1={AX} x2={AX} y1={y50 - 8} y2={yEnd} stroke={ink} strokeWidth={2} />
-        {/* What the scale counts, downwards. */}
+        <line x1={AX} x2={AX} y1={TOP} y2={yEnd} stroke={ink} strokeWidth={2} />
         <text x={8} y={yEnd + 24} fontSize={11} fill={muted} fontStyle="italic">
           {'↓ ' + ui.doubt.doubtItWasNot.replace('→', '').trim()}
         </text>
         {minor
-          .filter((l) => l < hi + 0.5)
+          .filter((l) => l < hi + 0.5 && l > lo - 0.5)
           .map((l, i) => (
             <line key={i} x1={AX - 4} x2={AX} y1={yOf(l)} y2={yOf(l)} stroke={muted} />
           ))}
@@ -234,7 +240,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
                 </text>
               )}
               {tk.bottom && (
-                <text x={AX - 12} y={y + 17} fontSize={10} fill={muted} textAnchor="end">
+                <text x={AX - 12} y={y + (tk.top ? 17 : 4)} fontSize={10} fill={muted} textAnchor="end">
                   {tk.bottom}
                 </text>
               )}
@@ -242,20 +248,6 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
           )
         })}
         {drawn}
-        {below.map((s, i) => {
-          const y = zoneY + i * 40
-          return (
-            <g key={s.id}>
-              <path d={`M${AX},${y - 8} L${AX - 8},${y + 6} L${AX + 8},${y + 6} Z`} fill={theme.palette.primary.main} />
-              <text x={LX} y={y} fontSize={15} fontWeight={700} fill={ink}>
-                {s.name}
-              </text>
-              <text x={LX} y={y + 18} fontSize={15} fill={ink} fontFamily="KaTeX_Main, Times New Roman, serif">
-                {f.chance(s.p)}
-              </text>
-            </g>
-          )
-        })}
       </Box>
     )
   }
@@ -271,7 +263,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
           {DOUBT_THRESHOLDS.map((th, i) => {
             const x = xOf(pos(th.p, 1 - th.p))
             const y = 16 + i * ROW
-            const left = x > W - 300
+            const left = x > W - 250
             return (
               <g key={th.id}>
                 <line x1={x} x2={x} y1={y + 6} y2={axis} stroke={muted} strokeOpacity={0.6} strokeDasharray="3 3" />
@@ -292,22 +284,15 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             )
           })}
           {/* The scale, with minor ticks so the log spacing shows. */}
-          {/* Left of the break: everyone below 50%, far outside and not to scale. */}
-          <line x1={PAD} x2={start - 24} y1={axis} y2={axis} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
-          <line x1={start - 22} x2={start - 16} y1={axis + 8} y2={axis - 8} stroke={ink} strokeWidth={1.5} />
-          <line x1={start - 15} x2={start - 9} y1={axis + 8} y2={axis - 8} stroke={ink} strokeWidth={1.5} />
-          <line x1={start - 8} x2={W - PAD} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
-          <text x={(PAD + start - 24) / 2} y={axis + 22} fontSize={11} fill={muted} fontStyle="italic" textAnchor="middle">
-            {ui.doubt.outside}
-          </text>
+          <line x1={PAD} x2={xEnd} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
           {minor
-            .filter((l) => l < hi + 0.5)
+            .filter((l) => l < hi + 0.5 && l > lo - 0.5)
             .map((l, i) => (
               <line key={i} x1={xOf(l)} x2={xOf(l)} y1={axis} y2={axis + 4} stroke={muted} />
             ))}
           {ticks.map((tk) => {
             const x = xOf(tk.l)
-            const anchor = x < PAD + 40 ? 'start' : x > W - PAD - 40 ? 'end' : 'middle'
+            const anchor = x < PAD + 40 ? 'start' : 'middle'
             return (
               <g key={tk.l}>
                 <line x1={x} x2={x} y1={axis} y2={axis + 7} stroke={ink} />
@@ -324,24 +309,23 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
               </g>
             )
           })}
-          {/* What the scale counts. */}
-          <text x={W - PAD} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
+          {/* What the scale counts, both ways. */}
+          <text x={PAD} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic">
+            {ui.doubt.lessLikely}
+          </text>
+          <text x={xEnd} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
             {ui.doubt.doubtItWasNot}
           </text>
           {/* The suspects: solid, below the scale. */}
           {placed.map((s) => {
             const x = s.x
-            // Those far below 50% stack under the break, just below its label; the rest sit under their pointer line.
-            const y = s.p < 0.5 ? axis + 48 + s.row * 42 : axis + 100 + s.row * 42
+            // Each sits under its pointer line, below the scale's labels.
+            const y = axis + 100 + s.row * 42
             const anchor = x > W - 120 ? 'end' : x < 200 ? 'start' : 'middle'
             return (
               <g key={s.id}>
-                {s.p < 0.5 ? (
-                  <path d={`M${x - 8},${axis} L${x + 6},${axis - 8} L${x + 6},${axis + 8} Z`} fill={theme.palette.primary.main} />
-                ) : (
-                  <circle cx={x} cy={axis} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
-                )}
-                {s.p >= 0.5 && <line x1={x} x2={x} y1={axis + 72} y2={y - 15} stroke={ink} strokeWidth={1.5} />}
+                <circle cx={x} cy={axis} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
+                <line x1={x} x2={x} y1={axis + 72} y2={y - 15} stroke={ink} strokeWidth={1.5} />
                 <text x={x} y={y} fontSize={15} fontWeight={700} fill={ink} textAnchor={anchor}>
                   {s.name}
                 </text>
