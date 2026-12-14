@@ -22,7 +22,6 @@ import {
   Typography,
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
-import CaseIntro from './components/CaseIntro'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
 import { RefJumpContext } from './components/calcContext'
@@ -200,26 +199,25 @@ export default function App() {
         {view === 'model' && (
           <>
             <Container maxWidth="xl" sx={{ pt: 3 }}>
-              <Alert severity="info" sx={{ mb: 3 }}>
-                <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
-                  {ui.aboutTitle}
-                </Typography>
-                <Typography variant="body2">
-                  {ui.aboutText}{' '}
-                  {ISSUES_URL ? (
-                    <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
-                      {ui.aboutIssues}
-                    </Link>
-                  ) : (
-                    ui.aboutIssues
-                  )}
-                  .
-                </Typography>
-              </Alert>
-              {/* What it is about, first: the murder, the named suspects and why each is here. */}
+              {/* What it is about, first: the murder and what the page does, then how it is done. */}
               <Box sx={{ mb: 3 }}>
-                <Section title={ui.caseIntro.title}>
-                  <CaseIntro suspects={SUSPECTS} onPick={openTab} />
+                <Section title={ui.aboutTitle}>
+                  <Stack spacing={1.5} sx={{ maxWidth: 900 }}>
+                    <Typography variant="body2">
+                      {ui.about.murder} {ui.about.purpose}
+                    </Typography>
+                    <Typography variant="body2">
+                      {ui.aboutText}{' '}
+                      {ISSUES_URL ? (
+                        <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
+                          {ui.aboutIssues}
+                        </Link>
+                      ) : (
+                        ui.aboutIssues
+                      )}
+                      .
+                    </Typography>
+                  </Stack>
                 </Section>
               </Box>
               {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
