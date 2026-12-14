@@ -255,6 +255,16 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
   return out
 }
 
+/**
+ * An operation's short name, for its chip: the operator alone, without its inputs. The rule for every operator:
+ * the chip gives the short name, the formula view the operator applied to its inputs, and only the operators
+ * dialog its identity (what it equals).
+ */
+export function chipLatex(e: Expr): string | undefined {
+  if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
+  return undefined
+}
+
 /** The counted share in symbols, as every drawing of it writes it: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). For the legend. */
 export const countedShareLatex = (): string => {
   const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, value: NaN, symbol })

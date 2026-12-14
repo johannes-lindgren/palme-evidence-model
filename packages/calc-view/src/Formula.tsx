@@ -26,7 +26,7 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
   const symbols = symbolsFor(vars, r.chain.symbols)
   const number = (x: number) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))
   const left = symbol ? `${symbol} = ` : ''
-  const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number, closedForm: true })
+  const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })
   return (
     <FormulaBody
       latex={inSymbols}

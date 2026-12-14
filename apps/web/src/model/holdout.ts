@@ -1,5 +1,6 @@
 import { totalOf } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
+import { makeFormat } from '@repo/format'
 import { tx } from '../i18n'
 import type { ItemCalc, Values } from './types'
 import { HOLDOUT_LINE } from './counts'
@@ -31,15 +32,19 @@ export function holdoutFactorRange(v: Values): [number, number] {
 /** The item as one formula: q as a Beta mean, then one over it. */
 export function holdoutCalc(v: Values): ItemCalc {
   const [lo, hi] = holdoutFactorRange(v)
+  const [en, sv] = [makeFormat('en'), makeFormat('sv')]
   const r = (x: number) => String(Number(x.toPrecision(2)))
+  const x = v.innocent_holdouts
+  const n = v[totalOf('innocent_holdouts')]
+  const { mean } = holdoutShare(v)
   return {
     parts: [
       {
         id: 'holdout_factor',
         title: tx('Untested gun: one over how often an innocent owner holds out', 'Oprovskjutet vapen: ett delat med hur ofta en oskyldig ägare håller sig undan'),
         description: tx(
-          `If he did it, his gun avoiding the test is about certain. If he did not, he is the rare innocent owner who holds out, q. The other owners on the same list measure q: x of n held out to the end, so q is uncertain, Beta(x + 1, n − x + 1), and the model uses its mean, (x + 1) ÷ (n + 2). None of the 482 others held out, but that does not make q zero, only small: at zero, an innocent man could never hold out, and this alone would make him certain. So the model counts one more holdout and one more owner who showed up: (0 + 1) ÷ (482 + 2) = 1 in 484 (Laplace’s rule of succession). If q is as low or as high as it plausibly is (5% to 95%), the factor is ×${r(lo)} to ×${r(hi)}. With only one gun on the list, not handing it in would still be evidence, but q would have to come from elsewhere.`,
-          `Om han gjorde det är det nästan säkert att hans vapen undgår provet. Om inte är han den ovanliga oskyldiga ägaren som håller sig undan, q. De andra ägarna på samma lista mäter q: x av n höll sig undan till slutet, så q är osäker, Beta(x + 1, n − x + 1), och modellen använder dess medelvärde, (x + 1) ÷ (n + 2). Ingen av de 482 andra höll sig undan, men det gör inte q till noll, bara liten: vid noll kunde en oskyldig man aldrig hålla sig undan, och bara detta skulle göra honom säker. Så modellen räknar en till som höll sig undan och en till som kom: (0 + 1) ÷ (482 + 2) = 1 på 484 (Laplaces successionsregel). Om q är så låg eller så hög som den rimligen kan vara (5 % till 95 %) blir faktorn ×${r(lo)} till ×${r(hi)}. Med bara ett vapen på listan vore det fortfarande ett bevis att inte lämna in det, men q skulle behöva komma från annat håll.`,
+          `If he did it, his gun avoiding the test is about certain. If he did not, he is the rare innocent owner who holds out, q. The other owners on the same list measure q: x of n held out to the end, so q is uncertain, Beta(x + 1, n − x + 1), and the model uses its mean, (x + 1) ÷ (n + 2). None of the ${en.count(n)} others held out, but that does not make q zero, only small: at zero, an innocent man could never hold out, and this alone would make him certain. So the model counts one more holdout and one more owner who showed up: (${x} + 1) ÷ (${en.count(n)} + 2) = ${en.chance(mean)} (Laplace’s rule of succession). If q is as low or as high as it plausibly is (5% to 95%), the factor is ×${r(lo)} to ×${r(hi)}. With only one gun on the list, not handing it in would still be evidence, but q would have to come from elsewhere.`,
+          `Om han gjorde det är det nästan säkert att hans vapen undgår provet. Om inte är han den ovanliga oskyldiga ägaren som håller sig undan, q. De andra ägarna på samma lista mäter q: x av n höll sig undan till slutet, så q är osäker, Beta(x + 1, n − x + 1), och modellen använder dess medelvärde, (x + 1) ÷ (n + 2). Ingen av de ${sv.count(n)} andra höll sig undan, men det gör inte q till noll, bara liten: vid noll kunde en oskyldig man aldrig hålla sig undan, och bara detta skulle göra honom säker. Så modellen räknar en till som höll sig undan och en till som kom: (${x} + 1) ÷ (${sv.count(n)} + 2) = ${sv.chance(mean)} (Laplaces successionsregel). Om q är så låg eller så hög som den rimligen kan vara (5 % till 95 %) blir faktorn ×${r(lo)} till ×${r(hi)}. Med bara ett vapen på listan vore det fortfarande ett bevis att inte lämna in det, men q skulle behöva komma från annat håll.`,
         ),
         display: 'formula',
         symbol: 'F',

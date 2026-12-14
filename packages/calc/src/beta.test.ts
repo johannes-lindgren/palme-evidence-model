@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, formulaOf, toLatex, totalOf, type Chain } from './index'
+import { chipLatex, countedShareLatex, evaluateChain, formulaOf, toLatex, totalOf, type Chain, type Expr } from './index'
 
 const chain: Chain<string> = {
   steps: [
@@ -45,5 +45,14 @@ describe('product step', () => {
     const r = evaluateChain(c, values)
     expect(r.value).toBeCloseTo((9 / 100) * 3 + 1, 12)
     expect(toLatex(formulaOf(r), { variable: (v) => v.id, number: String })).toContain('3')
+  })
+})
+describe('operator chip, formula and identity', () => {
+  it('the chip is the short name; the formula view has no identity; the dialog keeps it', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id, value: 0, symbol: id })
+    const e: Expr = { kind: 'betaMean', x: v('x'), n: v('n') }
+    expect(chipLatex(e)).toBe('\\mathbb{E}\\left[\\mathrm{Beta}\\right]')
+    expect(toLatex(e, { variable: (x) => x.symbol! })).not.toContain('=')
+    expect(countedShareLatex()).toContain('= \\frac{x + 1}{n + 2}')
   })
 })

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import { formulaOf, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { chipLatex, formulaOf, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -215,7 +215,7 @@ function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) 
       arrowsBeside
       corner={
         <Box component="span" sx={{ fontSize: '1rem' }}>
-          <Tex latex={toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })} />
+          <Tex latex={chipLatex(expr) ?? toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })} />
         </Box>
       }
     />

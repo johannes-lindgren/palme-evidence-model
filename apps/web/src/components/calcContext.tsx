@@ -40,8 +40,10 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     const share = model.inputs.find((i) => i.total !== undefined && totalOf(i.id) === id)
     return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source }
   }
+  // A value named in a text as {id} is filled in from the current values, so the text follows an edit.
+  const fill = (s: string) => s.replace(/\{([a-z0-9_]+)\}/g, (m, id: string) => (id in values ? num(values[id]) : m))
   return {
-    label: (l) => t(l),
+    label: (l) => fill(t(l)),
     format,
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
