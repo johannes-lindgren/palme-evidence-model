@@ -57,13 +57,13 @@ function Section({ title, children }: { title?: string; children: ReactNode }) {
 const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
 /**
- * One tab per suspect, and one for the unknown assassin (a plot case). Andersson hired has no tab of its own: it is a
- * branch of his tab, which adds up his cases. Shared evidence and inputs show inside each tree.
+ * One tab per named suspect, nothing else. A suspect with more than one case (Andersson alone, Andersson hired) has
+ * them as branches of his tab, which adds them up. The unnamed cases (an unknown assassin, other gun owners) have no
+ * tab: they are "everyone else" in each tree. Shared evidence and inputs show inside each tree.
  */
-const SUSPECTS = ['andersson', 'engstrom', 'pettersson', 'assassin']
-/** The hypothesis each tab shows. */
-const PLOT_TABS: Record<string, string> = { assassin: 'other_plot' }
-const hypOf = (tab: string) => PLOT_TABS[tab] ?? `${tab}_alone`
+const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
+/** The hypothesis each tab starts from. */
+const hypOf = (tab: string) => `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
 const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
@@ -109,8 +109,8 @@ export default function App() {
 
   const toggle = scenarios.toggle
   const setValue = scenarios.setValue
-  const tabLabel = (id: string) => t(PLOT_TABS[id] ? model.hypotheses.find((h) => h.id === PLOT_TABS[id])!.name : model.hypotheses.find((h) => h.suspect === id)!.short)
-  // The person the open tab is about, if any (no one for the unknown assassin).
+  const tabLabel = (id: string) => t(model.hypotheses.find((h) => h.suspect === id)!.short)
+  // The person the open tab is about.
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
@@ -157,7 +157,7 @@ export default function App() {
         {/* What it is about, first: the murder, the named suspects and why each is here. */}
         <Box sx={{ mb: 3 }}>
           <Section title={ui.caseIntro.title}>
-            <CaseIntro suspects={SUSPECTS.filter((s) => !PLOT_TABS[s])} onPick={openTab} />
+            <CaseIntro suspects={SUSPECTS} onPick={openTab} />
           </Section>
         </Box>
         {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
@@ -225,8 +225,7 @@ export default function App() {
                   model={model}
                   full={full}
                   items={model.items.filter(
-                    // The pool and the alibi are the lone killers' starting probability, not the plot's; the plot base rate is everyone's.
-                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))) && !(PLOT_TABS[tab] && i.countedIn === 'prior' && i.id !== 'plot_base_rate'),
+                    (i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))),
                   )}
                   hyps={[hypOf(tab)]}
                   {...listProps}
