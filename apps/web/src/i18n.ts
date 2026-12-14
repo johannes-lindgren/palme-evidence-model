@@ -155,7 +155,7 @@ const en = {
   doubt: {
     section: 'Results',
     title: 'Should anyone have been convicted?',
-    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic on both sides of 50%: each big step is ten times less doubt above 50%, and ten times less likely below it.',
+    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic on both sides of 50%: each big step is ten times less doubt above 50%, and ten times less likely below it. Long empty stretches are cut out, marked //.',
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
     doubtOneIn: (n: string) => `doubt 1 in ${n}`,
@@ -405,7 +405,7 @@ const sv: Ui = {
   doubt: {
     section: 'Resultat',
     title: 'Borde någon ha dömts?',
-    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk på båda sidor om 50 %: varje stort steg är tio gånger mindre tvivel över 50 %, och tio gånger mindre troligt under.',
+    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk på båda sidor om 50 %: varje stort steg är tio gånger mindre tvivel över 50 %, och tio gånger mindre troligt under. Långa tomma sträckor är bortklippta, markerade //.',
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
     doubtOneIn: (n: string) => `tvivel 1 på ${n}`,

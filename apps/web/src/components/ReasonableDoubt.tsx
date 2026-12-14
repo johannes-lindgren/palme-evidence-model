@@ -5,6 +5,7 @@ import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
 import { DOUBT_LINKS, DOUBT_THRESHOLDS } from '../data/reasonableDoubt'
 import { personResult } from '../model/personGraph'
+import { brokenScale } from './scaleBreaks'
 
 /**
  * The scale is symmetric around 50%: to the right each step is ten times less doubt that it was him, to the left ten
@@ -51,12 +52,15 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   const ls = people.map((s) => pos(s.p, s.doubt))
   const hi = Math.max(4, Math.ceil(Math.max(...ls)))
   const lo = Math.min(0, Math.floor(Math.min(...ls)))
-  // Half a step of room at each end, so the end labels can be centred too.
-  const span = hi - lo + 1
-  const frac = (l: number) => (l - lo + 0.5) / span
+  // Half a step of room at each end, so the end labels can be centred too. Long empty stretches are cut (see scaleBreaks).
+  const scale = brokenScale([0, hi, ...ls, ...DOUBT_THRESHOLDS.map((th) => pos(th.p, 1 - th.p))], lo - 0.5, hi + 0.5)
+  const frac = scale.at
   // The scale stops short of the right edge, so the labels of the bars near its end still fit beside them.
-  const xOf = (l: number) => PAD + frac(l) * (W - 2 * PAD - LABEL_ROOM)
-  const xEnd = xOf(hi + 0.5)
+  const LEN = W - 2 * PAD - LABEL_ROOM
+  const xOf = (l: number) => PAD + frac(l) * LEN
+  const xEnd = PAD + LEN
+  // Below 50% label every other step only if the steps are short.
+  const crowded = LEN / scale.length < 90
   const xOfPerson = (s: { p: number; doubt: number }) => xOf(pos(s.p, s.doubt))
 
   // Big ticks at 50%, then each step ten times less doubt above it, and ten times less likely below it;
@@ -71,8 +75,10 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   }
   for (let k = 1; k <= -lo; k++) {
     const p = 10 ** -k
-    ticks.push({ l: pos(p, 1 - p), top: ui.doubt.oneIn(f.times(1 / p)), sparse: k % 2 === 0 })
+    ticks.push({ l: pos(p, 1 - p), top: ui.doubt.oneIn(f.times(1 / p)), sparse: crowded && k % 2 === 0 })
   }
+  // Only what lies on a kept part of the scale is drawn.
+  const shownTicks = ticks.filter((tk) => scale.shown(tk.l))
   const minor: number[] = []
   for (let e = 1; e <= Math.max(hi, -lo); e++)
     for (let m = 2; m <= 9; m++) {
@@ -156,8 +162,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     // Long enough per step that the bars between 79% and 99.9% fit beside their places.
     const STEP = 88
     const TOP = 34
-    const yOf = (l: number) => TOP + frac(l) * span * STEP
-    const yEnd = TOP + span * STEP
+    const yOf = (l: number) => TOP + frac(l) * scale.length * STEP
+    const yEnd = TOP + scale.length * STEP
     type Mark = { key: string; y: number; gap: number; draw: (ly: number) => ReactNode }
     const marks: Mark[] = [
       ...DOUBT_THRESHOLDS.map((th) => {
@@ -222,16 +228,28 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         <text x={8} y={16} fontSize={11} fill={muted} fontStyle="italic">
           {'↑ ' + ui.doubt.lessLikely.replace('←', '').trim()}
         </text>
-        <line x1={AX} x2={AX} y1={TOP} y2={yEnd} stroke={ink} strokeWidth={2} />
+        {scale.parts.map(([a, b]) => (
+          <line key={a} x1={AX} x2={AX} y1={yOf(a)} y2={yOf(b)} stroke={ink} strokeWidth={2} />
+        ))}
+        {/* Where a long empty stretch is cut. */}
+        {scale.breaks.map((b) => {
+          const y = TOP + b * scale.length * STEP
+          return (
+            <g key={b} stroke={ink} strokeWidth={1.5}>
+              <line x1={AX - 8} x2={AX + 8} y1={y - 1} y2={y - 7} />
+              <line x1={AX - 8} x2={AX + 8} y1={y + 7} y2={y + 1} />
+            </g>
+          )
+        })}
         <text x={8} y={yEnd + 24} fontSize={11} fill={muted} fontStyle="italic">
           {'↓ ' + ui.doubt.doubtItWasNot.replace('→', '').trim()}
         </text>
         {minor
-          .filter((l) => l < hi + 0.5 && l > lo - 0.5)
+          .filter(scale.shown)
           .map((l, i) => (
             <line key={i} x1={AX - 4} x2={AX} y1={yOf(l)} y2={yOf(l)} stroke={muted} />
           ))}
-        {ticks.map((tk) => {
+        {shownTicks.map((tk) => {
           const y = yOf(tk.l)
           return (
             <g key={tk.l}>
@@ -286,13 +304,25 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             )
           })}
           {/* The scale, with minor ticks so the log spacing shows. */}
-          <line x1={PAD} x2={xEnd} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
+          {scale.parts.map(([a, b]) => (
+            <line key={a} x1={xOf(a)} x2={xOf(b)} y1={axis} y2={axis} stroke={ink} strokeWidth={2} />
+          ))}
+          {/* Where a long empty stretch is cut. */}
+          {scale.breaks.map((b) => {
+            const x = PAD + b * LEN
+            return (
+              <g key={b} stroke={ink} strokeWidth={1.5}>
+                <line x1={x - 7} x2={x - 1} y1={axis + 8} y2={axis - 8} />
+                <line x1={x + 1} x2={x + 7} y1={axis + 8} y2={axis - 8} />
+              </g>
+            )
+          })}
           {minor
-            .filter((l) => l < hi + 0.5 && l > lo - 0.5)
+            .filter(scale.shown)
             .map((l, i) => (
               <line key={i} x1={xOf(l)} x2={xOf(l)} y1={axis} y2={axis + 4} stroke={muted} />
             ))}
-          {ticks.map((tk) => {
+          {shownTicks.map((tk) => {
             const x = xOf(tk.l)
             const anchor = x < PAD + 40 ? 'start' : 'middle'
             return (
