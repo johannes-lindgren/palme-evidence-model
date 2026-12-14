@@ -219,6 +219,11 @@ export function TreeNode({
           '&:hover': { borderColor: 'primary.main' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
         }),
+        // Its corner buttons (on/off, edit, boxes/formula) show while the card is hovered (not one inside it) or
+        // focused, and always on touch screens, which cannot hover. The fold chevron always shows.
+        '& > .node-actions': { opacity: 0, transition: 'opacity 120ms' },
+        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-actions, &:focus-within > .node-actions': { opacity: 1 },
+        '@media (hover: none)': { '& > .node-actions': { opacity: 1 } },
         ...sx,
       }}
     >
