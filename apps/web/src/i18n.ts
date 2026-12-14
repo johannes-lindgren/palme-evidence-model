@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Status } from './model/types'
 import type { Rating } from './model/profiles'
-import { makeFormat, type Format } from './format'
+import { makeFormat, type Format } from '@repo/format'
 
 export type Lang = 'sv' | 'en'
 export const LANGS: Lang[] = ['sv', 'en']

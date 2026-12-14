@@ -180,3 +180,234 @@ describe('evaluateTrees', () => {
     expect(r.value).toBe(5)
   })
 })
+
+describe('evaluateChain edge cases', () => {
+  it('takes the larger with max', () => {
+    const c: Chain<string> = {
+      steps: [
+        { op: 'start', title: '', value: 3, unit: 'x' },
+        { op: 'max', title: '', by: 5 },
+        { op: 'max', title: '', by: 4 },
+      ],
+    }
+    expect(evaluateChain(c, values).steps.map((s) => s.value)).toEqual([3, 5, 5])
+  })
+
+  it('keeps the unit unless a step names a new one', () => {
+    const c: Chain<string> = {
+      steps: [
+        { op: 'start', title: '', value: 4, unit: 'people' },
+        { op: 'times', title: '', by: 2 },
+        { op: 'sqrt', title: '' },
+        { op: 'square', title: '', unit: 'area' },
+        { op: 'divide', title: '', by: 2, unit: 'half' },
+        { op: 'reciprocal', title: '', unit: 'probability' },
+      ],
+    }
+    expect(evaluateChain(c, values).steps.map((s) => s.unit)).toEqual(['people', 'people', 'people', 'area', 'half', 'probability'])
+  })
+
+  it('gives a sum its own unit, else the first branch’s, else none', () => {
+    const b = (v: number, unit: string): Chain<string> => ({ steps: [{ op: 'start', title: '', value: v, unit }] })
+    const sum = (unit?: string, branches = [b(1, 'guns'), b(2, 'knives')]) => evaluateChain({ steps: [{ op: 'sum', title: '', branches, unit }] }, values)
+    expect(sum('weapons').unit).toBe('weapons')
+    expect(sum().unit).toBe('guns')
+    expect(sum(undefined, []).unit).toBe('')
+    expect(sum(undefined, []).value).toBe(0)
+  })
+
+  it('takes a negated branch away', () => {
+    const r = evaluateChain<string>(
+      {
+        steps: [
+          {
+            op: 'sum',
+            title: '',
+            branches: [{ steps: [{ op: 'start', title: '', value: 10, unit: '' }] }, { negate: true, steps: [{ op: 'start', title: '', value: 3, unit: '' }] }],
+          },
+        ],
+      },
+      values,
+    )
+    expect(r.value).toBe(7)
+  })
+
+  it('records the operand a step used, and the inputs it read', () => {
+    const r = evaluateChain<string>(
+      {
+        steps: [
+          { op: 'start', title: '', value: { input: 'reach' }, unit: '' },
+          { op: 'times', title: '', by: { input: 'alone', oneMinus: true }, show: ['men'] },
+          { op: 'normal', title: '', centre: { input: 'k' }, sd: 2, show: ['n'] },
+        ],
+      },
+      values,
+    )
+    expect(r.steps[0].operand).toBe(100000)
+    expect(r.steps[1].operand).toBeCloseTo(0.72, 12)
+    expect(r.steps[1].inputs).toEqual(['alone', 'men'])
+    expect(r.steps[2].inputs).toEqual(['k', 'n'])
+    expect(r.steps[2].parts).toEqual({ centre: { value: 1, ref: undefined }, sd: { value: 2, ref: undefined } })
+  })
+
+  it('refuses a ref when it is given no trees to look in', () => {
+    expect(() => evaluateChain({ steps: [{ op: 'start', title: '', value: { ref: 'nope' }, unit: '' }] }, values)).toThrow(/Unknown tree: nope/)
+  })
+
+  it('refuses sum and average after the first step', () => {
+    const start = { op: 'start', title: '', value: 1, unit: '' } as const
+    expect(() => evaluateChain<string>({ steps: [start, { op: 'sum', title: '', branches: [] }] }, values)).toThrow(/can only begin/)
+    expect(() =>
+      evaluateChain<string>({ steps: [start, { op: 'average', title: '', unit: '', over: { id: 'v', title: '', unit: '', entries: [] } }] }, values),
+    ).toThrow(/can only begin/)
+  })
+
+  it('gives NaN for an empty chain', () => {
+    const r = evaluateChain<string>({ steps: [] }, values)
+    expect(r.value).toBeNaN()
+    expect(r.steps).toEqual([])
+  })
+})
+
+describe('refsFrom', () => {
+  const trees: CalcTree<string>[] = [
+    { id: 'a', title: 'A', symbol: 'A', steps: [{ op: 'start', id: 'a_start', title: 'Start of A', value: 4, unit: 'guns' }, { op: 'times', title: '', by: 2 }] },
+  ]
+  const refs = refsFrom(evaluateTrees(trees, values))
+
+  it('looks up a tree’s result with its title and symbol', () => {
+    expect(refs('a')).toEqual({ value: 8, unit: 'guns', title: 'A', symbol: 'A' })
+  })
+
+  it('looks up a named step’s value', () => {
+    expect(refs('a_start')).toEqual({ value: 4, unit: 'guns', title: 'Start of A' })
+  })
+
+  it('refuses an id it cannot find', () => {
+    expect(() => refs('nope')).toThrow(/Unknown tree: nope/)
+  })
+
+  it('looks past a sum’s branches for a step named after it', () => {
+    const b = (v: number): Chain<string> => ({ steps: [{ op: 'start', title: '', value: v, unit: '' }] })
+    const r = evaluateTrees<string>([{ id: 't', title: 'T', steps: [{ op: 'sum', title: '', branches: [b(1), b(2)] }, { op: 'times', id: 'doubled', title: 'Doubled', by: 2 }] }], values)
+    expect(refsFrom(r)('doubled').value).toBe(6)
+  })
+})
+
+describe('evaluateTrees behaviour', () => {
+  const start = (value: number | { ref: string } | { input: string }, id?: string): Chain<string>['steps'][number] => ({ op: 'start', title: '', value, unit: 'x', id })
+
+  it('returns a result for every tree, keyed by id, each with its tree', () => {
+    const trees: CalcTree<string>[] = [
+      { id: 'a', title: 'A', steps: [start(1)] },
+      { id: 'b', title: 'B', steps: [start({ ref: 'a' }), { op: 'plus', title: '', by: 1 }] },
+    ]
+    const r = evaluateTrees(trees, {})
+    expect(Object.keys(r).sort()).toEqual(['a', 'b'])
+    expect(r.a.tree).toBe(trees[0])
+    expect(r.b.value).toBe(2)
+  })
+
+  it('works out a tree used by several others once', () => {
+    let reads = 0
+    const values = new Proxy({} as Record<string, number>, { get: () => (reads++, 5) })
+    const trees: CalcTree<string>[] = [
+      { id: 'base', title: '', steps: [start({ input: 'v' })] },
+      { id: 'u', title: '', steps: [start({ ref: 'base' })] },
+      { id: 'w', title: '', steps: [start({ ref: 'base' })] },
+    ]
+    const r = evaluateTrees(trees, values)
+    expect([r.u.value, r.w.value]).toEqual([5, 5])
+    expect(reads).toBe(1)
+  })
+
+  it('refuses a tree that uses itself, and a loop through a named step', () => {
+    expect(() => evaluateTrees([{ id: 'a', title: '', steps: [start({ ref: 'a' })] }], {})).toThrow(/loop: a/)
+    const a: CalcTree<string> = { id: 'a', title: '', steps: [start(1, 'a_one'), { op: 'times', title: '', by: { ref: 'b' } }] }
+    const b: CalcTree<string> = { id: 'b', title: '', steps: [start({ ref: 'a_one' })] }
+    expect(() => evaluateTrees([a, b], {})).toThrow(/loop/)
+  })
+
+  it('takes a tree’s own id over a step with the same name', () => {
+    const trees: CalcTree<string>[] = [
+      { id: 'a', title: '', steps: [start(2)] },
+      { id: 'b', title: '', steps: [start(10, 'a'), { op: 'plus', title: '', by: 1 }] },
+      { id: 'c', title: '', steps: [start({ ref: 'a' })] },
+    ]
+    expect(evaluateTrees(trees, {}).c.value).toBe(2)
+  })
+
+  it('uses an earlier named step of the same chain, with the chain’s symbol for it', () => {
+    const r = evaluateChain<string>(
+      {
+        symbols: { half: 'h' },
+        steps: [start(10), { op: 'divide', title: 'Half', by: 2, id: 'half' }, { op: 'times', title: '', by: { ref: 'half', oneMinus: true } }],
+      },
+      {},
+    )
+    expect(r.value).toBe(5 * (1 - 5))
+    expect(r.steps[2].ref).toEqual({ title: 'Half', value: 5, unit: 'x', oneMinus: true, symbol: 'h' })
+  })
+
+  it('lets a later branch use a step named in an earlier one', () => {
+    const r = evaluateChain<string>(
+      {
+        steps: [
+          {
+            op: 'sum',
+            title: '',
+            branches: [{ steps: [start(3), { op: 'times', title: '', by: 2, id: 'six' }] }, { steps: [start({ ref: 'six' }), { op: 'square', title: '' }] }],
+          },
+        ],
+      },
+      {},
+    )
+    expect(r.value).toBe(6 + 36)
+  })
+})
+
+describe('evaluateChain arithmetic', () => {
+  const run = (...steps: Chain<string>['steps']) => evaluateChain<string>({ steps }, {}).value
+
+  it('follows plain number rules at the edges', () => {
+    expect(run({ op: 'start', title: '', value: 0, unit: '' }, { op: 'reciprocal', title: '', unit: '' })).toBe(Infinity)
+    expect(run({ op: 'start', title: '', value: 1, unit: '' }, { op: 'divide', title: '', by: 0 })).toBe(Infinity)
+    expect(run({ op: 'start', title: '', value: -4, unit: '' }, { op: 'sqrt', title: '' })).toBeNaN()
+    expect(run({ op: 'start', title: '', value: -3, unit: '' }, { op: 'square', title: '' })).toBe(9)
+  })
+
+  it('carries NaN from a missing input through every later step', () => {
+    expect(run({ op: 'start', title: '', value: 2, unit: '' }, { op: 'times', title: '', by: { input: 'missing' } }, { op: 'plus', title: '', by: 1 })).toBeNaN()
+  })
+
+  it('reads 1 − a missing input as NaN, not 1', () => {
+    expect(run({ op: 'start', title: '', value: { input: 'missing', oneMinus: true }, unit: '' })).toBeNaN()
+  })
+
+  it('does not change the chain or the values it is given', () => {
+    const chain: Chain<string> = { steps: [{ op: 'start', title: '', value: { input: 'a' }, unit: '', id: 's' }, { op: 'times', title: '', by: 2 }] }
+    const vals = { a: 3 }
+    const before = JSON.parse(JSON.stringify({ chain, vals }))
+    evaluateChain(chain, vals)
+    evaluateChain(chain, vals)
+    expect({ chain, vals }).toEqual(before)
+  })
+})
+
+describe('evaluateTrees order', () => {
+  it('gives the same results whatever order the trees come in', () => {
+    const trees: CalcTree<string>[] = [
+      { id: 'a', title: '', steps: [{ op: 'start', title: '', value: { input: 'reach' }, unit: 'people' }, { op: 'times', title: '', by: { input: 'men' }, id: 'men_only' }] },
+      { id: 'b', title: '', steps: [{ op: 'start', title: '', value: { ref: 'a' }, unit: '' }, { op: 'times', title: '', by: { input: 'alone' } }] },
+      { id: 'c', title: '', steps: [{ op: 'start', title: '', value: { ref: 'b' }, unit: '' }, { op: 'divide', title: '', by: { ref: 'men_only' } }] },
+      { id: 'd', title: '', steps: [{ op: 'start', title: '', value: { ref: 'c', oneMinus: true }, unit: '' }, { op: 'reciprocal', title: '', unit: '' }] },
+    ]
+    const want = Object.fromEntries(Object.entries(evaluateTrees(trees, values)).map(([k, v]) => [k, v.value]))
+    expect(want.c).toBeCloseTo(0.28, 12)
+    const orders = [[3, 2, 1, 0], [2, 0, 3, 1], [1, 3, 0, 2]]
+    for (const o of orders) {
+      const got = evaluateTrees(o.map((n) => trees[n]), values)
+      for (const [k, v] of Object.entries(want)) expect(got[k].value).toBe(v)
+    }
+  })
+})

@@ -30,6 +30,8 @@ export function makeFormat(lang: Lang): Format {
   const dec = (s: string) => (lang === 'sv' ? s.replace('.', ',') : s)
   const group = (x: number) => Math.round(x).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en')
   const percent = (s: string) => (lang === 'sv' ? `${s} %` : `${s}%`)
+  /** A factor's size: two decimals near 1, one below 10 (9.95 and up rounds to "10", not "10.0"), then two significant figures. */
+  const part = (y: number) => (y < 9.95 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
 
   const pct = (p: number) => {
     if (p === 0) return percent('0')
@@ -39,8 +41,10 @@ export function makeFormat(lang: Lang): Format {
   const num = (x: number) => {
     if (!Number.isFinite(x)) return '–'
     if (x === 0) return '0'
+    // Checked after rounding, so 9,999.9 is "1 × 10⁴", not "10000".
+    const r = Number(x.toPrecision(3))
+    if (Math.abs(r) >= 0.01 && Math.abs(r) < 10000) return dec(String(r))
     const a = Math.abs(x)
-    if (a >= 0.01 && a < 10000) return dec(String(Number(x.toPrecision(3))))
     // Scientific notation as people write it: "3.14 × 10⁻³", not "3.14e-3".
     let e = Math.floor(Math.log10(a))
     let m = Number((x / Math.pow(10, e)).toFixed(2))
@@ -56,12 +60,10 @@ export function makeFormat(lang: Lang): Format {
   }
   const factor = (x: number) => {
     if (!Number.isFinite(x) || x <= 0) return '–'
-    const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
     return x >= 1 ? `×${part(x)}` : `÷${part(1 / x)}`
   }
   const likelier = (x: number) => {
     if (!Number.isFinite(x) || x <= 0) return '–'
-    const part = (y: number) => (y < 10 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
     // Exactly 1 (e.g. evidence switched off): neither likelier nor less likely.
     if (x === 1) return lang === 'sv' ? '1 gång så troligt' : '1× as likely'
     if (lang === 'sv') return x >= 1 ? `${part(x)} ggr troligare` : `${part(1 / x)} ggr mindre troligt`
@@ -70,7 +72,8 @@ export function makeFormat(lang: Lang): Format {
   const value = (x: number) => (Number.isFinite(x) ? dec(String(x)) : '')
   const times = (x: number) => {
     if (!Number.isFinite(x)) return '–'
-    return x < 10 ? dec(x.toFixed(1)) : group(sig2(x))
+    // Below 9.95, so 9.99 is "10", not "10.0".
+    return x < 9.95 ? dec(x.toFixed(1)) : group(sig2(x))
   }
   const chance = (p: number) => {
     if (!Number.isFinite(p)) return '–'
@@ -78,7 +81,8 @@ export function makeFormat(lang: Lang): Format {
     if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(sig2(1 / p))
     if (p >= 1) return percent('100')
     if (p > 0.9999) return percent(`> ${dec('99.99')}`)
-    if (p > 0.995) return percent(dec((p * 100).toFixed(2)))
+    // From 99.5%, so it is never rounded up to a certain-looking 100%.
+    if (p >= 0.995) return percent(dec((p * 100).toFixed(2)))
     return percent(dec(String(Number((p * 100).toFixed(p < 0.1 ? 1 : 0)))))
   }
   return { pct, num, frac, factor, likelier, value, chance, times }

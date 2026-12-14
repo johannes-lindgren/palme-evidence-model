@@ -1,4 +1,4 @@
-import type { Format } from '../format'
+import type { Format } from '@repo/format'
 import type { Text, Ui } from '../i18n'
 import type { ItemResult } from '../model/bayes'
 import { inputsOf } from '../model/terms'

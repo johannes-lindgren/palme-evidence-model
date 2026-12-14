@@ -28,6 +28,7 @@ pnpm build       # build the app to apps/web/dist/
 - `packages/calc/` – calculation trees: types and evaluation, no React
 - `packages/calc-view/` – draws calculation trees as boxes joined by arrows
 - `packages/math/` – normal curves, fuzzy estimates, population averages, basic statistics
+- `packages/format/` – how numbers are written for readers (%, "1 in 3,600", "33× likelier"), Swedish and English
 - `apps/web/` – the app: model, data, library and components
 - `docs/handover.md` – current consolidated handover
 - `docs/notes.md` – project decisions and workflow

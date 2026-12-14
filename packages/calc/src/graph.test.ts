@@ -41,3 +41,186 @@ describe('evaluateGraph', () => {
     expect(() => evaluateGraph<string>({ id: 'x', value: 1, inputs: [leaf('a', 1)] })).toThrow(/no operation/)
   })
 })
+
+describe('applyOp', () => {
+  it('adds, multiplies and divides plain numbers', () => {
+    expect(applyOp('sum', [1, 2, 3.5])).toBe(6.5)
+    expect(applyOp('product', [2, 3, 4])).toBe(24)
+    expect(applyOp('ratio', [9, 3])).toBe(3)
+  })
+
+  it('normalises over the product of every input but the last', () => {
+    // w = 2 × 3 = 6, W = 2: 6 / 8.
+    expect(applyOp('normalise', [2, 3, 2])).toBe(0.75)
+    // Nobody else: the case takes the whole share.
+    expect(applyOp('normalise', [4, 0])).toBe(1)
+  })
+})
+
+describe('switched-off nodes', () => {
+  it('turns a switched-off leaf into 1 inside a product', () => {
+    const r = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] })
+    expect(r.value).toBe(3)
+    expect(findNode(r, 'b')?.value).toBe(1)
+  })
+
+  it('still works out the inputs of a switched-off operation, so they can be shown', () => {
+    const r = evaluateGraph<string>({
+      id: 'p',
+      op: 'product',
+      inputs: [leaf('a', 3), { id: 'f', op: 'ratio', off: true, inputs: [leaf('x', 10), leaf('y', 2)] }],
+    })
+    expect(r.value).toBe(3)
+    expect(findNode(r, 'f')?.value).toBe(1)
+    expect(findNode(r, 'f')?.inputs.map((x) => x.value)).toEqual([10, 2])
+  })
+
+  it('is 1 at the root too', () => {
+    expect(evaluateGraph<string>({ id: 'a', value: 7, off: true }).value).toBe(1)
+    expect(evaluateGraph<string>({ id: 's', op: 'sum', off: true, inputs: [leaf('a', 7)] }).value).toBe(1)
+  })
+
+  it('refuses a switched-off node anywhere but in a product, where 1 would not be neutral', () => {
+    for (const op of ['sum', 'normalise'] as const)
+      expect(() => evaluateGraph<string>({ id: 'x', op, inputs: [leaf('a', 1), { id: 'b', value: 2, off: true }] })).toThrow(/"b" is switched off, but goes into/)
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [{ id: 'b', value: 2, off: true }, leaf('a', 1)] })).toThrow(/goes into ratio/)
+  })
+})
+
+describe('graph checks', () => {
+  it('refuses an operation with no inputs listed at all', () => {
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'product' })).toThrow(/product cannot take 0/)
+  })
+
+  it('needs at least two inputs to normalise, and exactly two for a ratio', () => {
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'normalise', inputs: [leaf('a', 1)] })).toThrow(/normalise cannot take 1/)
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [leaf('a', 1), leaf('b', 1), leaf('c', 1)] })).toThrow(/ratio cannot take 3/)
+  })
+
+  it('reports the innermost bad node by id', () => {
+    expect(() => evaluateGraph<string>({ id: 'root', op: 'product', inputs: [{ id: 'deep', op: 'sum', inputs: [{ id: 'bad' }] }] })).toThrow(/Leaf "bad" has no value/)
+  })
+
+  it('finds nothing for an unknown id, and a leaf has no inputs', () => {
+    const r = evaluateGraph<string>(leaf('a', 1))
+    expect(findNode(r, 'nope')).toBeUndefined()
+    expect(graphNodes(r)).toEqual([r])
+    expect(r.inputs).toEqual([])
+  })
+
+  it('keeps the node itself, so a view can read its title, unit and fold', () => {
+    const node: GraphNode<string> = { id: 'a', title: 'A', unit: 'factor', fold: true, view: 'evidence:a', value: 2 }
+    expect(evaluateGraph(node).node).toBe(node)
+  })
+})
+
+describe('graph behaviour', () => {
+  /** Three suspects: a start (1 in N) times each one's evidence, normalised against the other two and everyone else. */
+  const cases = [
+    { id: 'x', start: 1 / 16000, evidence: [62000, 0.5] },
+    { id: 'y', start: 1 / 16000, evidence: [3, 2] },
+    { id: 'z', start: 1 / 200000, evidence: [40] },
+  ]
+  const rest = 0.0031
+  const weight = (c: (typeof cases)[number]) => c.evidence.reduce((p, x) => p * x, c.start)
+  const node = (c: (typeof cases)[number]): GraphNode<string> => ({
+    id: c.id,
+    op: 'normalise',
+    inputs: [
+      leaf(`${c.id}:start`, c.start),
+      { id: `${c.id}:evidence`, op: 'product', inputs: c.evidence.map((x, n) => leaf(`${c.id}:e${n}`, x)) },
+      { id: `${c.id}:others`, op: 'sum', inputs: [...cases.filter((o) => o !== c).map((o) => leaf(`${c.id}:${o.id}`, weight(o))), leaf(`${c.id}:rest`, rest)] },
+    ],
+  })
+
+  it('normalised cases and everyone else add up to 1', () => {
+    const shares = cases.map((c) => evaluateGraph(node(c)).value)
+    const total = cases.reduce((s, c) => s + weight(c), rest)
+    expect(shares.reduce((a, x) => a + x, 0) + rest / total).toBeCloseTo(1, 12)
+    shares.forEach((x, n) => expect(x).toBeCloseTo(weight(cases[n]) / total, 12))
+  })
+
+  it('switching a factor off is the same as leaving it out', () => {
+    const on = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2)] }).value
+    const off = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2), { id: 'c', value: 1e6, off: true }] }).value
+    expect(off).toBe(on)
+  })
+
+  it('lets switched-off factors sit in a product inside a normalise', () => {
+    const r = evaluateGraph<string>({
+      id: 'n',
+      op: 'normalise',
+      inputs: [leaf('p', 0.5), { id: 'e', op: 'product', inputs: [leaf('a', 4), { id: 'b', value: 100, off: true }] }, leaf('W', 2)],
+    })
+    expect(r.value).toBe(0.5)
+  })
+
+  it('lists nodes depth first, the root first, and finds the first node with an id', () => {
+    const r = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [{ id: 's', op: 'product', inputs: [leaf('a', 2), leaf('b', 3)] }, leaf('c', 4)] })
+    expect(graphNodes(r).map((x) => x.node.id)).toEqual(['r', 's', 'a', 'b', 'c'])
+    expect(r.value).toBe(10)
+    expect(findNode(r, 'r')).toBe(r)
+    const twice = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [leaf('a', 1), leaf('a', 2)] })
+    expect(findNode(twice, 'a')?.value).toBe(1)
+  })
+
+  it('takes a single input to a sum or product as itself', () => {
+    expect(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 7)] }).value).toBe(7)
+    expect(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 7)] }).value).toBe(7)
+  })
+
+  it('lets a factor of 0 rule a case out', () => {
+    expect(evaluateGraph<string>({ id: 'n', op: 'normalise', inputs: [leaf('p', 0.1), leaf('alibi', 0), leaf('W', 1)] }).value).toBe(0)
+  })
+
+  it('does not change the nodes it is given', () => {
+    const g: GraphNode<string> = { id: 'r', op: 'ratio', inputs: [leaf('a', 1), leaf('b', 4)] }
+    const copy = JSON.parse(JSON.stringify(g))
+    evaluateGraph(g)
+    expect(g).toEqual(copy)
+  })
+})
+
+describe('random graphs', () => {
+  /** Seeded, so a failure can be found again. */
+  const random = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const r = random(2802)
+  let next = 0
+  /** A random graph: leaves 0.1–10, and sums, products and ratios over them. */
+  const build = (depth: number): GraphNode<string> => {
+    const id = `n${next++}`
+    if (depth === 0 || r() < 0.3) return leaf(id, 0.1 + r() * 9.9)
+    const op = (['sum', 'product', 'ratio'] as const)[Math.floor(r() * 3)]
+    const n = op === 'ratio' ? 2 : 1 + Math.floor(r() * 3)
+    return { id, op, inputs: Array.from({ length: n }, () => build(depth - 1)) }
+  }
+  /** Worked out by hand, straight from the definitions. */
+  const direct = (g: GraphNode<string>): number => {
+    if (!g.op) return g.value!
+    const xs = g.inputs!.map(direct)
+    return g.op === 'sum' ? xs.reduce((a, x) => a + x, 0) : g.op === 'product' ? xs.reduce((a, x) => a * x, 1) : xs[0] / xs[1]
+  }
+  const count = (g: GraphNode<string>): number => 1 + (g.inputs ?? []).reduce((a, x) => a + count(x), 0)
+
+  it('gives the value worked out straight from the definitions, and keeps every node', () => {
+    for (let n = 0; n < 200; n++) {
+      const g = build(4)
+      const res = evaluateGraph(g)
+      expect(res.value, g.id).toBeCloseTo(direct(g), 9)
+      expect(graphNodes(res)).toHaveLength(count(g))
+      for (const x of graphNodes(res)) expect(findNode(res, x.node.id)).toBe(x)
+    }
+  })
+
+  it('normalise always lands between 0 and 1 for positive weights, and rises with the case’s own evidence', () => {
+    for (let n = 0; n < 200; n++) {
+      const [p, f, w] = [r(), 1 + r() * 1000, r() * 10]
+      const share = applyOp('normalise', [p, f, w])
+      expect(share).toBeGreaterThan(0)
+      expect(share).toBeLessThanOrEqual(1)
+      expect(applyOp('normalise', [p, f * 2, w])).toBeGreaterThanOrEqual(share)
+      // Scaling every weight alike changes nothing.
+      expect(applyOp('normalise', [p * 3, f, w * 3])).toBeCloseTo(share, 12)
+    }
+  })
+})
