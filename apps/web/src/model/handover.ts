@@ -10,7 +10,7 @@ import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
-import { normalCdf, normalPdf } from '@repo/math'
+import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
 import { and, leaf, or, rest, type Term } from './terms'
 import { REFERENCE } from './personGraph'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
@@ -232,7 +232,6 @@ const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
 }))
 
 const isAndersson = (h: string) => h === 'andersson_alone' || h === 'andersson_hired'
-const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', 'pettersson_alone'])
 
 /** One term per hypothesis. */
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
@@ -300,37 +299,25 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     })
   },
 
+  // Height, like age: each witness's estimate as a curve, combined with their shared error (src/model/height.ts);
+  // a suspect's likelihood is the curve at his height, divided by its average over men's heights, so a given male averages 1.
   height: (v) => {
-    const sw = v.height_witness_error_cm
-    if (Number.isFinite(sw) && sw > 0) {
-      // Planned version: witness error modelled as a normal curve.
-      const own: Record<string, [number, string]> = {
-        andersson_alone: [v.andersson_height_cm, 'andersson_height_cm'],
-        andersson_hired: [v.andersson_height_cm, 'andersson_height_cm'],
-        engstrom_alone: [v.engstrom_height_cm, 'engstrom_height_cm'],
-        pettersson_alone: [Number.isFinite(v.pettersson_height_cm) ? v.pettersson_height_cm : v.height_witness_cm, 'pettersson_height_cm'],
-      }
-      return each((h) => {
-        if (own[h]) {
-          const [cm, id] = own[h]
-          return leaf(tx(`N(witness; ${cm}, σ_w)`, `N(vittnen; ${cm}, σ_w)`), normalPdf(v.height_witness_cm, cm, sw), {
-            input: [id, 'height_witness_cm', 'height_witness_error_cm'],
-          })
-        }
-        return leaf(tx('Unknown man: N(witness; μ, √(σ² + σ_w²))', 'Okänd man: N(vittnen; μ, √(σ² + σ_w²))'), normalPdf(v.height_witness_cm, v.height_mean_cm, Math.hypot(v.height_sd_cm, sw)), {
-          input: ['height_witness_cm', 'height_mean_cm', 'height_sd_cm', 'height_witness_error_cm'],
-        })
-      })
+    const own: Record<string, HeightSuspect> = {
+      andersson_alone: 'andersson',
+      andersson_hired: 'andersson',
+      engstrom_alone: 'engstrom',
+      pettersson_alone: 'pettersson',
     }
-    // Simple version: named suspects count as inside the range; an unknown man is inside with the population share.
-    const share = normalCdf(v.height_range_max, v.height_mean_cm, v.height_sd_cm) - normalCdf(v.height_range_min, v.height_mean_cm, v.height_sd_cm)
-    return each((h) =>
-      NAMED.has(h)
-        ? leaf(tx('Counted as inside the witnesses’ range (provisional)', 'Räknas som inom vittnenas spann (preliminärt)'), 1)
-        : leaf(tx('Share of men inside the range: Φ((max−μ)/σ) − Φ((min−μ)/σ)', 'Andel män inom spannet: Φ((max−μ)/σ) − Φ((min−μ)/σ)'), share, {
-            input: ['height_range_min', 'height_range_max', 'height_mean_cm', 'height_sd_cm'],
-          }),
-    )
+    const witnessInputs = ['height_witness_mean_error', 'height_witness_disagreement_sd', 'height_mean_cm', 'height_sd_cm']
+    return each((h) => {
+      const suspect = own[h]
+      if (!suspect) return leaf(tx('A given male: the average, 1', 'En given man: genomsnittet, 1'), 1)
+      const cm = suspectHeight(v, suspect)
+      if (!Number.isFinite(cm)) return leaf(tx('Height not known: counted as a given male', 'Längden okänd: räknas som en given man'), 1, { input: [`${suspect}_height_cm`] })
+      return leaf(tx(`The witnesses’ curve at ${cm} cm ÷ the same averaged over men’s heights`, `Vittnenas kurva vid ${cm} cm ÷ samma i snitt över mäns längder`), heightLikelihood(v, suspect), {
+        input: [`${suspect}_height_cm`, ...witnessInputs],
+      })
+    })
   },
 
   // c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally common),
@@ -480,12 +467,10 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   no_alibi: ['share_living_alone'],
   age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [
-    'height_witness_cm',
-    'height_range_min',
-    'height_range_max',
+    'height_witness_mean_error',
+    'height_witness_disagreement_sd',
     'height_mean_cm',
     'height_sd_cm',
-    'height_witness_error_cm',
     'andersson_height_cm',
     'engstrom_height_cm',
     'pettersson_height_cm',
@@ -524,7 +509,6 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
     status: STATUS_SV[e.status] ? tx(e.status, STATUS_SV[e.status]) : e.status,
     inputs: ids,
     countedIn: e.set === 'A' ? COUNTED_IN[e.id] : undefined,
-    density: e.id === 'height' ? (v: Values) => Number.isFinite(v.height_witness_error_cm) && v.height_witness_error_cm > 0 : undefined,
     breakdown: e.set === 'A' ? BREAKDOWNS[e.id] : undefined,
   }
 })
@@ -553,6 +537,7 @@ export const handoverModel: Model = {
   treeFor,
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
+    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
     return undefined
   },

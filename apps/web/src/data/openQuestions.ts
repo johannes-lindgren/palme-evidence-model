@@ -116,13 +116,14 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
     'The witness statements in the case file, word for word, rather than summaries.',
     'Vittnesförhören i förundersökningen, ordagrant, i stället för sammanfattningar.',
   ),
-  height_witness_error_cm: tx(
-    'Research on eyewitness height estimates; a psychologist who studies witness statements.',
-    'Forskning om vittnens längdbedömningar; en psykolog som forskar om vittnesmål.',
+  height_witness_mean_error: tx(
+    'Research on eyewitness height estimates, ideally of strangers at night; a psychologist who studies witness statements.',
+    'Forskning om vittnens längdbedömningar, helst av okända personer i mörker; en psykolog som forskar om vittnesmål.',
   ),
-  height_witness_cm: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
-  height_range_min: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
-  height_range_max: tx('The witness statements in the case file.', 'Vittnesförhören i förundersökningen.'),
+  height_witness_disagreement_sd: tx(
+    'The witness statements in the case file, word for word; the rest of wpu.nu’s witness list, not all checked yet.',
+    'Vittnesförhören i förundersökningen, ordagrant; resten av wpu.nus vittneslista, som inte är genomgången än.',
+  ),
   height_mean_cm: tx(
     'Conscription records for men born 1940–55 (today the Swedish Defence Conscription and Assessment Agency), or SCB.',
     'Mönstringsuppgifter för män födda 1940–55 (i dag Totalförsvarets rekryteringsmyndighet), eller SCB.',
@@ -130,8 +131,8 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
   height_sd_cm: tx('Same as the mean height: conscription records.', 'Som medellängden: mönstringsuppgifter.'),
   andersson_height_cm: tx('The case file, or his passport or driving-licence records.', 'Förundersökningen, eller hans pass- eller körkortsuppgifter.'),
   pettersson_height_cm: tx(
-    'The court papers from 1989, prison or police records, or the case file.',
-    'Domstolshandlingarna från 1989, kriminalvårdens eller polisens uppgifter, eller förundersökningen.',
+    'The court papers from 1989, prison or police records (a measured height from an arrest or the 1988 lineup), or the case file. Until then his height counts as a given male’s.',
+    'Domstolshandlingarna från 1989, kriminalvårdens eller polisens uppgifter (en uppmätt längd från ett gripande eller konfrontationen 1988), eller förundersökningen. Tills dess räknas hans längd som en given mans.',
   ),
   coat_prob: tx(
     'The case file: a count of witnesses who described a long coat and those who described a jacket.',

@@ -154,13 +154,6 @@
       "source": "the rest: 1 − q_coat"
     },
     {
-      "name": "height_witness_cm",
-      "value": 182.5,
-      "unit": "cm",
-      "label": "check",
-      "source": "most witnesses 180-185 (blog summary)"
-    },
-    {
       "name": "height_mean_cm",
       "value": 179,
       "unit": "cm",
@@ -173,13 +166,6 @@
       "unit": "cm",
       "label": "check",
       "source": "conscription register shows SDs 6.5-8.5; unclear it's height"
-    },
-    {
-      "name": "height_witness_error_cm",
-      "value": null,
-      "unit": "cm",
-      "label": "source needed",
-      "source": "eyewitness height-estimation research"
     }
   ],
   "presets": {
@@ -323,15 +309,15 @@
       "title": "Height matches",
       "applies_to": "shared",
       "set": "A",
-      "description": "Most witnesses put the killer’s height in a range (blog summary; check against police compiled descriptions). Andersson’s and Engström’s heights are known; Pettersson’s is not (assumed in range).",
+      "description": "Six scene witnesses gave the gunman's height as a number or range (police interviews, wpu.nu): from '170-180 cm' to '180-190cm', about 180 cm on average. Andersson's and Engström's heights are known from their own statements; Pettersson's is not.",
       "inputs": [],
-      "formula": "Simple: LR = 1 / [Φ((max−μ)/σ) − Φ((min−μ)/σ)], μ and σ for men’s heights. Planned: LR = N(mid; h, σ_w) / N(mid; μ, √(σ²+σ_w²)), mid = the middle of the range, so a little outside loses a little and far outside loses a lot.",
+      "formula": "As for age. Per witness: the number or the middle of the range, with error σ = height_witness_mean_error × √(π/2). The witnesses share part of their error (same street, same man): own error = their spread (height_witness_disagreement_sd), the rest shared; together a bell curve around the average of what they said, with SD σ_c. Men's heights are a bell curve N(m, s), so a given male's average fit is exactly σ_c/√(σ_c²+s²) × exp(−(μ−m)²/(2(σ_c²+s²))). Likelihood = the curve at his height ÷ that average. Height not known: 1, counted as a given male.",
       "lr": {
-        "Andersson": 3.8,
-        "Engstrom": 3.8,
-        "Pettersson": "3.8 (assumed)"
+        "Andersson": 1.04,
+        "Engstrom": 1.33,
+        "Pettersson": "1 (height not known)"
       },
-      "comment": "Andersson is just outside the range; given the full factor provisionally. Allow for shoes and running posture. Check Leif GW Persson's claim that technical evidence matched Andersson's height.",
+      "comment": "Witnesses tend to underestimate tall people and overestimate short ones, so a tall gunman may have been described as shorter. Allow for shoes and running posture. Check Leif GW Persson's claim that technical evidence matched Andersson's height.",
       "overlaps": [],
       "sources": [],
       "status": "computed (provisional)"

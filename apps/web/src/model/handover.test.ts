@@ -6,6 +6,8 @@ import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
 import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
 import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+import { normalPdf } from '@repo/math'
+import { heightCalc, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage } from './height'
 
 /** Inputs plus the values calculated from them (illegal .357s), as evaluate uses them. */
 const v = m.derive!(valuesOf(m))
@@ -15,7 +17,7 @@ describe('handover model', () => {
   it('reads all 41 items, 8 hypotheses and every parameter from evidence.json', () => {
     expect(m.items).toHaveLength(41)
     expect(m.hypotheses).toHaveLength(8)
-    expect(m.inputs.map((i) => i.id)).toContain('height_witness_error_cm')
+    expect(m.inputs.map((i) => i.id)).toContain('height_witness_mean_error')
   })
 
   const facts = (vals: Record<string, number>) =>
@@ -149,15 +151,43 @@ describe('handover model', () => {
     expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.21, 2)
   })
 
-  it('height, simple version: an unknown man falls in 180–185 about 26% of the time (LR ≈ 3.8)', () => {
+  it('height, like age: Andersson (185) ≈ 1.04, Engström (182) ≈ 1.33, Pettersson (not known) exactly 1, a given male 1', () => {
     const t = m.items.find((i) => i.id === 'height')!.breakdown!(v)
-    expect(1 / valueOf(t.someone_else_lone)).toBeCloseTo(3.8, 1)
+    expect(valueOf(t.andersson_alone)).toBeCloseTo(1.04, 2)
+    expect(valueOf(t.andersson_hired)).toBeCloseTo(1.04, 2)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.33, 2)
+    expect(valueOf(t.pettersson_alone)).toBe(1)
+    expect(valueOf(t.someone_else_lone)).toBe(1)
+    expect(heightWitnessesCombined(v).centre).toBeCloseTo(179.83, 2)
+    expect(v.height_witness_disagreement_sd).toBeCloseTo(3.7, 2)
+  })
+
+  it('height: a given male averages exactly 1 (integrated over men’s heights)', () => {
+    for (const x of [v, { ...v, height_witness_mean_error: 3, height_mean_cm: 175, height_sd_cm: 8 }]) {
+      let area = 0
+      for (let h = 120; h < 240; h += 0.01) area += heightFit(h, x) * normalPdf(h, x.height_mean_cm, x.height_sd_cm) * 0.01
+      expect(area).toBeCloseTo(menHeightFitAverage(x), 8)
+      let ratio = 0
+      for (let h = 120; h < 240; h += 0.01) ratio += (heightFit(h, x) / menHeightFitAverage(x)) * normalPdf(h, x.height_mean_cm, x.height_sd_cm) * 0.01
+      expect(ratio).toBeCloseTo(1, 8)
+    }
+  })
+
+  it('the height tree works out the same likelihood as the model', () => {
+    for (const s of ['andersson', 'engstrom'] as const) {
+      for (const x of [v, { ...v, height_witness_mean_error: 9, height_witness_disagreement_sd: 20 }]) {
+        const own = heightCalc(x, s)!
+        const parts = evaluateTrees(own.parts, x)
+        expect(evaluateChain(own.chain, x, refsFrom(parts)).value).toBeCloseTo(heightLikelihood(x, s), 10)
+      }
+    }
+    expect(heightCalc(v, 'pettersson')).toBeUndefined()
   })
 
   it('Andersson comes out on top, and more untested guns lower him', () => {
     const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
     const best = a(v)
-    expect(best).toBeGreaterThan(0.99)
+    expect(best).toBeGreaterThan(0.98)
     expect(a({ ...v, untested_licensed_357: 20 })).toBeLessThan(best)
   })
 })

@@ -6,6 +6,7 @@
 import { tx, type Text } from '../i18n'
 import { sampleSd } from '@repo/math'
 import { WITNESS_AGES } from './witnessAges'
+import { WITNESS_HEIGHTS, heightCentre } from './witnessHeights'
 import { witnessCentre } from '../model/age'
 
 export interface ItemSv {
@@ -69,13 +70,8 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     sourceSv: 'andel män ute en februarikväll som bar en lång mörk rock; rocken var vanligast, så den säger lite',
   },
   q_jacket: { label: tx('Share of men out that night wearing a padded jacket', 'Andel män ute den kvällen som bar en vadderad jacka'), sourceSv: 'resten: 1 − andelen med rock' },
-  height_witness_cm: { label: tx('Height according to the witnesses', 'Längd enligt vittnena'), sourceSv: 'de flesta vittnen 180–185 (bloggsammanfattning)' },
   height_mean_cm: { label: tx('Mean height, men born 1940–55', 'Medellängd, män födda 1940–55'), sourceSv: 'män födda ~1940–1955; hittades inte' },
   height_sd_cm: { label: tx('How much men’s heights vary (SD)', 'Hur mycket mäns längd varierar (SD)'), sourceSv: 'mönstringsregistret visar SD 6,5–8,5; oklart om det är längd' },
-  height_witness_error_cm: {
-    label: tx('How far off witnesses’ height estimates usually are', 'Hur mycket vittnens längdbedömningar brukar slå fel'),
-    sourceSv: 'forskning om vittnens längdbedömningar',
-  },
 }
 
 /**
@@ -282,28 +278,37 @@ export const EXTRA_PARAMS: {
     source: tx('Flashback post, 11 Jan 2023: on the board 1982–1992. No document cited (issue #8).', 'Inlägg på Flashback, 11 jan 2023: i styrelsen 1982–1992. Ingen handling anges (ärende #8).'),
   },
   {
-    id: 'height_range_min',
-    label: tx('Witness height range, from', 'Vittnenas längdspann, från'),
-    value: 180,
+    id: 'height_witness_mean_error',
+    label: tx('How far off a witness is about height, on average', 'Hur fel ett vittne har om längd, i snitt'),
+    value: 6,
     unit: 'cm',
-    status: 'check',
-    source: tx('Handover §9: most witnesses 180–185 (blog summary).', 'Överlämningen §9: de flesta vittnen 180–185 (bloggsammanfattning).'),
+    status: 'rough',
+    source: tx(
+      'Crowds guessing people’s heights from photos are off by about 6.3 cm on average, even after averaging many guesses (Dutta et al., arXiv 2009.07828). A single witness at night, under stress, likely does worse, so this is on the low side. Tall people tend to be underestimated and short people overestimated (Flin & Shepherd 1986, in Meissner, Sporer & Schooler 2007). As a bell curve, the SD is this × √(π/2).',
+      'Folk som gissar längd utifrån foton har i snitt omkring 6,3 cm fel, även när många gissningar slås ihop (Dutta m.fl., arXiv 2009.07828). Ett enskilt vittne en mörk kväll, under stress, har troligen mer fel, så det här är i underkant. Långa personer underskattas ofta och korta överskattas (Flin & Shepherd 1986, i Meissner, Sporer & Schooler 2007). Som klockkurva är SD detta × √(π/2).',
+    ),
   },
   {
-    id: 'height_range_max',
-    label: tx('Witness height range, to', 'Vittnenas längdspann, till'),
-    value: 185,
+    id: 'height_witness_disagreement_sd',
+    label: tx('How much the witnesses disagree with each other about height (SD)', 'Hur mycket vittnena skiljer sig från varandra om längd (SD)'),
+    value: Math.round(sampleSd(WITNESS_HEIGHTS.map(heightCentre)) * 100) / 100,
     unit: 'cm',
-    status: 'check',
-    source: tx('As above.', 'Som ovan.'),
+    status: 'sourced',
+    source: tx(
+      'The SD of what the six witnesses said (a range: its middle), from their statements on wpu.nu. This is the part of each witness’s error that is their own; the rest they share.',
+      'SD för vad de sex vittnena sa (ett spann: dess mitt), från deras förhör på wpu.nu. Det är den del av varje vittnes fel som är deras egen; resten delar de.',
+    ),
   },
   {
     id: 'andersson_height_cm',
     label: tx('Andersson’s height', 'Anderssons längd'),
-    value: 186,
+    value: 185,
     unit: 'cm',
-    status: 'check',
-    source: tx('Handover §6 (case-file summaries).', 'Överlämningen §6 (sammanfattningar av förundersökningen).'),
+    status: 'sourced',
+    source: tx(
+      'His own statements to the police (IVA 16636-C, 1994; IVA 16636-D, 1995); SOU 1999:88, p. 254: “omkring 185 cm”. The wpu.nu biography says 186, with no source.',
+      'Hans egna uppgifter till polisen (IVA 16636-C, 1994; IVA 16636-D, 1995); SOU 1999:88, s. 254: ”omkring 185 cm”. Biografin på wpu.nu säger 186, utan källa.',
+    ),
   },
   {
     id: 'engstrom_height_cm',
@@ -319,7 +324,10 @@ export const EXTRA_PARAMS: {
     value: NaN,
     unit: 'cm',
     status: 'needed',
-    source: tx('Not found; assumed in range (handover §8).', 'Hittades inte; antas inom spannet (överlämningen §8).'),
+    source: tx(
+      'Not found. Until it is, his height counts as a given male’s (factor 1). One witness, Göte Forsgren, put him at about 185 cm (1989).',
+      'Hittades inte. Tills den hittas räknas hans längd som en given mans (faktor 1). Ett vittne, Göte Forsgren, uppskattade honom till omkring 185 cm (1989).',
+    ),
   },
   {
     id: 'andersson_wore_coat',
@@ -477,12 +485,9 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     pettersson: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
   },
   height: {
-    andersson: tx('Witnesses estimated the killer’s height. His height is counted as fitting for now.', 'Vittnena bedömde gärningsmannens längd. Hans längd räknas som att den stämmer tills vidare.'),
-    engstrom: tx(
-      'Witnesses estimated the killer’s height. He gave his own height; it is counted as fitting for now.',
-      'Vittnena bedömde gärningsmannens längd. Han uppgav själv sin längd; den räknas som att den stämmer tills vidare.',
-    ),
-    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it is assumed to fit.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd och antas stämma.'),
+    andersson: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
+    engstrom: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
+    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it counts as a given male’s.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd, så den räknas som en given mans.'),
   },
   clothing: {
     andersson: tx('Most witnesses saw a dark coat. What he wore that night is not known yet.', 'De flesta vittnen såg en mörk rock. Vad han bar den kvällen är inte känt än.'),
@@ -625,11 +630,11 @@ export const ITEM_SV: Record<string, ItemSv> = {
   height: {
     title: 'Längden stämmer',
     description:
-      'De flesta vittnen bedömde gärningsmannens längd till ett spann (bloggsammanfattning; kontrollera mot polisens sammanställning). Anderssons och Engströms längder är kända; Petterssons inte (antas inom spannet).',
+      'Sex vittnen på platsen angav gärningsmannens längd som ett tal eller spann (polisförhör, wpu.nu): från ”170-180 cm” till ”180-190cm”, i snitt omkring 180 cm. Anderssons och Engströms längder är kända från deras egna uppgifter; Petterssons inte.',
     formula:
-      'Enkel: LR = 1 / [Φ((max−μ)/σ) − Φ((min−μ)/σ)], μ och σ för mäns längd. Planerad: LR = N(mitt; h, σ_w) / N(mitt; μ, √(σ²+σ_w²)), mitt = spannets mitt, så att lite utanför kostar lite och långt utanför mycket.',
+      'Som för ålder. Per vittne: talet eller spannets mitt, med felet σ = height_witness_mean_error × √(π/2). Vittnena delar en del av sitt fel (samma gata, samma man): eget fel = deras spridning (height_witness_disagreement_sd), resten delat; tillsammans en klockkurva kring snittet av vad de sa, med SD σ_c. Mäns längd är en klockkurva N(m, s), så en given mans genomsnittliga passform är exakt σ_c/√(σ_c²+s²) × exp(−(μ−m)²/(2(σ_c²+s²))). Rimlighet = kurvan vid hans längd ÷ det genomsnittet. Okänd längd: 1, räknas som en given man.',
     comment:
-      'Andersson ligger strax utanför spannet; får full faktor tills vidare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
+      'Långa personer underskattas ofta av vittnen och korta överskattas, så en lång gärningsman kan ha beskrivits som kortare. Ta hänsyn till skor och löphållning. Kontrollera Leif GW Perssons påstående att teknisk bevisning matchade Anderssons längd.',
   },
   clothing: {
     title: 'Klädsel (rock eller jacka)',
