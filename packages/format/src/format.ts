@@ -28,6 +28,12 @@ export interface Format {
    * significant figures, trailing zeros dropped ("1.006", "0.002079", "16.2"), so a small addition still shows.
    */
   count: (x: number) => string
+  /** Whole numbers exactly ("8,358,139"), others to three significant figures ("1.25"); the language's separators. */
+  sig3: (x: number) => string
+  /** Rounded to a number of decimals, trailing zeros dropped ("40.5", "40"); the language's decimal mark. */
+  round: (x: number, decimals: number) => string
+  /** An input as typed, large whole numbers grouped so they read ("550,000"; "0.01" as typed). */
+  typed: (x: number) => string
 }
 
 /** Number formats for one language. Swedish uses a decimal comma, space-grouped thousands and "96,18 %". */
@@ -100,7 +106,11 @@ export function makeFormat(lang: Lang): Format {
     const s = String(r)
     return dec(s.includes('.') ? s : `${s}.0`)
   }
-  return { pct, num, frac, factor, likelier, value, chance, times, count }
+  const locale = lang === 'sv' ? 'sv-SE' : 'en-GB'
+  const sig3 = (x: number) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString(locale)
+  const round = (x: number, decimals: number) => dec(String(Math.round(x * 10 ** decimals) / 10 ** decimals))
+  const typed = (x: number) => (!Number.isFinite(x) ? '' : Number.isInteger(x) && Math.abs(x) >= 10000 ? x.toLocaleString(locale) : value(x))
+  return { pct, num, frac, factor, likelier, value, chance, times, count, sig3, round, typed }
 }
 
 /** Parse a typed number; accepts a decimal comma and spaces between digit groups. */

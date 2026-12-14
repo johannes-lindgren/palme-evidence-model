@@ -243,3 +243,23 @@ describe('beyond the largest number', () => {
     expect(en.factor(Number.MIN_VALUE)).toBe('÷∞')
   })
 })
+
+describe('sig3, round and typed', () => {
+  const en = makeFormat('en')
+  const sv = makeFormat('sv')
+  it('writes whole numbers exactly and others to three figures, in each language', () => {
+    expect(en.sig3(8358139)).toBe('8,358,139')
+    expect(en.sig3(1.2549)).toBe('1.25')
+    expect(sv.sig3(1.2549)).toBe('1,25')
+  })
+  it('rounds to decimals with the language’s mark', () => {
+    expect(en.round(40.46, 1)).toBe('40.5')
+    expect(sv.round(40.46, 1)).toBe('40,5')
+    expect(en.round(40, 2)).toBe('40')
+  })
+  it('groups large whole inputs only', () => {
+    expect(en.typed(550000)).toBe('550,000')
+    expect(en.typed(0.01)).toBe('0.01')
+    expect(en.typed(NaN)).toBe('')
+  })
+})

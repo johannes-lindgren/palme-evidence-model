@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { makeFormat } from '@repo/format'
 import { Box, Typography } from '@mui/material'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
@@ -13,7 +14,7 @@ export function Tex({ latex, display }: { latex: string; /** Full-size fractions
   return <Box component="span" dangerouslySetInnerHTML={{ __html: katex.renderToString(latex, { throwOnError: false, displayMode: display }) }} />
 }
 
-const defaultNumber = (x: number) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString('en-GB')
+const defaultNumber = makeFormat('en').sig3
 
 /**
  * A chain as one formula instead of boxes: the formula in symbols, under it what each symbol stands for

@@ -15,7 +15,7 @@ export const RefJumpContext = createContext<((id: string) => void) | undefined>(
 
 /** How this app writes calculation trees: translated labels, counts and probabilities, inputs. */
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
-  const { t, f, ui, lang } = useI18n()
+  const { t, f, ui } = useI18n()
   const onRef = useContext(RefJumpContext)
   // Whole counts exactly (483), others to four significant figures (1.006, 0.002079, 16.2),
   // with the language's separators: 14,000 / 14 000.
@@ -28,9 +28,9 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     if (unit === '357s') return ui.revolvers357(num(x))
     if (unit === 'attacks') return ui.attacks(num(x))
     if (unit === 'factor') return f.factor(x)
-    if (unit === 'years') return ui.years(String(Math.round(x * 100) / 100).replace('.', lang === 'sv' ? ',' : '.'))
+    if (unit === 'years') return ui.years(f.round(x, 2))
     // A step's multiplier: three significant figures, so × 1.25 is not shown as × 1.3.
-    if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : Number(x.toPrecision(3)).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
+    if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : f.sig3(x)
     return num(x)
   }
   // An input by id; the n of a share counted as x of n is shown as its own line, named after the share.
@@ -55,6 +55,6 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     refLabel: ui.goToDefinition,
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     // Whole numbers exactly (8,358,139, as in the inputs), others to three significant figures; the language's separators.
-    formulaNumber: (x) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB'),
+    formulaNumber: f.sig3,
   }
 }

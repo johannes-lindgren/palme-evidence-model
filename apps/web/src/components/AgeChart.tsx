@@ -55,7 +55,7 @@ export default function AgeChart({ values }: { values: Values }) {
   const line = theme.palette.primary.main
   const years = (a: number) =>
     f
-      .num(Math.round(a * 10) / 10)
+      .round(a, 1)
       .replace(/([.,]\d*?)0+$/, '$1')
       .replace(/[.,]$/, '')
 

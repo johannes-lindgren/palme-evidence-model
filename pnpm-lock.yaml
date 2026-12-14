@@ -264,6 +264,9 @@ importers:
       '@repo/calc':
         specifier: workspace:*
         version: link:../calc
+      '@repo/format':
+        specifier: workspace:*
+        version: link:../format
       katex:
         specifier: ^0.19.1
         version: 0.19.1

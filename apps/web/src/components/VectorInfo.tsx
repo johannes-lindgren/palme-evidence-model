@@ -10,8 +10,8 @@ const LIST_UP_TO = 12
  * or, for a long table, how many entries and their total; and the table's source.
  */
 export default function VectorInfo({ v, format }: { v: Vector<Text>; format: (x: number, unit: string) => string }) {
-  const { t, ui, lang } = useI18n()
-  const n = (x: number) => x.toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
+  const { t, ui, f } = useI18n()
+  const n = f.count
   const source = (href: string) => (
     <Link href={href} target="_blank" rel="noopener" underline="hover" sx={{ ml: 0.5 }}>
       {ui.source}
