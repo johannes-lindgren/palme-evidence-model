@@ -1,4 +1,6 @@
 import { totalOf } from '@repo/calc'
+import { fillText } from '@repo/format'
+import { sharedResults } from './sharedCalcs'
 import { createContext, useContext } from 'react'
 import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
@@ -40,8 +42,10 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     const share = model.inputs.find((i) => i.total !== undefined && totalOf(i.id) === id)
     return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source }
   }
-  // A value named in a text as {id} is filled in from the current values, so the text follows an edit.
-  const fill = (s: string) => s.replace(/\{([a-z0-9_]+)\}/g, (m, id: string) => (id in values ? num(values[id]) : m))
+  // A value named in a text as {{id}} (an input) or {{tree_id}} (a shared calculation's result) is filled in from the
+  // current values, so the text follows an edit.
+  const nodes = sharedResults(model, values)
+  const fill = (s: string) => fillText(s, (id) => values[id] ?? nodes[id]?.value, f)
   return {
     label: (l) => fill(t(l)),
     format,
