@@ -59,7 +59,7 @@ export default function ProfileCard({ suspect }: { suspect: string }) {
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
       <PhotoBox suspect={suspect} />
       <Box sx={{ flex: 1 }}>
-        <Typography variant="h5" component="h2">
+        <Typography variant="h2" component="h3">
           {SUSPECT_NAME[suspect]}
         </Typography>
         <Table size="small" sx={{ mt: 1 }}>

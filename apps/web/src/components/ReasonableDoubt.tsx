@@ -353,7 +353,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         </Box>
       </Box>}
       {/* Every suspect against every bar. */}
-      <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700, mt: 3 }}>
+      <Typography variant="h4" component="h3" sx={{ mt: 3 }}>
         {ui.doubt.tableTitle}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 900 }}>

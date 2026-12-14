@@ -26,7 +26,20 @@ export default function Root() {
           primary: dark ? { main: '#ececec', contrastText: '#121212' } : { main: '#1f1f1f', contrastText: '#ffffff' },
           secondary: dark ? { main: '#9fb6da' } : { main: '#2c4a78' },
         },
-        components: { MuiLink: { defaultProps: { color: 'secondary' } } },
+        components: {
+          MuiLink: { defaultProps: { color: 'secondary' } },
+          // Dialog titles use h6 by default; keep them at the h3 size.
+          MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.35 } } },
+        },
+        // Report-sized headings: h2 for page sections, h3 for sections inside a suspect's tab, h4 for sub-headings.
+        typography: {
+          h1: { fontSize: '2rem', fontWeight: 600, lineHeight: 1.25 },
+          h2: { fontSize: '1.5rem', fontWeight: 600, lineHeight: 1.3 },
+          h3: { fontSize: '1.25rem', fontWeight: 600, lineHeight: 1.35 },
+          h4: { fontSize: '1.125rem', fontWeight: 600, lineHeight: 1.4 },
+          h5: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.45 },
+          h6: { fontSize: '1rem', fontWeight: 500, lineHeight: 1.5 },
+        },
         shape: { borderRadius: 8 },
       }),
     [dark],
