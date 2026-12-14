@@ -67,7 +67,7 @@ function CountOf({ label, x, n, onX, onN }: { label: string; x: number; n: numbe
   const a = x + 1
   const b = n - x + 1
   const ok = Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0
-  const pct = (p: number) => f.value(Math.round(p * 1000) / 10) + (lang === 'sv' ? ' %' : '%')
+  const pct = (p: number) => f.round(p * 100, 1) + (lang === 'sv' ? ' %' : '%')
   return (
     <Stack spacing={0.25} sx={{ alignItems: 'flex-end' }}>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
@@ -193,9 +193,16 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
     if (!Number.isFinite(v)) return ui.noValue
     if (i.total !== undefined) return `${f.value(v)} ${ui.countOf} ${f.value(values[totalOf(i.id)])}`
     // Large whole numbers get thousands separators, so 8358139 reads as 8,358,139.
-    return Number.isInteger(v) && Math.abs(v) >= 10000 ? v.toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB') : f.value(v)
+    return f.typed(v)
   }
   const value = (i: Input) => {
+    // A count, x of n: both numbers can be typed in.
+    if (setValue && i.total !== undefined)
+      return (
+        <>
+          <ValueEdit id={i.id} label={t(i.label)} values={values} /> {ui.countOf} <ValueEdit id={totalOf(i.id)} label={t(i.label)} values={values} />
+        </>
+      )
     if (!setValue || i.unit === '0/1' || i.total !== undefined) return <b>{i.unit && i.unit !== '0/1' ? `${written(i)} ${i.unit}` : written(i)}</b>
     return (
       <>
@@ -215,6 +222,16 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
       ))}
     </Typography>
   )
+}
+
+/** One input's value in a line of text: typed in place inside a SetValueContext provider, else bold text. */
+export function ValueEdit({ id, label, values }: { id: string; label: string; values: Values }) {
+  const { f, lang } = useI18n()
+  const setValue = useContext(SetValueContext)
+  const v = values[id]
+  const shown = f.typed(v)
+  if (!setValue) return <b>{shown}</b>
+  return <InlineNumber key={lang} label={label} value={v} shown={shown} onChange={(x) => setValue(id, x)} />
 }
 
 /** The parameter's information text. Read-only for now; editable once there is a backend. */

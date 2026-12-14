@@ -1,5 +1,6 @@
 import { tx } from '../i18n'
 import { handoverModel } from './handover'
+import { holdoutShare } from './holdout'
 import { normalCdf } from '@repo/math'
 import { leaf, rest } from './terms'
 import type { Model } from './types'
@@ -39,8 +40,8 @@ export const workedExample: Model = {
       breakdown:
         i.id === 'a_untested_gun'
           ? (v) => {
-              const kn = leaf(tx('Coincidence: k/N', 'Slump: k/N'), v.untested_licensed_357 / v.licensed_357_stockholm, {
-                input: ['untested_licensed_357', 'licensed_357_stockholm'],
+              const kn = leaf(tx('If innocent: an owner who holds out (q)', 'Om oskyldig: en ägare som håller sig undan (q)'), holdoutShare(v).mean, {
+                input: 'innocent_holdouts',
               })
               return { andersson_alone: leaf(tx('If guilty ≈ 1', 'Om skyldig ≈ 1'), 1), engstrom_alone: kn, someone_else_lone: kn }
             }

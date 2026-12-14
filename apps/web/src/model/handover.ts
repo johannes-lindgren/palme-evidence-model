@@ -8,9 +8,10 @@ import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHOR
 import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
-import { evaluateTrees, refsFrom } from '@repo/calc'
+import { evaluateTrees, refsFrom, totalOf } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { ammoCalc, ammoFactor } from './ammo'
+import { holdoutCalc, holdoutShare } from './holdout'
 import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
 import { and, leaf, or, rest, type Term } from './terms'
 import { REFERENCE } from './personGraph'
@@ -380,20 +381,22 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     })
   },
 
+  // How often an innocent owner holds out (q), measured on the other owners of the same list.
   a_untested_gun: (v) => {
-    const k = v.untested_licensed_357
-    const n = v.licensed_357_stockholm
-    const coincidence = leaf(tx('His gun happens to be among the k untested of N: k/N', 'Hans vapen råkar vara bland de k oprovskjutna av N: k/N'), k / n, {
-      input: ['untested_licensed_357', 'licensed_357_stockholm'],
+    const x = v.innocent_holdouts
+    const n = v[totalOf('innocent_holdouts')]
+    const holdout = leaf(tx('If innocent: he is the rare owner who holds out (q)', 'Om oskyldig: han är den ovanliga ägaren som håller sig undan (q)'), holdoutShare(v).mean, {
+      input: 'innocent_holdouts',
     })
     return each((h) => {
       if (isAndersson(h)) return leaf(tx('If guilty, his gun avoids the test and vanishes', 'Om skyldig undgår hans vapen provet och försvinner'), 1)
+      // Another owner did it: Andersson still held out innocently, and the killer's own gun got past the test.
       if (h === 'other_local_owner')
-        return and(tx('Coincidence × their own gun escaped the test', 'Slump × deras eget vapen undgick provet'), [
-          coincidence,
-          or(tx('Their gun escaped the test', 'Deras vapen undgick provet'), [
-            leaf(tx('Among the other untested: (k−1)/N', 'Bland de andra oprovskjutna: (k−1)/N'), Math.max(k - 1, 0) / n, {
-              input: ['untested_licensed_357', 'licensed_357_stockholm'],
+        return and(tx('Andersson holds out innocently × the killer’s own gun got past the test', 'Andersson håller sig undan oskyldigt × gärningsmannens eget vapen tog sig förbi provet'), [
+          holdout,
+          or(tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'), [
+            leaf(tx('Among the other owners who held out: x/n', 'Bland de andra ägarna som höll sig undan: x/n'), n > 0 ? x / n : 0, {
+              input: 'innocent_holdouts',
             }),
             and(tx('Handed in by the killer, then wrongly cleared', 'Inlämnat av gärningsmannen, sedan felaktigt avskrivet'), [
               leaf(tx('The killer hands in the gun he used', 'Gärningsmannen lämnar in vapnet han använde'), v.killer_hands_in_gun, { input: 'killer_hands_in_gun' }),
@@ -401,7 +404,7 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
             ]),
           ]),
         ])
-      return coincidence
+      return holdout
     })
   },
 
@@ -490,7 +493,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   ],
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_wore_coat', 'engstrom_wore_coat', 'pettersson_wore_coat'],
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
-  a_untested_gun: ['killer_hands_in_gun'],
+  a_untested_gun: ['innocent_holdouts', 'killer_hands_in_gun'],
   a_ammo: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
@@ -549,11 +552,12 @@ export const handoverModel: Model = {
   start: (hypId, v) => startChain(hypId, v, items),
   tree: TREE,
   treeFor,
-  formulaCards: ['a_ammo'],
+  formulaCards: ['a_untested_gun', 'a_ammo'],
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
     if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
     if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc(v)
+    if (itemId === 'a_untested_gun' && who === 'andersson') return holdoutCalc(v)
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
     return undefined
   },

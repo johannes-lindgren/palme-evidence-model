@@ -20,17 +20,17 @@ En siffra på ungefär 35 000 vapen utan giltig licens saknar källa och använd
   licensed_357_stockholm: tx(
     `483 is the police's list of revolvers in Stockholm county to be test-fired in 1990–91 (620), minus the ones that could not have fired the murder bullets: 75 of the wrong type or calibre, 44 with a barrel shorter than three inches, and 18 that were registered twice. 620 − 75 − 44 − 18 = 483. Barrels shorter than four inches leave a mark on the bullet that the murder bullets do not have. Source: SOU 1999:88, pp. 152 and 203.
 
-The earlier value, 650, came from an enthusiast site. It is the number of all registered revolvers in Stockholm county in 1986, of every make and calibre (SOU 1999:88, p. 153, footnote 20, quoting the police's 1994 offender profile). Most of those could not have fired the bullets, so 650 made N too large, k/N too small and the evidence against Andersson too strong.
+The earlier value, 650, came from an enthusiast site. It is the number of all registered revolvers in Stockholm county in 1986, of every make and calibre (SOU 1999:88, p. 153, footnote 20, quoting the police's 1994 offender profile). Most of those could not have fired the bullets, so 650 made the list too long, the share of innocent owners who held out too small and the evidence against Andersson too strong.
 
 A 1988 police memo gives “ca 500-600” legal revolvers of the relevant type in the county (p. 202). The commission adds that there is no reliable count (p. 153).
 
-The number of untested guns, k, has to be counted from the same list.`,
+The innocent owners who held out (0 of the 482 others) are counted from the same list.`,
     `483 är polisens lista över revolvrar i Stockholms län som skulle provskjutas 1990–91 (620), minus de som inte kan ha avfyrat kulorna: 75 av fel typ eller kaliber, 44 med en pipa kortare än tre tum och 18 som var dubbelregistrerade. 620 − 75 − 44 − 18 = 483. Pipor kortare än fyra tum lämnar ett spår på kulan som mordkulorna saknar. Källa: SOU 1999:88, s. 152 och 203.
 
-Det tidigare värdet, 650, kom från en entusiastsajt. Det är antalet registrerade revolvrar i Stockholms län 1986, av alla fabrikat och kalibrar (SOU 1999:88, s. 153, fotnot 20, som citerar polisens gärningsmannaprofil från 1994). De flesta av dem kan inte ha avfyrat kulorna, så 650 gjorde N för stort, k/N för litet och bevisningen mot Andersson för stark.
+Det tidigare värdet, 650, kom från en entusiastsajt. Det är antalet registrerade revolvrar i Stockholms län 1986, av alla fabrikat och kalibrar (SOU 1999:88, s. 153, fotnot 20, som citerar polisens gärningsmannaprofil från 1994). De flesta av dem kan inte ha avfyrat kulorna, så 650 gjorde listan för lång, andelen oskyldiga ägare som höll sig undan för liten och bevisningen mot Andersson för stark.
 
 En PM från polisen 1988 anger ”ca 500-600” legala revolvrar av aktuell typ i länet (s. 202). Kommissionen tillägger att det saknas säkra uppgifter om antalet (s. 153).
 
-Antalet oprovskjutna vapen, k, måste räknas från samma lista.`,
+De oskyldiga ägare som höll sig undan (0 av de 482 andra) räknas från samma lista.`,
   ),
 }

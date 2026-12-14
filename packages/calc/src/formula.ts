@@ -28,6 +28,8 @@ export type Expr =
   /** Terms, each added or taken away; the first is always added. */
   | { kind: 'sum'; terms: { x: Expr; minus?: boolean }[] }
   | { kind: 'square'; x: Expr }
+  /** The mean of the Beta distribution of a share counted as x of n: Beta(x + 1, n − x + 1), whose mean is (x + 1) ÷ (n + 2). */
+  | { kind: 'betaMean'; x: Expr; n: Expr }
   | { kind: 'sqrt'; x: Expr }
 
 /** A variable of a formula: an input, or another tree's result. */
@@ -81,17 +83,24 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
   for (const s of r.steps as StepResult<unknown>[]) {
     const step = s.step
     const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
-    if (step.op === 'start') e = leaf(step.value, used, each)
+    if (step.op === 'start') e = s.ref?.result && !s.ref.oneMinus && !s.off ? formulaOf(s.ref.result, each) : leaf(step.value, used, each)
     else if (step.op === 'beta') {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!
-      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1 }
-      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2 }
-      e = { kind: 'frac', num: [{ kind: 'sum', terms: [{ x }, { x: num(1) }] }], den: [{ kind: 'sum', terms: [{ x: n }, { x: num(2) }] }] }
+      // With where: the step's own symbols (x, n) and what each counts, so every drawing of it names them the same.
+      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1, ...(step.where && { symbol: 'x', title: step.where.x }) }
+      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2, ...(step.where && { symbol: 'n', title: step.where.n }) }
+      e = { kind: 'betaMean', x, n }
     }
     else if (step.op === 'sum') {
       const parts = (s.branches ?? []).map((b) => ({ x: formulaOf(b, each), minus: b.chain.negate }))
       e = parts.length === 1 && !parts[0].minus ? parts[0].x : { kind: 'sum', terms: parts }
+    } else if (step.op === 'product') {
+      const parts = (s.branches ?? []).map((b) => formulaOf(b, each))
+      e = parts.length === 1 ? parts[0] : { kind: 'frac', num: parts, den: [] }
+    } else if (step.op === 'share') {
+      const parts = (s.branches ?? []).map((b) => formulaOf(b, each))
+      e = { kind: 'frac', num: [parts[0]], den: [{ kind: 'sum', terms: parts.map((x) => ({ x })) }] }
     } else if (step.op === 'average') {
       const of = vectorVar(step.over)
       e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }), n: step.over.entries.length }
@@ -147,6 +156,7 @@ export function variablesOf(e: Expr): Var[] {
       if (x.body) walk(x.body)
     } else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
+    else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
   }
   walk(e)
   return out
@@ -157,6 +167,8 @@ export interface LatexLeaves {
   variable: (v: Var) => string
   /** Defaults to three significant figures. */
   number?: (x: number) => string
+  /** Also write what a mean comes to: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). Off on a chip, where room is short. */
+  closedForm?: boolean
 }
 
 const defaultNumber = (x: number) => String(Number(x.toPrecision(3)))
@@ -166,7 +178,7 @@ const paren = (s: string) => `\\left(${s}\\right)`
 
 /** The expression in LaTeX, with as few brackets as it needs. */
 export function toLatex(e: Expr, leaves: LatexLeaves): string {
-  const { variable, number = defaultNumber } = leaves
+  const { variable, number = defaultNumber, closedForm } = leaves
   const go = (x: Expr): string => {
     switch (x.kind) {
       case 'num':
@@ -185,6 +197,13 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return `${power(x.x)}^{2}`
       case 'sqrt':
         return `\\sqrt{${go(x.x)}}`
+      case 'betaMean': {
+        const one: Expr = num(1)
+        const a = go({ kind: 'sum', terms: [{ x: x.x }, { x: one }] })
+        const b = go({ kind: 'sum', terms: [{ x: x.n }, { x: x.x, minus: true }, { x: one }] })
+        const mean = `\\mathbb{E}\\left[\\mathrm{Beta}\\left(${a},\\ ${b}\\right)\\right]`
+        return closedForm ? `${mean} = ${go({ kind: 'frac', num: [{ kind: 'sum', terms: [{ x: x.x }, { x: one }] }], den: [{ kind: 'sum', terms: [{ x: x.n }, { x: num(2) }] }] })}` : mean
+      }
       case 'const':
         return x.tex
       case 'each': {
@@ -234,4 +253,50 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
   let n = 0
   for (const v of vars) out.set(varKey(v), symbols[v.id] ?? v.symbol ?? `x_{${++n}}`)
   return out
+}
+
+/**
+ * An operation's short name, for its chip: the operator alone, without its inputs. The rule for every operator:
+ * the chip gives the short name, the formula view the operator applied to its inputs, and only the operators
+ * dialog its identity (what it equals).
+ */
+export function chipLatex(e: Expr): string | undefined {
+  if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
+  return undefined
+}
+
+/** The counted share in symbols, as every drawing of it writes it: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). For the legend. */
+export const countedShareLatex = (): string => {
+  const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, value: NaN, symbol })
+  return toLatex({ kind: 'betaMean', x: v('x'), n: v('n') }, { variable: (x) => x.symbol!, closedForm: true })
+}
+
+/** The value of a constant expression (numbers, constants, sums, fractions, roots). */
+function constValue(e: Expr): number {
+  switch (e.kind) {
+    case 'num':
+    case 'const':
+      return e.value
+    case 'oneMinus':
+      return 1 - constValue(e.x)
+    case 'sum':
+      return e.terms.reduce((s, t) => (t.minus ? s - constValue(t.x) : s + constValue(t.x)), 0)
+    case 'frac':
+      return e.num.reduce((p, x) => p * constValue(x), 1) / e.den.reduce((p, x) => p * constValue(x), 1)
+    case 'square':
+      return constValue(e.x) ** 2
+    case 'sqrt':
+      return Math.sqrt(constValue(e.x))
+    default:
+      throw new Error(`not a constant: ${e.kind}`)
+  }
+}
+
+/**
+ * A constant operand (√(π/2), 1 − 1/7) from its expression: its value and its LaTeX both from the AST, so the
+ * two cannot disagree. Bracketed when it is a sum, so it reads right as a factor.
+ */
+export function constantOf(e: Expr): { constant: number; tex: string } {
+  const tex = toLatex(e, { variable: () => '?' })
+  return { constant: constValue(e), tex: e.kind === 'sum' || e.kind === 'oneMinus' ? `\\left(${tex}\\right)` : tex }
 }

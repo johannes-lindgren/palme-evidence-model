@@ -4,8 +4,9 @@ import { handoverModel as m, leavesOf } from './handover'
 import { valueOf } from './terms'
 import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
+import { holdoutFactor, holdoutShare } from './holdout'
 import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
-import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+import { evaluateChain, evaluateTrees, offKey, refsFrom } from '@repo/calc'
 import { normalPdf } from '@repo/math'
 import { heightCalc, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage } from './height'
 
@@ -137,18 +138,21 @@ describe('handover model', () => {
     expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
-  it('clothing: while we do not know what anyone wore (w = q_coat), every suspect scores exactly 1', () => {
+  it('clothing: where we do not know what he wore (w = q_coat, Andersson), the suspect scores exactly 1', () => {
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
-    for (const h of ['andersson_alone', 'andersson_hired', 'engstrom_alone', 'pettersson_alone']) expect(valueOf(t[h])).toBeCloseTo(1, 9)
+    for (const h of ['andersson_alone', 'andersson_hired']) expect(valueOf(t[h])).toBeCloseTo(1, 9)
+    // Engström wore a coat (w = 0.95), Pettersson probably a jacket (w = 0.4): (w·k + 1−w) / (q·k + 1−q), with k = 4.
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo((0.95 * 4 + 0.05) / (0.8 * 4 + 0.2), 9)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo((0.4 * 4 + 0.6) / (0.8 * 4 + 0.2), 9)
   })
 
-  it('clothing (c = 0.85 from the witnesses alone, q_coat 0.8): a coat gives k/(q·k + 1−q) ≈ 1.20, a jacket 1/(q·k + 1−q) ≈ 0.21', () => {
-    const k = 0.85 / 0.15
+  it('clothing (c = 0.8 from the witnesses alone, q_coat 0.8): a coat gives k/(q·k + 1−q) ≈ 1.18, a jacket 1/(q·k + 1−q) ≈ 0.29', () => {
+    const k = 0.8 / 0.2
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!({ ...v, engstrom_wore_coat: 1, pettersson_wore_coat: 0 })
     expect(valueOf(t.engstrom_alone)).toBeCloseTo(k / (0.8 * k + 0.2), 9)
-    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.2, 1)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.18, 2)
     expect(valueOf(t.pettersson_alone)).toBeCloseTo(1 / (0.8 * k + 0.2), 9)
-    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.21, 2)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.29, 2)
   })
 
   it('height, like age: Andersson (185) ≈ 1.04, Engström (182) ≈ 1.33, Pettersson (not known) exactly 1, a given male 1', () => {
@@ -184,11 +188,35 @@ describe('handover model', () => {
     expect(heightCalc(v, 'pettersson')).toBeUndefined()
   })
 
-  it('Andersson comes out on top, and more untested guns lower him', () => {
+  it('Andersson comes out on top, and more innocent owners holding out lower him', () => {
     const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
     const best = a(v)
     expect(best).toBeGreaterThan(0.98)
-    expect(a({ ...v, untested_licensed_357: 20 })).toBeLessThan(best)
+    expect(a({ ...v, innocent_holdouts: 19 })).toBeLessThan(best)
+  })
+
+  it('the gun in plain counts is the model’s own maths: Andersson against an illegal .357, from the weapon type and the untested gun', () => {
+    const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), m.derive!(v))
+    const share = (items: string[]) => {
+      const p = evaluate(m, v, new Set(items)).posterior
+      return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
+    }
+    expect(facts.competing_guns.value).toBeCloseTo(1, 1)
+    // The untested gun switched off: every gun counts the same.
+    const off = evaluateTrees(m.facts!.flatMap((s) => s.trees), { ...m.derive!(v), [offKey('a_untested_gun')]: 1 })
+    expect(off.gun_with_holdout.value).toBeCloseTo(share(['weapon_type']), 12)
+    expect(facts.gun_with_holdout.value).toBeCloseTo(share(['weapon_type', 'a_untested_gun']), 12)
+    expect(facts.gun_with_holdout.value).toBeGreaterThan(0.99)
+  })
+
+  it('untested gun: q = (x + 1) / (n + 2) from 0 of 482 other owners, so ×484 for Andersson', () => {
+    expect(v.innocent_holdouts).toBe(0)
+    expect(v.innocent_holdouts_total).toBe(482)
+    expect(holdoutShare(v).mean).toBeCloseTo(1 / 484, 12)
+    expect(holdoutFactor(v)).toBeCloseTo(484, 9)
+    const t = m.items.find((i) => i.id === 'a_untested_gun')!.breakdown!(v)
+    expect(valueOf(t.andersson_alone)).toBe(1)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1 / 484, 12)
   })
 })
 
@@ -200,15 +228,15 @@ describe('worked example', () => {
   })
 
   it('matches a hand calculation', () => {
-    // Priors: A = 1/3640, E = 1/2000, rest. Gun: A 1, others 1/483. Height: named 1, other ≈ 0.2610.
+    // Priors: A = 1/3640, E = 1/2000, rest. Gun: A 1, others q = 1/484. Height: named 1, other ≈ 0.2610.
     const r = evaluate(workedExample, v)
     const pa = 1 / 3640
     const pe = 1 / 2000
     const po = 1 - pa - pe
     const share = 0.26096 // Φ(6/6.5) − Φ(1/6.5)
     const a = pa
-    const e = pe / 483
-    const o = (po / 483) * share
+    const e = pe / 484
+    const o = (po / 484) * share
     expect(r.posterior.andersson_alone).toBeCloseTo(a / (a + e + o), 3)
   })
 

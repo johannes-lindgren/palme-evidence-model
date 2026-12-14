@@ -35,7 +35,7 @@ export default function FactsSection({ model, values, onOpen }: { model: Model; 
           >
             {s.trees.map((tree) => (
               <NestRoot key={tree.id}>
-                <CalcTreeView result={results[tree.id]} ctx={ctx} />
+                <CalcTreeView result={results[tree.id]} ctx={{ ...ctx, folds: s.folds }} />
               </NestRoot>
             ))}
           </Box>

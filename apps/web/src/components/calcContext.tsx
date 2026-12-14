@@ -1,9 +1,12 @@
 import { totalOf } from '@repo/calc'
+import { fillText } from '@repo/format'
+import { sharedResults } from './sharedCalcs'
 import { createContext, useContext } from 'react'
-import type { ViewContext } from '@repo/calc-view'
+import type { Folds, ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
-import { ParamSummary } from './ParamField'
+import { ParamSummary, ValueEdit } from './ParamField'
+import { EvidenceControls } from './evidenceSwitch'
 import VectorInfo from './VectorInfo'
 
 /**
@@ -12,16 +15,17 @@ import VectorInfo from './VectorInfo'
  */
 export const RefJumpContext = createContext<((id: string) => void) | undefined>(undefined)
 
+/** The view's exceptions to which boxes start folded (a suspect's tree sets them from the model); none elsewhere. */
+export const FoldsContext = createContext<Folds>({})
+
 /** How this app writes calculation trees: translated labels, counts and probabilities, inputs. */
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
-  const { t, f, ui, lang } = useI18n()
+  const { t, f, ui } = useI18n()
   const onRef = useContext(RefJumpContext)
-  // Whole counts exactly (483), others to two significant figures (4.8, 16), with the language's
-  // separators: 14,000 / 14 000.
-  const num = (x: number) => {
-    const whole = Math.abs(x - Math.round(x)) < 1e-6
-    return (whole ? Math.round(x) : Number(x.toPrecision(2))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
-  }
+  const folds = useContext(FoldsContext)
+  // Whole counts exactly (483), others to four significant figures (1.006, 0.002079, 16.2),
+  // with the language's separators: 14,000 / 14 000.
+  const num = f.count
   const format = (x: number, unit: string): string => {
     if (unit === 'probability') return f.chance(x)
     if (unit === 'people') return ui.people(num(x))
@@ -30,9 +34,9 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     if (unit === '357s') return ui.revolvers357(num(x))
     if (unit === 'attacks') return ui.attacks(num(x))
     if (unit === 'factor') return f.factor(x)
-    if (unit === 'years') return ui.years(String(Math.round(x * 100) / 100).replace('.', lang === 'sv' ? ',' : '.'))
+    if (unit === 'years') return ui.years(f.round(x, 2))
     // A step's multiplier: three significant figures, so × 1.25 is not shown as × 1.3.
-    if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : Number(x.toPrecision(3)).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
+    if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : f.sig3(x)
     return num(x)
   }
   // An input by id; the n of a share counted as x of n is shown as its own line, named after the share.
@@ -42,12 +46,19 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     const share = model.inputs.find((i) => i.total !== undefined && totalOf(i.id) === id)
     return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source }
   }
+  // A value named in a text as {{id}} (an input) or {{tree_id}} (a shared calculation's result) is filled in from the
+  // current values, so the text follows an edit.
+  const nodes = sharedResults(model, values)
+  const fill = (s: string) => fillText(s, (id) => values[id] ?? nodes[id]?.value, f)
   return {
-    label: (l) => t(l),
+    label: (l) => fill(t(l)),
+    folds,
     format,
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
+    editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} />,
+    evidenceControls: (ids) => <EvidenceControls ids={ids} />,
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
@@ -55,6 +66,6 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     refLabel: ui.goToDefinition,
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     // Whole numbers exactly (8,358,139, as in the inputs), others to three significant figures; the language's separators.
-    formulaNumber: (x) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB'),
+    formulaNumber: f.sig3,
   }
 }

@@ -276,11 +276,15 @@ describe('refsFrom', () => {
   const refs = refsFrom(evaluateTrees(trees, values))
 
   it('looks up a tree’s result with its title and symbol', () => {
-    expect(refs('a')).toEqual({ value: 8, unit: 'guns', title: 'A', symbol: 'A' })
+    expect(refs('a')).toMatchObject({ value: 8, unit: 'guns', title: 'A', symbol: 'A' })
+    // With the tree's worked-out result, so a box that uses it can draw it as it is.
+    expect(refs('a').result?.value).toBe(8)
   })
 
   it('looks up a named step’s value', () => {
-    expect(refs('a_start')).toEqual({ value: 4, unit: 'guns', title: 'Start of A' })
+    expect(refs('a_start')).toMatchObject({ value: 4, unit: 'guns', title: 'Start of A' })
+    // With the chain up to that step, titled by it.
+    expect(refs('a_start').result).toMatchObject({ value: 4, chain: { title: 'Start of A' } })
   })
 
   it('refuses an id it cannot find', () => {

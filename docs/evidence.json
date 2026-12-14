@@ -98,13 +98,6 @@
       "source": "SOU 1999:88, pp. 152 and 203: 620 on the police test-firing list, minus 75 of the wrong type or calibre, 44 with a barrel under three inches and 18 registered twice"
     },
     {
-      "name": "untested_licensed_357",
-      "value": 1,
-      "unit": "",
-      "label": "check",
-      "source": "claim 'only one' disputed by Gunnar Wall; test 1-20"
-    },
-    {
       "name": "illegal_357_stockholm",
       "value": 10,
       "unit": "",
@@ -134,10 +127,10 @@
     },
     {
       "name": "coat_prob",
-      "value": 0.85,
+      "value": 0.8,
       "unit": "",
-      "label": "guess",
-      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common), 0.83-0.91; needs police count of coat vs jacket witnesses"
+      "label": "rough estimate",
+      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common); from a tally of the witnesses' descriptions of the killer's clothing (coat against jacket) on the witnesses' pages at wpu.nu"
     },
     {
       "name": "q_coat",
@@ -373,14 +366,8 @@
       "title": "His .357 was never test-fired and vanished",
       "applies_to": ["Andersson"],
       "set": "A",
-      "description": "Registered owner of a Smith & Wesson .357 Magnum. Ignored two reminders to have it test-fired (January and May 1990); the investigation only noted in August 1993 that it was untested; never recovered; not seen after the murder. The 1999 Review Commission described an inner-city man who had disposed of a never-recovered revolver of the murder type. Claim: his was the only untested one (disputed by Gunnar Wall). He said he sold it in 1992 to a stranger, but the story changed between tellings (summer or autumn; Kungsträdgården or a café near Café Opera; the price; with 25 handloaded rounds), at a price well above what a dealer would pay, and police called it 'föga plausibel' (SOU 1999:88 pp. 253–258). He said it was in a bank box at the time of the murder; no check of that is recorded. He never named the buyer, up to 2007.",
+      "description": "Registered owner of a Smith & Wesson .357 Magnum. Ignored two reminders to have it test-fired (January and May 1990); the investigation only noted in August 1993 that it was untested; never recovered; not seen after the murder. The 1999 Review Commission described an inner-city man who had disposed of a never-recovered revolver of the murder type. Claim: his was the only untested one (from coverage of Jordås's 2024 book; disputed by Gunnar Wall). SvD (Mar 2025) says the narrower thing: his was the last revolver the police wanted to test-fire (SOU 1999:88 p. 204). He said he sold it in 1992 to a stranger, but the story changed between tellings (summer or autumn; Kungsträdgården or a café near Café Opera; the price; with 25 handloaded rounds), at a price well above what a dealer would pay, and police called it 'föga plausibel' (SOU 1999:88 pp. 253–258). He said it was in a bank box at the time of the murder; no check of that is recorded. He never named the buyer, up to 2007.",
       "inputs": [
-        {
-          "ref": "untested_licensed_357"
-        },
-        {
-          "ref": "licensed_357_stockholm"
-        },
         {
           "ref": "test_clearance_error"
         },
@@ -388,11 +375,11 @@
           "ref": "local_share_of_county"
         }
       ],
-      "formula": "If innocent, P(his gun among the k untested of N) ≈ k/N. If guilty ≈ 1. Other local owners need a wrong clearance (test error) or to be among the other untested guns. Local owners = licensed .357s × local share × share living alone.",
+      "formula": "Compares how often an owner keeps his licensed .357 from the test-firing to the end: if guilty, about always (1); if innocent, rarely (q). The other owners on the same list measure q: of the 482 other licensed .357s that could have fired the bullets, x = 0 held out, so q is Beta(x + 1, n − x + 1) with mean (x + 1)/(n + 2) ≈ 1/484, and the factor is 1/q. With only one gun on the list, not handing it in would still be evidence, but q would need another source. If another local owner did it, Andersson still held out innocently (q), and the killer’s own gun got past the test: among the other holdouts (x/n) or handed in and wrongly cleared.",
       "lr": {},
       "comment": "Drives almost the whole result. Bundles gun + ammunition + gun missing + never seen again. He lived nearby, so could fetch it after spotting Palme (whether he spotted Palme early enough is an open factor).",
       "overlaps": ["a_range_quit"],
-      "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD 2026 (add)"],
+      "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD Mar 2025, Mannen med revolvern (https://www.svd.se/story/mannen-med-revolvern)"],
       "status": "computed (provisional)"
     },
     {

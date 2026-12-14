@@ -23,6 +23,17 @@ export interface Format {
   chance: (p: number) => string
   /** How many times: "3.8", "39,000". */
   times: (x: number) => string
+  /**
+   * A count of things (people, guns), always as a decimal: whole counts exactly ("483", "14,000"), others to four
+   * significant figures, trailing zeros dropped ("1.006", "0.002079", "16.2"), so a small addition still shows.
+   */
+  count: (x: number) => string
+  /** Whole numbers exactly ("8,358,139"), others to three significant figures ("1.25"); the language's separators. */
+  sig3: (x: number) => string
+  /** Rounded to a number of decimals, trailing zeros dropped ("40.5", "40"); the language's decimal mark. */
+  round: (x: number, decimals: number) => string
+  /** An input as typed, large whole numbers grouped so they read ("550,000"; "0.01" as typed). */
+  typed: (x: number) => string
 }
 
 /** Number formats for one language. Swedish uses a decimal comma, space-grouped thousands and "96,18 %". */
@@ -78,14 +89,28 @@ export function makeFormat(lang: Lang): Format {
   const chance = (p: number) => {
     if (!Number.isFinite(p)) return '–'
     if (p <= 0) return percent('0')
-    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(sig2(1 / p))
+    // Under 1,000 to the whole number (1 in 484, as a sum written next to it gives), from there two figures (1 in 18,000).
+    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(1 / p < 999.5 ? Math.round(1 / p) : sig2(1 / p))
     if (p >= 1) return percent('100')
     if (p > 0.9999) return percent(`> ${dec('99.99')}`)
     // From 99.5%, so it is never rounded up to a certain-looking 100%.
     if (p >= 0.995) return percent(dec((p * 100).toFixed(2)))
     return percent(dec(String(Number((p * 100).toFixed(p < 0.1 ? 1 : 0)))))
   }
-  return { pct, num, frac, factor, likelier, value, chance, times }
+  const count = (x: number) => {
+    if (!Number.isFinite(x)) return '–'
+    if (Math.abs(x - Math.round(x)) < 1e-6) return group(x)
+    // Four significant figures, trailing zeros dropped, but at least one decimal (1.0, not 1, for 1.00001).
+    const r = Number(x.toPrecision(4))
+    if (Math.abs(r) >= 1000) return group(r)
+    const s = String(r)
+    return dec(s.includes('.') ? s : `${s}.0`)
+  }
+  const locale = lang === 'sv' ? 'sv-SE' : 'en-GB'
+  const sig3 = (x: number) => (Number.isInteger(x) ? x : Number(x.toPrecision(3))).toLocaleString(locale)
+  const round = (x: number, decimals: number) => dec(String(Math.round(x * 10 ** decimals) / 10 ** decimals))
+  const typed = (x: number) => (!Number.isFinite(x) ? '' : Number.isInteger(x) && Math.abs(x) >= 10000 ? x.toLocaleString(locale) : value(x))
+  return { pct, num, frac, factor, likelier, value, chance, times, count, sig3, round, typed }
 }
 
 /** Parse a typed number; accepts a decimal comma and spaces between digit groups. */

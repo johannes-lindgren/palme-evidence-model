@@ -2,8 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Box, Tooltip } from '@mui/material'
 import type { GraphOp, GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
-import { Column } from './CalcView'
-import { DisplayToggle } from './DisplayToggle'
+import { Column, offStyle } from './CalcView'
 import { Fork } from './Fork'
 import { GraphFormula } from './GraphFormula'
 import { TreeNode } from './node'
@@ -24,10 +23,8 @@ export interface GraphViewContext<L> {
   toggleLabel?: (open: boolean) => string
   /** Which folded nodes are open, kept by the caller (useGraphFolds), so a fork widens the branch that opens. */
   folds?: GraphFolds
-  /** A button in a node's top left corner, e.g. a switch that turns it off (node.off). */
-  actions?: (r: GraphResult<L>) => ReactNode
-  /** Switches in a node's top right corner, beside its fold chevron (e.g. on/off); shown on hover or focus. */
-  switches?: (r: GraphResult<L>) => ReactNode
+  /** A node's own controls (for evidence: the pencil that opens it, its on/off switch); the node puts them in its top left corner. */
+  controls?: (r: GraphResult<L>) => ReactNode
   /** Offer formulas on folded nodes (default). false: boxes only, with no boxes/formula switch. */
   formulas?: boolean
   /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
@@ -37,7 +34,7 @@ export interface GraphViewContext<L> {
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
-const offSx = (r: GraphResult<unknown>) => (r.node.off ? { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } } : {})
+const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
 
 /** Which folded nodes of a graph are open. */
 export interface GraphFolds {
@@ -113,14 +110,13 @@ function inputBlock<L>(r: GraphResult<L>, into: GraphResult<L>, ctx: GraphViewCo
   if (own) return { node: own, out }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.actions?.(r)} actions={ctx.switches?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
+  if (!n.op) return { node: <TreeNode key={n.id} title={title} description={description} value stacked leading={ctx.controls?.(r)} sx={{ flex: 1, ...offSx(r) }} />, out }
   if (!n.fold) return graphBlock(r, ctx)
   return { node: <FoldedNode key={n.id} r={r} ctx={ctx} title={title} description={description} />, out }
 }
 
 /** Folded: its title and value; opened, its inputs forked into its operation (the line leaving to its value), or the same as one formula. */
 function FoldedNode<L>({ r, ctx, title, description }: { r: GraphResult<L>; ctx: GraphViewContext<L>; title?: string; description?: string }) {
-  const [formula, setFormula] = useState(false)
   const n = r.node
   const inner = graphBlock(r, ctx, false)
   const label = ctx.displayLabel ?? ((f: boolean) => (f ? 'Show as boxes' : 'Show as a formula'))
@@ -131,17 +127,13 @@ function FoldedNode<L>({ r, ctx, title, description }: { r: GraphResult<L>; ctx:
       description={description}
       value
       stacked
-      inside={formula ? <GraphFormula r={r} ctx={ctx} /> : <Column blocks={[{ ...inner, out: undefined }]} />}
-      exit={!formula}
+      inside={<Column blocks={[{ ...inner, out: undefined }]} />}
+      formula={offered ? <GraphFormula r={r} ctx={ctx} /> : undefined}
+      displayLabel={label}
+      exit
       startCollapsed
       {...(ctx.folds && { open: ctx.folds.isOpen(n.id), onToggle: (x: boolean) => ctx.folds!.toggle(n.id, x) })}
-      leading={ctx.actions?.(r)}
-      actions={
-        <>
-          {ctx.switches?.(r)}
-          {offered && <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />}
-        </>
-      }
+      leading={ctx.controls?.(r)}
       sx={{ flex: 1, ...offSx(r) }}
       toggleLabel={ctx.toggleLabel}
     />

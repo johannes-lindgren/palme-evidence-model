@@ -24,6 +24,7 @@ import {
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
+import { EvidenceSwitchContext, withOff } from './components/evidenceSwitch'
 import { RefJumpContext } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
@@ -167,6 +168,7 @@ export default function App() {
 
   return (
     <OpenRefContext value={library.open}>
+      <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
@@ -204,7 +206,7 @@ export default function App() {
             <Section title={ui.factsTitle}>
               {/* Inside the trees, input values can be typed in where they are written. */}
               <SetValueContext value={setValue}>
-                <FactsSection model={model} values={values} onOpen={setOpen} />
+                <FactsSection model={model} values={withOff(values, off)} onOpen={setOpen} />
               </SetValueContext>
             </Section>
           </Container>
@@ -303,7 +305,6 @@ export default function App() {
                           hypId={hypOf(tab)}
                           values={values}
                           onChange={setValue}
-                          onSwitch={scenarios.switchOff}
                           onOpen={setOpen}
                           scenario={scenario}
                         />
@@ -347,6 +348,7 @@ export default function App() {
           })()}
         {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
       </RefJumpContext>
+      </EvidenceSwitchContext>
     </OpenRefContext>
   )
 }

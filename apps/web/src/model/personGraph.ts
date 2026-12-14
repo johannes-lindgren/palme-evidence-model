@@ -119,6 +119,7 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
   const weight = (h: Hypothesis): GraphNode<string> => ({ id: `weight:${h.id}`, title: w.name(h), unit: 'weight', op: 'product', fold: true, inputs: [start(h), evidence(h.id, true)] })
   const everyoneElse = (except: Hypothesis[]): GraphNode<string> => ({
     id: `others:${except.map((x) => x.id).join('+')}`,
+    symbol: 'W',
     title: w.others,
     description: w.othersNote,
     unit: 'weight',
@@ -133,8 +134,8 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
     unit: 'probability',
     op: 'normalise',
     inputs: [
-      group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) },
-      evidence(group[0].id, false),
+      { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
+      { ...evidence(group[0].id, false), symbol: 'F' },
       everyoneElse(group),
     ],
   })

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
+import { DisplayToggle } from './DisplayToggle'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
@@ -44,7 +45,7 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
  * A small round button in a node's top right corner: a chevron, down to expand, up to collapse.
  * It turns by flipping over its horizontal axis.
  */
-function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () => void; label: string }) {
+function CornerToggle({ open, onToggle, label, inRow }: { open: boolean; onToggle: () => void; label: string; inRow?: boolean }) {
   const toggle = (e: MouseEvent) => {
     e.stopPropagation()
     onToggle()
@@ -57,7 +58,7 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
       aria-expanded={open}
       aria-label={label}
       title={label}
-      sx={{ position: 'absolute', top: 4, right: 4 }}
+      sx={inRow ? undefined : { position: 'absolute', top: 4, right: 4 }}
     >
       <Box
         component="svg"
@@ -81,13 +82,32 @@ function CornerToggle({ open, onToggle, label }: { open: boolean; onToggle: () =
   )
 }
 
+/** Whether a node is only an operation: a chip and nothing of its own, so it is drawn without a card. */
+export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; onClick?: unknown }): boolean {
+  const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
+  return has(p.corner) && !p.value && ![p.title, p.description, p.links, p.body, p.inside, p.formula, p.leading, p.onClick].some(has)
+}
+
 /**
  * A node in a tree: a title, a description, its value in the top left corner, and the arrow out of it.
  * A node may have an inside (the boxes it is made of). Then a chevron in the top right corner hides
  * the inside, and the node looks exactly like a leaf; the chevron there shows it again. A leaf is a
  * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
  */
-export function TreeNode({
+export function TreeNode(props: Parameters<typeof CardNode>[0]) {
+  // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
+  if (isBareOperation(props))
+    return (
+      <Box className="bare-operation" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
+        <OperationChip>{props.corner}</OperationChip>
+        {/* The line on to the value badge, so the badge never touches the chip. */}
+        <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
+      </Box>
+    )
+  return <CardNode {...props} />
+}
+
+function CardNode({
   title,
   description,
   links,
@@ -102,7 +122,9 @@ export function TreeNode({
   value,
   arrowsBeside,
   toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
-  actions,
+  formula,
+  startFormula,
+  displayLabel = (f) => (f ? 'Show as boxes' : 'Show as a formula'),
   leading,
   onClick,
   label,
@@ -135,9 +157,19 @@ export function TreeNode({
   /** The title under the corner row rather than beside it: for narrow nodes, e.g. the branches of a fork. */
   stacked?: boolean
   toggleLabel?: (open: boolean) => string
-  /** More buttons in the top right corner, left of the chevron (e.g. boxes or formula). */
-  actions?: ReactNode
-  /** A button in the top left corner (e.g. an on/off switch), where a value node has no badge. */
+  /**
+   * The inside as one formula. The node then offers both, switched by the boxes/formula button left of the
+   * chevron; both stay mounted, so switching back finds the boxes as they were left.
+   */
+  formula?: ReactNode
+  /** Show the formula first. */
+  startFormula?: boolean
+  /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
+  displayLabel?: (formula: boolean) => string
+  /**
+   * The node's own controls (for evidence: the pencil that opens it and its on/off switch), always in its top
+   * left corner, where a value node has no badge. Every view gives them here; none places a button itself.
+   */
   leading?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
@@ -148,6 +180,8 @@ export function TreeNode({
 }) {
   const [ownOpen, setOwnOpen] = useState(!startCollapsed)
   const open = openProp ?? ownOpen
+  const [asFormula, setAsFormula] = useState(!!startFormula)
+  const shown = formula && asFormula
   const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
@@ -173,10 +207,10 @@ export function TreeNode({
   // Room for the corner value and the toggle, on both sides of the title so it stays centred.
   // With the boxes/formula switch beside the toggle, a little more on narrow screens.
   const side = sideCorner
-    ? { xs: actions ? 10.5 : 8, sm: 11.5 }
-    : inside || actions || leading
+    ? { xs: formula ? 10.5 : 8, sm: 11.5 }
+    : inside || formula || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: leading ? 9.5 : actions ? 7 : 3.5, sm: leading ? 10 : actions ? 7.5 : 4 }
+        { xs: leading ? 9.5 : formula ? 7 : 3.5, sm: leading ? 10 : formula ? 7.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -195,6 +229,21 @@ export function TreeNode({
     return () => ro.disconnect()
   }, [sideCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
+  const lead = leading && !sideCorner
+  // A narrow (stacked) node has its controls in a row of their own above the title, which wraps rather than
+  // letting the left and right controls overlap. A wide node keeps them in its corners, beside the title.
+  const row = stacked && (lead || inside)
+  const leadBox = lead && (
+    <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, left: 4, display: 'flex' }}>
+      {leading}
+    </Box>
+  )
+  const formulaBox = formula && inside && (
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, right: 34, display: 'flex', gap: 0.5 }}>
+      <DisplayToggle formula={asFormula} onChange={setAsFormula} labels={{ boxes: displayLabel(true), formula: displayLabel(false) }} />
+    </Box>
+  )
+  const chevron = inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} inRow={!!row} />
   return (
     <Paper
       variant="outlined"
@@ -213,7 +262,7 @@ export function TreeNode({
         // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
         ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
-        pb: showInside && exit && !body ? 0 : 2,
+        pb: showInside && exit && !shown && !body ? 0 : 2,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },
@@ -223,16 +272,26 @@ export function TreeNode({
         // has focus, and always on touch screens, which cannot hover; one marked "stays" (a switched-off piece of
         // evidence) always shows. Hidden by opacity, so nothing moves and they stay tabbable. The top left button
         // (edit) and the fold chevron always show.
-        '& > .node-switches > *': { opacity: 0, transition: 'opacity 120ms' },
-        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-switches > *, &:focus-within > .node-switches > *, & > .node-switches > .stays': { opacity: 1 },
-        '@media (hover: none)': { '& > .node-switches > *': { opacity: 1 } },
+        '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 0, transition: 'opacity 120ms' },
+        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-switches > *, &:focus-within > .node-switches > *, &:hover:not(:has(.MuiPaper-root:hover)) > .node-row .node-switches > *, &:focus-within > .node-row .node-switches > *':
+          { opacity: 1 },
+        '@media (hover: none)': { '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 1 } },
         ...sx,
       }}
     >
+      {row && (
+        <Box className="node-actions node-row" onClick={stop} onKeyDown={stop} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 0.5, mt: -0.75, mx: { xs: -0.75, sm: -1.25 }, minHeight: 28 }}>
+          {leadBox || <span />}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
+            {formulaBox}
+            {chevron}
+          </Box>
+        </Box>
+      )}
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
         {title && (
-          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: stacked ? 0 : side, ...((below || stacked) && { pt: '1.7em' }) }}>
+          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
             {title}
           </Typography>
         )}
@@ -248,11 +307,20 @@ export function TreeNode({
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
           <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
-            {nest.inside(inside)}
+            {nest.inside(
+              formula ? (
+                <>
+                  <Box sx={{ display: asFormula ? 'none' : 'block' }}>{inside}</Box>
+                  <Box sx={{ display: asFormula ? 'block' : 'none' }}>{formula}</Box>
+                </>
+              ) : (
+                inside
+              ),
+            )}
           </Box>
         </Collapse>
       )}
-      {showInside && exit && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
+      {showInside && exit && !shown && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {sideCorner && (
         <Box component="span" ref={cornerRef} sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
@@ -264,16 +332,12 @@ export function TreeNode({
           {corner}
         </OperationChip>
       )}
-      {inside && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} />}
-      {leading && !sideCorner && (
-        <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, left: 4, display: 'flex' }}>
-          {leading}
-        </Box>
-      )}
-      {actions && (
-        <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={{ position: 'absolute', top: 4, right: inside ? 34 : 4, display: 'flex', gap: 0.5 }}>
-          {actions}
-        </Box>
+      {!row && (
+        <>
+          {chevron}
+          {leadBox}
+          {formulaBox}
+        </>
       )}
     </Paper>
   )

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { evaluateGraph } from '@repo/calc'
+import { DEMO, demoGraph, demoProbabilities, type DemoWords } from './demo'
+
+const w: DemoWords = {
+  name: { a: 'A', b: 'B', others: 'everyone else' },
+  one: 'one',
+  allBut: 'all but',
+  people: 'people',
+  evidenceIf: (x) => `if ${x}`,
+  someoneElse: 'someone else',
+  start: (x) => `start ${x}`,
+  evidence: (x) => `evidence ${x}`,
+  weight: (x) => `weight ${x}`,
+  others: 'others',
+  othersNote: 'W',
+  probability: (x) => `P ${x}`,
+  bayes: 'Bayes',
+}
+
+describe('demo model', () => {
+  it('works out each case by Bayes’ rule from the two demo inputs', () => {
+    const p = 1 / DEMO.people
+    const weights = { a: p * (1 / DEMO.gunShare), b: p * 1, others: (1 - 2 * p) * 1 }
+    const total = weights.a + weights.b + weights.others
+    const got = demoProbabilities(w)
+    for (const k of ['a', 'b', 'others'] as const) expect(got[k]).toBeCloseTo(weights[k] / total, 12)
+  })
+  it('gives probabilities that add up to 1', () => {
+    const got = demoProbabilities(w)
+    expect(got.a + got.b + got.others).toBeCloseTo(1, 12)
+  })
+  it('follows its inputs', () => {
+    const more = evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })).value
+    expect(more).toBeLessThan(demoProbabilities(w).a)
+  })
+  it('names p, F and W in Bayes’ rule', () => {
+    expect(demoGraph('a', w).inputs!.map((x) => x.symbol)).toEqual(['p', 'F', 'W'])
+  })
+})

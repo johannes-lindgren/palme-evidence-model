@@ -9,8 +9,9 @@ export function operation<L>(r: StepResult<L>, ctx: ViewContext<L>): string | un
   if (s.op === 'reciprocal') return '1 ÷'
   if (s.op === 'square') return 'x²'
   if (s.op === 'sqrt') return '√'
+  if (s.op === 'product') return 'Π'
   if (s.op === 'normal' || s.op === 'beta') return undefined
-  if (s.op === 'start' || s.op === 'sum' || s.op === 'average' || r.operand === undefined) return undefined
+  if (s.op === 'start' || s.op === 'sum' || s.op === 'share' || s.op === 'average' || r.operand === undefined) return undefined
   // Another tree's result keeps its unit (1.4%); anything else is a plain number, written a little more exactly (unit 'operand').
   const shown = r.ref && !r.ref.oneMinus ? ctx.format(r.operand, r.ref.unit) : ctx.format(r.operand, 'operand')
   return `${SYMBOL[s.op]} ${shown}`

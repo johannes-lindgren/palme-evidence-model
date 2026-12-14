@@ -6,7 +6,7 @@ const noRefs: RefLookup = (id) => {
   throw new Error(`Unknown tree: ${id}`)
 }
 
-function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string } } {
+function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> } } {
   if (typeof o === 'number') return { value: o, inputs: [] }
   if ('constant' in o) return { value: o.constant, inputs: [] }
   if ('each' in o) {
@@ -16,7 +16,7 @@ function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { 
   if ('ref' in o) {
     const r = refs(o.ref)
     const value = o.oneMinus ? 1 - r.value : r.value
-    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol } }
+    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol, result: r.result } }
   }
   const x = values[o.input] ?? NaN
   return { value: o.oneMinus ? 1 - x : x, inputs: [o.input] }
@@ -41,10 +41,13 @@ export function normal(x: number, centre: number, sd: number, form: 'fit' | 'den
 export const averagePoints = <L>(v: Vector<L>): { x: number; w: number }[] =>
   v.key ? v.entries.map((e) => ({ x: e.key ?? NaN, w: e.value })) : v.entries.map((e) => ({ x: e.value, w: 1 }))
 
-const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'average' || op === 'beta'
+const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'product' || op === 'share' || op === 'average' || op === 'beta'
 
 /** The id of a counted share's total: the n in x of n. */
 export const totalOf = (id: string) => `${id}_total`
+
+/** The value that switches a piece of evidence off (1) in a calculation: see a step's evidence. */
+export const offKey = (id: string) => `off:${id}`
 
 /**
  * Runs a chain top to bottom. A chain must begin with 'start', 'sum' or 'average'. A step can use the value
@@ -61,6 +64,14 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
   let value = NaN
   let unit: Unit = ''
   const push = (r: StepResult<L>) => {
+    // Switched-off evidence counts as nothing: a start is 1, an operation leaves the value as it came in.
+    if (r.step.evidence && values[offKey(r.step.evidence)] === 1) {
+      const before = steps.at(-1)
+      const first = begins(r.step.op)
+      value = first ? 1 : before!.value
+      unit = first ? r.unit : before!.unit
+      r = { ...r, value, unit, off: true }
+    }
     steps.push(r)
     if (r.step.id) local.set(r.step.id, r)
   }
@@ -106,6 +117,16 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
       value = branches.reduce((s, b) => (b.chain.negate ? s - b.value : s + b.value), 0)
       unit = step.unit ?? branches[0]?.unit ?? ''
       push({ step, value, unit, inputs: show, branches })
+    } else if (step.op === 'product') {
+      const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
+      value = branches.reduce((p, b) => p * b.value, 1)
+      unit = step.unit ?? branches[0]?.unit ?? ''
+      push({ step, value, unit, inputs: show, branches })
+    } else if (step.op === 'share') {
+      const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
+      value = branches[0].value / branches.reduce((s, b) => s + b.value, 0)
+      unit = step.unit ?? 'probability'
+      push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'square') {
       value = value * value
       unit = step.unit ?? unit
@@ -141,12 +162,36 @@ function findStep<L>(r: ChainResult<L>, id: string): StepResult<L> | undefined {
 }
 
 /** Ids of the named steps in a chain and its branches. */
-const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ? [s.id] : []), ...(s.op === 'sum' ? s.branches.flatMap(stepIds) : [])])
+const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ? [s.id] : []), ...(s.op === 'sum' || s.op === 'product' || s.op === 'share' ? s.branches.flatMap(stepIds) : [])])
 
-/** The value after a named step of an evaluated tree, for use as a ref. */
+/** A named step's chain, from its start up to and including the step, titled by the step: what works out its value. */
+function chainUpTo<L>(r: ChainResult<L>, id: string): ChainResult<L> | undefined {
+  for (const [n, s] of r.steps.entries()) {
+    if (s.step.id === id) return { chain: { ...r.chain, id, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
+    for (const b of s.branches ?? []) {
+      const f = chainUpTo(b, id)
+      if (f) return f
+    }
+  }
+  return undefined
+}
+
+/** The value after a named step of an evaluated tree, for use as a ref, with the chain that works it out. */
 function stepValue<L>(r: ChainResult<L>, id: string) {
   const s = findStep(r, id)!
-  return { value: s.value, unit: s.unit, title: s.step.title }
+  return { value: s.value, unit: s.unit, title: s.step.title, result: chainUpTo(r, id) as ChainResult<unknown> | undefined }
+}
+
+/**
+ * A branch that is only another calculation's value (no title of its own, one start step that uses it) is that
+ * calculation: drawn and written exactly as if it were written there, so moving a part into a calculation of its
+ * own changes nothing on the page.
+ */
+export function inlined<L>(b: ChainResult<L>): ChainResult<L> {
+  const s = b.steps[0]
+  const r = s?.ref?.result
+  if (b.chain.title !== undefined || b.steps.length !== 1 || s.step.op !== 'start' || !r || s.ref!.oneMinus || s.off) return b
+  return { ...(r as ChainResult<L>), chain: { ...(r.chain as Chain<L>), negate: b.chain.negate } }
 }
 
 /** Runs every tree; a tree can use another's result, or a named step's value, through { ref: id }. Cycles are an error. */
@@ -166,7 +211,7 @@ export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<s
         const owner = stepOwner.get(ref)
         if (owner && !byId.has(ref)) return stepValue(run(owner), ref)
         const x = run(ref)
-        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol }
+        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol, result: x as ChainResult<unknown> }
       }),
       tree,
     }
@@ -183,7 +228,7 @@ export const refsFrom =
   <L>(results: Record<string, TreeResult<L>>): RefLookup =>
   (id) => {
     const r = results[id]
-    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol }
+    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol, result: r as ChainResult<unknown> }
     const owner = Object.values(results).find((t) => findStep(t, id))
     if (!owner) throw new Error(`Unknown tree: ${id}`)
     return stepValue(owner, id)

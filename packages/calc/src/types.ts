@@ -58,6 +58,11 @@ export interface Line<L> {
 interface StepBase<L> {
   /** Names the value after this step, so another tree can use it through { ref: id } like a tree result. */
   id?: string
+  /**
+   * The step is this piece of evidence: it can be switched off, as in a suspect's tree. Switched off (values[offKey(id)]
+   * is 1) it counts as nothing: a starting step is 1, an operation leaves the value as it came in.
+   */
+  evidence?: string
   title: L
   line?: L
   lines?: Line<L>[]
@@ -70,6 +75,10 @@ export type Step<L> =
   | (StepBase<L> & { op: 'start'; value: Operand; unit: Unit })
   /** Start from the sum of branches. */
   | (StepBase<L> & { op: 'sum'; branches: Chain<L>[]; unit?: Unit })
+  /** Start from the product of branches (Π): each branch a factor. */
+  | (StepBase<L> & { op: 'product'; branches: Chain<L>[]; unit?: Unit })
+  /** Start from the first branch's share of all of them: n ÷ (n + m + …). */
+  | (StepBase<L> & { op: 'share'; branches: Chain<L>[]; unit?: Unit })
   /**
    * Start from an average over a vector: of its values, or of a chain run once per entry (its { each: true } is
    * the entry: the key when the vector has keys, else the value). With keys, entries count by their values (weights).
@@ -86,14 +95,24 @@ export type Step<L> =
    * Start from a share known by counting: x of n (the input count is x; n is the input totalOf(count)).
    * The share is Beta(x + 1, n − x + 1); its mean, (x + 1) ÷ (n + 2), is the probability that one more is a yes.
    */
-  | (StepBase<L> & { op: 'beta'; count: string; unit?: Unit })
+  | (StepBase<L> & {
+      op: 'beta'
+      count: string
+      unit?: Unit
+      /** What x and n stand for, listed under the formula (x + 1) ÷ (n + 2). */
+      where?: { x: L; n: L }
+    })
   | (StepBase<L> & { op: 'reciprocal'; unit: Unit })
   /** The running value squared, or its square root (e.g. from an SD to a variance and back). */
   | (StepBase<L> & { op: 'square'; unit?: Unit })
   | (StepBase<L> & { op: 'sqrt'; unit?: Unit })
 
 export interface Chain<L> {
+  /** Names the chain, e.g. for a view's list of boxes that start folded. A tree's id; a reused step's id. */
+  id?: string
   title?: L
+  /** A line under the title. */
+  description?: L
   steps: Step<L>[]
   /**
    * How to draw the chain: as boxes joined by arrows (the default), or as one formula with its variables
@@ -107,6 +126,8 @@ export interface Chain<L> {
 }
 
 export interface CalcTree<L> extends Chain<L> {
+  /** The title while some evidence in it is switched off (it then says something else, e.g. counting every gun as equal). */
+  titleOff?: L
   id: string
   title: L
   description?: L
@@ -122,7 +143,7 @@ export interface StepResult<L> {
   /** The number the step used (its operand), when it has one. */
   operand?: number
   /** When the operand is another tree's result: that tree's title and its value (before any 1 − it). */
-  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string }
+  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
   /** Inputs the step reads or shows. */
   inputs: string[]
   branches?: ChainResult<L>[]
@@ -132,12 +153,14 @@ export interface StepResult<L> {
   beta?: { alpha: number; beta: number }
   /** An average's chain, run at the first entry (for how to write it; its value is not used). */
   inner?: ChainResult<L>
+  /** The step's evidence is switched off: it counted as nothing. */
+  off?: boolean
 }
 
 /** A number a step used, and when it is another tree's result (or a named step's value), which. */
 export interface OperandValue {
   value: number
-  ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string }
+  ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
 }
 
 export interface ChainResult<L> {
@@ -152,4 +175,11 @@ export interface TreeResult<L> extends ChainResult<L> {
 }
 
 /** Another tree's result, looked up by id. */
-export type RefLookup = (id: string) => { value: number; unit: Unit; title?: unknown; symbol?: string }
+export type RefLookup = (id: string) => {
+  value: number
+  unit: Unit
+  title?: unknown
+  symbol?: string
+  /** The calculation the value comes from, worked out: drawn where it is used exactly as if it were written there. */
+  result?: ChainResult<unknown>
+}

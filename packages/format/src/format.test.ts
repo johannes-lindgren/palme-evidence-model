@@ -12,6 +12,27 @@ describe('frac', () => {
   })
 })
 
+describe('count', () => {
+  const en = makeFormat('en')
+  const sv = makeFormat('sv')
+  it('writes whole counts exactly and others to four significant figures, as decimals', () => {
+    expect(en.count(483)).toBe('483')
+    expect(en.count(14000.000000000002)).toBe('14,000')
+    expect(en.count(4.83)).toBe('4.83')
+    expect(en.count(16.2)).toBe('16.2')
+    expect(en.count(13987.3)).toBe('13,990')
+    expect(en.count(1.0059 / 484)).toBe('0.002078')
+    expect(en.count(0.5)).toBe('0.5')
+    expect(sv.count(0.0021)).toBe('0,0021')
+  })
+  it('keeps a small addition visible, and a decimal where the count is not whole', () => {
+    expect(en.count(1.0059)).toBe('1.006')
+    expect(en.count(1 + 1.0059 / 484)).toBe('1.002')
+    expect(en.count(1.00001)).toBe('1.0')
+    expect(sv.count(1.0059)).toBe('1,006')
+  })
+})
+
 describe('factor', () => {
   it('multiplies above 1 and divides below 1', () => {
     expect(factor(64500)).toBe('×65,000')
@@ -29,6 +50,10 @@ describe('chance', () => {
     expect(en.chance(0.9999999)).toBe('> 99.99%')
     expect(en.chance(0)).toBe('0%')
     expect(makeFormat('sv').chance(1 / 3600)).toBe('1 på 3 600')
+  })
+  it('writes N under 1,000 as the whole number, so it matches the sum beside it', () => {
+    expect(en.chance(1 / 484)).toBe('1 in 484')
+    expect(en.chance(1 / 18240)).toBe('1 in 18,000')
   })
 })
 
@@ -173,7 +198,7 @@ describe('chance, more', () => {
   })
 
   it('switches from 1 in N to a percentage at 1%, with one decimal below 10%', () => {
-    expect(en.chance(0.009)).toBe('1 in 110')
+    expect(en.chance(0.009)).toBe('1 in 111')
     expect(en.chance(0.01)).toBe('1%')
     expect(en.chance(0.05)).toBe('5%')
     expect(en.chance(0.1)).toBe('10%')
@@ -216,5 +241,25 @@ describe('beyond the largest number', () => {
     expect(en.frac(Number.MIN_VALUE)).toBe('1/∞')
     expect(en.chance(Number.MIN_VALUE)).toBe('1 in ∞')
     expect(en.factor(Number.MIN_VALUE)).toBe('÷∞')
+  })
+})
+
+describe('sig3, round and typed', () => {
+  const en = makeFormat('en')
+  const sv = makeFormat('sv')
+  it('writes whole numbers exactly and others to three figures, in each language', () => {
+    expect(en.sig3(8358139)).toBe('8,358,139')
+    expect(en.sig3(1.2549)).toBe('1.25')
+    expect(sv.sig3(1.2549)).toBe('1,25')
+  })
+  it('rounds to decimals with the language’s mark', () => {
+    expect(en.round(40.46, 1)).toBe('40.5')
+    expect(sv.round(40.46, 1)).toBe('40,5')
+    expect(en.round(40, 2)).toBe('40')
+  })
+  it('groups large whole inputs only', () => {
+    expect(en.typed(550000)).toBe('550,000')
+    expect(en.typed(0.01)).toBe('0.01')
+    expect(en.typed(NaN)).toBe('')
   })
 })

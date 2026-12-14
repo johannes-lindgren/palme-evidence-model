@@ -1,3 +1,4 @@
+import type { Folds } from '@repo/calc-view'
 /**
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
@@ -12,6 +13,8 @@ export interface FactSection {
   trees: CalcTree<Text>[]
   /** Grid columns on wide screens, one per tree. */
   columns?: string
+  /** This section's exceptions to which boxes start folded (reused calculations do, other boxes don't). */
+  folds?: Folds
 }
 
 /**
@@ -283,6 +286,85 @@ export function plotGunCalc(): ItemCalc {
   }
 }
 
+/**
+ * The gun evidence in plain counts: the illegal .357s whose holder is in Andersson's pool, against his gun. Not a
+ * separate model: the same numbers the model uses (its starting probabilities for Andersson and for someone with an
+ * illegal .357, the weapon type and the untested gun), only counted as guns (handover.test.ts checks they agree).
+ */
+export const competingGuns: CalcTree<Text> = {
+  id: 'competing_guns',
+  title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'),
+  description: tx(
+    'The guns that compete with Andersson’s: illegal .357s held by a male who could have planned the murder.',
+    'Vapnen som konkurrerar med Anderssons: illegala .357:or hos en man som kan ha planerat mordet.',
+  ),
+  steps: [
+    {
+      op: 'product',
+      title: tx('Illegal .357s held by someone who could have planned it', 'Illegala .357:or hos någon som kan ha planerat det'),
+      unit: 'guns',
+      branches: [
+        {
+          steps: [
+            { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), value: { ref: people.id }, unit: 'people' },
+            { op: 'divide', title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'), by: { input: 'men_stockholm' }, unit: 'probability' },
+          ],
+        },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
+      ],
+    },
+  ],
+}
+
+/** Why none of the other owners is not counted as never: one more holdout and two more owners are added. */
+export const HOLDOUT_LINE = tx(
+  'None of the {{innocent_holdouts_total}} other owners held out. That makes holding out rare, not impossible, so we count one more holdout and one more owner who showed up (Laplace’s rule of succession):',
+  'Ingen av de {{innocent_holdouts_total}} andra ägarna höll sig undan. Det gör det ovanligt att hålla sig undan, inte omöjligt, så vi räknar en till som höll sig undan och en till som kom (Laplaces successionsregel):',
+)
+
+export const gunWithHoldout: CalcTree<Text> = {
+  id: 'gun_with_holdout',
+  title: tx('Probability the murder weapon was Andersson’s gun, given he never had it test-fired', 'Sannolikhet att mordvapnet var Anderssons vapen, givet att han aldrig lät provskjuta det'),
+  titleOff: tx('Probability the murder weapon was Andersson’s gun, counting every gun as equal', 'Sannolikhet att mordvapnet var Anderssons vapen, om alla vapen räknas som lika'),
+  description: tx(
+    'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
+    'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
+  ),
+  steps: [
+    {
+      op: 'share',
+      title: tx('', ''),
+      line: tx(
+        'His chance is his gun’s part of all the weight.',
+        'Hans chans är hans vapens del av all vikt.',
+      ),
+      unit: 'probability',
+      branches: [
+        { title: tx('Case: Andersson did it', 'Fall: Andersson gjorde det'), steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Weight 1: if he did it, his gun going untested is what you’d expect.', 'Vikt 1: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), value: 1, unit: '' }] },
+        { title: tx('Case: an illegal gun, Andersson innocent yet refused testing', 'Fall: ett illegalt vapen, Andersson oskyldig men vägrade ändå provskjutning'), steps: [
+    {
+      op: 'product',
+      title: tx('Weight of “an illegal gun nearby was used”', 'Vikt för ”ett illegalt vapen i närheten användes”'),
+      line: tx(
+        'If one of these was used, Andersson, innocent, must still have avoided the test. So each counts only as much as that likelihood.',
+        'Om ett av dessa användes måste Andersson, oskyldig, ändå ha undvikit provet. Så vart och ett räknas bara så mycket som den rimligheten.',
+      ),
+      unit: '',
+      branches: [
+        {
+          steps: [
+            { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), evidence: 'a_untested_gun', line: HOLDOUT_LINE, where: { x: tx('other owners who never had their .357 tested', 'andra ägare som aldrig fick sin .357 provskjuten'), n: tx('other licensed Stockholm .357 owners', 'andra licensierade .357-ägare i Stockholm') }, count: 'innocent_holdouts', unit: 'probability' },
+          ],
+        },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
+      ],
+    },
+        ] },
+      ],
+    },
+  ],
+}
+
 /** The same numbers as the trees, for the model. */
 /** A shared calculation's value, worked out by its tree: the model uses the same numbers the page draws, with no copy to drift. */
 const factValue = (id: string, v: Values) => evaluateTrees(FACTS.flatMap((x) => x.trees), v)[id].value
@@ -296,6 +378,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
@@ -305,7 +388,7 @@ export const FACTS: FactSection[] = [
  */
 export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
   // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
-  const plotStart = { op: 'start' as const, title: plot.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: plot.id }, unit: 'probability' }
+  const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
   if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
   if (hypId === 'other_plot')
     return {
@@ -333,7 +416,7 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
   return {
     steps: [
-      { op: 'start', title: from.title, line: tx('Counted above.', 'Räknat ovan.'), value: { ref: w.count }, unit: 'people' },
+      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
       { op: 'reciprocal', title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
       ...(pPlot(v) > 0
         ? [

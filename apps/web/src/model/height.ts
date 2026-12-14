@@ -1,4 +1,5 @@
 import { tx, type Text } from '../i18n'
+import { witnessSaid, witnessUnsure } from './witnessFit'
 import type { CalcTree, Chain } from '@repo/calc'
 import { WITNESS_HEIGHT_VECTOR, WITNESS_HEIGHTS, heightCentre } from '../data/witnessHeights'
 import { combineShared, fit, fromPoint, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@repo/math'
@@ -63,70 +64,18 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
   const h = suspectHeight(v, suspect)
   if (!Number.isFinite(h)) return undefined
   const n = WITNESS_HEIGHTS.length
-  const said: CalcTree<Text> = {
-    id: 'height_witness_centre',
-    title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'),
-    description: tx('The average of what they said (a range: its middle).', 'Medelvärdet av vad de sa (ett spann: dess mitt).'),
-    symbol: '\\mu',
-    steps: [{ op: 'average', title: tx(`The average of the ${n} witnesses`, `Medelvärdet av de ${n} vittnena`), over: WITNESS_HEIGHT_VECTOR, unit: 'cm' }],
-  }
-  const unsure: CalcTree<Text> = {
+  const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm')
+  const unsure = witnessUnsure({
     id: 'height_witness_sd',
-    title: tx('How unsure they are, together (SD)', 'Hur osäkra de är, tillsammans (SD)'),
-    description: tx(
-      'More witnesses average out their own errors, but not what they share: the same dark street, the same running man. So six witnesses are not six separate checks.',
-      'Fler vittnen jämnar ut sina egna fel, men inte det de delar: samma mörka gata, samma springande man. Sex vittnen är alltså inte sex separata kontroller.',
-    ),
-    display: 'formula',
-    symbol: '\\sigma',
-    symbols: { height_witness_mean_error: 'e', height_witness_disagreement_sd: 's_w', height_witness_error_sd: 'T' },
-    steps: [
-      {
-        op: 'sum',
-        title: tx('Variance left', 'Kvar av variansen'),
-        line: tx('Variances add up, SDs don’t.', 'Varianser kan adderas, inte SD.'),
-        unit: '',
-        branches: [
-          {
-            title: tx('One witness’s error, squared', 'Ett vittnes fel, i kvadrat'),
-            steps: [
-              { op: 'start', title: tx('How far off one witness is, on average', 'Hur fel ett vittne har, i snitt'), value: { input: 'height_witness_mean_error' }, unit: 'cm' },
-              {
-                op: 'times',
-                title: tx('As a bell curve’s SD', 'Som en klockkurvas SD'),
-                line: tx('The same uncertainty, other unit: SD = average miss × √(π/2), about 1.25.', 'Samma osäkerhet, annan enhet: SD = snittfel × √(π/2), ungefär 1,25.'),
-                by: { constant: Math.sqrt(Math.PI / 2), tex: '\\sqrt{\\pi/2}' },
-                unit: 'cm',
-                id: 'height_witness_error_sd',
-              },
-              { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
-            ],
-          },
-          {
-            title: tx('Minus what averages out', 'Minus det som jämnas ut'),
-            negate: true,
-            steps: [
-              {
-                op: 'start',
-                title: tx('Their own errors', 'Deras egna fel'),
-                line: tx('How much they disagree with each other.', 'Hur mycket de skiljer sig från varandra.'),
-                value: { input: 'height_witness_disagreement_sd' },
-                unit: 'cm',
-              },
-              { op: 'min', title: tx('At most the whole error', 'Högst hela felet'), by: { ref: 'height_witness_error_sd' } },
-              { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
-              {
-                op: 'times',
-                title: tx(`The part that averages out over ${n}`, `Den del som jämnas ut över ${n}`),
-                by: { constant: 1 - 1 / n, tex: `\\left(1 - \\frac{1}{${n}}\\right)` },
-              },
-            ],
-          },
-        ],
-      },
-      { op: 'sqrt', title: tx('Square root, back to cm', 'Kvadratroten, tillbaka till cm'), unit: 'cm' },
-    ],
-  }
+    n,
+    unit: 'cm',
+    shared: tx('the same dark street, the same running man', 'samma mörka gata, samma springande man'),
+    meanError: 'height_witness_mean_error',
+    disagreement: 'height_witness_disagreement_sd',
+    errorSdId: 'height_witness_error_sd',
+    symbols: { meanError: 'e', disagreement: 's_w', errorSd: 'T' },
+    backTo: tx('cm', 'cm'),
+  })
   // How spread out a given male's fit is: the witnesses' uncertainty and men's heights together.
   const spread: CalcTree<Text> = {
     id: 'height_men_spread',
