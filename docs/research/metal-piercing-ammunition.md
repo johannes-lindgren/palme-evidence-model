@@ -22,3 +22,14 @@ Researched 14 December 2026 on wpu.nu (typed copies of the police records and re
 - Market-share data for MP in other countries.
 
 So the share of .357 owners with access to MP can't be computed from sources yet. A rough scale: 118 boxes reached all of Sweden in 1979–80, which suggests a few hundred end buyers nationwide.
+
+## How many .357 owners (the denominator)
+
+| Finding | Source | Reliability |
+|---|---|---|
+| A 1988 police memo: at the time of the murder there were about 500–600 legal holdings of the relevant revolvers (S&W .357) in Stockholm County, against ten reported stolen in all of Sweden. | [SOU 1999:88 Del 1, p. 203](https://wpu.nu/wiki/Sida:Ann-1999-09-13-JA25000-00_SOU_1999_88_Del_1_GRK_Granskningskommissionens_bet%C3%A4nkande.pdf/203) | High |
+| Test-firing 1990–91: 620 guns on the lists; 429 test-fired; 75 excluded as the wrong type or calibre; 183 sorted out in all. | [SOU 1999:88 Del 1, p. 204](https://wpu.nu/wiki/Sida:Ann-1999-09-13-JA25000-00_SOU_1999_88_Del_1_GRK_Granskningskommissionens_bet%C3%A4nkande.pdf/204) | High |
+| March 1986: every licence holder in Sweden of an S&W .357 revolver had to show it to the police. All districts reported, but the results were never evaluated, and no national total is given. | [SOU 1999:88 Del 1, pp. 200–201](https://wpu.nu/wiki/Sida:Ann-1999-09-13-JA25000-00_SOU_1999_88_Del_1_GRK_Granskningskommissionens_bet%C3%A4nkande.pdf/200) | High |
+| The police bought 10,000 MP rounds in spring 1986 for the planned test-firing. | SOU 1999:88 Del 1, p. 201 | High |
+
+Still missing: the number of .357 revolvers (all makes) in Sweden in 1986. The national S&W count exists in the four binders from the March 1986 check, but SOU 1999:88 gives no figure. The Stockholm figure is S&W only, and MP fits any .357.
