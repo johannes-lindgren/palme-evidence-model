@@ -61,8 +61,11 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     label: tx('Probability that the killer wore a long coat rather than a padded jacket', 'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka'),
     sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
   },
-  q_coat: { label: tx('Share of men who owned a long dark coat', 'Andel män som ägde en lång mörk rock'), sourceSv: 'andel män som äger en mörk lång rock' },
-  q_jacket: { label: tx('Share of men who owned a padded jacket', 'Andel män som ägde en vadderad jacka'), sourceSv: 'andel män som äger en vadderad jacka' },
+  q_coat: {
+    label: tx('Share of men out that night wearing a long dark coat', 'Andel män ute den kvällen som bar en lång mörk rock'),
+    sourceSv: 'andel män ute en februarikväll som bar en lång mörk rock; rocken var vanligast, så den säger lite',
+  },
+  q_jacket: { label: tx('Share of men out that night wearing a padded jacket', 'Andel män ute den kvällen som bar en vadderad jacka'), sourceSv: 'resten: 1 − andelen med rock' },
   height_witness_cm: { label: tx('Height according to the witnesses', 'Längd enligt vittnena'), sourceSv: 'de flesta vittnen 180–185 (bloggsammanfattning)' },
   height_mean_cm: { label: tx('Mean height, men born 1940–55', 'Medellängd, män födda 1940–55'), sourceSv: 'män födda ~1940–1955; hittades inte' },
   height_sd_cm: { label: tx('How much men’s heights vary (SD)', 'Hur mycket mäns längd varierar (SD)'), sourceSv: 'mönstringsregistret visar SD 6,5–8,5; oklart om det är längd' },
@@ -212,23 +215,13 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
-    id: 'weapon_attacks',
-    label: tx('Attacks on leaders in established democracies since 1945, for the weapon share', 'Attacker mot ledare i etablerade demokratier sedan 1945, för vapenandelen'),
-    value: 10,
-    status: 'rough',
-    source: tx(
-      'Claude’s quick count from memory, used only for how often attacks are with a handgun at close range. Serving or former heads of state or government in Western Europe, North America, Israel and Japan, plus Anna Lindh, killed or shot at; Palme left out: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). The full list in the plot write-up does not yet record the kind of gun.',
-      'Claudes snabba räkning ur minnet, används bara för hur ofta attacker sker med ett handeldvapen på nära håll. Sittande eller tidigare stats- eller regeringschefer i Västeuropa, Nordamerika, Israel och Japan, plus Anna Lindh, dödade eller beskjutna; Palme utelämnad: Kennedy 1963, Ford 1975 (Moore), Moro 1978, Reagan 1981, Rabin 1995, Chirac 2002, Lindh 2003, Abe 2022, Fico 2024, Trump 2024 (Butler). Den fullständiga listan i utredningen om konspiration anger ännu inte vapentyp.',
-    ),
-  },
-  {
     id: 'leader_attacks_handgun',
-    label: tx('Of those attacks, with a handgun at close range', 'Av de attackerna, med ett handeldvapen på nära håll'),
-    value: 4,
+    label: tx('Of the attacks like Palme’s, those with a handgun at close range', 'Av attackerna som den mot Palme, de med ett handeldvapen på nära håll'),
+    value: 22,
     status: 'rough',
     source: tx(
-      'From the same quick count, from memory; check: Ford 1975 (a revolver), Reagan 1981 (a revolver), Rabin 1995 (a pistol), Fico 2024 (a pistol). The others: rifles (Kennedy, Chirac, Trump), a knife (Lindh), a homemade gun (Abe), an armed ambush and kidnapping (Moro). Counted over all the attacks, not only the plots, which are too few. A revolver leaves no cartridge cases, which a professional might prefer; not counted.',
-      'Ur samma snabba räkning, ur minnet; kontrollera: Ford 1975 (en revolver), Reagan 1981 (en revolver), Rabin 1995 (en pistol), Fico 2024 (en pistol). De andra: gevär (Kennedy, Chirac, Trump), en kniv (Lindh), ett hemgjort vapen (Abe), ett väpnat bakhåll och en kidnappning (Moro). Räknat över alla attacker, inte bara konspirationerna, som är för få. En revolver lämnar inga hylsor, vilket en yrkesmördare kan föredra; inte medräknat.',
+      'Claude’s classification from memory of the 26 attacks like Palme’s in the case list (check; the list does not record the kind of gun yet). Handgun at close range: McKinley, Canalejas, T. Roosevelt, George I, Jaurès, Eisner, Erzberger, Ritavuori, Wilson, Narutowicz, O’Higgins, Doumer, F. D. Roosevelt, R. Kennedy, Dutschke, Wallace, John Paul II, Schäuble, Cools, Fortuyn, Giffords, Fico. Not: Martin Luther King and Charlie Kirk (rifles from a distance), Malcolm X (a shotgun first, then pistols), Jo Cox (a modified rifle). Counted over all the attacks, not only the plots (5 of the 6 plots were handguns). A revolver leaves no cartridge cases, which a professional might prefer; not counted.',
+      'Claudes klassning ur minnet av de 26 attackerna som liknar den mot Palme i fallistan (kontrollera; listan anger ännu inte vapentyp). Handeldvapen på nära håll: McKinley, Canalejas, T. Roosevelt, Georg I, Jaurès, Eisner, Erzberger, Ritavuori, Wilson, Narutowicz, O’Higgins, Doumer, F. D. Roosevelt, R. Kennedy, Dutschke, Wallace, Johannes Paulus II, Schäuble, Cools, Fortuyn, Giffords, Fico. Inte: Martin Luther King och Charlie Kirk (gevär på avstånd), Malcolm X (först ett hagelgevär, sedan pistoler), Jo Cox (ett ombyggt gevär). Räknat över alla attacker, inte bara konspirationerna (5 av de 6 konspirationerna var med handeldvapen). En revolver lämnar inga hylsor, vilket en yrkesmördare kan föredra; inte medräknat.',
     ),
   },
   {
@@ -648,7 +641,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Klädsel (rock eller jacka)',
     description:
       'De flesta vittnen beskrev en mörk knälång rock som fladdrade när han sprang; några nämnde en mössa. Lisbeth Palme, det närmaste vittnet, sa en blå vadderad jacka (kanske chock, en händelse på sekunder, gatubelysningens färger eller att hon såg någon annan – eller så hade hon rätt).',
-    formula: 'c = sannolikheten för rock. LR =c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka.',
+    formula: 'c = sannolikheten för rock, q = andelen män ute den kvällen som bar vardera. LR = c·P(bär rock)/q_rock + (1−c)·P(bär jacka)/q_jacka. Äger bara den ena: P(bär den) = 1. Äger båda: han bär vardera lika ofta som män i allmänhet (q_rock, q_jacka), så LR = 1.',
     comment:
       'Februarinatt: rockar nästan överallt, så svagt. Vittnen som säger ”rock” multipliceras bara om de är oberoende (samma ögonblick, samma ljus, kan ha pratat med varandra), så i praktiken mycket mindre.',
   },

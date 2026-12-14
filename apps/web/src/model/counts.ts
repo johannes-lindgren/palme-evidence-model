@@ -193,25 +193,31 @@ export const plot: CalcTree<Text> = {
   ],
 }
 
-/** How often attacks on leaders were with a handgun at close range, rather than a rifle, a knife or a bomb. */
+/**
+ * How often attacks like Palme's were with a handgun at close range, rather than a rifle from a distance or a shotgun.
+ * Counted within the same 26 gun attacks as P(plot), which already holds "a gun", so a plot is not charged for the gun twice.
+ */
 export const plotHandgun: CalcTree<Text> = {
   id: 'plot_handgun',
   title: tx('Probability a plot attacks with a handgun at close range', 'Sannolikhet att en konspiration attackerar med ett handeldvapen på nära håll'),
   description: tx(
-    'A plot can use any weapon: a sniper’s rifle, a knife, a bomb. How often attacks on leaders were with a handgun at close range.',
-    'En konspiration kan använda vilket vapen som helst: ett prickskyttegevär, en kniv, en bomb. Hur ofta attacker mot ledare skedde med ett handeldvapen på nära håll.',
+    'Of the gun attacks like Palme’s (the same list as the plot share), how many were with a handgun at close range rather than a rifle or a shotgun.',
+    'Av vapenattackerna som liknar den mot Palme (samma lista som konspirationsandelen), hur många som skedde med ett handeldvapen på nära håll snarare än ett gevär eller hagelgevär.',
   ),
   // A plain ratio: one line of formula reads easier than two boxes.
   display: 'formula',
   symbol: 'P_{\\text{hg}}',
-  symbols: { leader_attacks_handgun: 'A_{\\text{hg}}', weapon_attacks: 'A' },
+  symbols: { leader_attacks_handgun: 'n_{\\text{hg}}', leader_attacks: 'n' },
   steps: [
     { op: 'start', title: tx('Attacks with a handgun at close range', 'Attacker med handeldvapen på nära håll'), value: { input: 'leader_attacks_handgun' }, unit: 'attacks' },
     {
       op: 'divide',
-      title: tx('Out of all the attacks on leaders', 'Av alla attacker mot ledare'),
-      line: tx('All of them, not only the plots, which are too few to count on their own.', 'Alla, inte bara konspirationerna, som är för få för att räknas för sig.'),
-      by: { input: 'weapon_attacks' },
+      title: tx('Out of all the attacks like Palme’s', 'Av alla attacker som den mot Palme'),
+      line: tx(
+        'All of them, not only the plots, which are too few to count on their own. These are already gun attacks, so the share is high.',
+        'Alla, inte bara konspirationerna, som är för få för att räknas för sig. Det är redan vapenattacker, så andelen är hög.',
+      ),
+      by: { input: 'leader_attacks' },
       unit: 'probability',
     },
   ],

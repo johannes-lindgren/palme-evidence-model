@@ -135,11 +135,16 @@ describe('handover model', () => {
     expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
-  it('clothing matches the handover table (c ≈ 0.85): Andersson 2.0, Engström 1.7, Pettersson 0.3', () => {
+  it('clothing (c = 0.85, q_coat 0.8): owning both is exactly 1, coat only c/q_coat ≈ 1.06, jacket only (1−c)/q_jacket = 0.75', () => {
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
-    expect(valueOf(t.andersson_alone)).toBeCloseTo(2.0, 6)
-    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.7, 1)
-    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.3, 1)
+    expect(valueOf(t.andersson_alone)).toBeCloseTo(1, 9)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(0.85 / 0.8, 6)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.75, 6)
+  })
+
+  it('owning both coat and jacket scores exactly 1 whatever the shares', () => {
+    const t = m.items.find((i) => i.id === 'clothing')!.breakdown!({ ...v, q_coat: 0.3, q_jacket: 0.7, coat_prob: 0.9 })
+    expect(valueOf(t.andersson_alone)).toBeCloseTo(1, 9)
   })
 
   it('height, simple version: an unknown man falls in 180–185 about 26% of the time (LR ≈ 3.8)', () => {

@@ -21,8 +21,8 @@ import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Inpu
  */
 const COMBINED = (what: string, vad: string) =>
   tx(
-    `${what} together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was. The probability is multiplied by it.`,
-    `${vad} tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det. Sannolikheten multipliceras med det.`,
+    `${what} together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case). The probability is multiplied by it.`,
+    `${vad} tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall). Sannolikheten multipliceras med det.`,
   )
 const TREE: TreeMember[] = [
   {
@@ -89,8 +89,8 @@ function otherSuspects(s: string): TreeMember[] {
     id: `about_${t}`,
     title: tx(`How well the evidence about ${NAME[t]} fits him`, `Hur väl bevisningen om ${NAME[t]} stämmer på honom`),
     description: tx(
-      `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was.`,
-      `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det.`,
+      `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case).`,
+      `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall).`,
     ),
     short: tx(`Whatever points to ${NAME[t]} points away from him.`, `Det som pekar mot ${NAME[t]} pekar bort från honom.`),
     members: ownItems(t),
@@ -102,8 +102,8 @@ function otherSuspects(s: string): TreeMember[] {
       id: 'other_suspects',
       title: tx('How well the evidence about the other suspects fits him', 'Hur väl bevisningen om de andra misstänkta stämmer på honom'),
       description: tx(
-        'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if someone else was. The probability is multiplied by it.',
-        'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om någon annan var det. Sannolikheten multipliceras med det.',
+        'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case). The probability is multiplied by it.',
+        'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall). Sannolikheten multipliceras med det.',
       ),
       short: tx('Evidence about each of the others.', 'Bevisning om var och en av de andra.'),
       members: nodes,
@@ -238,7 +238,7 @@ const NAMED = new Set(['andersson_alone', 'andersson_hired', 'engstrom_alone', '
 const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
 
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
-const HIRED_INPUTS = ['leader_attacks_handgun', 'weapon_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
+const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
@@ -333,15 +333,30 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
     )
   },
 
+  // c = chance the killer wore the coat. q = share of men out that night wearing each. A man who owns both wears
+  // each as often as men in general do, so he scores exactly 1: he can only wear one of them at a time.
   clothing: (v) => {
     const c = v.coat_prob
-    const fit = (coatId: string, jacketId: string) =>
-      or(tx('c·[owns coat]/q_coat + (1−c)·[owns jacket]/q_jacket', 'c·[äger rock]/q_rock + (1−c)·[äger jacka]/q_jacka'), [
-        leaf(tx('Coat: c × [owns coat] / q_coat', 'Rock: c × [äger rock] / q_rock'), (c * v[coatId]) / v.q_coat, { input: ['coat_prob', coatId, 'q_coat'] }),
-        leaf(tx('Jacket: (1 − c) × [owns jacket] / q_jacket', 'Jacka: (1 − c) × [äger jacka] / q_jacka'), ((1 - c) * v[jacketId]) / v.q_jacket, {
-          input: ['coat_prob', jacketId, 'q_jacket'],
-        }),
+    const fit = (coatId: string, jacketId: string) => {
+      const coat = v[coatId]
+      const jacket = v[jacketId]
+      const both = coat && jacket
+      const wearsCoat = both ? v.q_coat / (v.q_coat + v.q_jacket) : coat
+      const wearsJacket = both ? v.q_jacket / (v.q_coat + v.q_jacket) : jacket
+      const input = ['coat_prob', coatId, jacketId, 'q_coat', 'q_jacket']
+      return or(tx('c · P(wears coat) / q_coat + (1 − c) · P(wears jacket) / q_jacket', 'c · P(bär rock) / q_rock + (1 − c) · P(bär jacka) / q_jacka'), [
+        leaf(
+          both ? tx('Coat: c × (owns both, so wears it as often as other men: q_coat) / q_coat', 'Rock: c × (äger båda, så bär den lika ofta som andra män: q_rock) / q_rock') : tx('Coat: c × [owns coat] / q_coat', 'Rock: c × [äger rock] / q_rock'),
+          (c * wearsCoat) / v.q_coat,
+          { input },
+        ),
+        leaf(
+          both ? tx('Jacket: (1 − c) × (owns both: q_jacket) / q_jacket', 'Jacka: (1 − c) × (äger båda: q_jacka) / q_jacka') : tx('Jacket: (1 − c) × [owns jacket] / q_jacket', 'Jacka: (1 − c) × [äger jacka] / q_jacka'),
+          ((1 - c) * wearsJacket) / v.q_jacket,
+          { input },
+        ),
       ])
+    }
     return each((h) => {
       if (isAndersson(h)) return fit('andersson_owns_coat', 'andersson_owns_jacket')
       if (h === 'engstrom_alone') return fit('engstrom_owns_coat', 'engstrom_owns_jacket')
@@ -365,9 +380,9 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
         })
       // A plot can use any weapon: a handgun at close range (rather than a rifle, a knife, a bomb), and then a .357.
       const handgun = leaf(
-        tx('Attacked with a handgun at close range: handgun attacks / attacks on leaders', 'Attackerade med ett handeldvapen på nära håll: attacker med handeldvapen / attacker mot ledare'),
+        tx('Used a handgun at close range: of the gun attacks like Palme’s, those with a handgun at close range', 'Använde ett handeldvapen på nära håll: av vapenattackerna som liknar Palmes, de med handeldvapen på nära håll'),
         plotHandgunShare(v),
-        { input: ['leader_attacks_handgun', 'weapon_attacks'] },
+        { input: ['leader_attacks_handgun', 'leader_attacks'] },
       )
       const a357 = leaf(
         tx(
@@ -482,7 +497,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
     'pettersson_height_cm',
   ],
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_owns_coat', 'andersson_owns_jacket', 'engstrom_owns_coat', 'engstrom_owns_jacket', 'pettersson_owns_coat', 'pettersson_owns_jacket'],
-  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'weapon_attacks', 'licensed_handguns_sweden', 'sweden_population'],
+  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
