@@ -1,65 +1,63 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { Box, ButtonBase } from '@mui/material'
 
-/** How a box is shown: closed (the card alone), its boxes (what it is made of), or its formula. */
-export type ViewMode = 'closed' | 'boxes' | 'formula'
-
 /**
- * A small three-part switch in a node's top right corner: closed (one box), expanded (two boxes and an arrow) or
- * its expression (Σ). All three are always shown, the current one highlighted, so each icon always means the same
- * thing. Switching only changes how the node is drawn, never the model.
+ * Two on/off buttons in one small group in a card's top right corner, each independent of the other: one shows or
+ * hides the inputs coming in above the card (with their arrows), one shows or hides the card's formula. Either, both
+ * or none can be on. Switching only changes how the card is drawn, never the model.
  */
 export function DisplayToggle({
-  mode,
-  onChange,
-  labels,
+  inputs,
+  formula,
 }: {
-  mode: ViewMode
-  onChange: (mode: ViewMode) => void
-  /** What each part does: close it, show it as boxes, show it as a formula. */
-  labels: Record<ViewMode, string>
+  /** The inputs button, when the card has inputs to hide: whether they show, the change, and its label. */
+  inputs?: { on: boolean; set: (on: boolean) => void; label: string }
+  /** The formula button, when the card offers one. */
+  formula?: { on: boolean; set: (on: boolean) => void; label: string }
 }) {
   const icon = { width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }
-  const icons: Record<ViewMode, ReactNode> = {
-    closed: (
-      <Box component="svg" viewBox="0 0 16 16" sx={icon}>
-        <rect x="3" y="5" width="10" height="6" rx="1" />
-      </Box>
-    ),
-    boxes: (
+  const parts: [string, NonNullable<typeof inputs>, ReactNode][] = []
+  if (inputs)
+    parts.push([
+      'inputs',
+      inputs,
+      // Two boxes, an arrow from the upper into the lower: what comes in above the card.
       <Box component="svg" viewBox="0 0 16 16" sx={icon}>
         <rect x="4" y="1" width="8" height="3.5" rx="0.8" />
         <rect x="4" y="11.5" width="8" height="3.5" rx="0.8" />
         <path d="M8,4.5 V11.5" />
-      </Box>
-    ),
-    formula: (
+      </Box>,
+    ])
+  if (formula)
+    parts.push([
+      'formula',
+      formula,
       <Box component="span" sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', fontSize: 15, lineHeight: 1 }}>
         Σ
-      </Box>
-    ),
-  }
+      </Box>,
+    ])
   return (
     <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', mt: '3px' }}>
-      {(['closed', 'boxes', 'formula'] as const).map((m) => (
+      {parts.map(([key, b, glyph]) => (
         <ButtonBase
-          key={m}
-          aria-pressed={mode === m}
-          aria-label={labels[m]}
-          title={labels[m]}
+          key={key}
+          data-button={key}
+          aria-pressed={b.on}
+          aria-label={b.label}
+          title={b.label}
           onClick={(e: MouseEvent) => {
             e.stopPropagation()
-            if (mode !== m) onChange(m)
+            b.set(!b.on)
           }}
           sx={{
             width: 22,
             height: 20,
-            color: mode === m ? 'primary.main' : 'text.secondary',
-            bgcolor: mode === m ? 'action.selected' : 'transparent',
-            '&:hover': { bgcolor: mode === m ? 'action.selected' : 'action.hover' },
+            color: b.on ? 'primary.main' : 'text.secondary',
+            bgcolor: b.on ? 'action.selected' : 'transparent',
+            '&:hover': { bgcolor: b.on ? 'action.selected' : 'action.hover' },
           }}
         >
-          {icons[m]}
+          {glyph}
         </ButtonBase>
       ))}
     </Box>

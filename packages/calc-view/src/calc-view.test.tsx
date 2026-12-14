@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
 import { Fork } from './Fork'
-import { CalcTreeView, graphBlock, operation, TreeNode, type Folds, type GraphViewContext, type ViewContext } from './index'
+import { CalcTreeView, graphBlock, NodeTree, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
 const trees: CalcTree<string>[] = [
@@ -154,7 +154,7 @@ describe('formula display', () => {
     const s = renderToStaticMarkup(<CalcTreeView result={r.h} ctx={{ ...ctx, formulas: false }} />)
     expect(s).toContain('Within reach')
     expect(s).not.toContain('katex')
-    expect(s).not.toContain('aria-pressed')
+    expect(s).not.toContain('data-button="formula"')
   })
 
   it('mixes: one branch as a formula that uses another tree, written out as if it were there, the other as boxes', () => {
@@ -316,12 +316,12 @@ describe('a reused calculation', () => {
   const a = evaluateTrees([inline], values).w
   const b = evaluateTrees(extracted, values).w
 
-  it('starts folded with no settings: its title and value, its switch on closed', () => {
+  it('starts folded with no settings: its title and value, its inputs button off', () => {
     expect(b.value).toBe(a.value)
     const s = draw(b)
     expect(s).toContain('Nearby guns')
     expect(s).not.toContain('Listed guns')
-    expect(s).toMatch(/aria-pressed="true" aria-label="Collapse"/)
+    expect(s).toMatch(/aria-pressed="false" aria-label="Show the inputs"/)
     // Written inline, the same calculation starts open.
     expect(draw(a)).toContain('Listed guns')
   })
@@ -338,5 +338,25 @@ describe('a reused calculation', () => {
     const s = draw(b, { open: ['nearby'] })
     expect(s).not.toContain('role="button"')
     expect(s).toContain('Listed guns')
+  })
+})
+
+describe('two buttons, each on its own', () => {
+  // Every combination of inputs shown or hidden and formula shown or hidden, on the same card.
+  const draw = (inputs: boolean, formula: boolean) => {
+    const folds: GraphFolds = { isOpen: () => inputs, toggle: () => {}, isFormula: () => formula, setFormula: () => {} }
+    return renderToStaticMarkup(<NodeTree root={treeNode(results.people, ctx)} folds={folds} />)
+  }
+  it.each([
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ])('inputs %s, formula %s: draws exactly what is on', (inputs, formula) => {
+    const s = draw(inputs, formula)
+    expect(s.includes('Within reach')).toBe(inputs)
+    expect(s.includes('katex')).toBe(formula)
+    expect(s).toMatch(new RegExp(`data-button="inputs" aria-pressed="${inputs}"`))
+    expect(s).toMatch(new RegExp(`data-button="formula" aria-pressed="${formula}"`))
   })
 })

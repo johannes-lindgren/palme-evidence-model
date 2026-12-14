@@ -124,15 +124,15 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     if (calcOnly && e.tag === 'button' && !inBox()) found.push(`${name}: control drawn outside the shared box: "${val(e, 'aria-label') ?? text(e).slice(0, 40)}"`)
     // 3. A value is on the arrow below its box, never in the box's corner (where its controls go).
     if (has(e, 'data-side-corner')) found.push(`${name}: value in a box's corner, not on its arrow: "${text(e).slice(0, 40)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
-    // 5. A box that folds and has a formula has one three-way switch (closed, expanded, expression), no chevron beside it.
-    if (isCard(e) && val(e, 'data-switch') === '1') {
+    // 5. A box's buttons: one on/off button for its inputs when it has inputs to hide, one for its formula when it
+    // offers one, each on its own; no chevron, no three-way switch.
+    if (isCard(e)) {
       const own = elements(e).filter((x) => x !== e && ancestors(x).find(isCard) === e && x.tag === 'button')
-      const parts = own.filter((x) => has(x, 'aria-pressed'))
-      if (parts.length !== 3 || parts.filter((x) => val(x, 'aria-pressed') === 'true').length !== 1)
-        found.push(`${name}: box without one closed/expanded/expression switch: "${nameOf(e)}"`)
-      if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron beside its switch: "${nameOf(e)}"`)
-    }
-    // 4. Descriptions are words: no equations.
+      const kinds = own.filter((x) => has(x, 'aria-pressed')).map((x) => val(x, 'data-button'))
+      const want = [...(val(e, 'data-fold') === '1' ? ['inputs'] : []), ...(val(e, 'data-switch') === '1' ? ['formula'] : [])]
+      if (kinds.join() !== want.join()) found.push(`${name}: box whose buttons are not one for its inputs and one for its formula: "${nameOf(e)}"`)
+      if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron: "${nameOf(e)}"`)
+    }    // 4. Descriptions are words: no equations.
     if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)
   }
   return found

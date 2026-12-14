@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
+import { Box, Collapse, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
-import { DisplayToggle, type ViewMode } from './DisplayToggle'
+import { DisplayToggle } from './DisplayToggle'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
@@ -40,47 +40,6 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
     >
       {children}
     </Box>
-  )
-}
-
-/**
- * A small round button in a node's top right corner: a chevron, down to expand, up to collapse.
- * It turns by flipping over its horizontal axis.
- */
-function CornerToggle({ open, onToggle, label, inRow }: { open: boolean; onToggle: () => void; label: string; inRow?: boolean }) {
-  const toggle = (e: MouseEvent) => {
-    e.stopPropagation()
-    onToggle()
-  }
-  return (
-    <IconButton
-      size="small"
-      onClick={toggle}
-      onKeyDown={(e: KeyboardEvent) => e.stopPropagation()}
-      aria-expanded={open}
-      aria-label={label}
-      title={label}
-      sx={inRow ? undefined : { position: 'absolute', top: 4, right: 4 }}
-    >
-      <Box
-        component="svg"
-        viewBox="0 0 16 16"
-        sx={{
-          width: 16,
-          height: 16,
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-          transform: open ? 'rotateX(180deg)' : 'none',
-          transition: 'transform 250ms ease',
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-        }}
-      >
-        <path d="M3,6 L8,11 L13,6" />
-      </Box>
-    </IconButton>
   )
 }
 
@@ -126,13 +85,13 @@ function CardNode({
   stacked,
   value,
   arrowsBeside,
-  toggleLabel = (open) => (open ? 'Collapse' : 'Expand'),
+  toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
   startFormula,
   asFormula: asFormulaProp,
   onFormula,
   inputsAbove,
-  displayLabel = (f) => (f ? 'Show as boxes' : 'Show as a formula'),
+  displayLabel = (f) => (f ? 'Hide the formula' : 'Show the formula'),
   leading,
   onClick,
   label,
@@ -205,15 +164,15 @@ function CardNode({
   const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula
   const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
-  // Inputs above the card: open with boxes, they are the fork above; only the formula opens inside the card.
-  if (inputsAbove) inside = formula && asFormula ? formula : undefined
+  // Inputs above the card: they are the fork above, shown or hidden by the caller; nothing opens inside the card.
+  if (inputsAbove) inside = undefined
   const folds = !!inside || !!inputsAbove
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
   // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.
   const onEdge = hasCorner && !value
   const sideCorner = hasCorner && !onEdge
-  const showInside = !!inside && open
+  const showInside = (!!inside && open) || !!shown
   const reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const clickable = onClick
     ? {
@@ -263,20 +222,15 @@ function CardNode({
       {leading}
     </Box>
   )
-  // A box that folds and has a formula: one three-way switch, closed (the card alone), expanded (its boxes) or its
-  // expression. A box with no formula on offer keeps the chevron alone.
-  const mode: ViewMode = !open ? 'closed' : formula && asFormula ? 'formula' : 'boxes'
-  const setMode = (m: ViewMode) => {
-    if (m === 'closed') return setOpen(false)
-    setAsFormula(m === 'formula')
-    if (!open) setOpen(true)
-  }
-  const formulaBox = formula && folds && (
+  // Two on/off buttons, each on its own: the inputs coming in (or the inside), and the formula.
+  const formulaBox = (folds || formula) && (
     <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: 4, right: 6, display: 'flex' }}>
-      <DisplayToggle mode={mode} onChange={setMode} labels={{ closed: toggleLabel(true), boxes: displayLabel(true), formula: displayLabel(false) }} />
+      <DisplayToggle
+        inputs={folds ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
+        formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
+      />
     </Box>
   )
-  const chevron = folds && !formulaBox && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} inRow={!!row} />
   return (
     <Paper
       variant="outlined"
@@ -285,8 +239,8 @@ function CardNode({
       data-calc-node={value ? 'value' : 'operation'}
       data-node={nodeKey}
       data-inputs={inputsAbove ? 'above' : inside ? 'inside' : 'none'}
-      data-fold={chevron || formulaBox ? '1' : '0'}
-      data-switch={formulaBox ? '1' : '0'}
+      data-fold={folds ? '1' : '0'}
+      data-switch={formula ? '1' : '0'}
       sx={{
         position: 'relative',
         width: '100%',
@@ -316,7 +270,6 @@ function CardNode({
           {leadBox || <span />}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
             {formulaBox}
-            {chevron}
           </Box>
         </Box>
       )}
@@ -339,16 +292,15 @@ function CardNode({
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
           <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
-            {nest.inside(
-              formula && !inputsAbove ? (
-                <>
-                  <Box sx={{ display: asFormula ? 'none' : 'block' }}>{inside}</Box>
-                  <Box sx={{ display: asFormula ? 'block' : 'none' }}>{formula}</Box>
-                </>
-              ) : (
-                inside
-              ),
-            )}
+            {nest.inside(inside)}
+          </Box>
+        </Collapse>
+      )}
+      {/* The formula, on its own switch: shown with or without the inputs. */}
+      {!!formula && (
+        <Collapse in={!!asFormula} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
+          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+            {nest.inside(formula)}
           </Box>
         </Collapse>
       )}
@@ -367,7 +319,6 @@ function CardNode({
       )}
       {!row && (
         <>
-          {chevron}
           {leadBox}
           {formulaBox}
         </>
