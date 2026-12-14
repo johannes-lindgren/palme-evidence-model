@@ -248,9 +248,14 @@ export default function App() {
                   </Section>
                 </Box>
               )}
+              {/* A heading above the tabs; only the tab bar below it sticks. */}
+              {/* Same look as the section titles above (h6 set as h2). */}
+              <Typography variant="h6" component="h2" sx={{ mt: 3, mb: 1 }}>
+                {ui.suspectsTitle}
+              </Typography>
             </Container>
 
-            <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
+            <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider' }}>
               <Container maxWidth="xl">
                 <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
                   {SUSPECTS.map((id) => (

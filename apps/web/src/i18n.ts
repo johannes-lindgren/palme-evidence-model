@@ -153,7 +153,7 @@ const en = {
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
   doubt: {
-    title: 'Is it beyond reasonable doubt?',
+    title: 'Should any of the suspects have been convicted?',
     lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic in the doubt left: each big step to the right is ten times less doubt. Suspects below 50% are far outside it, shown left of the break.',
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
@@ -189,9 +189,10 @@ const en = {
   },
   about: {
     murder: 'On 28 February 1986, at 23:21, Prime Minister Olof Palme was shot dead on Sveavägen in Stockholm, walking home from the cinema with his wife Lisbeth. The killer fired two shots and ran. The bullets came from a .357 Magnum revolver; the gun has never been found. In 2020 the prosecutor closed the case and named Stig Engström, who had died in 2000, so no court has tried it.',
-    purpose: 'This page attempts to compute the probability that each suspect committed the murder.',
+    purpose: 'This work attempts to compute the probability that each suspect committed the murder.',
   },
-  aboutTitle: 'About this page',
+  aboutTitle: 'About this work',
+  suspectsTitle: 'The suspects',
   aboutText:
     'The aim is to put numbers where there has been wild speculation, and to give some vindication to people wrongly pointed out as the murderer. Evidence that cannot yet be given a defensible number is listed under each suspect and left out of the calculation. Everything is done in good faith and published as open source, so anyone can check, challenge and improve it. Suggest improvements in the',
   aboutIssues: 'issues on GitHub',
@@ -393,7 +394,7 @@ const sv: Ui = {
   attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
   doubt: {
-    title: 'Är det ställt utom rimligt tvivel?',
+    title: 'Borde någon av de misstänkta ha dömts?',
     lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk i det tvivel som återstår: varje stort steg åt höger är tio gånger mindre tvivel. Misstänkta under 50 % ligger långt utanför och visas till vänster om brytet.',
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
@@ -471,9 +472,10 @@ const sv: Ui = {
   otherEvidence: 'Övriga bevis',
   about: {
     murder: 'Den 28 februari 1986, klockan 23.21, sköts statsminister Olof Palme till döds på Sveavägen i Stockholm, på väg hem från bion med sin fru Lisbeth. Gärningsmannen sköt två skott och sprang. Kulorna kom från en .357 Magnum-revolver; vapnet har aldrig hittats. År 2020 lade åklagaren ned utredningen och pekade ut Stig Engström, som hade dött år 2000, så ingen domstol har prövat det.',
-    purpose: 'Sidan försöker räkna ut sannolikheten att var och en av de misstänkta begick mordet.',
+    purpose: 'Arbetet försöker räkna ut sannolikheten att var och en av de misstänkta begick mordet.',
   },
-  aboutTitle: 'Om sidan',
+  aboutTitle: 'Om arbetet',
+  suspectsTitle: 'De misstänkta',
   aboutText:
     'Syftet är att sätta siffror där det har spekulerats vilt, och att ge upprättelse åt dem som felaktigt pekats ut som mördaren. Bevis som ännu inte kan ges en försvarbar siffra listas under varje misstänkt och räknas inte in. Allt är gjort i god tro och publicerat som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra det. Föreslå förbättringar i',
   aboutIssues: 'ärendena (issues) på GitHub',
