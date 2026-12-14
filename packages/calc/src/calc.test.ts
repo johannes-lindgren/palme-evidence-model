@@ -393,3 +393,21 @@ describe('evaluateChain arithmetic', () => {
     expect({ chain, vals }).toEqual(before)
   })
 })
+
+describe('evaluateTrees order', () => {
+  it('gives the same results whatever order the trees come in', () => {
+    const trees: CalcTree<string>[] = [
+      { id: 'a', title: '', steps: [{ op: 'start', title: '', value: { input: 'reach' }, unit: 'people' }, { op: 'times', title: '', by: { input: 'men' }, id: 'men_only' }] },
+      { id: 'b', title: '', steps: [{ op: 'start', title: '', value: { ref: 'a' }, unit: '' }, { op: 'times', title: '', by: { input: 'alone' } }] },
+      { id: 'c', title: '', steps: [{ op: 'start', title: '', value: { ref: 'b' }, unit: '' }, { op: 'divide', title: '', by: { ref: 'men_only' } }] },
+      { id: 'd', title: '', steps: [{ op: 'start', title: '', value: { ref: 'c', oneMinus: true }, unit: '' }, { op: 'reciprocal', title: '', unit: '' }] },
+    ]
+    const want = Object.fromEntries(Object.entries(evaluateTrees(trees, values)).map(([k, v]) => [k, v.value]))
+    expect(want.c).toBeCloseTo(0.28, 12)
+    const orders = [[3, 2, 1, 0], [2, 0, 3, 1], [1, 3, 0, 2]]
+    for (const o of orders) {
+      const got = evaluateTrees(o.map((n) => trees[n]), values)
+      for (const [k, v] of Object.entries(want)) expect(got[k].value).toBe(v)
+    }
+  })
+})

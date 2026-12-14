@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averagePoints, evaluateChain, evaluateTrees, formulaOf, normal, type CalcTree, type Chain, type Expr, type RefLookup, type Vector } from './index'
+import { averagePoints, evaluateChain, evaluateTrees, formulaOf, normal, type CalcTree, type Chain, type Expr, type Operand, type RefLookup, type Vector } from './index'
 
 /**
  * Works a formula out on its own, from the values its variables carry. The formula a reader sees must give the
@@ -103,5 +103,50 @@ describe('a formula gives the same value as its chain', () => {
     const r = evaluateTrees(trees, values)
     expect(r.use.value).toBeCloseTo((21 / 20) * (1 - 21), 12)
     for (const t of Object.values(r)) expect(valueOf(formulaOf(t))).toBeCloseTo(t.value, 10)
+  })
+})
+
+/** A small seeded random number generator (mulberry32), so a failing case can be found again. */
+function random(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** A random chain of up to `depth` levels of sums, built from every step the formula can write. */
+function randomChain(r: () => number, depth: number): Chain<string> {
+  const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)]
+  const operand = () => pick<Operand>([1 + Math.round(r() * 9), { input: pick(['a', 'b', 'c', 'd']) }, { input: 'p', oneMinus: true }, { ref: 'q' }, { ref: 'q', oneMinus: true }, { constant: Math.PI, tex: '\\pi' }])
+  const steps: Chain<string>['steps'] = [
+    depth > 0 && r() < 0.3
+      ? { op: 'sum', title: '', branches: Array.from({ length: 1 + Math.floor(r() * 3) }, () => ({ ...randomChain(r, depth - 1), negate: r() < 0.3 })) }
+      : r() < 0.15
+        ? { op: 'average', title: '', over: pick([witnesses, ages]), unit: '', of: r() < 0.5 ? undefined : { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }, { op: 'divide', title: '', by: 10 }] } }
+        : { op: 'start', title: '', value: operand(), unit: '' },
+  ]
+  for (let n = Math.floor(r() * 5); n > 0; n--) {
+    const op = pick(['times', 'divide', 'plus', 'minus', 'min', 'max', 'reciprocal', 'square', 'sqrt', 'normal'] as const)
+    if (op === 'reciprocal') steps.push({ op, title: '', unit: '' })
+    else if (op === 'square' || op === 'sqrt') steps.push({ op, title: '' })
+    else if (op === 'normal') steps.push({ op, title: '', centre: { input: 'c' }, sd: { input: 'd' }, form: r() < 0.5 ? 'fit' : 'density' })
+    else steps.push({ op, title: '', by: operand() })
+  }
+  return { steps }
+}
+
+describe('random chains: formula and boxes agree', () => {
+  it('for 300 random chains, sums inside sums included', () => {
+    const r = random(1986)
+    for (let n = 0; n < 300; n++) {
+      const res = evaluateChain(randomChain(r, 2), values, other)
+      const f = valueOf(formulaOf(res))
+      const why = `chain ${n}: ${JSON.stringify(res.chain)}`
+      if (Number.isNaN(res.value)) expect(f, why).toBeNaN()
+      else if (!Number.isFinite(res.value)) expect(f, why).toBe(res.value)
+      else expect(Math.abs(f - res.value), why).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(res.value)))
+    }
   })
 })

@@ -220,3 +220,58 @@ describe('stats', () => {
     expect(sampleSd([2, 4, 6, 8])).toBeCloseTo(2 * sampleSd([1, 2, 3, 4]), 12)
   })
 })
+
+describe('random checks', () => {
+  /** Seeded, so a failure can be found again. */
+  const random = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const r = random(1986)
+  const estimates = () => Array.from({ length: 1 + Math.floor(r() * 5) }, () => fromPoint(20 + r() * 50, 1 + r() * 10))
+
+  it('fitAll is the combined curve up to a constant, for any set of estimates', () => {
+    for (let n = 0; n < 100; n++) {
+      const es = estimates()
+      const c = combine(es)
+      // Compare at points near the combined centre, where neither side underflows.
+      const ratio = (x: number) => fitAll(es, x) / fit(c, x)
+      const k = ratio(c.centre)
+      for (const dx of [-1, -0.5, 0.5, 1]) expect(ratio(c.centre + dx * c.sd) / k).toBeCloseTo(1, 9)
+    }
+  })
+
+  it('the combined centre lies between the lowest and the highest estimate', () => {
+    for (let n = 0; n < 100; n++) {
+      const es = estimates()
+      const c = combine(es)
+      expect(c.centre).toBeGreaterThanOrEqual(Math.min(...es.map((e) => e.centre)) - 1e-9)
+      expect(c.centre).toBeLessThanOrEqual(Math.max(...es.map((e) => e.centre)) + 1e-9)
+      expect(c.sd).toBeLessThanOrEqual(Math.min(...es.map((e) => e.sd)) + 1e-12)
+    }
+  })
+
+  it('a shared error never makes estimates surer than the shared error or than independent ones', () => {
+    for (let n = 0; n < 100; n++) {
+      const es = estimates()
+      const shared = r() * 5
+      const c = combineShared(es, shared)
+      expect(c.sd).toBeGreaterThanOrEqual(shared)
+      expect(c.sd).toBeGreaterThanOrEqual(combine(es).sd)
+    }
+  })
+
+  it('cdf never decreases and pdf is never negative', () => {
+    for (let n = 0; n < 100; n++) {
+      const [mu, sd, x] = [r() * 200, 0.5 + r() * 20, r() * 200]
+      expect(normalCdf(x + r(), mu, sd)).toBeGreaterThanOrEqual(normalCdf(x, mu, sd))
+      expect(normalPdf(x, mu, sd)).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('the sample SD is never negative and the mean lies within the numbers', () => {
+    for (let n = 0; n < 100; n++) {
+      const xs = Array.from({ length: 1 + Math.floor(r() * 10) }, () => r() * 100 - 50)
+      expect(sampleSd(xs)).toBeGreaterThanOrEqual(0)
+      expect(mean(xs)).toBeGreaterThanOrEqual(Math.min(...xs) - 1e-9)
+      expect(mean(xs)).toBeLessThanOrEqual(Math.max(...xs) + 1e-9)
+    }
+  })
+})

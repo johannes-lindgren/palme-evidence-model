@@ -245,3 +245,26 @@ describe('formulas of hand-made results', () => {
     expect(formulaOf(r)).toEqual({ kind: 'sum', terms: [] })
   })
 })
+
+describe('negative numbers and number format', () => {
+  const tex = (...steps: Step<string>[]) => latex({ steps })
+
+  it('brackets a negative number after a sign or a dot, but not at the front', () => {
+    expect(tex(start({ input: 'a' }), { op: 'minus', title: '', by: -2 })).toBe('a - \\left(-2\\right)')
+    expect(tex(start({ input: 'a' }), { op: 'plus', title: '', by: -2 })).toBe('a + \\left(-2\\right)')
+    expect(tex(start({ input: 'a' }), { op: 'times', title: '', by: -2 }, { op: 'times', title: '', by: 3 })).toBe('a \\cdot \\left(-2\\right) \\cdot 3')
+    expect(tex(start(-2), { op: 'plus', title: '', by: { input: 'a' } })).toBe('-2 + a')
+    // Alone over or under the fraction bar, it needs none.
+    expect(tex(start(-2), { op: 'divide', title: '', by: { input: 'a' } })).toBe('\\frac{-2}{a}')
+  })
+
+  it('writes numbers to three significant figures by default', () => {
+    expect(tex(start(1234567))).toBe('1230000')
+    expect(tex(start(0.0000123456))).toBe('0.0000123')
+    expect(tex(start(2.5))).toBe('2.5')
+  })
+
+  it('keeps a constant even when its value is 1, since it is written its own way', () => {
+    expect(tex(start({ input: 'a' }), { op: 'times', title: '', by: { constant: 1, tex: 'k' } })).toBe('a \\cdot k')
+  })
+})

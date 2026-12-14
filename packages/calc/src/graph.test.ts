@@ -180,3 +180,47 @@ describe('graph behaviour', () => {
     expect(g).toEqual(copy)
   })
 })
+
+describe('random graphs', () => {
+  /** Seeded, so a failure can be found again. */
+  const random = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const r = random(2802)
+  let next = 0
+  /** A random graph: leaves 0.1–10, and sums, products and ratios over them. */
+  const build = (depth: number): GraphNode<string> => {
+    const id = `n${next++}`
+    if (depth === 0 || r() < 0.3) return leaf(id, 0.1 + r() * 9.9)
+    const op = (['sum', 'product', 'ratio'] as const)[Math.floor(r() * 3)]
+    const n = op === 'ratio' ? 2 : 1 + Math.floor(r() * 3)
+    return { id, op, inputs: Array.from({ length: n }, () => build(depth - 1)) }
+  }
+  /** Worked out by hand, straight from the definitions. */
+  const direct = (g: GraphNode<string>): number => {
+    if (!g.op) return g.value!
+    const xs = g.inputs!.map(direct)
+    return g.op === 'sum' ? xs.reduce((a, x) => a + x, 0) : g.op === 'product' ? xs.reduce((a, x) => a * x, 1) : xs[0] / xs[1]
+  }
+  const count = (g: GraphNode<string>): number => 1 + (g.inputs ?? []).reduce((a, x) => a + count(x), 0)
+
+  it('gives the value worked out straight from the definitions, and keeps every node', () => {
+    for (let n = 0; n < 200; n++) {
+      const g = build(4)
+      const res = evaluateGraph(g)
+      expect(res.value, g.id).toBeCloseTo(direct(g), 9)
+      expect(graphNodes(res)).toHaveLength(count(g))
+      for (const x of graphNodes(res)) expect(findNode(res, x.node.id)).toBe(x)
+    }
+  })
+
+  it('normalise always lands between 0 and 1 for positive weights, and rises with the case’s own evidence', () => {
+    for (let n = 0; n < 200; n++) {
+      const [p, f, w] = [r(), 1 + r() * 1000, r() * 10]
+      const share = applyOp('normalise', [p, f, w])
+      expect(share).toBeGreaterThan(0)
+      expect(share).toBeLessThanOrEqual(1)
+      expect(applyOp('normalise', [p, f * 2, w])).toBeGreaterThanOrEqual(share)
+      // Scaling every weight alike changes nothing.
+      expect(applyOp('normalise', [p * 3, f, w * 3])).toBeCloseTo(share, 12)
+    }
+  })
+})
