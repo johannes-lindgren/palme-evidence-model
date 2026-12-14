@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Box, Typography } from '@mui/material'
 import { evaluateGraph } from '@repo/calc'
-import { Connector, graphBlock, GraphFormula, GraphOpChip, NestRoot, TreeNode, useGraphFolds, type GraphViewContext } from '@repo/calc-view'
+import { Connector, graphNode, GraphFormula, GraphOpChip, NestRoot, NodeTree, useGraphFolds, type GraphViewContext, type ViewNode } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities } from '../model/demo'
 
@@ -66,8 +66,19 @@ export default function ModelOverview() {
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
   }
-  // The model card folds and switches to a formula for the graph it holds, so the graph's own card does not.
-  const model = graphBlock(graph, gctx, { inner: true })
+  // The model: the demo graph joined in one card, which closes and switches to the graph's formula like every other.
+  const graphRoot = graphNode(graph, gctx)
+  const model: ViewNode = {
+    key: 'model',
+    card: { title: o.model, description: o.modelText, value: true },
+    inputs: [graphRoot],
+    out: graphRoot.out,
+    folds: true,
+    startOpen: true,
+    formula: <GraphFormula r={graph} ctx={gctx} />,
+    toggleLabel: gctx.toggleLabel,
+    displayLabel: gctx.displayLabel,
+  }
 
   return (
     <Box>
@@ -76,23 +87,39 @@ export default function ModelOverview() {
       </Typography>
       <NestRoot>
         <Box sx={{ maxWidth: 760, mx: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <TreeNode
-            value
-            title={o.inputs}
-            description={o.inputsText}
-            body={
-              <DemoTable
-                rows={[
-                  [d.people, f.count(DEMO.people)],
-                  [d.gunShare, f.chance(DEMO.gunShare)],
-                ]}
-              />
-            }
+          <NodeTree
+            root={{
+              key: 'inputs',
+              card: {
+                value: true,
+                title: o.inputs,
+                description: o.inputsText,
+                body: (
+                  <DemoTable
+                    rows={[
+                      [d.people, f.count(DEMO.people)],
+                      [d.gunShare, f.chance(DEMO.gunShare)],
+                    ]}
+                  />
+                ),
+              },
+              inputs: [],
+              folds: false,
+              startOpen: true,
+            }}
           />
           <Connector />
-          <TreeNode exit title={o.model} description={o.modelText} inside={model.node} formula={<GraphFormula r={graph} ctx={gctx} />} displayLabel={gctx.displayLabel} toggleLabel={gctx.toggleLabel} />
-          <Connector label={model.out} />
-          <TreeNode value title={o.output} description={o.outputText} body={<DemoTable rows={DEMO_CASES.map((k) => [d[k], f.chance(all[k])])} />} />
+          <NodeTree root={model} folds={folds} />
+          <Connector label={model.out} between />
+          <NodeTree
+            root={{
+              key: 'output',
+              card: { value: true, title: o.output, description: o.outputText, body: <DemoTable rows={DEMO_CASES.map((k) => [d[k], f.chance(all[k])])} /> },
+              inputs: [],
+              folds: false,
+              startOpen: true,
+            }}
+          />
         </Box>
       </NestRoot>
     </Box>

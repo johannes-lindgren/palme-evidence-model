@@ -102,13 +102,16 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     // 1. A box with inputs, inside it or above it (a fork's join), folds and switches to a formula, itself or a box around it.
     if (isCard(e) && val(e, 'data-inputs') === 'inside' && !full(e) && !ancestors(e).some(full))
       found.push(`${name}: box with inputs inside, no fold or formula switch: "${nameOf(e)}"`)
-    // A fork's join folds and switches itself; only the join of a fork that is a card's whole inside leaves that to the card.
+    // Every node is joined: its inputs are drawn above its card, which closes (the inputs go) and switches to a
+    // formula itself. No box holds other boxes inside it.
     if (has(e, 'data-fork-join')) {
       const join = elements(e).find((x) => has(x, 'data-calc-node'))
-      const holder = ancestors(e).find(isCard)
-      const covered = val(e, 'data-fork-join') === 'inner' ? !!holder && full(holder) : !!join && full(join)
-      if (join && !covered) found.push(`${name}: box with inputs above it, no fold or formula switch: "${nameOf(join)}"`)
+      if (join && !full(join)) found.push(`${name}: box with inputs above it, no fold or formula switch: "${nameOf(join)}"`)
     }
+    if (isCard(e) && ancestors(e).some(isCard)) found.push(`${name}: box inside another box: "${nameOf(e)}" in "${nameOf(ancestors(e).find(isCard)!)}"`)
+    // 0. One drawing: every box is drawn by it (NodeView marks each with its node), none by a view of its own.
+    if (has(e, 'data-calc-node') && !has(e, 'data-node') && !ancestors(e).some((x) => has(x, 'data-calc-legend')))
+      found.push(`${name}: box drawn outside the one drawing: "${nameOf(e)}"`)
     // 2. Cards, formulas and buttons are the shared box's own.
     // The legend is calc-view's own key to the boxes, so its sample chips and button count as the shared box's.
     const ours = (x: El) => isCard(x) || has(x, 'data-calc-legend')
@@ -118,6 +121,14 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     if (calcOnly && e.tag === 'button' && !inBox()) found.push(`${name}: control drawn outside the shared box: "${val(e, 'aria-label') ?? text(e).slice(0, 40)}"`)
     // 3. A value is on the arrow below its box, never in the box's corner (where its controls go).
     if (has(e, 'data-side-corner')) found.push(`${name}: value in a box's corner, not on its arrow: "${text(e).slice(0, 40)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
+    // 5. A box that folds and has a formula has one three-way switch (closed, expanded, expression), no chevron beside it.
+    if (isCard(e) && val(e, 'data-switch') === '1') {
+      const own = elements(e).filter((x) => x !== e && ancestors(x).find(isCard) === e && x.tag === 'button')
+      const parts = own.filter((x) => has(x, 'aria-pressed'))
+      if (parts.length !== 3 || parts.filter((x) => val(x, 'aria-pressed') === 'true').length !== 1)
+        found.push(`${name}: box without one closed/expanded/expression switch: "${nameOf(e)}"`)
+      if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron beside its switch: "${nameOf(e)}"`)
+    }
     // 4. Descriptions are words: no equations.
     if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)
   }
@@ -131,10 +142,10 @@ const drawAll = () => (drawn ??= views.map(([name, node, calcOnly]) => [name, dr
 describe('every view', () => {
   it('draws boxes', { timeout: 60_000 }, () => {
     for (const [name, html] of drawAll().slice(0, 5)) expect(html, name).toContain('data-calc-node')
-    // Both kinds of fork are drawn, so the rule for their joins is checked.
+    // Forks are drawn, so the rule for their joins is checked; every box is a node of the one drawing.
     const html = drawAll().map(([, h]) => h).join('')
-    expect(html).toContain('data-fork-join=""')
-    expect(html).toContain('data-fork-join="inner"')
+    expect(html).toContain('data-fork-join')
+    expect(html).toContain('data-node=')
   })
 
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {

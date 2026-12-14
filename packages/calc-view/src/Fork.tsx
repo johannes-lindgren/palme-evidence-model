@@ -13,9 +13,8 @@ export const FORK_MIN_WIDTH = 135
  */
 /**
  * `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three.
- * `inner`: the fork is the whole inside of a card, which folds and switches to a formula for it, so its join does not.
  */
-export function Fork({ branches, join, weights, inner }: { branches: Block[]; join: ReactNode; weights?: number[]; inner?: boolean }) {
+export function Fork({ branches, join, weights }: { branches: Block[]; join: ReactNode; weights?: number[] }) {
   const w = (n: number) => weights?.[n] ?? 1
   // A join that is only an operation's chip: the branches' lines meet in one arrow down to it, not one arrow each onto a card.
   const bare = isValidElement(join) && isBareOperation(join.props as Parameters<typeof isBareOperation>[0])
@@ -55,7 +54,7 @@ export function Fork({ branches, join, weights, inner }: { branches: Block[]; jo
           </Box>
         )}
         {/* Marked for checks over a whole view: the box its branches go into. */}
-        <Box data-fork-join={inner ? 'inner' : ''} sx={{ display: 'contents' }}>{join}</Box>
+        <Box data-fork-join sx={{ display: 'contents' }}>{join}</Box>
       </Box>
     </Box>
   )

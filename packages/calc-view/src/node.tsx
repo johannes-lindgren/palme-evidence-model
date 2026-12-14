@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Box, Collapse, IconButton, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
-import { DisplayToggle } from './DisplayToggle'
+import { DisplayToggle, type ViewMode } from './DisplayToggle'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
@@ -101,7 +101,7 @@ export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
   if (isBareOperation(props))
     return (
-      <Box className="bare-operation" data-calc-node="bare" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
+      <Box className="bare-operation" data-calc-node="bare" data-node={props.nodeKey} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
         <OperationChip>{props.corner}</OperationChip>
         {/* The line on to the value badge, so the badge never touches the chip. */}
         <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
@@ -135,6 +135,7 @@ function CardNode({
   onClick,
   label,
   fallback = 'background.paper',
+  nodeKey,
   sx,
 }: {
   title?: ReactNode
@@ -190,6 +191,8 @@ function CardNode({
   label?: string
   /** The background outside a NestRoot. */
   fallback?: string
+  /** Set by the one drawing (NodeView): the node this card is. A view's checks find any card drawn otherwise. */
+  nodeKey?: string
   sx?: object
 }) {
   const expandAll = useContext(ExpandAllContext)
@@ -230,7 +233,7 @@ function CardNode({
     ? { xs: formula ? 10.5 : 8, sm: 11.5 }
     : folds || formula || leading
       ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: leading ? 9.5 : formula ? 7 : 3.5, sm: leading ? 10 : formula ? 7.5 : 4 }
+        { xs: leading ? 9.5 : formula ? 9 : 3.5, sm: leading ? 10 : formula ? 9.5 : 4 }
       : { xs: 0, sm: 0.5 }
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
@@ -258,20 +261,29 @@ function CardNode({
       {leading}
     </Box>
   )
+  // A box that folds and has a formula: one three-way switch, closed (the card alone), expanded (its boxes) or its
+  // expression. A box with no formula on offer keeps the chevron alone.
+  const mode: ViewMode = !open ? 'closed' : formula && asFormula ? 'formula' : 'boxes'
+  const setMode = (m: ViewMode) => {
+    if (m === 'closed') return setOpen(false)
+    setAsFormula(m === 'formula')
+    if (!open) setOpen(true)
+  }
   const formulaBox = formula && folds && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, right: 34, display: 'flex', gap: 0.5 }}>
-      <DisplayToggle formula={asFormula} onChange={setAsFormula} labels={{ boxes: displayLabel(true), formula: displayLabel(false) }} />
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: 4, right: 6, display: 'flex' }}>
+      <DisplayToggle mode={mode} onChange={setMode} labels={{ closed: toggleLabel(true), boxes: displayLabel(true), formula: displayLabel(false) }} />
     </Box>
   )
-  const chevron = folds && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} inRow={!!row} />
+  const chevron = folds && !formulaBox && <CornerToggle open={open} onToggle={() => setOpen(!open)} label={toggleLabel(open)} inRow={!!row} />
   return (
     <Paper
       variant="outlined"
       {...clickable}
       // What the box is, for checks over a whole view: what it holds, and whether it folds and switches to a formula.
       data-calc-node={value ? 'value' : 'operation'}
+      data-node={nodeKey}
       data-inputs={inputsAbove ? 'above' : inside ? 'inside' : 'none'}
-      data-fold={chevron ? '1' : '0'}
+      data-fold={chevron || formulaBox ? '1' : '0'}
       data-switch={formulaBox ? '1' : '0'}
       sx={{
         position: 'relative',
@@ -293,14 +305,7 @@ function CardNode({
           '&:hover': { borderColor: 'primary.main' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
         }),
-        // The switches on the right (on/off, boxes/formula) show while the card is hovered (not one inside it) or
-        // has focus, and always on touch screens, which cannot hover; one marked "stays" (a switched-off piece of
-        // evidence) always shows. Hidden by opacity, so nothing moves and they stay tabbable. The top left button
-        // (edit) and the fold chevron always show.
-        '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 0, transition: 'opacity 120ms' },
-        '&:hover:not(:has(.MuiPaper-root:hover)) > .node-switches > *, &:focus-within > .node-switches > *, &:hover:not(:has(.MuiPaper-root:hover)) > .node-row .node-switches > *, &:focus-within > .node-row .node-switches > *':
-          { opacity: 1 },
-        '@media (hover: none)': { '& > .node-switches > *, & > .node-row .node-switches > *': { opacity: 1 } },
+        // The closed/expanded/expression switch always shows: it is how the card folds, as the chevron was.
         ...sx,
       }}
     >

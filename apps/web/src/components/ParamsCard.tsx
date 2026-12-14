@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider } from '@mui/material'
-import { TreeNode } from '@repo/calc-view'
+import { NodeTree } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 
 /**
@@ -12,7 +12,7 @@ export default function ParamsCard({ title, description, scenario, children }: {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <TreeNode value title={title} description={description} onClick={() => setOpen(true)} />
+      <NodeTree root={{ key: 'parameters', card: { value: true, title, description, onClick: () => setOpen(true) }, inputs: [], folds: false, startOpen: true }} />
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth scroll="paper">
         <DialogTitle>{title}</DialogTitle>
         <DialogContent dividers>

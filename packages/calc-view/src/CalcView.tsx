@@ -1,14 +1,11 @@
-import { Fragment, useContext, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
 import { chipLatex, COMBINE_OPS, formulaOf, inlined, OPERATORS, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
-import { chainBlocks } from './blocks'
 import { Connector } from './parts'
-import { ExpandAllContext, TreeNode } from './node'
 import { operation } from './operation'
 import { ChainFormula, Tex } from './Formula'
-import { Fork } from './Fork'
+import { NodeTree, type ViewNode } from './view-node'
 import { texNumber } from './tex'
-import { DEF_ATTR } from './jump'
 import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
@@ -92,78 +89,19 @@ export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'g
 const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
 
 /**
- * A chain drawn as boxes or as one formula, switched by the button in its node's corner (boxes only when ctx.formulas is false). The model's
- * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
- * brings back every nested box as it was left (collapsed, or itself switched to a formula).
- */
-function display<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
-  const offered = ctx.formulas !== false
-  // Every card that folds offers both (the node's own switch), so the switch is always where it is expected.
-  return {
-    boxes: <Column blocks={chainBlocks(r, ctx)} />,
-    formula: offered ? <ChainFormula r={r} ctx={ctx} symbol={symbol} /> : undefined,
-    startFormula: offered && r.chain.display === 'formula',
-    displayLabel: ctx.displayLabel ?? defaultDisplayLabel,
-  }
-}
-
-/**
  * A number a step used, when it comes from another calculation: that calculation itself, drawn exactly as where it is
  * worked out (the same card, title, value and inside), never a copy or a link. A value from earlier in the same chain
  * is in sight above: its name and value.
  */
-function RefValue<L>({ o, ctx, label }: { o: OperandValue; ctx: ViewContext<L>; label?: string }) {
-  if (!o.ref) return null
-  if (o.ref.result)
-    return (
-      <Box sx={{ mt: 1, textAlign: 'left' }}>
-        {(label || o.ref.oneMinus) && (
-          <Typography variant="caption" color="text.secondary" component="div">
-            {label}
-            {o.ref.oneMinus && '1 − '}
-          </Typography>
-        )}
-        <ChainCard b={o.ref.result as ChainResult<L>} ctx={ctx} reused />
-        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-          <Connector label={ctx.format(o.ref.value, o.ref.unit)} head={false} />
-        </Box>
-      </Box>
-    )
-  return (
-    <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-      {label}
-      {o.ref.oneMinus && '1 − '}
-      {o.ref.title !== undefined && ctx.label(o.ref.title as L)}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
-    </Typography>
-  )
-}
-
 /** A box (or group) and the value that comes out of it, written on the arrow below it. */
 export interface Block {
   node: ReactNode
-  out?: string
+  out?: ReactNode
   /** The box is an operation, so its value is computed: drawn on the arrow, clear of the box, not on its edge. */
   between?: boolean
 }
 
-/** The narrowest a branch may be, in pixels; below this the branches scroll sideways. */
-export const BRANCH_MIN_WIDTH = 200
-
 const column = { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' } as const
-
-/** Boxes one under the other, joined by arrows; each arrow carries the value so far. */
-export function Column({ blocks }: { blocks: Block[] }) {
-  return (
-    <Box sx={column}>
-      {blocks.map((b, n) => (
-        <Fragment key={n}>
-          {n > 0 && <Connector label={blocks[n - 1].out} between={blocks[n - 1].between} />}
-          {b.node}
-        </Fragment>
-      ))}
-    </Box>
-  )
-}
 
 /** The step uses 1 − an input (e.g. the legal share from the illegal share). */
 const oneMinusInput = <L,>(s: StepResult<L>['step']) => {
@@ -171,24 +109,71 @@ const oneMinusInput = <L,>(s: StepResult<L>['step']) => {
   return typeof o === 'object' && 'input' in o && !!o.oneMinus
 }
 
-/** A step that joins branches drawn above it: whether they are drawn, and its fold and formula switch. */
-interface StepJoin {
-  open: boolean
-  onToggle: (open: boolean) => void
-  /** The step alone as a formula; none where formulas are not offered. */
-  formula?: ReactNode
-  asFormula: boolean
-  onFormula: (formula: boolean) => void
-  /** The branches are drawn above (open, as boxes). */
-  boxes: boolean
+/** The step computes its value from the one coming in (an operation), rather than being a value card: a start, a sum, an average. */
+export const computes = <L,>(s: StepResult<L> | undefined): boolean =>
+  !!s && !s.branches && s.step.op !== 'start' && s.step.op !== 'sum' && s.step.op !== 'product' && s.step.op !== 'share' && s.step.op !== 'average'
+
+/** A number the step used that another calculation works out: that calculation, as an input drawn above the step. */
+const refInput = <L,>(o: OperandValue | undefined, ctx: ViewContext<L>, key: string): ViewNode[] =>
+  o?.ref?.result ? [{ ...chainCard(o.ref.result as ChainResult<L>, ctx, key, true), out: ctx.format(o.ref.value, o.ref.unit) }] : []
+
+/** A number the step used from another calculation that is not drawn (no chain to draw): its title and value, in words. */
+function RefLine<L>({ o, ctx }: { o: OperandValue; ctx: ViewContext<L> }) {
+  if (!o.ref || o.ref.result) return null
+  return (
+    <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+      {o.ref.oneMinus && '1 − '}
+      {o.ref.title !== undefined && ctx.label(o.ref.title as L)}: <b>{ctx.format(o.ref.value, o.ref.unit)}</b>
+    </Typography>
+  )
 }
 
-/**
- * One step as a node: title, grey line(s), its inputs, and what it does (× 483) in its corner. `join`: the step joins
- * branches drawn above it, and folds and switches to its formula for them.
- */
-export function StepBox<L>({ r, ctx, join }: { r: StepResult<L>; ctx: ViewContext<L>; join?: StepJoin }) {
+const labels = <L,>(ctx: ViewContext<L>) => ({ toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel ?? defaultDisplayLabel })
+
+/** One step as a node for the one drawing: its card, with the step before it (and any calculation it uses) as inputs. */
+function stepNode<L>(r: StepResult<L>, ctx: ViewContext<L>, key: string, upTo: ChainResult<L>, prev?: ViewNode): ViewNode {
   const s = r.step
+  const base = { key, out: ctx.format(r.value, r.unit), between: computes(r), def: s.id, ...labels(ctx) }
+  const before = prev ? [prev] : []
+  const one: ChainResult<L> = { chain: { steps: [s] }, steps: [r], value: r.value, unit: r.unit }
+  const leading = s.evidence && ctx.evidenceControls?.([s.evidence])
+  const sx = r.off ? offStyle : undefined
+  // A start that is another calculation's value is that calculation, drawn exactly as if it were written here.
+  if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return { ...chainCard(r.ref.result as ChainResult<L>, ctx, key, true), out: base.out, def: s.id }
+  // A share counted as x of n: x and n are its inputs, the formula's own expression on its chip.
+  if (s.op === 'beta' && r.beta) {
+    const expr = formulaOf(one)
+    const vars = variablesOf(expr)
+    const symbols = symbolsFor(vars)
+    const input = (v: Var): ViewNode => ({
+      key: `${key}.${varKey(v)}`,
+      card: { title: <Tex latex={symbols.get(varKey(v))!} />, description: v.title !== undefined ? ctx.label(v.title as L) : undefined, body: ctx.editValue?.(v.id), value: true, sx: { flex: 1 } },
+      inputs: [],
+      out: ctx.format(v.value, ''),
+      folds: false,
+      startOpen: true,
+    })
+    return {
+      ...base,
+      card: {
+        title: ctx.label(s.title),
+        description: s.line && ctx.label(s.line),
+        corner: (
+          <Box component="span" sx={{ fontSize: '1rem' }}>
+            <Tex latex={chipLatex(expr) ?? toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number: (x: number) => texNumber(String(x)) })} />
+          </Box>
+        ),
+        arrowsBeside: true,
+        leading,
+        sx,
+      },
+      inputs: [...before, ...vars.map(input)],
+      folds: true,
+      startOpen: true,
+      formula: ctx.formulas !== false ? <ChainFormula r={upTo} ctx={ctx} /> : undefined,
+    }
+  }
+  const combine = s.op === 'sum' || s.op === 'product' || s.op === 'share'
   const body = (
     <>
       {s.lines?.map((l, n) => (
@@ -207,159 +192,101 @@ export function StepBox<L>({ r, ctx, join }: { r: StepResult<L>; ctx: ViewContex
           {ctx.label(l.text)}
         </Typography>
       ))}
-      {r.ref && <RefValue o={{ value: r.operand ?? NaN, ref: r.ref }} ctx={ctx} />}
+      {r.ref && <RefLine o={{ value: r.operand ?? NaN, ref: r.ref }} ctx={ctx} />}
       {s.op === 'average' && <VectorInfo v={s.over} ctx={ctx} />}
       {s.op === 'normal' && r.parts && (
         <>
-          <RefValue o={r.parts.centre} ctx={ctx} />
-          <RefValue o={r.parts.sd} ctx={ctx} />
+          <RefLine o={r.parts.centre} ctx={ctx} />
+          <RefLine o={r.parts.sd} ctx={ctx} />
         </>
       )}
       {r.inputs.length > 0 && !(s.op === 'beta' && s.where) && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  if (s.op === 'beta' && r.beta) return <CountedShare r={r} ctx={ctx} />
-  // A start that is another calculation's value is that calculation, drawn exactly as if it were written here.
-  if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return <ChainCard b={r.ref.result as ChainResult<L>} ctx={ctx} reused />
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'sum' || s.op === 'product' || s.op === 'share' ? <GraphOpChip op={s.op} /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'average' || s.op === 'beta'} arrowsBeside={(s.op === 'sum' || s.op === 'product' || s.op === 'share') && (!join || join.boxes)} body={body} {...(join && { inputsAbove: true, open: join.open, onToggle: join.onToggle, toggleLabel: ctx.toggleLabel, ...(join.formula && { formula: join.formula, asFormula: join.asFormula, onFormula: join.onFormula, displayLabel: ctx.displayLabel ?? defaultDisplayLabel }) })} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
-  // A named step can be used by other trees: mark where it is defined, so they can link to it.
-  return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
-}
-
-/**
- * A share counted as x of n, drawn from its formula (formulaOf), like every chain: as boxes, x and n are input boxes
- * whose arrows meet in the operation, the formula's own expression on its chip; as a formula, the general formula
- * with its where list. The card folds and switches like every other.
- */
-function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
-  const s = r.step
-  const one: ChainResult<L> = { chain: { steps: [s] }, steps: [r], value: r.value, unit: r.unit }
-  const expr = formulaOf(one)
-  const vars = variablesOf(expr)
-  const symbols = symbolsFor(vars)
-  const number = (x: number) => texNumber(String(x))
-  const input = (v: Var): Block => ({
-    node: (
-      <TreeNode
-        key={varKey(v)}
-        value
-        title={<Tex latex={symbols.get(varKey(v))!} />}
-        description={v.title !== undefined ? ctx.label(v.title as L) : undefined}
-        body={ctx.editValue ? ctx.editValue(v.id) : undefined}
-        sx={{ flex: 1 }}
-      />
-    ),
-    out: ctx.format(v.value, ''),
+  const refs = [
+    ...refInput(r.ref ? { value: r.operand ?? NaN, ref: r.ref } : undefined, ctx, `${key}.ref`),
+    ...refInput(r.parts?.centre, ctx, `${key}.centre`),
+    ...refInput(r.parts?.sd, ctx, `${key}.sd`),
+  ]
+  const branches = (r.branches ?? []).map((b, n) => {
+    const x = inlined(b)
+    const k = `${key}.${n}`
+    const node = x.chain.title ? chainCard(x, ctx, k, x !== b) : chainNode(x, ctx, k)
+    return { ...node, out: ctx.format(x.value, x.unit) }
   })
-  const operationBox = (
-    <TreeNode
-      arrowsBeside
-      corner={
-        <Box component="span" sx={{ fontSize: '1rem' }}>
-          <Tex latex={chipLatex(expr) ?? toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })} />
-        </Box>
-      }
-    />
-  )
-  const node = (
-    <TreeNode
-      title={ctx.label(s.title)}
-      description={s.line && ctx.label(s.line)}
-      value
-      inside={<Fork inner branches={vars.map(input)} join={operationBox} />}
-      formula={ctx.formulas !== false ? <ChainFormula r={one} ctx={ctx} /> : undefined}
-      displayLabel={ctx.displayLabel ?? defaultDisplayLabel}
-      toggleLabel={ctx.toggleLabel}
-      exit
-      leading={s.evidence && ctx.evidenceControls?.([s.evidence])}
-      sx={r.off ? offStyle : undefined}
-    />
-  )
-  return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
+  return {
+    ...base,
+    card: {
+      title: ctx.label(s.title),
+      description: s.line && ctx.label(s.line),
+      corner: combine ? <GraphOpChip op={s.op} /> : operation(r, ctx),
+      value: s.op === 'start' || s.op === 'average' || s.op === 'beta',
+      arrowsBeside: combine || refs.length > 0,
+      body,
+      leading,
+      sx,
+    },
+    inputs: [...before, ...refs, ...branches],
+    // Like every node with inputs: it closes, and switches to its formula (the chain up to it, all that is above it).
+    folds: before.length + refs.length + branches.length > 0,
+    startOpen: true,
+    formula: ctx.formulas !== false && before.length + refs.length + branches.length > 0 ? <ChainFormula r={upTo} ctx={ctx} /> : undefined,
+  }
+}
+
+/** A chain's steps as nodes, each with the one before it as its input: the last step's node. */
+export function chainNode<L>(r: ChainResult<L>, ctx: ViewContext<L>, key: string): ViewNode {
+  let prev: ViewNode | undefined
+  r.steps.forEach((s, n) => {
+    const upTo: ChainResult<L> = { chain: { ...r.chain, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
+    prev = stepNode(s, ctx, `${key}.${n}`, upTo, prev)
+  })
+  if (!prev) throw new Error(`chainNode: "${key}" has no steps`)
+  return prev
 }
 
 /**
- * Branches side by side, each in a light frame, feeding the sum box below. Each branch's arrow runs
- * unbroken from its last box, down to the frame's edge, across it, and into the sum box.
+ * A titled chain (a tree, a case, a calculation used where another uses its value) as a node: its card, the chain's
+ * value, with the chain's last step as its input. A reused one starts closed unless the view lists it as open.
  */
-export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
-  // The step folds and switches to its formula like every box with inputs: folded or as a formula, it stands alone
-  // (the formula inside it, the step alone, built like CountedShare's); open as boxes, the branches are drawn above it.
-  const expandAll = useContext(ExpandAllContext)
-  const [ownOpen, setOpen] = useState(true)
-  const [asFormula, setFormula] = useState(false)
-  const open = expandAll || ownOpen
+function chainCard<L>(b: ChainResult<L>, ctx: ViewContext<L>, key: string, reused: boolean, card: Partial<ViewNode['card']> = {}, symbol?: string): ViewNode {
   const offered = ctx.formulas !== false
-  const boxes = open && !(offered && asFormula)
-  const one: ChainResult<L> = { chain: { steps: [r.step] }, steps: [r], value: r.value, unit: r.unit }
-  const join: StepJoin = { open, onToggle: setOpen, formula: offered ? <ChainFormula r={one} ctx={ctx} /> : undefined, asFormula, onFormula: setFormula, boxes }
-  if (!boxes) return <StepBox r={r} ctx={ctx} join={join} />
-  // Branches always sit side by side and each needs room; the tree around them scrolls sideways.
-  const minWidth = columnsOf(r) * BRANCH_MIN_WIDTH
-  return (
-    <Box sx={{ width: '100%' }}>
-      <Box sx={{ minWidth }}>
-        <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'stretch' }}>
-          {r.branches!.map((b, n) => (
-            <Branch key={n} b={inlined(b)} reused={inlined(b) !== b} ctx={ctx} />
-          ))}
-        </Box>
-        <Box data-fork-join sx={{ display: 'contents' }}>
-          <StepBox r={r} ctx={ctx} join={join} />
-        </Box>
-      </Box>
-    </Box>
-  )
+  return {
+    key: b.chain.id ? `${key}:${b.chain.id}` : key,
+    card: { title: b.chain.title !== undefined ? ctx.label(b.chain.title) : undefined, description: b.chain.description !== undefined ? ctx.label(b.chain.description) : undefined, value: true, ...card },
+    inputs: [chainNode(b, ctx, `${key}.c`)],
+    out: ctx.format(b.value, b.unit),
+    folds: true,
+    startOpen: !startsFolded(ctx.folds, b.chain.id, reused),
+    formula: offered ? <ChainFormula r={b} ctx={ctx} symbol={symbol} /> : undefined,
+    startFormula: offered && b.chain.display === 'formula',
+    ...labels(ctx),
+  }
 }
 
-/** How many columns a step's branches take: a branch that forks again takes one per branch inside it, so a deeper branch gets more room. */
-const columnsOf = <L,>(r: StepResult<L>): number =>
-  r.branches ? r.branches.reduce((n, b) => n + chainColumns(inlined(b)), 0) : countedInputs(r) ?? 1
-
-/** A counted share (x of n) draws its inputs side by side, as a fork (CountedShare): one column each. */
-const countedInputs = <L,>(r: StepResult<L>): number | undefined =>
-  r.step.op === 'beta' && r.beta ? variablesOf(formulaOf({ chain: { steps: [r.step] }, steps: [r], value: r.value, unit: r.unit })).length : undefined
-const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.map(columnsOf))
-
-/** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
-function Branch<L>({ b, reused, ctx }: { b: ChainResult<L>; reused?: boolean; ctx: ViewContext<L> }) {
-  const d = display(b, ctx)
-  // A branch with no title of its own is just its boxes: no empty frame around them. A titled one is its card. Either
-  // is only as tall as its content; a line runs from it down to its value, level with the other branches'.
-  return (
-    <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Box sx={{ width: '100%' }}>{b.chain.title ? <ChainCard b={b} ctx={ctx} reused={reused} /> : d.boxes}</Box>
-      <Box sx={{ flex: 1, minHeight: 0, width: 2, bgcolor: 'text.secondary' }} />
-      <Connector label={ctx.format(b.value, b.unit)} />
-    </Box>
-  )
+/** A whole tree as a node: its steps joined in its card, the tree's value. `corner`: it is an operation on the value before it. */
+export function treeNode<L>(result: TreeResult<L>, ctx: ViewContext<L>, { startCollapsed, corner }: { startCollapsed?: boolean; corner?: string } = {}): ViewNode {
+  const tree = result.tree
+  return {
+    ...chainCard(
+      result,
+      ctx,
+      tree.id,
+      false,
+      {
+        title: ctx.label(tree.titleOff && anyOff(result) ? tree.titleOff : tree.title),
+        links: ctx.treeLinks?.(tree.id),
+        corner,
+        value: !corner,
+      },
+      tree.symbol,
+    ),
+    startOpen: !startCollapsed && !startsFolded(ctx.folds, tree.id, false),
+    def: tree.id,
+  }
 }
 
-/**
- * A titled chain as a card: title, description, its boxes (or formula) inside. The same card wherever the chain is
- * drawn: as a branch, or where another calculation uses its value, so a reused calculation looks as if written there.
- */
-function ChainCard<L>({ b, ctx, reused = false }: { b: ChainResult<L>; ctx: ViewContext<L>; reused?: boolean }) {
-  const d = display(b, ctx)
-  return (
-    <TreeNode
-      title={b.chain.title !== undefined ? ctx.label(b.chain.title) : undefined}
-      description={b.chain.description !== undefined ? ctx.label(b.chain.description) : undefined}
-      // A value: its badge is on the arrow just below.
-      value
-      inside={d.boxes}
-      formula={d.formula}
-      startFormula={d.startFormula}
-      displayLabel={d.displayLabel}
-      exit
-      startCollapsed={startsFolded(ctx.folds, b.chain.id, reused)}
-      toggleLabel={ctx.toggleLabel}
-      fallback="transparent"
-    />
-  )
-}
-
-/** A whole tree in a frame: title, description, the boxes (or its formula, when display is 'formula'), and the result on the last arrow. */
+/** A whole tree: its steps, joined in its card (the tree's value), and the value on the line out of it. */
 export function CalcTreeView<L>({
   result,
   ctx,
@@ -369,45 +296,18 @@ export function CalcTreeView<L>({
 }: {
   result: TreeResult<L>
   ctx: ViewContext<L>
-  /** Start with only the title, description and value; the plus shows the inside. */
+  /** Start with only the title, description and value. */
   startCollapsed?: boolean
   /** Leave out the result at the bottom (the arrow under the tree shows it). */
   hideResult?: boolean
-  /** The top-left corner, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than its result. */
+  /** On the card's top edge, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than being a value. */
   corner?: string
 }) {
-  const tree = result.tree
-  const d = display(result, ctx, tree.symbol)
-  // Too wide for the screen (branches side by side): the boxes scroll sideways.
-  const scroll = (content: ReactNode) => (
-    <Box sx={{ overflowX: 'auto' }}>
-      <Box sx={{ width: '100%', minWidth: 'fit-content' }}>{content}</Box>
-    </Box>
-  )
-  // A tree that stands alone has its value where every box has it: on the line leaving the card, folded or not.
-  const out = !hideResult
   return (
-    // Marks where the tree is defined, so other trees can link to it.
-    <Box {...{ [DEF_ATTR]: tree.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>
-      <TreeNode
-        title={ctx.label(tree.titleOff && anyOff(result) ? tree.titleOff : tree.title)}
-        description={tree.description && ctx.label(tree.description)}
-        links={ctx.treeLinks?.(tree.id)}
-        // Given a corner, the tree is an operation on the value before it; else it is a value, whose badge is on the
-        // arrow below (drawn by the caller when hideResult, else here).
-        corner={corner}
-        value={!corner}
-        exit={hideResult || out}
-        startCollapsed={startCollapsed}
-        toggleLabel={ctx.toggleLabel}
-        fallback="action.hover"
-        inside={scroll(d.boxes)}
-        formula={d.formula && scroll(d.formula)}
-        startFormula={d.startFormula}
-        displayLabel={d.displayLabel}
-      />
+    <Box sx={{ width: '100%' }}>
+      <NodeTree root={treeNode(result, ctx, { startCollapsed, corner })} />
       {/* The tree's value: on the line out of its card, with no arrow into nothing. */}
-      {out && (
+      {!hideResult && (
         <Box sx={column}>
           <Connector label={ctx.format(result.value, result.unit)} head={false} between={!!corner} />
         </Box>

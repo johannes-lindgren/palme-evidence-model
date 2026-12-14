@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Legend, NestRoot } from '@repo/calc-view'
+import { CalcTreeView, chainNode, Legend, NestRoot, NodeTree } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import { calcsOf } from '../model/terms'
 import type { EvidenceItem, Model, Values } from '../model/types'
@@ -22,17 +22,9 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
   const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
   let body: ReactNode = null
   if (own) {
+    // Its own calculation: the chain, with the parts it starts from (and the shared calculations it uses) above it.
     const parts = evaluateTrees(own.parts, values)
-    const first = own.chain.steps[0]
-    const last = own.parts[own.parts.length - 1]
-    // A chain that starts from the last part's result just continues it: no box for the start.
-    const continues = first?.op === 'start' && typeof first.value === 'object' && 'ref' in first.value && first.value.ref === last?.id
-    const chain = chainBlocks(evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts })), ctx).slice(continues ? 1 : 0)
-    body = (
-      <Column
-        blocks={[...own.parts.map((p) => ({ node: <CalcTreeView key={p.id} result={parts[p.id]} ctx={ctx} hideResult />, out: ctx.format(parts[p.id].value, parts[p.id].unit) })), ...chain]}
-      />
-    )
+    body = <NodeTree root={chainNode(evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts })), ctx, `${item.id}:${hypId}`)} />
   } else {
     let ids: string[] = []
     try {
@@ -43,10 +35,15 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
     }
     if (ids.length === 0) return null
     body = (
-      <Column blocks={ids.filter((id) => facts[id]).map((id) => ({ node: <CalcTreeView key={id} result={facts[id]} ctx={ctx} />, out: undefined }))} />
+      <Stack spacing={2}>
+        {ids
+          .filter((id) => facts[id])
+          .map((id) => (
+            <CalcTreeView key={id} result={facts[id]} ctx={ctx} />
+          ))}
+      </Stack>
     )
-  }
-  return (
+  }  return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.howWorkedOut}
