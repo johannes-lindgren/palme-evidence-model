@@ -43,19 +43,15 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
           ),
         meaning: <VarMeaning v={v} ctx={ctx} />,
       }))}
-      result={ctx.format(r.value, r.unit)}
-      symbol={symbol}
     />
   )
 }
 
 /**
  * One formula, drawn the same for a chain and a graph node: the formula in symbols, under it what each symbol
- * stands for, and last what it comes to (as the app writes it everywhere else, so the two never disagree).
- * It sits straight on its card.
+ * stands for. What it comes to is on the value badge right under it. It sits straight on its card.
  */
-export function FormulaBody({ latex, rows, result, symbol, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode }[]; result: string; symbol?: string; where?: string }) {
-  const text = result.replace(/\u00a0/g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
+export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode }[]; where?: string }) {
   return (
     <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
@@ -74,9 +70,6 @@ export function FormulaBody({ latex, rows, result, symbol, where }: { latex: str
           ))}
         </Box>
       )}
-      <Box sx={{ textAlign: 'left', mt: 1, overflowX: 'auto', overflowY: 'hidden' }}>
-        <Tex latex={`${symbol ? `${symbol} ` : ''}\\approx \\text{${text}}`} />
-      </Box>
     </Box>
   )
 }

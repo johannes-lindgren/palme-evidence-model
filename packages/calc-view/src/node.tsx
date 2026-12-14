@@ -82,13 +82,30 @@ function CornerToggle({ open, onToggle, label, inRow }: { open: boolean; onToggl
   )
 }
 
+/** Whether a node is only an operation: a chip and nothing of its own, so it is drawn without a card. */
+export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; onClick?: unknown }): boolean {
+  const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
+  return has(p.corner) && !p.value && ![p.title, p.description, p.links, p.body, p.inside, p.formula, p.leading, p.onClick].some(has)
+}
+
 /**
  * A node in a tree: a title, a description, its value in the top left corner, and the arrow out of it.
  * A node may have an inside (the boxes it is made of). Then a chevron in the top right corner hides
  * the inside, and the node looks exactly like a leaf; the chevron there shows it again. A leaf is a
  * node whose inside is not drawn (yet), so giving it an inside later changes nothing else.
  */
-export function TreeNode({
+export function TreeNode(props: Parameters<typeof CardNode>[0]) {
+  // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
+  if (isBareOperation(props))
+    return (
+      <Box className="bare-operation" sx={{ display: 'flex', justifyContent: 'center', width: '100%', ...props.sx }}>
+        <OperationChip>{props.corner}</OperationChip>
+      </Box>
+    )
+  return <CardNode {...props} />
+}
+
+function CardNode({
   title,
   description,
   links,

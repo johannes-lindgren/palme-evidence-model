@@ -23,7 +23,6 @@ export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewC
           </Typography>
         ),
       }))}
-      result={ctx.format(r)}
     />
   )
 }

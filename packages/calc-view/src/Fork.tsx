@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import type { Block } from './CalcView'
 import { ArrowHead, ValueBadge } from './parts'
+import { isBareOperation } from './node'
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
 export const FORK_MIN_WIDTH = 135
@@ -13,6 +14,11 @@ export const FORK_MIN_WIDTH = 135
 /** `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three. */
 export function Fork({ branches, join, weights }: { branches: Block[]; join: ReactNode; weights?: number[] }) {
   const w = (n: number) => weights?.[n] ?? 1
+  // A join that is only an operation's chip: the branches' lines meet in one arrow down to it, not one arrow each onto a card.
+  const bare = isValidElement(join) && isBareOperation(join.props as Parameters<typeof isBareOperation>[0])
+  const last = branches.length - 1
+  // Half the gap between branches, so the joining line runs across it.
+  const halfGap = { xs: -0.375, sm: -0.625 }
   return (
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
       <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
@@ -27,10 +33,23 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
               {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: 'text.secondary' }} />}
               {b.out && <ValueBadge label={b.out} between={b.between} />}
               <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: 'text.secondary' }} />
-              <ArrowHead />
+              {bare ? (
+                <Box sx={{ alignSelf: 'stretch', display: 'flex', height: 2 }}>
+                  <Box sx={{ flex: 1, ml: n > 0 ? halfGap : 0, bgcolor: n > 0 ? 'text.secondary' : 'transparent' }} />
+                  <Box sx={{ flex: 1, mr: n < last ? halfGap : 0, bgcolor: n < last ? 'text.secondary' : 'transparent' }} />
+                </Box>
+              ) : (
+                <ArrowHead />
+              )}
             </Box>
           ))}
         </Box>
+        {bare && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
+            <ArrowHead />
+          </Box>
+        )}
         {join}
       </Box>
     </Box>

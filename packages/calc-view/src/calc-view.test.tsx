@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
+import { Fork } from './Fork'
 import { CalcTreeView, graphBlock, operation, TreeNode, type GraphViewContext, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
@@ -128,13 +129,14 @@ describe('formula display', () => {
   const r = evaluateTrees(formulaTrees, values)
   const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
 
-  it('draws a tree marked as a formula as its formula, its symbols, then its value, keeping its boxes hidden', () => {
+  it('draws a tree marked as a formula as its formula and its symbols, keeping its boxes hidden', () => {
     const s = draw('h')
     // KaTeX keeps the LaTeX in its MathML annotation.
     expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
-    // No line with the numbers filled in: the "where" list has them, and the value comes last.
+    // No line with the numbers filled in: the "where" list has them.
     expect(s).not.toContain('\\frac{100{,}000')
-    expect(s.lastIndexOf('H \\approx \\text{200000 guns}')).toBeGreaterThan(s.lastIndexOf('inputs:men'))
+    // The value is on the badge under the formula, not repeated as a line of its own.
+    expect(s).not.toContain('\\approx')
     // The boxes stay on the page, hidden, so switching back keeps them as they were.
     expect(s).toContain('Within reach')
     expect(s).toContain('aria-pressed="true"')
@@ -282,5 +284,15 @@ describe('no box writes maths by hand', () => {
     // The input boxes and the where list both name x and n with what they count.
     expect(html.split('held out').length - 1).toBeGreaterThanOrEqual(2)
     expect(html.split('owners').length - 1).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('bare operation', () => {
+  it('draws an operation with nothing of its own as its chip alone, where the branches meet', () => {
+    const s = renderToStaticMarkup(<Fork branches={[{ node: <span>a</span> }, { node: <span>b</span> }]} join={<TreeNode corner="Σ" />} />)
+    expect(s).toContain('bare-operation')
+    expect(s).not.toContain('MuiPaper')
+    const card = renderToStaticMarkup(<TreeNode corner="Σ" title="Sum" />)
+    expect(card).toContain('MuiPaper')
   })
 })
