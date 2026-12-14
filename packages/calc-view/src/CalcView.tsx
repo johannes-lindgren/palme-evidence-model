@@ -157,7 +157,8 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       {/* A share counted as x of n: the sum it is, with the counts filled in. */}
       {s.op === 'beta' && r.beta && (
         <Box sx={{ mt: 0.5 }}>
-          <Tex display latex={`\\frac{x + 1}{n + 2} = \\frac{${r.beta.alpha - 1} + 1}{${r.beta.alpha + r.beta.beta - 2} + 2} = \\frac{${r.beta.alpha}}{${r.beta.alpha + r.beta.beta}}`} />
+          {/* Numbers only: the count it is made of is named just above ("0 of 482"), so no letters to explain. */}
+          <Tex display latex={`\\frac{${r.beta.alpha - 1} + 1}{${r.beta.alpha + r.beta.beta - 2} + 2} = \\frac{${r.beta.alpha}}{${r.beta.alpha + r.beta.beta}}`} />
         </Box>
       )}
     </>
