@@ -45,7 +45,7 @@ export function holdoutCalc(v: Values): ItemCalc {
         symbol: 'F',
         symbols: { innocent_holdouts: 'x', [totalOf('innocent_holdouts')]: 'n' },
         steps: [
-          { op: 'beta', title: tx('Probability Andersson, if innocent, would not have handed in his gun (q)', 'Sannolikhet att Andersson, om oskyldig, inte hade lämnat in sitt vapen (q)'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
+          { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing (q)', 'Rimlighet för att en oskyldig ägare undviker provskjutningen (q)'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
           { op: 'reciprocal', title: tx('One over it', 'Ett delat med den'), unit: '' },
         ],
       },

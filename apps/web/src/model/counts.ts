@@ -349,7 +349,7 @@ export const gunWithHoldout: CalcTree<Text> = {
     'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
   ),
   steps: [
-    { op: 'beta', title: tx('Probability Andersson, if innocent, would not have handed in his gun', 'Sannolikhet att Andersson, om oskyldig, inte hade lämnat in sitt vapen'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
+    { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
     { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
     {
