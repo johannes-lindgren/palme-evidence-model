@@ -135,19 +135,18 @@ describe('handover model', () => {
     expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
-  it('clothing (c = 0.85 from the witnesses alone, q_coat 0.8): owning both is exactly 1, coat only ≈ 1.20, jacket only ≈ 0.21', () => {
+  it('clothing: while we do not know what anyone wore (w = q_coat), every suspect scores exactly 1', () => {
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
+    for (const h of ['andersson_alone', 'andersson_hired', 'engstrom_alone', 'pettersson_alone']) expect(valueOf(t[h])).toBeCloseTo(1, 9)
+  })
+
+  it('clothing (c = 0.85 from the witnesses alone, q_coat 0.8): a coat gives k/(q·k + 1−q) ≈ 1.20, a jacket 1/(q·k + 1−q) ≈ 0.21', () => {
     const k = 0.85 / 0.15
-    expect(valueOf(t.andersson_alone)).toBeCloseTo(1, 9)
+    const t = m.items.find((i) => i.id === 'clothing')!.breakdown!({ ...v, engstrom_wore_coat: 1, pettersson_wore_coat: 0 })
     expect(valueOf(t.engstrom_alone)).toBeCloseTo(k / (0.8 * k + 0.2), 9)
     expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.2, 1)
     expect(valueOf(t.pettersson_alone)).toBeCloseTo(1 / (0.8 * k + 0.2), 9)
     expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.21, 2)
-  })
-
-  it('owning both coat and jacket scores exactly 1 whatever the shares', () => {
-    const t = m.items.find((i) => i.id === 'clothing')!.breakdown!({ ...v, q_coat: 0.3, q_jacket: 0.7, coat_prob: 0.9 })
-    expect(valueOf(t.andersson_alone)).toBeCloseTo(1, 9)
   })
 
   it('height, simple version: an unknown man falls in 180–185 about 26% of the time (LR ≈ 3.8)', () => {

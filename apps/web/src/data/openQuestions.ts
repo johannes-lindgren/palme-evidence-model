@@ -142,12 +142,18 @@ export const INPUT_WHO_KNOWS: Record<string, Text> = {
     'Gatufoton från Stockholm vintern 1986, eller försäljningssiffror för kläder från tiden; ett museum för vardagskläder.',
   ),
   q_jacket: tx('As for the coat.', 'Som för rocken.'),
-  andersson_owns_coat: tx('The case file; people who knew him.', 'Förundersökningen; personer som kände honom.'),
-  andersson_owns_jacket: tx('The case file; people who knew him.', 'Förundersökningen; personer som kände honom.'),
-  engstrom_owns_coat: tx('The case file; photos of him from the time.', 'Förundersökningen; foton av honom från tiden.'),
-  engstrom_owns_jacket: tx('The case file; photos of him from the time.', 'Förundersökningen; foton av honom från tiden.'),
-  pettersson_owns_coat: tx('The case file; the court papers.', 'Förundersökningen; domstolshandlingarna.'),
-  pettersson_owns_jacket: tx('The case file; the court papers.', 'Förundersökningen; domstolshandlingarna.'),
+  andersson_wore_coat: tx(
+    'The case file; photos of him from the time; what witnesses who knew him said about what he wore that winter.',
+    'Förundersökningen; foton av honom från tiden; vad vittnen som kände honom sa om vad han bar den vintern.',
+  ),
+  engstrom_wore_coat: tx(
+    'The case file, including the witnesses who saw him at the scene that night; photos of him from the time; what people who knew him said.',
+    'Förundersökningen, även vittnena som såg honom på platsen den kvällen; foton av honom från tiden; vad personer som kände honom sa.',
+  ),
+  pettersson_wore_coat: tx(
+    'The case file; the court papers from 1989; photos of him from the time; what witnesses who knew him said about what he wore that winter.',
+    'Förundersökningen; domstolshandlingarna från 1989; foton av honom från tiden; vad vittnen som kände honom sa om vad han bar den vintern.',
+  ),
   untested_licensed_357: tx(
     'The case file’s list of test-fired guns; Gunnar Wall, who questioned the claim.',
     'Förundersökningens lista över provskjutna vapen; Gunnar Wall, som ifrågasatte påståendet.',

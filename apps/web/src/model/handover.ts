@@ -335,42 +335,26 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
 
   // c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally common),
   // so k = c / (1 − c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that
-  // night wearing each (normalised to sum to 1). Compared with a given male: (P(wears coat)·k + P(wears jacket)) / (q_coat·k + q_jacket).
-  // A man who owns both wears each as often as men in general do, so he scores exactly 1.
+  // night wearing each (normalised to sum to 1). w = probability the suspect wore a coat that night, if he did it.
+  // Compared with a given male: (w·k + (1 − w)) / (q_coat·k + q_jacket). While we don't know what he wore, w = q_coat, so 1.
   clothing: (v) => {
     const c = v.coat_prob
     const k = c / (1 - c)
     const qCoat = v.q_coat / (v.q_coat + v.q_jacket)
     const qJacket = v.q_jacket / (v.q_coat + v.q_jacket)
     const anyMale = qCoat * k + qJacket
-    const fit = (coatId: string, jacketId: string) => {
-      const coat = v[coatId]
-      const jacket = v[jacketId]
-      const both = coat && jacket
-      const wearsCoat = both ? qCoat : coat
-      const wearsJacket = both ? qJacket : jacket
-      const input = ['coat_prob', coatId, jacketId, 'q_coat', 'q_jacket']
-      return or(tx('(P(wears coat) · k + P(wears jacket)) / (q_coat · k + q_jacket)', '(P(bär rock) · k + P(bär jacka)) / (q_rock · k + q_jacka)'), [
-        leaf(
-          both
-            ? tx('Coat: owns both, so wears it as often as other men: q_coat × k / (q_coat · k + q_jacket)', 'Rock: äger båda, så bär den lika ofta som andra män: q_rock × k / (q_rock · k + q_jacka)')
-            : tx('Coat: [owns coat] × k / (q_coat · k + q_jacket)', 'Rock: [äger rock] × k / (q_rock · k + q_jacka)'),
-          (wearsCoat * k) / anyMale,
-          { input },
-        ),
-        leaf(
-          both
-            ? tx('Jacket: owns both: q_jacket / (q_coat · k + q_jacket)', 'Jacka: äger båda: q_jacka / (q_rock · k + q_jacka)')
-            : tx('Jacket: [owns jacket] / (q_coat · k + q_jacket)', 'Jacka: [äger jacka] / (q_rock · k + q_jacka)'),
-          wearsJacket / anyMale,
-          { input },
-        ),
+    const fit = (woreCoatId: string) => {
+      const w = v[woreCoatId]
+      const input = ['coat_prob', woreCoatId, 'q_coat', 'q_jacket']
+      return or(tx('(w · k + (1 − w)) / (q_coat · k + q_jacket)', '(w · k + (1 − w)) / (q_rock · k + q_jacka)'), [
+        leaf(tx('Coat: w × k / (q_coat · k + q_jacket)', 'Rock: w × k / (q_rock · k + q_jacka)'), (w * k) / anyMale, { input }),
+        leaf(tx('Jacket: (1 − w) / (q_coat · k + q_jacket)', 'Jacka: (1 − w) / (q_rock · k + q_jacka)'), (1 - w) / anyMale, { input }),
       ])
     }
     return each((h) => {
-      if (isAndersson(h)) return fit('andersson_owns_coat', 'andersson_owns_jacket')
-      if (h === 'engstrom_alone') return fit('engstrom_owns_coat', 'engstrom_owns_jacket')
-      if (h === 'pettersson_alone') return fit('pettersson_owns_coat', 'pettersson_owns_jacket')
+      if (isAndersson(h)) return fit('andersson_wore_coat')
+      if (h === 'engstrom_alone') return fit('engstrom_wore_coat')
+      if (h === 'pettersson_alone') return fit('pettersson_wore_coat')
       return leaf(tx('Unknown man: baseline', 'Okänd man: utgångsläge'), 1)
     })
   },
@@ -506,7 +490,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
     'engstrom_height_cm',
     'pettersson_height_cm',
   ],
-  clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_owns_coat', 'andersson_owns_jacket', 'engstrom_owns_coat', 'engstrom_owns_jacket', 'pettersson_owns_coat', 'pettersson_owns_jacket'],
+  clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_wore_coat', 'engstrom_wore_coat', 'pettersson_wore_coat'],
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
   a_range_quit: ['range_quit_timing'],
