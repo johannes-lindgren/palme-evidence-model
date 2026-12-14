@@ -1,3 +1,4 @@
+import { plainNumber } from '@repo/format'
 import { OPERATORS } from './operators'
 import { totalOf } from './evaluate'
 import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
@@ -173,7 +174,7 @@ export interface LatexLeaves {
   closedForm?: boolean
 }
 
-const defaultNumber = (x: number) => String(Number(x.toPrecision(3)))
+const defaultNumber = plainNumber
 
 /** Wraps in brackets. */
 const paren = (s: string) => `\\left(${s}\\right)`

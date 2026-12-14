@@ -30,7 +30,7 @@ export default function AgeChart({ values }: { values: Values }) {
   const peakAt = together.centre
   const top = density(together, together.centre)
   const y = (d: number) => base - (d / top) * (base - PAD.top)
-  const path = (ds: number[]) => ds.map((d, i) => `${i ? 'L' : 'M'}${x(ages[i]).toFixed(1)},${y(d).toFixed(1)}`).join(' ')
+  const path = (ds: number[]) => ds.map((d, i) => `${i ? 'L' : 'M'}${x(ages[i])},${y(d)}`).join(' ')
   const combined = ages.map((a) => density(together, a))
   const witnessCurves = ests.map(({ e }) => path(ages.map((a) => density(e, a))))
 

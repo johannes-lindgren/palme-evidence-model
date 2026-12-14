@@ -245,6 +245,10 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.12))
 
   packages/calc:
+    dependencies:
+      '@repo/format':
+        specifier: workspace:*
+        version: link:../format
     devDependencies:
       '@vitest/coverage-v8':
         specifier: 5.1.2

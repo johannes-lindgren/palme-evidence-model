@@ -204,7 +204,7 @@ describe('formula edge cases', () => {
 
   it('uses the given number format', () => {
     const e = formulaOf(evaluateChain({ steps: [start(0.123456), { op: 'times', title: '', by: { input: 'a' } }] }, values))
-    expect(toLatex(e, { variable: (v) => v.id })).toBe('0.123 \\cdot a')
+    expect(toLatex(e, { variable: (v) => v.id })).toBe('0.1235 \\cdot a')
     expect(toLatex(e, { variable: (v) => v.id, number: (x) => x.toFixed(1) })).toBe('0.1 \\cdot a')
   })
 
@@ -258,9 +258,9 @@ describe('negative numbers and number format', () => {
     expect(tex(start(-2), { op: 'divide', title: '', by: { input: 'a' } })).toBe('\\frac{-2}{a}')
   })
 
-  it('writes numbers to three significant figures by default', () => {
-    expect(tex(start(1234567))).toBe('1230000')
-    expect(tex(start(0.0000123456))).toBe('0.0000123')
+  it('writes numbers to the app’s four significant figures by default', () => {
+    expect(tex(start(1234567))).toBe('1235000')
+    expect(tex(start(0.0000123456))).toBe('0.00001235')
     expect(tex(start(2.5))).toBe('2.5')
   })
 

@@ -13,6 +13,9 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage"
   },
+  "dependencies": {
+    "@repo/format": "workspace:*"
+  },
   "devDependencies": {
     "@vitest/coverage-v8": "5.1.2",
     "oxlint": "^1.97.0",
