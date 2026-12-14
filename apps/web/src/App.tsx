@@ -223,7 +223,7 @@ export default function App() {
               {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
               <Box sx={{ mb: 3 }}>
                 <Section title={ui.overview.title}>
-                  <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
+                  <ModelOverview model={model} scenario={scenario} />
                 </Section>
               </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}

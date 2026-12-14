@@ -110,7 +110,7 @@ const en = {
     result: 'Bayes’ rule',
     resultText: 'Start times evidence for each case, scaled so that all cases add up to 100%.',
     output: 'Probability of each case',
-    outputText: 'With the current parameter values. The headline chart below and each suspect’s tab show the same numbers.',
+    outputText: 'The results for the current parameter values are shown further down the page.',
   },
   frame: {
     inputs: 'Parameters',
@@ -343,7 +343,7 @@ const sv: Ui = {
     result: 'Bayes sats',
     resultText: 'Start gånger bevis för varje fall, skalat så att alla fall blir 100 % tillsammans.',
     output: 'Sannolikheten för varje fall',
-    outputText: 'Med nuvarande parametervärden. Rubrikdiagrammet nedan och varje misstänkts flik visar samma siffror.',
+    outputText: 'Resultaten för nuvarande parametervärden visas längre ner på sidan.',
   },
   frame: {
     inputs: 'Parametrar',
