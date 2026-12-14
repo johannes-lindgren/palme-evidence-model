@@ -267,10 +267,10 @@ describe('every view places controls through the box, the same way', () => {
 })
 
 describe('no box writes maths by hand', () => {
-  // Every expression comes from the model's formula (formulaOf, toLatex). Known exception still to move: GraphFormula.
+  // Every expression comes from the model's formula (formulaOf, toLatex).
   // Vite reads the files (vitest runs on it); this package has no Vite types.
   // @ts-expect-error import.meta.glob is Vite's
-  const sources: Record<string, string> = import.meta.glob(['./*.tsx', '!./*.test.tsx', '!./GraphFormula.tsx'], { query: '?raw', import: 'default', eager: true })
+  const sources: Record<string, string> = import.meta.glob(['./*.tsx', '!./*.test.tsx'], { query: '?raw', import: 'default', eager: true })
   it.each(Object.entries(sources))('%s has no hand-written formula', (_, src) => {
     expect(src).not.toMatch(/\\\\frac|\\\\sqrt|\\\\times|\\\\cdot/)
   })

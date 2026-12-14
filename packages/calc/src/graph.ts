@@ -1,3 +1,5 @@
+import { toLatex, type Expr } from './formula'
+
 /**
  * A calculation graph: every value is a node, and a node that is worked out names all of its inputs, so a view
  * drawn from it cannot leave one out. Folding a node hides its inputs behind its value; it never drops them.
@@ -38,6 +40,8 @@ export interface GraphNode<L> {
    * inputs give. They are still worked out, so the switched-off node can still be shown and opened.
    */
   off?: boolean
+  /** Its symbol in a formula of the node it goes into (p, F, W); else a, b, c, … by its place. */
+  symbol?: string
 }
 
 export interface GraphResult<L> {
@@ -101,4 +105,33 @@ export function graphNodes<L>(r: GraphResult<L>): GraphResult<L>[] {
 /** A node by id in an evaluated graph. */
 export function findNode<L>(r: GraphResult<L>, id: string): GraphResult<L> | undefined {
   return graphNodes(r).find((x) => x.node.id === id)
+}
+
+/** An operation over its inputs as an expression of the formula AST: the same writer draws it as for chains. */
+export function opExpr(op: GraphOp, xs: Expr[]): Expr {
+  switch (op) {
+    case 'sum':
+      return { kind: 'sum', terms: xs.map((x) => ({ x })) }
+    case 'product':
+      return { kind: 'frac', num: xs, den: [] }
+    case 'ratio':
+      return { kind: 'frac', num: [xs[0]], den: [xs[1]] }
+    case 'normalise': {
+      // This case's weight (every input but the last), over itself plus everyone else's (the last).
+      const w = xs.slice(0, -1)
+      const weight: Expr = w.length === 1 ? w[0] : { kind: 'frac', num: w, den: [] }
+      return { kind: 'frac', num: w, den: [{ kind: 'sum', terms: [{ x: weight }, { x: xs[xs.length - 1] }] }] }
+    }
+  }
+}
+
+/** A graph node's formula: its operation over its inputs, each a variable with its symbol, title and value. */
+export function graphExpr<L>(r: GraphResult<L>): Expr {
+  const vars: Expr[] = r.inputs.map((x, n) => ({ kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: x.node.symbol ?? String.fromCharCode(97 + n), title: x.node.title }))
+  return opExpr(r.node.op!, vars)
+}
+
+/** An operation written with the given symbols, as every drawing of it writes it: for the legend. */
+export function opLatex(op: GraphOp, symbols: string[]): string {
+  return toLatex(opExpr(op, symbols.map((symbol) => ({ kind: 'var', source: 'ref', id: symbol, value: NaN, symbol }))), { variable: (v) => v.symbol! })
 }

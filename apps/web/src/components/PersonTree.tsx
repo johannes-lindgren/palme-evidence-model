@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Rolling, ShareChip, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -311,16 +311,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           return f.chance(x)
       }
     },
-    chip: (op) =>
-      op === 'normalise' ? (
-        <ShareChip />
-      ) : op === 'ratio' ? (
-        'a ÷ b'
-      ) : (
-        <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
-          {op === 'sum' ? 'Σ' : 'Π'}
-        </Box>
-      ),
+    chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
     // A piece of evidence or a group of them: the same controls as every other box that stands for evidence, the pencil

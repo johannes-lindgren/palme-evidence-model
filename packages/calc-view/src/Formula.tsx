@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
@@ -25,39 +26,55 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
   const number = (x: number) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))
   const left = symbol ? `${symbol} = ` : ''
   const inSymbols = left + toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number, closedForm: true })
-  // The result as the app writes it everywhere else (14,000 handguns), so the two never disagree.
-  const result = ctx.format(r.value, r.unit).replace(/\u00a0/g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
+  return (
+    <FormulaBody
+      latex={inSymbols}
+      where={ctx.formulaWhere}
+      rows={vars.map((v) => ({
+        key: varKey(v),
+        symbol:
+          v.source === 'ref' ? (
+            <RefLink id={v.id} ctx={ctx}>
+              <Tex latex={symbols.get(varKey(v))!} />
+            </RefLink>
+          ) : (
+            <Tex latex={symbols.get(varKey(v))!} />
+          ),
+        meaning: <VarMeaning v={v} ctx={ctx} />,
+      }))}
+      result={ctx.format(r.value, r.unit)}
+      symbol={symbol}
+    />
+  )
+}
+
+/**
+ * One formula, drawn the same for a chain and a graph node: the formula in symbols, under it what each symbol
+ * stands for, and last what it comes to (as the app writes it everywhere else, so the two never disagree).
+ * It sits straight on its card.
+ */
+export function FormulaBody({ latex, rows, result, symbol, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode }[]; result: string; symbol?: string; where?: string }) {
+  const text = result.replace(/\u00a0/g, ' ').replace(/[\\^~]/g, '').replace(/[{}$&#_%]/g, '\\$&')
   return (
     <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
-        <Tex latex={inSymbols} display />
+        <Tex latex={latex} display />
       </Box>
-      {vars.length > 0 && (
+      {rows.length > 0 && (
         <Box sx={{ textAlign: 'left', mt: 1 }}>
           <Typography variant="caption" color="text.secondary" component="div">
-            {ctx.formulaWhere ?? 'where'}
+            {where ?? 'where'}
           </Typography>
-          {vars.map((v) => (
-            <Box key={varKey(v)} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-              <Box sx={{ minWidth: 40, flexShrink: 0, textAlign: 'right' }}>
-                {v.source === 'ref' ? (
-                  <RefLink id={v.id} ctx={ctx}>
-                    <Tex latex={symbols.get(varKey(v))!} />
-                  </RefLink>
-                ) : (
-                  <Tex latex={symbols.get(varKey(v))!} />
-                )}
-              </Box>
-              <Box sx={{ minWidth: 0 }}>
-                <VarMeaning v={v} ctx={ctx} />
-              </Box>
+          {rows.map((row) => (
+            <Box key={row.key} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
+              <Box sx={{ minWidth: 40, flexShrink: 0, textAlign: 'right' }}>{row.symbol}</Box>
+              <Box sx={{ minWidth: 0 }}>{row.meaning}</Box>
             </Box>
           ))}
         </Box>
       )}
-      {/* Last, what it comes to. */}
       <Box sx={{ textAlign: 'left', mt: 1, overflowX: 'auto', overflowY: 'hidden' }}>
-        <Tex latex={`${symbol ? `${symbol} ` : ''}\\approx \\text{${result}}`} />
+        <Tex latex={`${symbol ? `${symbol} ` : ''}\\approx \\text{${text}}`} />
       </Box>
     </Box>
   )

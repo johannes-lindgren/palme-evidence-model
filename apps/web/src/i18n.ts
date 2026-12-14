@@ -2,7 +2,8 @@ import { createContext, useContext } from 'react'
 import type { Status } from './model/types'
 import type { Rating } from './model/profiles'
 import { makeFormat, type Format } from '@repo/format'
-import { countedShareLatex } from '@repo/calc'
+import { countedShareLatex, opLatex } from '@repo/calc'
+import { GRAPH_OP_SIGN } from '@repo/calc-view'
 
 /** A count read as one thing: exactly 1. */
 const one = (n: string) => n === '1'
@@ -223,13 +224,13 @@ const en = {
     { sign: '√', tex: '\\sqrt{x}' },
     { sign: 'min a', tex: '\\min(x,\\ a)' },
     { sign: 'max a', tex: '\\max(x,\\ a)' },
-    { sign: 'Σ', tex: '\\sum_{i} \\pm b_{i}', text: 'branches side by side' },
+    { sign: GRAPH_OP_SIGN.sum, tex: '\\sum_{i} \\pm b_{i}', text: 'branches side by side' },
     { sign: 'x̄', tex: '\\frac{\\sum_{i} w_{i} x_{i}}{\\sum_{i} w_{i}}', text: 'mean over a list' },
     { sign: '𝒩', tex: 'e^{-\\frac{1}{2}\\left(\\frac{x - \\mu}{\\sigma}\\right)^{2}}', text: 'bell curve' },
     { sign: 'Beta', tex: countedShareLatex(), text: 'a share counted as x of n: the mean of Beta(x + 1, n − x + 1). One more and two more are added so that a count of 0 gives a small share, not zero (Laplace’s rule of succession: the average share if every share was equally plausible before counting)' },
-    { sign: 'Π', tex: '\\prod_{i} b_{i}', text: 'independent branches' },
-    { sign: 'a ÷ b', tex: '\\frac{a}{b}', text: 'one branch over the other: how much likelier' },
-    { sign: '$x / \\lVert x \\rVert_1$', tex: '\\frac{x_j}{\\lVert x \\rVert_1} = \\frac{pF}{pF + W}', text: 'normalise (Bayes’ rule): each case’s weight x = pF over the 1-norm, the sum of all weights' },
+    { sign: GRAPH_OP_SIGN.product, tex: '\\prod_{i} b_{i}', text: 'independent branches' },
+    { sign: GRAPH_OP_SIGN.ratio, tex: opLatex('ratio', ['a', 'b']), text: 'one branch over the other: how much likelier' },
+    { sign: GRAPH_OP_SIGN.normalise, tex: '\\frac{x_j}{\\lVert x \\rVert_1} = ' + opLatex('normalise', ['p', 'F', 'W']), text: 'normalise (Bayes’ rule): each case’s weight x = pF over the 1-norm, the sum of all weights' },
   ],
   numbersYouCanChange: 'Numbers you can change',
   countOf: 'of',
@@ -462,13 +463,13 @@ const sv: Ui = {
     { sign: '√', tex: '\\sqrt{x}' },
     { sign: 'min a', tex: '\\min(x,\\ a)' },
     { sign: 'max a', tex: '\\max(x,\\ a)' },
-    { sign: 'Σ', tex: '\\sum_{i} \\pm b_{i}', text: 'grenar sida vid sida' },
+    { sign: GRAPH_OP_SIGN.sum, tex: '\\sum_{i} \\pm b_{i}', text: 'grenar sida vid sida' },
     { sign: 'x̄', tex: '\\frac{\\sum_{i} w_{i} x_{i}}{\\sum_{i} w_{i}}', text: 'medelvärde över en lista' },
     { sign: '𝒩', tex: 'e^{-\\frac{1}{2}\\left(\\frac{x - \\mu}{\\sigma}\\right)^{2}}', text: 'klockkurva' },
     { sign: 'Beta', tex: countedShareLatex(), text: 'en andel räknad som x av n: medelvärdet av Beta(x + 1, n − x + 1). En till och två till läggs till så att ett antal på 0 ger en liten andel, inte noll (Laplaces successionsregel: den genomsnittliga andelen om varje andel var lika rimlig innan man räknade)' },
-    { sign: 'Π', tex: '\\prod_{i} b_{i}', text: 'oberoende grenar' },
-    { sign: 'a ÷ b', tex: '\\frac{a}{b}', text: 'en gren delat med den andra: hur mycket troligare' },
-    { sign: '$x / \\lVert x \\rVert_1$', tex: '\\frac{x_j}{\\lVert x \\rVert_1} = \\frac{pF}{pF + W}', text: 'normalisera (Bayes sats): varje falls vikt x = pF delat med 1-normen, summan av alla vikter' },
+    { sign: GRAPH_OP_SIGN.product, tex: '\\prod_{i} b_{i}', text: 'oberoende grenar' },
+    { sign: GRAPH_OP_SIGN.ratio, tex: opLatex('ratio', ['a', 'b']), text: 'en gren delat med den andra: hur mycket troligare' },
+    { sign: GRAPH_OP_SIGN.normalise, tex: '\\frac{x_j}{\\lVert x \\rVert_1} = ' + opLatex('normalise', ['p', 'F', 'W']), text: 'normalisera (Bayes sats): varje falls vikt x = pF delat med 1-normen, summan av alla vikter' },
   ],
   numbersYouCanChange: 'Siffror du kan ändra',
   countOf: 'av',

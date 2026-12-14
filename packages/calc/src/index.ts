@@ -2,4 +2,4 @@
 export * from './types'
 export { averagePoints, evaluateChain, evaluateTrees, normal, offKey, refsFrom, totalOf } from './evaluate'
 export { countedShareLatex, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type Expr, type LatexLeaves, type Var } from './formula'
-export { applyOp, evaluateGraph, findNode, graphNodes, type GraphNode, type GraphOp, type GraphResult } from './graph'
+export { applyOp, graphExpr, opExpr, opLatex, evaluateGraph, findNode, graphNodes, type GraphNode, type GraphOp, type GraphResult } from './graph'

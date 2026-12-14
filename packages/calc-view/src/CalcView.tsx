@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { formulaOf, type GraphOp, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -49,12 +49,29 @@ export interface ViewContext<L> {
 /** Some step of the chain, or of a branch inside it, is evidence that is switched off. */
 const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
 
-/** The chip of a share (each value over the sum of all): the same wherever a share is drawn. */
+/** A share in symbols: each value over the sum of all (the 1-norm). */
+export const SHARE_LATEX = 'x / \\lVert x \\rVert_1'
+
+/** The chip of a share: the same wherever a share is drawn. */
 export const ShareChip = () => (
   <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}>
-    <Tex latex={'x / \\lVert x \\rVert_1'} />
+    <Tex latex={SHARE_LATEX} />
   </Box>
 )
+
+/** Each graph operation's sign, as its chip and the legend show it (maths between dollar signs). */
+export const GRAPH_OP_SIGN: Record<GraphOp, string> = { sum: 'Σ', product: 'Π', ratio: 'a ÷ b', normalise: `$${SHARE_LATEX}$` }
+
+/** A graph operation's chip, from the one table of signs. */
+export function GraphOpChip({ op }: { op: GraphOp }) {
+  if (op === 'normalise') return <ShareChip />
+  if (op === 'ratio') return <>{GRAPH_OP_SIGN.ratio}</>
+  return (
+    <Box component="span" sx={{ fontSize: '1.4rem', lineHeight: 1, fontFamily: 'KaTeX_Main, serif' }}>
+      {GRAPH_OP_SIGN[op]}
+    </Box>
+  )
+}
 
 /** A switched-off piece of evidence: greyed out, its switch still in sight. */
 export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } }
@@ -201,12 +218,12 @@ function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) 
           <Tex latex={toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })} />
         </Box>
       }
-      description={s.line && ctx.label(s.line)}
     />
   )
   const node = (
     <TreeNode
       title={ctx.label(s.title)}
+      description={s.line && ctx.label(s.line)}
       value
       inside={<Fork branches={vars.map(input)} join={operationBox} />}
       formula={ctx.formulas !== false ? <ChainFormula r={one} ctx={ctx} /> : undefined}
