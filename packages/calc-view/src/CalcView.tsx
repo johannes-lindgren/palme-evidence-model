@@ -51,9 +51,9 @@ function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) 
   const label = ctx.displayLabel ?? defaultDisplayLabel
   return {
     formula,
-    // A single step is the same either way: no switch.
+    // Every card that folds offers both, so the switch is always where it is expected.
     action:
-      offered && (r.steps.length > 1 || r.steps.some((s) => s.branches)) ? (
+      offered ? (
         <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
       ) : undefined,
     body: !offered ? (

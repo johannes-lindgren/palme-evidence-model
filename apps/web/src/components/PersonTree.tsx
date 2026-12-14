@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -15,6 +15,8 @@ import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
+import SwitchNode from './SwitchNode'
+import { sharedResults } from './sharedCalcs'
 import { sharedInputs } from './sharedCalcs'
 
 /** The inputs a step reads, with those of its branches. */
@@ -46,8 +48,8 @@ interface Props {
  */
 export default function PersonTree({ model, result, full, off, hypId, values, onChange, onSwitch, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
-  // No formulas here: the tree is for the pieces and their values; the maths is in the evidence's dialog.
-  const ctx = { ...useCalcContext(model, values, onOpen), formulas: false }
+  // Every card that unfolds into a calculation offers it as boxes or as one formula.
+  const ctx = useCalcContext(model, values, onOpen)
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   // A person with more than one case (Andersson alone, Andersson hired): each case is a branch, and the tab adds them up.
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
@@ -87,7 +89,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         if (!ref || !facts[ref] || own[ref]) return b
         return {
           ...b,
-          node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed formulas={false} corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} />,
+          node: <SharedCalc key={n} treeId={ref} model={model} values={values} onOpen={onOpen} hideResult startCollapsed corner={s.op === 'start' ? undefined : operation(evaluated.steps[n], ctx)} />,
         }
       })
     }
@@ -96,6 +98,15 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const startBlocks = (): Block[] | undefined => {
       const chain = model.start?.(h.id, values)
       return chain && model.facts ? chainWithFacts(chain) : undefined
+    }
+
+    // The same as one formula: the start chain, or the single value it is.
+    const priorFormula = (): ReactNode => {
+      const chain = model.start?.(h.id, values)
+      const r = chain && model.facts
+        ? evaluateChain(chain, values, refsFrom(facts))
+        : evaluateChain({ steps: [{ op: 'start', title: ui.probBefore(name), value: result.prior[h.id], unit: 'probability' }] }, values)
+      return <ChainFormula r={r} ctx={ctx} />
     }
 
     const priorBoxes = (): Block[] =>
@@ -155,6 +166,14 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
             }),
           ].flatMap(stepInputs)
         : []
+      const lik = r?.likelihood[h.id]
+      const sameAs = (x: number | undefined) => lik !== undefined && x !== undefined && Math.abs(x - lik) <= 1e-9 * Math.max(1, Math.abs(lik))
+      const single = calcIds.length === 1 ? sharedResults(model, values)[calcIds[0]] : undefined
+      const formula = own
+        ? <ChainFormula r={evaluateChain(own.chain, values, refsFrom({ ...facts, ...evaluateTrees(own.parts, values) }))} ctx={ctx} />
+        : single && sameAs(single.value)
+          ? <ChainFormula r={single} ctx={ctx} symbol={single.tree.symbol} />
+          : undefined
       const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
       const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
@@ -170,7 +189,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
             title={model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id]}
             line={h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined}
             inputs={inputsFor(model, item, values, h.id).filter((id) => !shown.has(id))}
-            calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed formulas={false} />)}
+            formula={formula}
+            calcs={ownBlocks.length > 0 ? <Column blocks={ownBlocks} /> : calcIds.length > 0 && calcIds.map((c) => <SharedCalc key={c} treeId={c} model={model} values={values} onOpen={onOpen} startCollapsed />)}
             // A likelihood is a value: no corner (a chip there would read as an operation on the comparison below, which lists it).
             value
             factor={
@@ -192,12 +212,13 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const start = (): ReactNode => {
       if (startMember && typeof startMember !== 'string') {
         return (
-          <TreeNode
+          <SwitchNode
             key={startMember.id}
             title={t(startMember.title)}
             description={(startMember.short ?? startMember.description) && t(startMember.short ?? startMember.description!)}
             value
             stacked
+            formula={priorFormula()}
             inside={<Column blocks={priorBoxes()} />}
             exit
             startCollapsed
@@ -206,7 +227,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           />
         )
       }
-      return <TreeNode key="start" title={ui.startOf(name)} value stacked inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />
+      return <SwitchNode key="start" title={ui.startOf(name)} value stacked formula={priorFormula()} inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />
     }
     // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
     const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node
@@ -217,14 +238,16 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       if (!own || !part) return undefined
       const parts = evaluateTrees(own.parts, values)
       return (
-        <TreeNode
+        <SwitchNode
           key={r.node.id}
           title={r.node.title}
           value
           stacked
           startCollapsed
+          startFormula
           leading={gctx.actions?.(r)}
-          inside={<CalcTreeView result={parts[part.id]} ctx={{ ...ctx, formulas: undefined }} hideResult />}
+          formula={<ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />}
+          inside={<Column blocks={chainBlocks(parts[part.id], ctx)} />}
           sx={{ flex: 1 }}
           toggleLabel={ctx.toggleLabel}
         />
@@ -273,6 +296,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     label: (l) => l,
     folds,
     toggleLabel: ctx.toggleLabel,
+    displayLabel: ctx.displayLabel,
+    formulaWhere: ctx.formulaWhere,
     format: (r) => {
       const x = r.value
       switch (r.node.unit) {
@@ -319,7 +344,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()
       if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
-      if (r.node.view === 'formula') return cardsOf(hypId).formulaCard(r.node.id.split('/').at(-1)!, r)
+      if (r.node.view === 'formula') {
+        const [, item, hyp] = leafOf(r.inputs[0].node.id)
+        return cardsOf(hyp).formulaCard(item, r)
+      }
       return undefined
     },
   }

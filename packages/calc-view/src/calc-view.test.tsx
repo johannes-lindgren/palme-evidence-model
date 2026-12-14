@@ -68,11 +68,11 @@ describe('CalcTreeView', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
-  it('offers boxes or a formula on a tree of more than one step, and not on a single step', () => {
+  it('offers boxes or a formula on every tree that folds, a single step too', () => {
     expect(html('people')).toContain('aria-label="Show as a formula"')
     expect(html('one')).toContain('aria-label="Show as a formula"')
     const single = evaluateTrees([{ id: 's', title: 'Single', steps: [{ op: 'start', title: 'Only', value: 1, unit: 'guns' }] }], values)
-    expect(renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)).not.toContain('Show as a formula')
+    expect(renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)).toContain('Show as a formula')
   })
 
   it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
