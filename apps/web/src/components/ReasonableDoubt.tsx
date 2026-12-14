@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
@@ -33,6 +33,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   const link = theme.palette.primary.main
   // On a narrow screen the table is turned: a row per standard, a column per suspect, so it fits without scrolling.
   const narrow = useMediaQuery(theme.breakpoints.down('md'))
+  // On a phone the scale stands upright, so its labels have room.
+  const phone = useMediaQuery(theme.breakpoints.down('sm'))
 
   // One row per named suspect; his chance sums all his cases, the doubt sums everyone else (so a tiny doubt survives rounding).
   const ids = [...new Set(model.hypotheses.flatMap((h) => (h.suspect ? [h.suspect] : [])))]
@@ -129,12 +131,140 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     )
   }
 
+  // On a phone the same scale stands upright: least doubt at the top, 50% at the bottom, and below it everyone under 50%.
+  // Tick labels on the left; the bars and the suspects on the right, each moved down just enough not to overlap,
+  // with a line back to its place on the scale.
+  const upright = () => {
+    const VW = 360
+    const AX = 118
+    const LX = AX + 44
+    const TOP = 40
+    const SCALE = 520
+    const yOf = (l: number) => TOP + (1 - l / (hi + 0.5)) * SCALE
+    const y50 = yOf(0)
+    type Mark = { key: string; y: number; gap: number; draw: (ly: number) => ReactNode }
+    const marks: Mark[] = [
+      ...DOUBT_THRESHOLDS.map((th) => {
+        const y = yOf(pos(th.p, 1 - th.p))
+        return {
+          key: th.id,
+          y,
+          gap: 28,
+          draw: (ly: number) => (
+            <g key={th.id}>
+              <circle cx={AX} cy={y} r={3} fill={muted} />
+              <polyline points={`${AX},${y} ${AX + 22},${y} ${LX - 6},${ly}`} fill="none" stroke={muted} strokeOpacity={0.7} strokeDasharray="3 3" />
+              <text x={LX} y={ly + 4} fontSize={13} fill={ink}>
+                <a href={th.url} target="_blank" rel="noreferrer">
+                  <tspan fontWeight={700} fill={link} textDecoration="underline">
+                    {t(th.name)}
+                  </tspan>
+                </a>
+                <tspan fontFamily="KaTeX_Main, Times New Roman, serif"> {f.chance(th.p)}</tspan>
+              </text>
+              <text x={LX} y={ly + 17} fontSize={10} fill={muted}>
+                {t(th.note)}
+              </text>
+            </g>
+          ),
+        }
+      }),
+      ...people
+        .filter((s) => s.p >= 0.5)
+        .map((s) => {
+          const y = yOf(pos(s.p, s.doubt))
+          return {
+            key: s.id,
+            y,
+            gap: 40,
+            draw: (ly: number) => (
+              <g key={s.id}>
+                <polyline points={`${AX},${y} ${AX + 22},${y} ${LX - 6},${ly}`} fill="none" stroke={ink} strokeWidth={1.5} />
+                <circle cx={AX} cy={y} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
+                <text x={LX} y={ly + 5} fontSize={15} fontWeight={700} fill={ink}>
+                  {s.name}
+                </text>
+                <text x={LX} y={ly + 23} fontSize={15} fill={ink} fontFamily="KaTeX_Main, Times New Roman, serif">
+                  {f.chance(s.p)}
+                </text>
+              </g>
+            ),
+          }
+        }),
+    ].sort((a, b) => a.y - b.y)
+    let last = -Infinity
+    let lastGap = 0
+    const drawn = marks.map((m) => {
+      const ly = Math.max(m.y, last + lastGap)
+      last = ly
+      lastGap = m.gap
+      return m.draw(ly)
+    })
+    // Below 50%: far outside and not to scale, under the break, each with a downward arrow.
+    const below = people.filter((s) => s.p < 0.5)
+    const zoneY = y50 + 64
+    const VH = Math.max(last + lastGap, zoneY + below.length * 40 + 10, y50 + 90)
+    return (
+      <Box component="svg" viewBox={`0 0 ${VW} ${VH}`} sx={{ width: '100%', maxWidth: 480, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
+        {/* What the scale counts, upwards. */}
+        <text x={8} y={16} fontSize={11} fill={muted} fontStyle="italic">
+          {'↑ ' + ui.doubt.doubtItWasNot.replace('→', '').trim()}
+        </text>
+        <line x1={AX} x2={AX} y1={TOP - 12} y2={y50 + 8} stroke={ink} strokeWidth={2} />
+        <line x1={AX - 8} x2={AX + 8} y1={y50 + 16} y2={y50 + 10} stroke={ink} strokeWidth={1.5} />
+        <line x1={AX - 8} x2={AX + 8} y1={y50 + 23} y2={y50 + 17} stroke={ink} strokeWidth={1.5} />
+        <line x1={AX} x2={AX} y1={y50 + 26} y2={zoneY + below.length * 40} stroke={muted} strokeWidth={2} strokeDasharray="4 4" />
+        <text x={AX - 12} y={y50 + 48} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
+          {ui.doubt.outside}
+        </text>
+        {minor
+          .filter((l) => l < hi + 0.5)
+          .map((l, i) => (
+            <line key={i} x1={AX - 4} x2={AX} y1={yOf(l)} y2={yOf(l)} stroke={muted} />
+          ))}
+        {ticks.map((tk) => {
+          const y = yOf(tk.l)
+          return (
+            <g key={tk.l}>
+              <line x1={AX - 7} x2={AX} y1={y} y2={y} stroke={ink} />
+              {tk.top && (
+                <text x={AX - 12} y={y + 4} fontSize={12} fill={ink} textAnchor="end">
+                  {tk.top}
+                </text>
+              )}
+              {tk.bottom && (
+                <text x={AX - 12} y={y + 17} fontSize={10} fill={muted} textAnchor="end">
+                  {tk.bottom}
+                </text>
+              )}
+            </g>
+          )
+        })}
+        {drawn}
+        {below.map((s, i) => {
+          const y = zoneY + i * 40
+          return (
+            <g key={s.id}>
+              <path d={`M${AX},${y + 8} L${AX - 8},${y - 6} L${AX + 8},${y - 6} Z`} fill={theme.palette.primary.main} />
+              <text x={LX} y={y} fontSize={15} fontWeight={700} fill={ink}>
+                {s.name}
+              </text>
+              <text x={LX} y={y + 18} fontSize={15} fill={ink} fontFamily="KaTeX_Main, Times New Roman, serif">
+                {f.chance(s.p)}
+              </text>
+            </g>
+          )
+        })}
+      </Box>
+    )
+  }
+
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1, maxWidth: 900 }}>
         {ui.doubt.lead}
       </Typography>
-      <Box sx={{ overflowX: 'auto' }}>
+      {phone ? upright() : <Box sx={{ overflowX: 'auto' }}>
         <Box component="svg" viewBox={`0 0 ${W} ${H}`} sx={{ width: '100%', minWidth: 720, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
           {/* The bars to clear: dashed, from their label down to the scale. */}
           {DOUBT_THRESHOLDS.map((th, i) => {
@@ -221,7 +351,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             )
           })}
         </Box>
-      </Box>
+      </Box>}
       {/* Every suspect against every bar. */}
       <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 700, mt: 3 }}>
         {ui.doubt.tableTitle}
