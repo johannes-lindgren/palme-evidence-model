@@ -123,6 +123,23 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     items: ['a_suicide'],
     refs: ['police-2008-andersson-death'],
   },
+  {
+    id: 'metal_piercing_share',
+    question: tx(
+      'How many .357 owners were there in Sweden in 1986, and how many of them had Metal Piercing rounds?',
+      'Hur många ägare av .357 fanns det i Sverige 1986, och hur många av dem hade Metal Piercing-ammunition?',
+    ),
+    why: tx(
+      'The Metal Piercing factor (now ×2.7) rests on a guessed share, 2000 of 10000. The rarer the rounds were among .357 owners, the more it counts that Andersson’s club had them.',
+      'Faktorn för Metal Piercing (nu ×2,7) vilar på en gissad andel, 2000 av 10000. Ju ovanligare ammunitionen var bland ägare av .357, desto mer väger det att Anderssons klubb hade den.',
+    ),
+    whoKnows: tx(
+      'The March 1986 national check of every S&W .357 licence holder, whose results fill four binders of police records and were never evaluated (SOU 1999:88, part 1, pp. 200–204); the National Police Board’s (Rikspolisstyrelsen) weapon register statistics; the 1992–94 survey of Metal Piercing buyers (87 clubs, about 350 private buyers).',
+      'Den rikstäckande kontrollen i mars 1986 av alla licensinnehavare för S&W .357, vars resultat fyller fyra pärmar i polisens material och aldrig utvärderades (SOU 1999:88, del 1, s. 200–204); Rikspolisstyrelsens statistik ur vapenregistret; kartläggningen 1992–94 av köpare av Metal Piercing (87 klubbar, cirka 350 privata köpare).',
+    ),
+    items: ['a_ammo'],
+    inputs: ['mp_share'],
+  },
 ]
 
 /** Who might know a better value for an uncertain input. Inputs not listed here show only what we have. */
