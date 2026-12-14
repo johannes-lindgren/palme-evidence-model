@@ -61,15 +61,17 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
 
   // Big ticks at 50%, then each step ten times less doubt above it, and ten times less likely below it;
   // small ticks at 2–9 within each step.
-  type Tick = { l: number; top?: string; bottom?: string; low?: boolean }
+  // Above 50% the "1 in" counts the doubt left, below it the chance, so the two read differently.
+  // Below 50% the wide chart labels every other step only (sparse), so the labels fit on one row.
+  type Tick = { l: number; top?: string; bottom?: string; low?: boolean; sparse?: boolean }
   const ticks: Tick[] = [{ l: 0, top: f.chance(0.5) }]
   for (let k = 1; k <= hi; k++) {
     const d = 10 ** -k
-    ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d), bottom: ui.doubt.oneIn(f.times(1 / d)), low: k % 2 === 0 })
+    ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d), bottom: ui.doubt.doubtOneIn(f.times(1 / d)), low: k % 2 === 0 })
   }
   for (let k = 1; k <= -lo; k++) {
     const p = 10 ** -k
-    ticks.push({ l: pos(p, 1 - p), bottom: ui.doubt.oneIn(f.times(1 / p)), low: k % 2 === 0 })
+    ticks.push({ l: pos(p, 1 - p), top: ui.doubt.oneIn(f.times(1 / p)), sparse: k % 2 === 0 })
   }
   const minor: number[] = []
   for (let e = 1; e <= Math.max(hi, -lo); e++)
@@ -296,7 +298,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
             return (
               <g key={tk.l}>
                 <line x1={x} x2={x} y1={axis} y2={axis + 7} stroke={ink} />
-                {tk.top && (
+                {tk.top && !tk.sparse && (
                   <text x={x} y={axis + 22} fontSize={12} fill={ink} textAnchor={anchor}>
                     {tk.top}
                   </text>
