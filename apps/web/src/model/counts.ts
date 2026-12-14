@@ -322,7 +322,7 @@ export const gunTypeOnly: CalcTree<Text> = {
   ),
   steps: [
     { op: 'start', title: competingGuns.title, value: { ref: competingGuns.id }, unit: 'guns' },
-    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
+    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets. With the competing guns, these are all the guns that could be the murder weapon.', 'Anderssons egen .357 kan också ha avfyrat kulorna. Med de konkurrerande vapnen är detta alla vapen som kan vara mordvapnet.'), by: 1, unit: 'guns' },
     {
       op: 'reciprocal',
       title: tx('His gun, one of them', 'Hans vapen, ett av dem'),
@@ -351,7 +351,7 @@ export const gunWithHoldout: CalcTree<Text> = {
   steps: [
     { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
     { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
-    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
+    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 counts as a whole gun: if he did it, his gun going untested is what you would expect. Together with the competing guns’ weight, this is the total weight.', 'Anderssons egen .357 räknas som ett helt vapen: om han gjorde det är det väntat att hans vapen förblev oprovskjutet. Tillsammans med de konkurrerande vapnens vikt blir det den totala vikten.'), by: 1, unit: 'guns' },
     {
       op: 'reciprocal',
       title: tx('His gun’s share', 'Hans vapens andel'),
