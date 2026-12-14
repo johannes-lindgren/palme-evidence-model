@@ -41,7 +41,10 @@ export function normal(x: number, centre: number, sd: number, form: 'fit' | 'den
 export const averagePoints = <L>(v: Vector<L>): { x: number; w: number }[] =>
   v.key ? v.entries.map((e) => ({ x: e.key ?? NaN, w: e.value })) : v.entries.map((e) => ({ x: e.value, w: 1 }))
 
-const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'average'
+const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'average' || op === 'beta'
+
+/** The id of a counted share's total: the n in x of n. */
+export const totalOf = (id: string) => `${id}_total`
 
 /**
  * Runs a chain top to bottom. A chain must begin with 'start', 'sum' or 'average'. A step can use the value
@@ -63,9 +66,17 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
   }
   chain.steps.forEach((step: Step<L>, n) => {
     const show = step.show ?? []
-    if (n === 0 && !begins(step.op)) throw new Error('A chain must begin with start, sum or average')
-    if (n > 0 && begins(step.op)) throw new Error('start, sum and average can only begin a chain')
-    if (step.op === 'average') {
+    if (n === 0 && !begins(step.op)) throw new Error('A chain must begin with start, sum, average or beta')
+    if (n > 0 && begins(step.op)) throw new Error('start, sum, average and beta can only begin a chain')
+    if (step.op === 'beta') {
+      const x = values[step.count] ?? NaN
+      const total = values[totalOf(step.count)] ?? NaN
+      const alpha = x + 1
+      const beta = total - x + 1
+      value = alpha / (alpha + beta)
+      unit = step.unit ?? ''
+      push({ step, value, unit, inputs: [step.count, ...show], beta: { alpha, beta } })
+    } else if (step.op === 'average') {
       const points = averagePoints(step.over)
       const f = (x: number) => (step.of ? evaluateChain(step.of, values, refs, x).value : x)
       const total = points.reduce((s, p) => s + p.w, 0)

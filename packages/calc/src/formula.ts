@@ -1,3 +1,4 @@
+import { totalOf } from './evaluate'
 import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
 
 /**
@@ -81,6 +82,13 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
     const step = s.step
     const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
     if (step.op === 'start') e = leaf(step.value, used, each)
+    else if (step.op === 'beta') {
+      // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
+      const b = s.beta!
+      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1 }
+      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2 }
+      e = { kind: 'frac', num: [{ kind: 'sum', terms: [{ x }, { x: num(1) }] }], den: [{ kind: 'sum', terms: [{ x: n }, { x: num(2) }] }] }
+    }
     else if (step.op === 'sum') {
       const parts = (s.branches ?? []).map((b) => ({ x: formulaOf(b, each), minus: b.chain.negate }))
       e = parts.length === 1 && !parts[0].minus ? parts[0].x : { kind: 'sum', terms: parts }

@@ -82,6 +82,11 @@ export type Step<L> =
    */
   | (StepBase<L> & { op: 'normal'; centre: Operand; sd: Operand; form?: 'fit' | 'density'; unit?: Unit })
   /** 1 ÷ the running value, e.g. one person out of a count. */
+  /**
+   * Start from a share known by counting: x of n (the input count is x; n is the input totalOf(count)).
+   * The share is Beta(x + 1, n − x + 1); its mean, (x + 1) ÷ (n + 2), is the probability that one more is a yes.
+   */
+  | (StepBase<L> & { op: 'beta'; count: string; unit?: Unit })
   | (StepBase<L> & { op: 'reciprocal'; unit: Unit })
   /** The running value squared, or its square root (e.g. from an SD to a variance and back). */
   | (StepBase<L> & { op: 'square'; unit?: Unit })
@@ -123,6 +128,8 @@ export interface StepResult<L> {
   branches?: ChainResult<L>[]
   /** A bell curve's centre and SD, as used. */
   parts?: { centre: OperandValue; sd: OperandValue }
+  /** A Beta step's two numbers: the share is Beta(alpha, beta). */
+  beta?: { alpha: number; beta: number }
   /** An average's chain, run at the first entry (for how to write it; its value is not used). */
   inner?: ChainResult<L>
 }
