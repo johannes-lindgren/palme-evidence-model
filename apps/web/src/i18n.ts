@@ -3,6 +3,9 @@ import type { Status } from './model/types'
 import type { Rating } from './model/profiles'
 import { makeFormat, type Format } from '@repo/format'
 
+/** A count read as one thing: exactly 1, or a fraction of one ("1/470 gun"). */
+const one = (n: string) => n === '1' || n.startsWith('1/')
+
 export type Lang = 'sv' | 'en'
 export const LANGS: Lang[] = ['sv', 'en']
 export const DEFAULT_LANG: Lang = 'sv'
@@ -143,13 +146,13 @@ const en = {
   ageSaid: 'Said',
   ageSaw: 'Saw',
   ageCounted: 'Counted as',
-  people: (n: string) => (n === '1' ? '1 person' : `${n} people`),
+  people: (n: string) => (one(n) ? `${n} person` : `${n} people`),
   vectorRows: (rows: string, total: string) => `${rows} rows, ${total} in all`,
   years: (n: string) => `${n} years`,
-  guns: (n: string) => (n === '1' ? '1 gun' : `${n} guns`),
-  handguns: (n: string) => (n === '1' ? '1 handgun' : `${n} handguns`),
-  revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357s`),
-  attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacks`),
+  guns: (n: string) => (one(n) ? `${n} gun` : `${n} guns`),
+  handguns: (n: string) => (one(n) ? `${n} handgun` : `${n} handguns`),
+  revolvers357: (n: string) => (one(n) ? `${n} .357` : `${n} .357s`),
+  attacks: (n: string) => (one(n) ? `${n} attack` : `${n} attacks`),
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
   doubt: {
@@ -394,13 +397,13 @@ const sv: Ui = {
   ageSaid: 'Sa',
   ageSaw: 'Såg',
   ageCounted: 'Räknas som',
-  people: (n: string) => (n === '1' ? '1 person' : `${n} personer`),
+  people: (n: string) => (one(n) ? `${n} person` : `${n} personer`),
   vectorRows: (rows: string, total: string) => `${rows} rader, ${total} totalt`,
   years: (n: string) => `${n} år`,
   guns: (n: string) => `${n} vapen`,
   handguns: (n: string) => `${n} handeldvapen`,
-  revolvers357: (n: string) => (n === '1' ? '1 .357' : `${n} .357:or`),
-  attacks: (n: string) => (n === '1' ? '1 attack' : `${n} attacker`),
+  revolvers357: (n: string) => (one(n) ? `${n} .357` : `${n} .357:or`),
+  attacks: (n: string) => (one(n) ? `${n} attack` : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
   doubt: {
     section: 'Resultat',

@@ -23,6 +23,11 @@ export interface Format {
   chance: (p: number) => string
   /** How many times: "3.8", "39,000". */
   times: (x: number) => string
+  /**
+   * A count of things (people, guns): whole counts exactly ("483", "14,000"), others to two significant figures
+   * with the zero kept ("1.0", "4.8", "16"), and below 1 as a fraction ("1/470"), like the probabilities.
+   */
+  count: (x: number) => string
 }
 
 /** Number formats for one language. Swedish uses a decimal comma, space-grouped thousands and "96,18 %". */
@@ -85,7 +90,14 @@ export function makeFormat(lang: Lang): Format {
     if (p >= 0.995) return percent(dec((p * 100).toFixed(2)))
     return percent(dec(String(Number((p * 100).toFixed(p < 0.1 ? 1 : 0)))))
   }
-  return { pct, num, frac, factor, likelier, value, chance, times }
+  const count = (x: number) => {
+    if (!Number.isFinite(x)) return '–'
+    if (Math.abs(x - Math.round(x)) < 1e-6) return group(x)
+    if (Math.abs(x) < 1) return `${x < 0 ? '−' : ''}1/${group(sig2(1 / Math.abs(x)))}`
+    if (Math.abs(x) < 99.5) return dec(x.toPrecision(2))
+    return group(sig2(x))
+  }
+  return { pct, num, frac, factor, likelier, value, chance, times, count }
 }
 
 /** Parse a typed number; accepts a decimal comma and spaces between digit groups. */

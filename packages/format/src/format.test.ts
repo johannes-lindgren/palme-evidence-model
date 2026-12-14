@@ -12,6 +12,25 @@ describe('frac', () => {
   })
 })
 
+describe('count', () => {
+  const en = makeFormat('en')
+  const sv = makeFormat('sv')
+  it('writes whole counts exactly and others to two significant figures, keeping the zero', () => {
+    expect(en.count(483)).toBe('483')
+    expect(en.count(14000.000000000002)).toBe('14,000')
+    expect(en.count(1.0059)).toBe('1.0')
+    expect(en.count(4.83)).toBe('4.8')
+    expect(en.count(16.2)).toBe('16')
+    expect(en.count(13987.3)).toBe('14,000')
+    expect(sv.count(1.0059)).toBe('1,0')
+  })
+  it('writes counts below 1 as a fraction, like the probabilities', () => {
+    expect(en.count(1.0059 / 484)).toBe('1/480')
+    expect(en.count(0.5)).toBe('1/2')
+    expect(sv.count(1 / 3600)).toMatch(/^1\/3\s600$/)
+  })
+})
+
 describe('factor', () => {
   it('multiplies above 1 and divides below 1', () => {
     expect(factor(64500)).toBe('×65,000')

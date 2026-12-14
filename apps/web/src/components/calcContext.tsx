@@ -16,12 +16,9 @@ export const RefJumpContext = createContext<((id: string) => void) | undefined>(
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
   const { t, f, ui, lang } = useI18n()
   const onRef = useContext(RefJumpContext)
-  // Whole counts exactly (483), others to two significant figures (4.8, 16), with the language's
-  // separators: 14,000 / 14 000.
-  const num = (x: number) => {
-    const whole = Math.abs(x - Math.round(x)) < 1e-6
-    return (whole ? Math.round(x) : Number(x.toPrecision(2))).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
-  }
+  // Whole counts exactly (483), others to two significant figures (1.0, 4.8, 16), below 1 as a fraction (1/470),
+  // with the language's separators: 14,000 / 14 000.
+  const num = f.count
   const format = (x: number, unit: string): string => {
     if (unit === 'probability') return f.chance(x)
     if (unit === 'people') return ui.people(num(x))
