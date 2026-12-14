@@ -39,13 +39,19 @@ import { evaluate, valuesOf, type Result } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
 
-function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** A section of the page: its title, and under it, smaller and muted, an optional subtitle. */
+function Section({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   return (
     <Card variant="outlined">
       <CardContent>
         {title && (
-          <Typography variant="h6" component="h2" sx={{ mb: 1.5 }}>
+          <Typography variant="h6" component="h2" sx={{ mb: subtitle ? 0 : 1.5 }}>
             {title}
+          </Typography>
+        )}
+        {subtitle && (
+          <Typography variant="subtitle1" component="p" color="text.secondary" sx={{ mb: 1.5 }}>
+            {subtitle}
           </Typography>
         )}
         {children}
@@ -244,7 +250,7 @@ export default function App() {
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
               {full && (
                 <Box sx={{ mb: 3 }}>
-                  <Section title={ui.doubt.title}>
+                  <Section title={ui.doubt.section} subtitle={ui.doubt.title}>
                     <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
                   </Section>
                 </Box>
