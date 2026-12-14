@@ -72,6 +72,8 @@ export type Step<L> =
   | (StepBase<L> & { op: 'sum'; branches: Chain<L>[]; unit?: Unit })
   /** Start from the product of branches (Π): each branch a factor. */
   | (StepBase<L> & { op: 'product'; branches: Chain<L>[]; unit?: Unit })
+  /** Start from the first branch's share of all of them: n ÷ (n + m + …). */
+  | (StepBase<L> & { op: 'share'; branches: Chain<L>[]; unit?: Unit })
   /**
    * Start from an average over a vector: of its values, or of a chain run once per entry (its { each: true } is
    * the entry: the key when the vector has keys, else the value). With keys, entries count by their values (weights).

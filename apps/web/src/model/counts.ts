@@ -321,16 +321,18 @@ export const gunTypeOnly: CalcTree<Text> = {
     'Hans vapen och de konkurrerande vapnen, räknade som lika: vad vapentypen ensam säger, före det oprovskjutna vapnet.',
   ),
   steps: [
-    { op: 'start', title: competingGuns.title, value: { ref: competingGuns.id }, unit: 'guns' },
-    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets. With the competing guns, these are all the guns that could be the murder weapon.', 'Anderssons egen .357 kan också ha avfyrat kulorna. Med de konkurrerande vapnen är detta alla vapen som kan vara mordvapnet.'), by: 1, unit: 'guns' },
     {
-      op: 'reciprocal',
-      title: tx('His gun, one of them', 'Hans vapen, ett av dem'),
+      op: 'share',
+      title: tx('His gun’s share', 'Hans vapens andel'),
       line: tx(
-        'The murder weapon is one of these guns, and by the weapon type alone each is as likely as any other. His is one of them, so his chance is 1 divided by how many there are.',
-        'Mordvapnet är ett av de här vapnen, och enbart efter vapentypen är vart och ett lika troligt som något annat. Hans är ett av dem, så hans chans är 1 delat med hur många de är.',
+        'By the weapon type alone every gun is as likely as any other: his gun ÷ (his gun + the illegal guns).',
+        'Enbart efter vapentypen är varje vapen lika troligt som något annat: hans vapen ÷ (hans vapen + de illegala vapnen).',
       ),
       unit: 'probability',
+      branches: [
+        { steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets.', 'Anderssons egen .357 kan också ha avfyrat kulorna.'), value: 1, unit: 'guns' }] },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
+      ],
     },
   ],
 }
@@ -350,13 +352,24 @@ export const gunWithHoldout: CalcTree<Text> = {
   ),
   steps: [
     {
+      op: 'share',
+      title: tx('His gun’s share', 'Hans vapens andel'),
+      line: tx(
+        'His weight ÷ (his weight + the illegal guns’ weight).',
+        'Hans vikt ÷ (hans vikt + de illegala vapnens vikt).',
+      ),
+      unit: 'probability',
+      branches: [
+        { steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Weight 1: if he did it, his gun going untested is what you’d expect.', 'Vikt 1: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), value: 1, unit: '' }] },
+        { steps: [
+    {
       op: 'product',
-      title: tx('Illegal .357s in the vicinity, if Andersson held out', 'Illegala .357:or i närheten, om Andersson höll sig undan'),
+      title: tx('Weight of “an illegal gun nearby was used”', 'Vikt för ”ett illegalt vapen i närheten användes”'),
       line: tx(
         'If one of these was used, Andersson, innocent, must still have avoided the test. So each counts only as much as that likelihood.',
         'Om ett av dessa användes måste Andersson, oskyldig, ändå ha undvikit provet. Så vart och ett räknas bara så mycket som den rimligheten.',
       ),
-      unit: 'guns',
+      unit: '',
       branches: [
         {
           steps: [
@@ -366,15 +379,8 @@ export const gunWithHoldout: CalcTree<Text> = {
         { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
       ],
     },
-    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 counts as a whole gun: if he did it, his gun going untested is what you would expect.', 'Anderssons egen .357 räknas som ett helt vapen: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), by: 1, unit: 'guns' },
-    {
-      op: 'reciprocal',
-      title: tx('His gun’s share', 'Hans vapens andel'),
-      line: tx(
-        'Each gun is weighed by how well it fits all that is known: his counts as a whole gun, each competing one only as much as the chance that Andersson, innocent, would still have held out. His chance is his 1 divided by the total weight.',
-        'Varje vapen vägs efter hur väl det stämmer med allt som är känt: hans räknas som ett helt vapen, varje konkurrerande bara så mycket som chansen att Andersson, oskyldig, ändå hade hållit sig undan. Hans chans är hans 1 delat med den totala vikten.',
-      ),
-      unit: 'probability',
+        ] },
+      ],
     },
   ],
 }
@@ -392,7 +398,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
-  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout], columns: 'repeat(3, minmax(0, 1fr))' },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout] },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
