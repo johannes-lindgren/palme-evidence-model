@@ -51,6 +51,10 @@ describe('chance', () => {
     expect(en.chance(0)).toBe('0%')
     expect(makeFormat('sv').chance(1 / 3600)).toBe('1 på 3 600')
   })
+  it('writes N under 1,000 as the whole number, so it matches the sum beside it', () => {
+    expect(en.chance(1 / 484)).toBe('1 in 484')
+    expect(en.chance(1 / 18240)).toBe('1 in 18,000')
+  })
 })
 
 describe('Swedish formats', () => {
@@ -194,7 +198,7 @@ describe('chance, more', () => {
   })
 
   it('switches from 1 in N to a percentage at 1%, with one decimal below 10%', () => {
-    expect(en.chance(0.009)).toBe('1 in 110')
+    expect(en.chance(0.009)).toBe('1 in 111')
     expect(en.chance(0.01)).toBe('1%')
     expect(en.chance(0.05)).toBe('5%')
     expect(en.chance(0.1)).toBe('10%')

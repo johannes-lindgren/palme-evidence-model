@@ -83,7 +83,8 @@ export function makeFormat(lang: Lang): Format {
   const chance = (p: number) => {
     if (!Number.isFinite(p)) return '–'
     if (p <= 0) return percent('0')
-    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(sig2(1 / p))
+    // Under 1,000 to the whole number (1 in 484, as a sum written next to it gives), from there two figures (1 in 18,000).
+    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(1 / p < 999.5 ? Math.round(1 / p) : sig2(1 / p))
     if (p >= 1) return percent('100')
     if (p > 0.9999) return percent(`> ${dec('99.99')}`)
     // From 99.5%, so it is never rounded up to a certain-looking 100%.

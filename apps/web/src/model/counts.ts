@@ -337,8 +337,8 @@ export const gunTypeOnly: CalcTree<Text> = {
 
 /** Why 0 of 482 is not counted as never: one more holdout and two more owners are added. */
 export const HOLDOUT_LINE = tx(
-  'None of the 482 other owners held out. That does not mean an innocent owner never would, only rarely: had it been 1 in 100, we would expect about 5. So one more holdout and two more owners are counted, which turns 0 of 482 into a small chance, 1 in 484, not none (Laplace’s rule of succession).',
-  'Ingen av de 482 andra ägarna höll sig undan. Det betyder inte att en oskyldig ägare aldrig skulle göra det, bara sällan: om det varit 1 på 100 skulle vi vänta oss ungefär 5. Så en ägare till som håller sig undan och två ägare till räknas, vilket gör 0 av 482 till en liten chans, 1 på 484, inte ingen (Laplaces successionsregel).',
+  'None of the 482 other owners held out. That makes holding out rare, not impossible, so we count one more holdout and one more owner who showed up (Laplace’s rule of succession):',
+  'Ingen av de 482 andra ägarna höll sig undan. Det gör det ovanligt att hålla sig undan, inte omöjligt, så vi räknar en till som höll sig undan och en till som kom (Laplaces successionsregel):',
 )
 
 export const gunWithHoldout: CalcTree<Text> = {
