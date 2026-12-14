@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from '@mui/material'
+import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
@@ -31,6 +31,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   const ink = theme.palette.text.primary
   const muted = theme.palette.text.secondary
   const link = theme.palette.primary.main
+  // On a narrow screen the table is turned: a row per standard, a column per suspect, so it fits without scrolling.
+  const narrow = useMediaQuery(theme.breakpoints.down('md'))
 
   // One row per named suspect; his chance sums all his cases, the doubt sums everyone else (so a tiny doubt survives rounding).
   const ids = [...new Set(model.hypotheses.flatMap((h) => (h.suspect ? [h.suspect] : [])))]
@@ -87,6 +89,45 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     ) : (
       <b>{s.name}</b>
     )
+
+  type Person = (typeof people)[number]
+  type Standard = (typeof DOUBT_THRESHOLDS)[number]
+  // The table's pieces, shared by the wide layout (a row per suspect) and the narrow one (a row per standard).
+  const standardHead = (th: Standard) => (
+    <>
+      <Link href={th.url} target="_blank" rel="noreferrer" sx={{ fontWeight: 600 }}>
+        {t(th.name)}
+      </Link>
+      <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
+        {f.chance(th.p)}
+      </Box>
+    </>
+  )
+  const personHead = (s: Person, stacked: boolean) => (
+    <>
+      {name(s)}{' '}
+      <Box
+        component="span"
+        sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', color: 'text.secondary', ...(stacked ? { display: 'block', fontSize: '0.75rem' } : { ml: 0.5 }) }}
+      >
+        {f.chance(s.p)}
+      </Box>
+    </>
+  )
+  const mark = (s: Person, th: Standard) => {
+    const v = verdict(s.doubt, th.p)
+    return (
+      <TableCell
+        key={`${s.id}-${th.id}`}
+        align="center"
+        aria-label={ui.doubt.verdict[v]}
+        title={ui.doubt.verdict[v]}
+        sx={{ fontWeight: 700, fontSize: '1rem', color: v === 'yes' ? 'success.main' : v === 'on' ? 'text.primary' : 'text.disabled' }}
+      >
+        {v === 'yes' ? '✓' : v === 'on' ? '≈' : '✗'}
+      </TableCell>
+    )
+  }
 
   return (
     <Box>
@@ -189,50 +230,54 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         {ui.doubt.tableLead}
       </Typography>
       <Box sx={{ overflowX: 'auto', mt: 1 }}>
-        <Table size="small" sx={{ width: 'auto', '& td, & th': { px: 1.25 } }}>
-          <TableHead>
-            <TableRow>
-              <TableCell />
-              {DOUBT_THRESHOLDS.map((th) => (
-                <TableCell key={th.id} align="center" sx={{ lineHeight: 1.2 }}>
-                  <Link href={th.url} target="_blank" rel="noreferrer" sx={{ fontWeight: 600 }}>
-                    {t(th.name)}
-                  </Link>
-                  <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
-                    {f.chance(th.p)}
-                  </Box>
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {/* Every suspect, most likely first: if no one is above 50%, a column of ✗ shows that no one clears any bar. */}
-            {people.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
-                  {name(s)}{' '}
-                  <Box component="span" sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', color: 'text.secondary', ml: 0.5 }}>
-                    {f.chance(s.p)}
-                  </Box>
-                </TableCell>
-                {DOUBT_THRESHOLDS.map((th) => {
-                  const v = verdict(s.doubt, th.p)
-                  return (
-                    <TableCell
-                      key={th.id}
-                      align="center"
-                      aria-label={ui.doubt.verdict[v]}
-                      title={ui.doubt.verdict[v]}
-                      sx={{ fontWeight: 700, fontSize: '1rem', color: v === 'yes' ? 'success.main' : v === 'on' ? 'text.primary' : 'text.disabled' }}
-                    >
-                      {v === 'yes' ? '✓' : v === 'on' ? '≈' : '✗'}
-                    </TableCell>
-                  )
-                })}
+        {narrow ? (
+          <Table size="small" sx={{ width: 'auto', '& td, & th': { px: 0.5 }, '& th': { fontSize: '0.8rem' } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell />
+                {people.map((s) => (
+                  <TableCell key={s.id} align="center" sx={{ lineHeight: 1.2 }}>
+                    {personHead(s, true)}
+                  </TableCell>
+                ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {DOUBT_THRESHOLDS.map((th) => (
+                <TableRow key={th.id}>
+                  <TableCell component="th" scope="row" sx={{ lineHeight: 1.2 }}>
+                    {standardHead(th)}
+                  </TableCell>
+                  {people.map((s) => mark(s, th))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <Table size="small" sx={{ width: 'auto', '& td, & th': { px: 1.25 } }}>
+            <TableHead>
+              <TableRow>
+                <TableCell />
+                {DOUBT_THRESHOLDS.map((th) => (
+                  <TableCell key={th.id} align="center" sx={{ lineHeight: 1.2 }}>
+                    {standardHead(th)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {/* Every suspect, most likely first: if no one is above 50%, a column of ✗ shows that no one clears any bar. */}
+              {people.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell component="th" scope="row" sx={{ whiteSpace: 'nowrap' }}>
+                    {personHead(s, false)}
+                  </TableCell>
+                  {DOUBT_THRESHOLDS.map((th) => mark(s, th))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 900 }}>
         {ui.doubt.onlyOne}
