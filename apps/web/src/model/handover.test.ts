@@ -195,6 +195,18 @@ describe('handover model', () => {
     expect(a({ ...v, innocent_holdouts: 19 })).toBeLessThan(best)
   })
 
+  it('the gun in plain counts is the model’s own maths: Andersson against an illegal .357, from the weapon type and the untested gun', () => {
+    const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), m.derive!(v))
+    const share = (items: string[]) => {
+      const p = evaluate(m, v, new Set(items)).posterior
+      return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
+    }
+    expect(facts.competing_guns.value).toBeCloseTo(1, 1)
+    expect(facts.gun_type_only.value).toBeCloseTo(share(['weapon_type']), 12)
+    expect(facts.gun_with_holdout.value).toBeCloseTo(share(['weapon_type', 'a_untested_gun']), 12)
+    expect(facts.gun_with_holdout.value).toBeGreaterThan(0.99)
+  })
+
   it('untested gun: q = (x + 1) / (n + 2) from 0 of 482 other owners, so ×484 for Andersson', () => {
     expect(v.innocent_holdouts).toBe(0)
     expect(v.innocent_holdouts_total).toBe(482)

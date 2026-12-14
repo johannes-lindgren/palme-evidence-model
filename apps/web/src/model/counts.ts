@@ -283,6 +283,65 @@ export function plotGunCalc(): ItemCalc {
   }
 }
 
+/**
+ * The gun evidence in plain counts: the illegal .357s whose holder is in Andersson's pool, against his gun. Not a
+ * separate model: the same numbers the model uses (its starting probabilities for Andersson and for someone with an
+ * illegal .357, the weapon type and the untested gun), only counted as guns (handover.test.ts checks they agree).
+ */
+export const competingGuns: CalcTree<Text> = {
+  id: 'competing_guns',
+  title: tx('Illegal .357s whose holder is in the pool', 'Illegala .357:or vars innehavare finns i urvalet'),
+  description: tx(
+    'The guns that compete with Andersson’s: illegal .357s held by a male who could have planned the murder.',
+    'Vapnen som konkurrerar med Anderssons: illegala .357:or hos en man som kan ha planerat mordet.',
+  ),
+  steps: [
+    { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: people.id }, unit: 'people' },
+    {
+      op: 'divide',
+      title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'),
+      by: { input: 'men_stockholm' },
+      unit: 'probability',
+    },
+    {
+      op: 'times',
+      title: tx('Times the illegal .357s in Stockholm', 'Gånger de illegala .357:orna i Stockholm'),
+      line: tx('Counted above.', 'Räknat ovan.'),
+      by: { ref: 'illegal_357s' },
+      unit: 'guns',
+    },
+  ],
+}
+
+export const gunTypeOnly: CalcTree<Text> = {
+  id: 'gun_type_only',
+  title: tx('Andersson’s chance from the weapon type alone', 'Anderssons chans enbart från vapentypen'),
+  description: tx(
+    'His gun and the competing guns, counted as equal: what the weapon type alone says, before the untested gun.',
+    'Hans vapen och de konkurrerande vapnen, räknade som lika: vad vapentypen ensam säger, före det oprovskjutna vapnet.',
+  ),
+  steps: [
+    { op: 'start', title: competingGuns.title, value: { ref: competingGuns.id }, unit: 'guns' },
+    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
+    { op: 'reciprocal', title: tx('His gun, one of them', 'Hans vapen, ett av dem'), unit: 'probability' },
+  ],
+}
+
+export const gunWithHoldout: CalcTree<Text> = {
+  id: 'gun_with_holdout',
+  title: tx('Andersson’s chance from the gun alone', 'Anderssons chans enbart från vapnet'),
+  description: tx(
+    'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
+    'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
+  ),
+  steps: [
+    { op: 'beta', title: tx('How often an innocent owner holds out', 'Hur ofta en oskyldig ägare håller sig undan'), count: 'innocent_holdouts', unit: 'probability' },
+    { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
+    { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), by: 1, unit: 'guns' },
+    { op: 'reciprocal', title: tx('His gun’s share', 'Hans vapens andel'), unit: 'probability' },
+  ],
+}
+
 /** The same numbers as the trees, for the model. */
 /** A shared calculation's value, worked out by its tree: the model uses the same numbers the page draws, with no copy to drift. */
 const factValue = (id: string, v: Values) => evaluateTrees(FACTS.flatMap((x) => x.trees), v)[id].value
@@ -296,6 +355,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout], columns: 'repeat(3, minmax(0, 1fr))' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
