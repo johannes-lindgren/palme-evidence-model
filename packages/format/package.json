@@ -1,0 +1,22 @@
+{
+  "name": "@repo/format",
+  "private": true,
+  "version": "0.0.0",
+  "description": "How numbers are written for readers: percentages, \"1 in 3,600\", \"33× likelier\", scientific notation, in Swedish and English. No React.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint -c ../../.oxlintrc.json src",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

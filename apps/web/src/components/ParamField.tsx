@@ -2,7 +2,7 @@ import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'reac
 import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
 import { totalOf } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
-import { parseNumber } from '../format'
+import { parseNumber } from '@repo/format'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
 import { SetValueContext } from './setValue'

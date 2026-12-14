@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Collapse, Link, Stack, Tooltip, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
-import type { Format } from '../format'
+import type { Format } from '@repo/format'
 import { inputIds, valueOf, type Term } from '../model/terms'
 import type { Input } from '../model/types'
 import { StatusLabel } from './ParamField'

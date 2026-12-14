@@ -176,7 +176,7 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
       case 'oneMinus':
         return `1 - ${factor(x.x)}`
       case 'sum':
-        return x.terms.map((t, n) => (n === 0 ? go(t.x) : t.minus ? ` - ${factor(t.x)}` : ` + ${go(t.x)}`)).join('')
+        return x.terms.map((t, n) => (n === 0 ? go(t.x) : t.minus ? ` - ${factor(t.x)}` : ` + ${negative(t.x) ? paren(go(t.x)) : go(t.x)}`)).join('')
       case 'frac': {
         const top = x.num.length === 0 ? '1' : product(x.num)
         return x.den.length === 0 ? top : `\\frac{${top}}{${product(x.den)}}`
@@ -211,8 +211,10 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return `\\${x.fn}\\left(${go(x.a)},\\ ${go(x.b)}\\right)`
     }
   }
-  /** A factor in a product, or what follows a minus: a sum or 1 − x needs brackets. */
-  const factor = (x: Expr): string => (x.kind === 'sum' || x.kind === 'oneMinus' ? paren(go(x)) : go(x))
+  /** A negative number: needs brackets after a sign or a dot (a + (−2), a · (−2)). */
+  const negative = (x: Expr) => x.kind === 'num' && x.value < 0
+  /** A factor in a product, or what follows a minus: a sum, 1 − x or a negative number needs brackets. */
+  const factor = (x: Expr): string => (x.kind === 'sum' || x.kind === 'oneMinus' || negative(x) ? paren(go(x)) : go(x))
   /** Factors joined by a dot; a single factor needs no brackets, as the fraction bar groups it. */
   const product = (xs: Expr[]): string => (xs.length === 1 ? go(xs[0]) : xs.map((x) => factor(x)).join(' \\cdot '))
   /** The base of a power: anything but a single variable, number or min/max gets brackets. */
