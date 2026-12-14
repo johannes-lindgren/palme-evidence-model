@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # Run only when a PR is ready: skip drafts, run again when one is marked ready.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -14,6 +16,8 @@ concurrency:
 jobs:
   # The job name "test" is the required status check on main; keep it.
   test:
+    # Draft PRs cost CI minutes for nothing; they can't be merged anyway.
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
