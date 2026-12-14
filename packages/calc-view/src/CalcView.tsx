@@ -190,7 +190,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
  */
 export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
   // Branches always sit side by side and each needs room; the tree around them scrolls sideways.
-  const minWidth = r.branches!.length * BRANCH_MIN_WIDTH
+  const minWidth = columnsOf(r) * BRANCH_MIN_WIDTH
   return (
     <Box sx={{ width: '100%' }}>
       <Box sx={{ minWidth }}>
@@ -205,11 +205,15 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
   )
 }
 
+/** How many columns a step's branches take: a branch that forks again takes one per branch inside it, so a deeper branch gets more room. */
+const columnsOf = <L,>(r: StepResult<L>): number => (r.branches ? r.branches.reduce((n, b) => n + chainColumns(b), 0) : 1)
+const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.map(columnsOf))
+
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
 function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
   const d = useDisplay(b, ctx)
   return (
-    <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <TreeNode
         title={b.chain.title && ctx.label(b.chain.title)}
         // A value: its badge is on the arrow just below.
