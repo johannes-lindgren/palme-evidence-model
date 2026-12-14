@@ -2,7 +2,7 @@ import { entry, INPUT_REFS, ITEM_REFS } from '../library'
 import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
-import { Box, Button, Collapse, FormControlLabel, Paper, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
 import { handoverModel } from '../model/handover'
@@ -146,7 +146,18 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
 
         {hasMath && (
           <Box>
-            <Button size="small" onClick={() => setMathOpen((o) => !o)} sx={{ px: 0, minWidth: 0, textTransform: 'none' }}>
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setMathOpen((o) => !o)}
+              // A magnifying glass: it opens how the evidence was worked out, and where it comes from.
+              startIcon={
+                <SvgIcon fontSize="small">
+                  <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14" />
+                </SvgIcon>
+              }
+              sx={{ textTransform: 'none' }}
+            >
               {mathOpen ? ui.hideMath : ui.mathAndSources}
             </Button>
             <Collapse in={mathOpen} unmountOnExit>
