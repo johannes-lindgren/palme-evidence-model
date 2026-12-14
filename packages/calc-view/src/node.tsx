@@ -98,8 +98,10 @@ export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
   if (isBareOperation(props))
     return (
-      <Box className="bare-operation" sx={{ display: 'flex', justifyContent: 'center', width: '100%', ...props.sx }}>
+      <Box className="bare-operation" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
         <OperationChip>{props.corner}</OperationChip>
+        {/* The line on to the value badge, so the badge never touches the chip. */}
+        <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
       </Box>
     )
   return <CardNode {...props} />
