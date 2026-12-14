@@ -41,16 +41,16 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
   {
     id: 'grand_man_face',
     question: tx(
-      'How well does composite sketch no. 10 (the man outside the Grand) match each suspect, compared with ordinary men?',
-      'Hur väl stämmer fantombild nr 10 (mannen utanför Grand) med var och en av de misstänkta, jämfört med vanliga män?',
+      'How well do the composite sketches of men around the Grand (nos. 18, 9, 10 and 21) match each suspect, compared with ordinary men?',
+      'Hur väl stämmer fantombilderna av män kring Grand (nr 18, 9, 10 och 21) med var och en av de misstänkta, jämfört med vanliga män?',
     ),
     why: tx(
       'A resemblance only counts if it is unusual. Today the face counts ×1, because no one has measured how many men of that age look as much like the sketch. A single similarity score for one suspect says nothing without that baseline.',
       'En likhet räknas bara om den är ovanlig. I dag räknas ansiktet som ×1, eftersom ingen har mätt hur många män i den åldern som liknar fantombilden lika mycket. Ett enda likhetsvärde för en misstänkt säger ingenting utan den jämförelsen.',
     ),
     whoKnows: tx(
-      'A face-comparison test: the same face-matching tool, or people who don’t know the case, rating sketch no. 10 against photos of Andersson, Engström and Pettersson from the 1980s, mixed with photos of ordinary Swedish men aged 30–45 from the same years (for example from old passports, school catalogues or newspaper archives). Then the share of ordinary men who score at least as high as each suspect is the number the model needs.',
-      'Ett test av ansiktslikhet: samma verktyg för ansiktsjämförelse, eller personer som inte känner till fallet, bedömer fantombild nr 10 mot foton av Andersson, Engström och Pettersson från 1980-talet, blandade med foton av vanliga svenska män i åldern 30–45 från samma år (till exempel ur gamla pass, skolkataloger eller tidningsarkiv). Andelen vanliga män som får minst lika högt som varje misstänkt är det tal modellen behöver.',
+      'A face-comparison test: the same face-matching tool, or people who don’t know the case, rating each of sketches nos. 18, 9, 10 and 21 against photos of Andersson, Engström and Pettersson from the 1980s, mixed with photos of ordinary Swedish men aged 30–45 from the same years (for example from old passports, school catalogues or newspaper archives). Then the share of ordinary men who score at least as high as each suspect is the number the model needs. Rating the sketches against each other also shows whether they look like one man.',
+      'Ett test av ansiktslikhet: samma verktyg för ansiktsjämförelse, eller personer som inte känner till fallet, bedömer var och en av fantombilderna nr 18, 9, 10 och 21 mot foton av Andersson, Engström och Pettersson från 1980-talet, blandade med foton av vanliga svenska män i åldern 30–45 från samma år (till exempel ur gamla pass, skolkataloger eller tidningsarkiv). Andelen vanliga män som får minst lika högt som varje misstänkt är det tal modellen behöver. Att jämföra bilderna med varandra visar också om de ser ut att föreställa samma man.',
     ),
     items: ['grand_man', 'a_glasses'],
   },
