@@ -129,8 +129,6 @@ const en = {
     inputsText: (n: number, all: number, who: string) =>
       `The ${n} of the ${all} parameters that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
   },
-  // The 1-norm: divide by the sum, so the cases add up to 1.
-  shareChip: 'x / \\lVert x \\rVert_1',
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Probability' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
   startOf: (who: string) => `Starting probability: ${who}`,
@@ -381,7 +379,6 @@ const sv: Ui = {
     inputsText: (n: number, all: number, who: string) =>
       `De ${n} av ${all} parametrar som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
   },
-  shareChip: 'x / \\lVert x \\rVert_1',
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
   sumNote: 'Hans fall ihop: det var han, ensam eller i en konspiration.',
   startOf: (who: string) => `Startsannolikhet: ${who}`,

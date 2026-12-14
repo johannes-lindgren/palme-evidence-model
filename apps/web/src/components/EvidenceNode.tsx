@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Text } from '../i18n'
 import { Box, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { ParamSummary } from './ParamField'
-import { DisplayToggle, TreeNode } from '@repo/calc-view'
+import { TreeNode } from '@repo/calc-view'
 import { useCalcContext } from './calcContext'
 
 interface Props {
@@ -45,7 +45,6 @@ interface Props {
  * calculation behind it is its inside. Switched off, it stays in the tree, greyed.
  */
 export default function EvidenceNode({ item, model, values, on, onOpen, title, line, inputs = item.inputs, calcs, formula, corner, value, factor, footer }: Props) {
-  const [asFormula, setAsFormula] = useState(false)
   const { t, ui } = useI18n()
   const ctx = useCalcContext(model, values, onOpen)
   const dim = { opacity: on ? 1 : 0.55 }
@@ -60,16 +59,10 @@ export default function EvidenceNode({ item, model, values, on, onOpen, title, l
       description={<Box sx={dim}>{t(line ?? item.summary ?? item.description)}</Box>}
       corner={on ? corner : undefined}
       value={value}
-      inside={
-        calcs ? (
-          <Box sx={dim}>
-            <Box sx={{ display: asFormula && formula ? 'none' : 'block' }}>{calcs}</Box>
-            {formula && <Box sx={{ display: asFormula ? 'block' : 'none' }}>{formula}</Box>}
-          </Box>
-        ) : undefined
-      }
-      actions={calcs && formula ? <DisplayToggle formula={asFormula} onChange={setAsFormula} labels={{ boxes: ui.showAsBoxes, formula: ui.showAsFormula }} /> : undefined}
-      exit={!!calcs && !hasBody && !(asFormula && formula)}
+      inside={calcs ? <Box sx={dim}>{calcs}</Box> : undefined}
+      formula={calcs && formula ? <Box sx={dim}>{formula}</Box> : undefined}
+      displayLabel={ctx.displayLabel}
+      exit={!!calcs && !hasBody}
       // Folded at first: the tree reads as its pieces of evidence and their values; the plus shows how each was worked out.
       startCollapsed
       toggleLabel={ctx.toggleLabel}

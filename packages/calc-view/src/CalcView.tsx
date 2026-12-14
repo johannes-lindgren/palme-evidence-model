@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
 import { totalOf, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
@@ -8,7 +8,6 @@ import { operation } from './operation'
 import { ChainFormula, Tex } from './Formula'
 import { DEF_ATTR } from './jump'
 import { RefLink } from './RefLink'
-import { DisplayToggle } from './DisplayToggle'
 import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
@@ -48,6 +47,13 @@ export interface ViewContext<L> {
 /** Some step of the chain, or of a branch inside it, is evidence that is switched off. */
 const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
 
+/** The chip of a share (each value over the sum of all): the same wherever a share is drawn. */
+export const ShareChip = () => (
+  <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}>
+    <Tex latex={'x / \\lVert x \\rVert_1'} />
+  </Box>
+)
+
 /** A switched-off piece of evidence: greyed out, its switch still in sight. */
 export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } }
 
@@ -58,29 +64,14 @@ const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : '
  * display is where it starts. Both stay mounted and only one is shown, so switching back to boxes
  * brings back every nested box as it was left (collapsed, or itself switched to a formula).
  */
-function useDisplay<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
+function display<L>(r: ChainResult<L>, ctx: ViewContext<L>, symbol?: string) {
   const offered = ctx.formulas !== false
-  const [formula, setFormula] = useState(offered && r.chain.display === 'formula')
-  const label = ctx.displayLabel ?? defaultDisplayLabel
+  // Every card that folds offers both (the node's own switch), so the switch is always where it is expected.
   return {
-    formula,
-    // Every card that folds offers both, so the switch is always where it is expected.
-    action:
-      offered ? (
-        <DisplayToggle formula={formula} onChange={setFormula} labels={{ boxes: label(true), formula: label(false) }} />
-      ) : undefined,
-    body: !offered ? (
-      <Column blocks={chainBlocks(r, ctx)} />
-    ) : (
-      <>
-        <Box sx={{ display: formula ? 'none' : 'block' }}>
-          <Column blocks={chainBlocks(r, ctx)} />
-        </Box>
-        <Box sx={{ display: formula ? 'block' : 'none' }}>
-          <ChainFormula r={r} ctx={ctx} symbol={symbol} />
-        </Box>
-      </>
-    ),
+    boxes: <Column blocks={chainBlocks(r, ctx)} />,
+    formula: offered ? <ChainFormula r={r} ctx={ctx} symbol={symbol} /> : undefined,
+    startFormula: offered && r.chain.display === 'formula',
+    displayLabel: ctx.displayLabel ?? defaultDisplayLabel,
   }
 }
 
@@ -192,7 +183,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       )}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={'x / \\lVert x \\rVert_1'} /></Box> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
@@ -224,15 +215,17 @@ const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.m
 
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
 function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
-  const d = useDisplay(b, ctx)
+  const d = display(b, ctx)
   return (
     <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <TreeNode
         title={b.chain.title && ctx.label(b.chain.title)}
         // A value: its badge is on the arrow just below.
         value
-        inside={d.body}
-        actions={d.action}
+        inside={d.boxes}
+        formula={d.formula}
+        startFormula={d.startFormula}
+        displayLabel={d.displayLabel}
         exit
         toggleLabel={ctx.toggleLabel}
         fallback="transparent"
@@ -261,7 +254,21 @@ export function CalcTreeView<L>({
   corner?: string
 }) {
   const tree = result.tree
-  const d = useDisplay(result, ctx, tree.symbol)
+  const d = display(result, ctx, tree.symbol)
+  // Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them.
+  const scroll = (content: ReactNode) => (
+    <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
+      <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
+        {content}
+        {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
+        {!hideResult && (
+          <Box sx={column}>
+            <Connector label={ctx.format(result.value, result.unit)} head={false} between={computes(result.steps[result.steps.length - 1])} />
+          </Box>
+        )}
+      </Box>
+    </Box>
+  )
   return (
     // Marks where the tree is defined, so other trees can link to it.
     <Box {...{ [DEF_ATTR]: tree.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>
@@ -277,21 +284,10 @@ export function CalcTreeView<L>({
         startCollapsed={startCollapsed}
         toggleLabel={ctx.toggleLabel}
         fallback="action.hover"
-        actions={d.action}
-        inside={
-          /* Too wide for the screen (branches side by side): the boxes scroll sideways, the result with them. */
-          <Box sx={{ overflowX: 'auto', pb: hideResult ? 0 : 0.5 }}>
-            <Box sx={{ width: '100%', minWidth: 'fit-content' }}>
-              {d.body}
-              {/* The tree's result: a line down from the last box to the value, with no arrow into nothing. */}
-              {!hideResult && (
-                <Box sx={column}>
-                  <Connector label={ctx.format(result.value, result.unit)} head={false} between={computes(result.steps[result.steps.length - 1])} />
-                </Box>
-              )}
-            </Box>
-          </Box>
-        }
+        inside={scroll(d.boxes)}
+        formula={d.formula && scroll(d.formula)}
+        startFormula={d.startFormula}
+        displayLabel={d.displayLabel}
       />
     </Box>
   )

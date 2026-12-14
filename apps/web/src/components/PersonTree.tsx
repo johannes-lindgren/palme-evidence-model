@@ -1,13 +1,12 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Rolling, ShareChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
 import { doubtOf, inputsUsed, personGraph, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
-import EditButton from './EditButton'
 import EvidenceNode from './EvidenceNode'
 import { inputsFor, who } from './explain'
 import { ParamRow, ParamSummary } from './ParamField'
@@ -15,8 +14,7 @@ import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
-import SwitchNode from './SwitchNode'
-import { EvidenceSwitch } from './evidenceSwitch'
+import { EvidenceControls } from './evidenceSwitch'
 import { sharedResults } from './sharedCalcs'
 import { sharedInputs } from './sharedCalcs'
 
@@ -211,7 +209,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const start = (): ReactNode => {
       if (startMember && typeof startMember !== 'string') {
         return (
-          <SwitchNode
+          <TreeNode
             key={startMember.id}
             title={t(startMember.title)}
             description={(startMember.short ?? startMember.description) && t(startMember.short ?? startMember.description!)}
@@ -223,10 +221,11 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
             startCollapsed
             sx={{ flex: 1 }}
             toggleLabel={ctx.toggleLabel}
+            displayLabel={ctx.displayLabel}
           />
         )
       }
-      return <SwitchNode key="start" title={ui.startOf(name)} value stacked formula={priorFormula()} inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} />
+      return <TreeNode key="start" title={ui.startOf(name)} value stacked formula={priorFormula()} inside={<Column blocks={priorBoxes()} />} exit startCollapsed sx={{ flex: 1 }} toggleLabel={ctx.toggleLabel} displayLabel={ctx.displayLabel} />
     }
     // His likelihood for a piece of evidence: its own card, with how it was worked out and its sources.
     const likelihood = (id: string): ReactNode => itemBox(id)[0]?.node
@@ -237,19 +236,19 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       if (!own || !part) return undefined
       const parts = evaluateTrees(own.parts, values)
       return (
-        <SwitchNode
+        <TreeNode
           key={r.node.id}
           title={r.node.title}
           value
           stacked
           startCollapsed
           startFormula
-          leading={gctx.actions?.(r)}
-          switches={gctx.switches?.(r)}
+          leading={gctx.controls?.(r)}
           formula={<ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />}
           inside={<Column blocks={chainBlocks(parts[part.id], ctx)} />}
           sx={{ flex: 1 }}
           toggleLabel={ctx.toggleLabel}
+          displayLabel={ctx.displayLabel}
         />
       )
     }
@@ -314,9 +313,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     },
     chip: (op) =>
       op === 'normalise' ? (
-        <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}>
-          <Tex latex={ui.shareChip} />
-        </Box>
+        <ShareChip />
       ) : op === 'ratio' ? (
         'a ÷ b'
       ) : (
@@ -326,14 +323,15 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       ),
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
-    // A piece of evidence: a pencil in its top left corner that opens it (its model, inputs, maths and sources).
-    actions: (r) => {
+    // A piece of evidence or a group of them: the same controls as every other box that stands for evidence, the pencil
+    // that opens it (its model, inputs, maths and sources) and its switch, counted or off (x1).
+    controls: (r) => {
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
-      return onOpen && itemId && model.items.some((i) => i.id === itemId) ? <EditButton label={ui.editEvidence} onClick={() => onOpen(itemId)} /> : undefined
+      const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
+      return open || switchable(r).length > 0 ? <EvidenceControls ids={switchable(r)} open={open} /> : undefined
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
     // The same switch as every other box that stands for evidence.
-    switches: (r) => (switchable(r).length > 0 ? <EvidenceSwitch ids={switchable(r)} /> : undefined),
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()

@@ -28,14 +28,17 @@ export function EvidenceSwitch({ ids }: { ids: string[] }) {
 /** The values with the switched-off evidence marked, for calculations with evidence steps (see offKey). */
 export const withOff = (values: Values, off: ReadonlySet<string>): Values => ({ ...values, ...Object.fromEntries([...off].map((id) => [offKey(id), 1])) }) as Values
 
-/** A box that stands for evidence: the pencil that opens it (one piece) and its switch, together in the box's top left. */
-export function EvidenceControls({ ids }: { ids: string[] }) {
+/**
+ * The controls of a box that stands for evidence: the pencil that opens it and its on/off switch. Every view gives
+ * them to its box, which puts them in its top left corner. open: the piece the pencil opens (default: the only one).
+ */
+export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undefined }: { ids: string[]; open?: string }) {
   const { ui } = useI18n()
   const s = useContext(EvidenceSwitchContext)
   return (
     <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      {s?.open && ids.length === 1 && <EditButton label={ui.editEvidence} onClick={() => s.open!(ids[0])} />}
-      <EvidenceSwitch ids={ids} />
+      {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
+      {ids.length > 0 && <EvidenceSwitch ids={ids} />}
     </Box>
   )
 }

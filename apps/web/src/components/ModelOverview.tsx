@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material'
-import { Connector, Fork, NestRoot, Tex, TreeNode } from '@repo/calc-view'
+import { Connector, Fork, NestRoot, ShareChip, TreeNode } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 
 // The demo's two inputs. Everything else in the demo is computed from these.
@@ -92,7 +92,7 @@ export default function ModelOverview() {
                   { node: <TreeNode value title={o.start} description={o.startText} body={<DemoTable rows={rows((k) => start[k])} />} sx={card} /> },
                   { node: <TreeNode value title={o.evidence} description={o.evidenceText} body={<DemoTable lead={d.evidence} rows={rows((k) => evidence[k])} />} sx={card} /> },
                 ]}
-                join={<TreeNode arrowsBeside corner={<Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={ui.shareChip} /></Box>} title={o.result} description={o.resultText} />}
+                join={<TreeNode arrowsBeside corner={<ShareChip />} title={o.result} description={o.resultText} />}
               />
             }
           />

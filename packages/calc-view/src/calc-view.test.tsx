@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { evaluateTrees, offKey, type CalcTree } from '@repo/calc'
-import { CalcTreeView, operation, type ViewContext } from './index'
+import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
+import { CalcTreeView, graphBlock, operation, TreeNode, type GraphViewContext, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
 const trees: CalcTree<string>[] = [
@@ -218,5 +218,50 @@ describe('controls come from the box itself', () => {
     expect(on).toBeCloseTo((1 / 484) * 2, 12)
     expect(off).toBe(2)
     expect(draw({ ...v, [offKey('untested')]: 1 })).toContain('[switch untested]')
+  })
+})
+describe('every view places controls through the box, the same way', () => {
+  // Where a control sits: in the box's top-left holder (always shown) or its top-right one (the boxes/formula switch).
+  const holderOf = (html: string, marker: string) => {
+    const at = html.indexOf(marker)
+    const holder = html.lastIndexOf('class="node-actions', at)
+    if (at < 0 || holder < 0) return 'none'
+    return html.startsWith('class="node-actions node-switches', holder) ? 'top right' : 'top left'
+  }
+
+  it('a box puts its own controls top left and its boxes/formula switch top right, never the other way round', () => {
+    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} inside={<span>boxes</span>} formula={<span>formula</span>} displayLabel={(f) => (f ? '[to boxes]' : '[to formula]')} />)
+    expect(holderOf(html, '[controls]')).toBe('top left')
+    expect(holderOf(html, '[to formula]')).toBe('top right')
+  })
+
+  it('a graph gives each node its controls through the box: folded or a leaf, top left', () => {
+    const graph = evaluateGraph<string>({
+      id: 'all',
+      op: 'product',
+      inputs: [
+        { id: 'a', title: 'Leaf', value: 2 },
+        { id: 'b', title: 'Folded', op: 'product', fold: true, inputs: [{ id: 'c', value: 3 }] },
+      ],
+    })
+    const gctx: GraphViewContext<string> = {
+      label: (l) => l,
+      format: (r) => String(r.value),
+      chip: () => 'x',
+      controls: (r) => <span>[controls {r.node.id}]</span>,
+      displayLabel: (f) => (f ? '[to boxes]' : '[to formula]'),
+    }
+    const html = renderToStaticMarkup(<>{graphBlock(graph, gctx).node}</>)
+    expect(holderOf(html, '[controls a]')).toBe('top left')
+    expect(holderOf(html, '[controls b]')).toBe('top left')
+    expect(holderOf(html, '[to formula]')).toBe('top right')
+  })
+
+  it('a calculation’s evidence box gets the same: controls top left, the tree’s formula switch top right', () => {
+    const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', evidence: 'e', count: 'k' }] }
+    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => <span>[controls {ids.join()}]</span>, displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
+    const html = renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], { k: 0, k_total: 4 }).t} ctx={ctx} />)
+    expect(holderOf(html, '[controls e]')).toBe('top left')
+    expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 })

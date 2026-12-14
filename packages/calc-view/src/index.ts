@@ -1,5 +1,5 @@
 /** Draws calculation trees from @repo/calc as boxes joined by arrows. Knows nothing about the app. */
-export { CalcTreeView, Column, StepBox, type Block, type ViewContext } from './CalcView'
+export { CalcTreeView, Column, ShareChip, StepBox, type Block, type ViewContext } from './CalcView'
 export { chainBlocks } from './blocks'
 export { ArrowHead, Connector, NestRoot, NodeCard, ValueBadge } from './parts'
 export { OperationChip, TreeNode } from './node'
@@ -10,7 +10,7 @@ export { ChainFormula, Tex } from './Formula'
 export { texNumber } from './tex'
 export { RefLink } from './RefLink'
 export { DEF_ATTR, jumpToDefinition } from './jump'
-export { DisplayToggle } from './DisplayToggle'
+
 export { OnOffToggle } from './OnOffToggle'
 export { Rolling } from './Rolling'
 export { Fork, FORK_MIN_WIDTH } from './Fork'
