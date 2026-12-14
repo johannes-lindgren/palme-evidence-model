@@ -703,7 +703,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
   grand_man: {
     title: 'Mannen som väntade utanför biografen Grand',
     description:
-      'En ensam man gick fram och tillbaka utanför Grand från omkring 22.50 till 23.15 och var borta när paret Palme kom ut (Lars-Eric Eriksson, L14-00-B, 5 mars 1986: 35–40, omkring 180 cm, inga glasögon, vindjacka, stickad mössa). Mårten Palme såg en man som tittade in i ett skyltfönster, med stålbågade glasögon och keps (fantombild nr 10, T2-00-F). En namnlös kvinna i foajén (SVT 2020) pekade senare ut Engström; Eriksson sa 1989 att Pettersson liknade honom; Jordås (2024) rapporterade 57 % likhet i FaceShape mellan fantombilden och Andersson, men slumpvis valda män får högre värden i det verktyget, så det mäter ingenting.',
+      'En ensam man gick fram och tillbaka utanför Grand från omkring 22.50 till 23.15 och var borta när paret Palme kom ut (Lars-Eric Eriksson, L14-00-B, 5 mars 1986: 35–40, omkring 180 cm, inga glasögon, vindjacka, stickad mössa). Mårten Palme såg en man på Sveavägen vid bokhandeln i ABF-huset strax efter 23.00, som troligen gick efter hans föräldrar söderut: omkring 40, 180 cm, kraftigt byggd, eventuellt glasögon med tunna guldfärgade bågar, en mörk keps av ”ovanlig” modell, en mörkblå jacka av ”vildmarkstyp” (fantombild nr 10, T2-00-F; bilden visar inga glasögon). En namnlös kvinna i foajén (SVT 2020) pekade senare ut Engström; Eriksson sa 1989 att Pettersson liknade honom; Jordås (2024) rapporterade 57 % likhet i FaceShape mellan fantombilden och Andersson, men slumpvis valda män får högre värden i det verktyget, så det mäter ingenting.',
     formula:
       'faktor = g × (1/f) + (1 − g). g = sannolikheten att Grandmannen var gärningsmannen (en bedömning: ungefär jämnt, från en på fyra till två på tre). f = andelen män som stämmer med Grandmannen (ansikte, glasögon, keps) lika väl som den misstänkte; inte ålder eller längd, som vittnena på platsen redan räknar.',
     comment:
@@ -748,7 +748,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
       'Hans bror sa att han var närsynt (omkring −4 på båda ögonen) och bar glasögon 1986, fram till en ögonoperation kring 1991; skytteklubbens förre ordförande sa att han alltid haft glasögon (IVA 16644-A, IVA 16655). Inget vittne på platsen är känt för att ha beskrivit glasögon på gärningsmannen. Han kan ha tagit av dem eller haft kontaktlinser, vilket handlingarna inte nämner.',
     formula: 'Räknas inte.',
     comment:
-      'Räknas inte för sig: räkna det bara ihop med Grandmannen (Mårten Palmes man hade glasögon), eftersom att vittnena på platsen inte nämnde glasögon och Grandmannens glasögon drar åt olika håll. Det gäller även Pettersson (guldfärgade stålbågade, KD10405-00-O) och Engström (stålbågade, E63-00-C). Ungefär var fjärde (15–35 %) man i åldern 30–45 bar glasögon utomhus; 22 % av svenska mönstrande var närsynta 1975.',
+      'Räknas inte för sig: räkna det bara ihop med Grandmannen (Mårten Palmes man hade eventuellt glasögon med tunna guldfärgade bågar), eftersom att vittnena på platsen inte nämnde glasögon och Grandmannens glasögon drar åt olika håll. Det gäller även Pettersson (guldfärgade stålbågade, KD10405-00-O) och Engström (stålbågade, E63-00-C). Ungefär var fjärde (15–35 %) man i åldern 30–45 bar glasögon utomhus; 22 % av svenska mönstrande var närsynta 1975.',
   },
   a_ammo: {
     title: 'Hans klubb köpte mordets ammunitionstyp',

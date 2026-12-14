@@ -456,7 +456,7 @@
       "title": "The man waiting outside the Grand cinema",
       "applies_to": ["Andersson", "Pettersson", "Engstrom"],
       "set": "B",
-      "description": "A lone man paced outside the Grand from about 10:50 to 11:15 pm and was gone when the Palmes came out (Lars-Eric Eriksson, L14-00-B, 5 March 1986: 35–40, about 180 cm, no glasses, windbreaker, knitted hat). Mårten Palme saw a man looking into a shop window, with steel-rimmed glasses and a cap (composite sketch no. 10, T2-00-F). An unnamed woman in the foyer (SVT 2020) later pointed to Engström; Eriksson said in 1989 that Pettersson resembled him; Jordås (2024) reported a 57% FaceShape similarity between the sketch and Andersson, but random men score higher on that tool, so it measures nothing.",
+      "description": "A lone man paced outside the Grand from about 10:50 to 11:15 pm and was gone when the Palmes came out (Lars-Eric Eriksson, L14-00-B, 5 March 1986: 35–40, about 180 cm, no glasses, windbreaker, knitted hat). Mårten Palme saw a man on Sveavägen by the bookshop in the ABF building just after 23:00, who probably followed his parents south: about 40, 180 cm, heavily built, possibly glasses with thin gold-coloured frames, an unusual dark cap, a dark blue wilderness-type jacket (composite sketch no. 10, T2-00-F; the sketch shows no glasses). An unnamed woman in the foyer (SVT 2020) later pointed to Engström; Eriksson said in 1989 that Pettersson resembled him; Jordås (2024) reported a 57% FaceShape similarity between the sketch and Andersson, but random men score higher on that tool, so it measures nothing.",
       "inputs": [],
       "formula": "factor = g × (1/f) + (1 − g). g = probability the Grand man was the killer (a judgement: about even, from one in four to two in three). f = the share of men who match the Grand man (face, glasses, cap) as well as the suspect does; not age or height, which the scene witnesses already count.",
       "lr": {},
@@ -544,7 +544,7 @@
       "inputs": [],
       "formula": "Not counted.",
       "lr": {},
-      "comment": "Not counted on its own: count it only together with the Grand man (Mårten Palme's man had glasses), since the scene witnesses not mentioning glasses and the Grand man's glasses pull opposite ways. It applies to Pettersson (gold steel-rimmed, KD10405-00-O) and Engström (steel-framed, E63-00-C) as well. About a quarter (15–35%) of men aged 30–45 wore glasses outdoors; 22% of Swedish conscripts were short-sighted in 1975.",
+      "comment": "Not counted on its own: count it only together with the Grand man (Mårten Palme's man possibly had glasses with thin gold-coloured frames), since the scene witnesses not mentioning glasses and the Grand man's glasses pull opposite ways. It applies to Pettersson (gold steel-rimmed, KD10405-00-O) and Engström (steel-framed, E63-00-C) as well. About a quarter (15–35%) of men aged 30–45 wore glasses outdoors; 22% of Swedish conscripts were short-sighted in 1975.",
       "overlaps": ["age", "height", "clothing"],
       "sources": ["IVA 16644-A", "IVA 16655-00-B"],
       "status": "not counted, LR 1"
