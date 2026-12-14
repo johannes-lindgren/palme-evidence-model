@@ -46,6 +46,9 @@ const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op
 /** The id of a counted share's total: the n in x of n. */
 export const totalOf = (id: string) => `${id}_total`
 
+/** The value that switches a piece of evidence off (1) in a calculation: see a step's evidence. */
+export const offKey = (id: string) => `off:${id}`
+
 /**
  * Runs a chain top to bottom. A chain must begin with 'start', 'sum' or 'average'. A step can use the value
  * of an earlier named step of the same chain (or of an earlier branch) through { ref: id }. each is the
@@ -61,6 +64,14 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
   let value = NaN
   let unit: Unit = ''
   const push = (r: StepResult<L>) => {
+    // Switched-off evidence counts as nothing: a start is 1, an operation leaves the value as it came in.
+    if (r.step.evidence && values[offKey(r.step.evidence)] === 1) {
+      const before = steps.at(-1)
+      const first = begins(r.step.op)
+      value = first ? 1 : before!.value
+      unit = first ? r.unit : before!.unit
+      r = { ...r, value, unit, off: true }
+    }
     steps.push(r)
     if (r.step.id) local.set(r.step.id, r)
   }

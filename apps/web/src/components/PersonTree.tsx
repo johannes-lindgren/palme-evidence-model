@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
-import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, OnOffToggle, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
+import { CalcTreeView, ChainFormula, chainBlocks, Column, Connector, graphBlock, Legend, NestRoot, operation, TreeNode, type Block, type GraphViewContext, Rolling, Tex, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -16,6 +16,7 @@ import { ITEM_ARGUMENT } from '../data/texts'
 import { useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
 import SwitchNode from './SwitchNode'
+import { EvidenceSwitch } from './evidenceSwitch'
 import { sharedResults } from './sharedCalcs'
 import { sharedInputs } from './sharedCalcs'
 
@@ -32,8 +33,6 @@ interface Props {
   hypId: string
   values: Values
   onChange: (id: string, x: number) => void
-  /** Switches pieces of evidence off (×1) or back on. */
-  onSwitch: (ids: string[], off: boolean) => void
   /** Open a piece of evidence (its math and sources). */
   onOpen?: (itemId: string) => void
   /** The scenario picker, shown in the Inputs box: a scenario is a set of values for the inputs. */
@@ -46,7 +45,7 @@ interface Props {
  * Groups are nodes too: their inside is their boxes, their value the boxes combined.
  * How each piece was worked out starts folded, so the tree first reads as its main pieces and their values.
  */
-export default function PersonTree({ model, result, full, off, hypId, values, onChange, onSwitch, onOpen, scenario }: Props) {
+export default function PersonTree({ model, result, full, off, hypId, values, onChange, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
   // Every card that unfolds into a calculation offers it as boxes or as one formula.
   const ctx = useCalcContext(model, values, onOpen)
@@ -333,12 +332,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       return onOpen && itemId && model.items.some((i) => i.id === itemId) ? <EditButton label={ui.editEvidence} onClick={() => onOpen(itemId)} /> : undefined
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
-    switches: (r) =>
-      switchable(r).length > 0 ? (
-        <Box className={r.node.off ? 'stays' : undefined} sx={{ display: 'flex' }}>
-          <OnOffToggle on={!r.node.off} onChange={(on) => onSwitch(switchable(r), !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
-        </Box>
-      ) : undefined,
+    // The same switch as every other box that stands for evidence.
+    switches: (r) => (switchable(r).length > 0 ? <EvidenceSwitch ids={switchable(r)} /> : undefined),
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
       if (r.node.view === 'start') return cardsOf(a).start()

@@ -3,7 +3,8 @@ import { createContext, useContext } from 'react'
 import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
-import { ParamSummary } from './ParamField'
+import { ParamSummary, ValueEdit } from './ParamField'
+import { EvidenceSwitch } from './evidenceSwitch'
 import VectorInfo from './VectorInfo'
 
 /**
@@ -45,6 +46,8 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
+    editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} />,
+    evidenceSwitch: (ids) => <EvidenceSwitch ids={ids} />,
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

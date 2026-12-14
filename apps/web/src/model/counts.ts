@@ -313,30 +313,6 @@ export const competingGuns: CalcTree<Text> = {
   ],
 }
 
-export const gunTypeOnly: CalcTree<Text> = {
-  id: 'gun_type_only',
-  title: tx('Probability the murder weapon was Andersson’s gun, counting every gun as equal', 'Sannolikhet att mordvapnet var Anderssons vapen, om alla vapen räknas som lika'),
-  description: tx(
-    'His gun and the competing guns, counted as equal: what the weapon type alone says, before the untested gun.',
-    'Hans vapen och de konkurrerande vapnen, räknade som lika: vad vapentypen ensam säger, före det oprovskjutna vapnet.',
-  ),
-  steps: [
-    {
-      op: 'share',
-      title: tx('', ''),
-      line: tx(
-        'By the weapon type alone every gun is as likely as any other, so his chance is his gun’s part of all the guns.',
-        'Enbart efter vapentypen är varje vapen lika troligt som något annat, så hans chans är hans vapens del av alla vapen.',
-      ),
-      unit: 'probability',
-      branches: [
-        { title: tx('Case: Andersson did it', 'Fall: Andersson gjorde det'), steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets.', 'Anderssons egen .357 kan också ha avfyrat kulorna.'), value: 1, unit: 'guns' }] },
-        { title: tx('Case: an illegal gun was used', 'Fall: ett illegalt vapen användes'), steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
-      ],
-    },
-  ],
-}
-
 /** Why 0 of 482 is not counted as never: one more holdout and two more owners are added. */
 export const HOLDOUT_LINE = tx(
   'None of the 482 other owners held out. That makes holding out rare, not impossible, so we count one more holdout and one more owner who showed up (Laplace’s rule of succession):',
@@ -373,7 +349,7 @@ export const gunWithHoldout: CalcTree<Text> = {
       branches: [
         {
           steps: [
-            { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), line: HOLDOUT_LINE, where: { x: tx('other owners who never had their .357 tested', 'andra ägare som aldrig fick sin .357 provskjuten'), n: tx('other licensed Stockholm .357 owners', 'andra licensierade .357-ägare i Stockholm') }, count: 'innocent_holdouts', unit: 'probability' },
+            { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), evidence: 'a_untested_gun', line: HOLDOUT_LINE, where: { x: tx('other owners who never had their .357 tested', 'andra ägare som aldrig fick sin .357 provskjuten'), n: tx('other licensed Stockholm .357 owners', 'andra licensierade .357-ägare i Stockholm') }, count: 'innocent_holdouts', unit: 'probability' },
           ],
         },
         { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
@@ -398,7 +374,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
-  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunTypeOnly, gunWithHoldout], columns: 'minmax(0, 1fr)' },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 

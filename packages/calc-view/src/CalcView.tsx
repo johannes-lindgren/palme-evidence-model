@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import type { ChainResult, OperandValue, StepResult, TreeResult, Unit, Vector } from '@repo/calc'
+import { totalOf, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
@@ -36,7 +36,17 @@ export interface ViewContext<L> {
   vector?: (v: Vector<L>) => ReactNode
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
+  /**
+   * The on/off switch of one or more pieces of evidence, the same one everywhere a box stands for evidence:
+   * the suspect's tree and any calculation with a step that is evidence (step.evidence).
+   */
+  evidenceSwitch?: (ids: string[]) => ReactNode
+  /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
+  editValue?: (id: string) => ReactNode
 }
+
+/** A switched-off piece of evidence: greyed out, its switch still in sight. */
+export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } }
 
 const defaultDisplayLabel = (formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')
 
@@ -163,13 +173,13 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
               <Typography variant="caption" color="text.secondary" component="div">
                 {ctx.formulaWhere ?? 'where'}
               </Typography>
-              {([['x', s.where.x, r.beta.alpha - 1], ['n', s.where.n, r.beta.alpha + r.beta.beta - 2]] as const).map(([sym, label, v]) => (
+              {([['x', s.where.x, r.beta.alpha - 1, s.count], ['n', s.where.n, r.beta.alpha + r.beta.beta - 2, totalOf(s.count)]] as const).map(([sym, label, v, id]) => (
                 <Box key={sym} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
                   <Box sx={{ minWidth: 24, flexShrink: 0, textAlign: 'right' }}>
                     <Tex latex={sym} />
                   </Box>
                   <Typography variant="caption" color="text.secondary" component="div">
-                    {ctx.label(label)}: <b>{ctx.format(v, '')}</b>
+                    {ctx.label(label)}: {ctx.editValue ? ctx.editValue(id) : <b>{ctx.format(v, '')}</b>}
                   </Typography>
                 </Box>
               ))}
@@ -179,7 +189,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       )}
     </>
   )
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={'x / \\lVert x \\rVert_1'} /></Box> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <Box component="span" sx={{ fontSize: '1.1rem', lineHeight: 1 }}><Tex latex={'x / \\lVert x \\rVert_1'} /></Box> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} actions={s.evidence && ctx.evidenceSwitch?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }

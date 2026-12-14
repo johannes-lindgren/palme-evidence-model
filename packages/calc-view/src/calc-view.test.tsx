@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { evaluateTrees, type CalcTree } from '@repo/calc'
+import { evaluateTrees, offKey, type CalcTree } from '@repo/calc'
 import { CalcTreeView, operation, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
@@ -159,5 +159,48 @@ describe('formula display', () => {
     // The tree is marked where it is defined, for that link to jump to.
     expect(draw('h')).toContain('data-calc-def="h"')
     expect(s).toContain('Illegal box')
+  })
+})
+
+describe('controls come from the box itself', () => {
+  // A share counted as x of n that is a piece of evidence, multiplied into a count.
+  const tree: CalcTree<string> = {
+    id: 'held',
+    title: 'Held out',
+    steps: [
+      {
+        op: 'product',
+        title: 'Weight',
+        branches: [
+          { steps: [{ op: 'beta', title: 'Holds out', evidence: 'untested', count: 'holdouts', where: { x: 'held out', n: 'owners' }, unit: 'probability' }] },
+          { steps: [{ op: 'start', title: 'Guns', value: { input: 'guns' }, unit: 'guns' }] },
+        ],
+      },
+    ],
+  }
+  const v = { holdouts: 0, holdouts_total: 482, guns: 2 }
+  const ctx: ViewContext<string> = {
+    label: (l) => l,
+    format: (x) => String(x),
+    inputs: (ids) => <span>{ids.map((id) => `[input ${id}]`).join('')}</span>,
+    editValue: (id) => <span>[edit {id}]</span>,
+    evidenceSwitch: (ids) => <span>[switch {ids.join(',')}]</span>,
+  }
+  const draw = (values: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], values).held} ctx={ctx} />)
+
+  it('gives every box that is evidence its switch, and every number of a count its edit', () => {
+    const html = draw(v)
+    expect(html).toContain('[switch untested]')
+    expect(html).toContain('[edit holdouts]')
+    expect(html).toContain('[edit holdouts_total]')
+    expect(html).toContain('[input guns]')
+  })
+
+  it('switched off, the evidence counts as nothing and its switch stays', () => {
+    const on = evaluateTrees([tree], v).held.value
+    const off = evaluateTrees([tree], { ...v, [offKey('untested')]: 1 }).held.value
+    expect(on).toBeCloseTo((1 / 484) * 2, 12)
+    expect(off).toBe(2)
+    expect(draw({ ...v, [offKey('untested')]: 1 })).toContain('[switch untested]')
   })
 })

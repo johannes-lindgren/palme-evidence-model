@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Box, Tooltip } from '@mui/material'
 import type { GraphOp, GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
-import { Column } from './CalcView'
+import { Column, offStyle } from './CalcView'
 import { DisplayToggle } from './DisplayToggle'
 import { Fork } from './Fork'
 import { GraphFormula } from './GraphFormula'
@@ -37,7 +37,7 @@ export interface GraphViewContext<L> {
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
-const offSx = (r: GraphResult<unknown>) => (r.node.off ? { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } } : {})
+const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
 
 /** Which folded nodes of a graph are open. */
 export interface GraphFolds {

@@ -58,6 +58,11 @@ export interface Line<L> {
 interface StepBase<L> {
   /** Names the value after this step, so another tree can use it through { ref: id } like a tree result. */
   id?: string
+  /**
+   * The step is this piece of evidence: it can be switched off, as in a suspect's tree. Switched off (values[offKey(id)]
+   * is 1) it counts as nothing: a starting step is 1, an operation leaves the value as it came in.
+   */
+  evidence?: string
   title: L
   line?: L
   lines?: Line<L>[]
@@ -142,6 +147,8 @@ export interface StepResult<L> {
   beta?: { alpha: number; beta: number }
   /** An average's chain, run at the first entry (for how to write it; its value is not used). */
   inner?: ChainResult<L>
+  /** The step's evidence is switched off: it counted as nothing. */
+  off?: boolean
 }
 
 /** A number a step used, and when it is another tree's result (or a named step's value), which. */

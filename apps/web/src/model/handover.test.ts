@@ -6,7 +6,7 @@ import { flattenTree, PRIOR_STEPS } from './types'
 import { workedExample } from './workedExample'
 import { holdoutFactor, holdoutShare } from './holdout'
 import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
-import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+import { evaluateChain, evaluateTrees, offKey, refsFrom } from '@repo/calc'
 import { normalPdf } from '@repo/math'
 import { heightCalc, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage } from './height'
 
@@ -202,7 +202,9 @@ describe('handover model', () => {
       return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
     }
     expect(facts.competing_guns.value).toBeCloseTo(1, 1)
-    expect(facts.gun_type_only.value).toBeCloseTo(share(['weapon_type']), 12)
+    // The untested gun switched off: every gun counts the same.
+    const off = evaluateTrees(m.facts!.flatMap((s) => s.trees), { ...m.derive!(v), [offKey('a_untested_gun')]: 1 })
+    expect(off.gun_with_holdout.value).toBeCloseTo(share(['weapon_type']), 12)
     expect(facts.gun_with_holdout.value).toBeCloseTo(share(['weapon_type', 'a_untested_gun']), 12)
     expect(facts.gun_with_holdout.value).toBeGreaterThan(0.99)
   })
