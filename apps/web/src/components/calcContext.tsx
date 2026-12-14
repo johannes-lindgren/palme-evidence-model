@@ -1,6 +1,7 @@
+import { totalOf } from '@repo/calc'
 import type { ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
-import type { Model, Values } from '../model/types'
+import type { Input, Model, Values } from '../model/types'
 import { ParamSummary } from './ParamField'
 import VectorInfo from './VectorInfo'
 
@@ -26,12 +27,19 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
       if (unit === 'operand') return Math.abs(x - Math.round(x)) < 1e-6 ? num(x) : Number(x.toPrecision(3)).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en-GB')
       return num(x)
   }
+  // An input by id; the n of a share counted as x of n is shown as its own line, named after the share.
+  const inputOf = (id: string): Input | undefined => {
+    const own = model.inputs.find((i) => i.id === id)
+    if (own) return own
+    const share = model.inputs.find((i) => i.total !== undefined && totalOf(i.id) === id)
+    return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source }
+  }
   return {
     label: (l) => t(l),
     format,
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
-    inputs: (ids, prefix) => <ParamSummary inputs={ids.map((id) => model.inputs.find((i) => i.id === id)).filter((i) => !!i)} values={values} prefix={prefix} />,
+    inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
     onOpen,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
     formulaWhere: ui.formulaWhere,

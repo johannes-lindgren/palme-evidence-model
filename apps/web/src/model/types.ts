@@ -16,6 +16,11 @@ export interface Input {
   value: number
   unit?: string
   status: Status
+  /**
+   * A share known by counting, x of n: value is x, total is n (stored as its own value, totalOf(id)). Read by
+   * a beta step as Beta(x + 1, n − x + 1).
+   */
+  total?: number
   source?: Text
   /** Longer explanation of where the value comes from. Read-only for now; editable once there is a backend. */
   info?: Text

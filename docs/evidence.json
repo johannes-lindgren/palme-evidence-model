@@ -410,6 +410,20 @@
       "status": "contradicted by the police papers, LR 1"
     },
     {
+      "id": "a_ammo",
+      "title": "His club bought the murder's ammunition type",
+      "applies_to": ["Andersson"],
+      "set": "A",
+      "description": "The murder bullets were Winchester-Western .357 Metal Piercing, a rare type. A former member of his club said the club bought a box of Winchester Super X Metal Piercing .357 around 1983–84, and members bought their ammunition through the club (IVA 20894-01, IVA 16655). Lead-isotope tests were negative: that box was not from the same lead melt as the murder bullets (2011, IVA 20894-07), and the jacket fragment from his own accidental shot did not match either (SOU 1999:88 p. 256). In 1995 he said he couldn't recall using that brand.",
+      "inputs": [],
+      "formula": "Factor = a × m ÷ s. a = probability he had Metal Piercing rounds. m = what is left after the club box's lead did not match. s = the share of .357 owners with Metal Piercing, counted as x of n: (x + 1) ÷ (n + 2), the mean of a Beta distribution. For Engström and Pettersson, with no known access, it is 1.",
+      "lr": {},
+      "comment": "On top of the weapon type: of those with a .357, which had this rare ammunition. The untested gun counts only the gun, not the ammunition, so it is not counted twice. The isotope tests are weak evidence against: one box from another melt says little about other boxes.",
+      "overlaps": ["weapon_type", "a_untested_gun"],
+      "sources": ["IVA 20894", "IVA 16655", "SOU 1999:88"],
+      "status": "not computed yet, LR 1"
+    },
+    {
       "id": "a_board_absence",
       "title": "Stopped attending the shooting club's board meetings at the murder",
       "applies_to": ["Andersson"],
@@ -548,20 +562,6 @@
       "overlaps": ["age", "height", "clothing"],
       "sources": ["IVA 16644-A", "IVA 16655-00-B"],
       "status": "not counted, LR 1"
-    },
-    {
-      "id": "a_ammo",
-      "title": "His club bought the murder's ammunition type",
-      "applies_to": ["Andersson"],
-      "set": "B",
-      "description": "The murder bullets were Winchester-Western .357 Metal Piercing, a rare type. A former member of his club said the club bought a box of Winchester Super X Metal Piercing .357 around 1983–84, and members bought their ammunition through the club (IVA 20894-01, IVA 16655). Lead-isotope tests were negative: that box was not from the same lead melt as the murder bullets (2011, IVA 20894-07), and the jacket fragment from his own accidental shot did not match either (SOU 1999:88 p. 256). In 1995 he said he couldn't recall using that brand.",
-      "inputs": [],
-      "formula": "LR = P(had access to Metal Piercing | guilty) / P(the same | an innocent .357 owner).",
-      "lr": {},
-      "comment": "Overlaps with the weapon type and the untested gun, which already bundles gun and ammunition. The isotope tests are weak evidence against: one box from another melt says little about other boxes.",
-      "overlaps": ["weapon_type", "a_untested_gun"],
-      "sources": ["IVA 20894", "IVA 16655", "SOU 1999:88"],
-      "status": "not computed yet, LR 1"
     },
     {
       "id": "a_suicide",

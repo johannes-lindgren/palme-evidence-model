@@ -310,7 +310,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <ParamsCard title={ui.frame.inputs} description={ui.frame.inputsText(used.length, model.inputs.length, personName)} scenario={scenario}>
           <Stack spacing={0.75}>
             {used.map((input) => (
-              <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} />
+              <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} values={values} onSet={onChange} />
             ))}
           </Stack>
         </ParamsCard>

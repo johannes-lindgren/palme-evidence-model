@@ -1,3 +1,4 @@
+import { totalOf } from '@repo/calc'
 import { valueOf } from './terms'
 import type { Model, PerHypothesis, PerHypothesisTerm, Values } from './types'
 
@@ -32,7 +33,7 @@ export interface Result {
 }
 
 export function valuesOf(model: Model): Values {
-  return Object.fromEntries(model.inputs.map((i) => [i.id, i.value]))
+  return Object.fromEntries(model.inputs.flatMap((i) => [[i.id, i.value], ...(i.total === undefined ? [] : [[totalOf(i.id), i.total]])]))
 }
 
 /** A branch's probability is the sum of its leaves. */

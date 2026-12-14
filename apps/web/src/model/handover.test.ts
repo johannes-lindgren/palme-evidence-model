@@ -71,7 +71,7 @@ describe('handover model', () => {
       if (typeof last === 'string') throw new Error('expected a node')
       expect(last.id).toBe('other_suspects')
       expect(last.members.map((x) => (typeof x === 'string' ? x : x.id))).toEqual(['about_andersson'])
-      expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_board_absence', 'a_suicide'])
+      expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_ammo', 'a_board_absence', 'a_suicide'])
     }
     // Engström and Pettersson have no counted evidence of their own yet, so Andersson's tab has no such node.
     expect(m.treeFor!('andersson_alone')).toEqual(m.tree)

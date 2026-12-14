@@ -10,6 +10,7 @@ import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom } from '@repo/calc'
 import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
+import { ammoCalc, ammoFactor } from './ammo'
 import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
 import { and, leaf, or, rest, type Term } from './terms'
 import { REFERENCE } from './personGraph'
@@ -47,9 +48,9 @@ const TREE: TreeMember[] = [
   {
     id: 'gun',
     title: tx('How well the gun evidence fits him', 'Hur väl vapenbevisningen stämmer på honom'),
-    description: COMBINED('The weapon type and the untested gun', 'Vapentypen och det oprovskjutna vapnet'),
-    short: tx('The weapon type and the untested gun.', 'Vapentypen och det oprovskjutna vapnet.'),
-    members: ['weapon_type', 'a_untested_gun'],
+    description: COMBINED('The weapon type, the untested gun and the ammunition', 'Vapentypen, det oprovskjutna vapnet och ammunitionen'),
+    short: tx('The weapon type, the untested gun and the ammunition.', 'Vapentypen, det oprovskjutna vapnet och ammunitionen.'),
+    members: ['weapon_type', 'a_untested_gun', 'a_ammo'],
   },
   {
     id: 'behaviour',
@@ -165,6 +166,7 @@ const TREE_TITLES: Record<string, Text> = {
   clothing: tx('How well his clothing fits', 'Hur väl hans klädsel stämmer'),
   weapon_type: tx('How well a .357 fits him', 'Hur väl en .357 stämmer på honom'),
   a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
+  a_ammo: tx('How well the Metal Piercing ammunition fits Andersson', 'Hur väl Metal Piercing-ammunitionen stämmer på Andersson'),
   a_range_quit: tx('How well Andersson quitting the range fits him', 'Hur väl att Andersson slutade skjuta stämmer på honom'),
   a_board_absence: tx('How well Andersson’s absence from the board meetings fits him', 'Hur väl Anderssons frånvaro från styrelsemötena stämmer på honom'),
   a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
@@ -176,6 +178,7 @@ const LIKELIHOOD_TITLES: Record<string, Text> = {
   clothing: tx('Likelihood of the described clothing, if he did it', 'Rimlighet för den beskrivna klädseln, om han gjorde det'),
   weapon_type: tx('Likelihood he had a .357', 'Rimlighet för att han hade en .357'),
   a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
+  a_ammo: tx('Likelihood the killer had Metal Piercing rounds, if it was Andersson', 'Rimlighet för att gärningsmannen hade Metal Piercing-patroner, om det var Andersson'),
   a_range_quit: tx('Likelihood of Andersson quitting the range, if he did it', 'Rimlighet för att Andersson slutade skjuta, om han gjorde det'),
   a_board_absence: tx('Likelihood of Andersson’s absence from the board meetings, if he did it', 'Rimlighet för Anderssons frånvaro från styrelsemötena, om han gjorde det'),
   a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
@@ -428,6 +431,16 @@ const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
       ])
     }),
 
+  // Of those with a .357, who had Metal Piercing: Andersson a × m, anyone else the share s (as the reference), so 1.
+  a_ammo: (v) =>
+    each((h) =>
+      isAndersson(h)
+        ? leaf(tx('His access, times what the lead test leaves, over the share of .357 owners with it', 'Hans tillgång, gånger vad blytestet lämnar, delat med andelen .357-ägare med den'), ammoFactor(v), {
+            input: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
+          })
+        : leaf(tx('No known access: like any .357 owner, 1', 'Ingen känd tillgång: som vilken .357-ägare som helst, 1'), 1),
+    ),
+
   // Until all four probabilities are set, the item counts as ×1. Suicide that year × doing it while police are at the door.
   a_suicide: (v) => {
     const ids = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
@@ -478,6 +491,7 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_wore_coat', 'engstrom_wore_coat', 'pettersson_wore_coat'],
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['killer_hands_in_gun'],
+  a_ammo: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
@@ -538,6 +552,7 @@ export const handoverModel: Model = {
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
     if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
+    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc(v)
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
     return undefined
   },

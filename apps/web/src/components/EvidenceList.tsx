@@ -133,7 +133,7 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
             </Typography>
             <Stack spacing={0.75}>
               {params.map((i) => (
-                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} />
+                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
               ))}
             </Stack>
             <Stack spacing={2} sx={{ mt: 2.5 }}>

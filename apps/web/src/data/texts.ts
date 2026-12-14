@@ -82,10 +82,43 @@ export const EXTRA_PARAMS: {
   id: string
   label: Text
   value: number
+  /** For a share counted as x of n: n (value is x). */
+  total?: number
   unit?: string
   status: 'sourced' | 'rough' | 'guess' | 'check' | 'needed'
   source: Text
 }[] = [
+  {
+    id: 'mp_share',
+    label: tx('.357 owners with Metal Piercing rounds, of all .357 owners in Sweden', '.357-ägare med Metal Piercing-patroner, av alla .357-ägare i Sverige'),
+    value: 2000,
+    total: 10000,
+    status: 'guess',
+    source: tx(
+      'A rough guess, not from a source. The top: 5,900 Metal Piercing rounds reached 19 Swedish dealers from October 1979 to December 1980, and about 350 possible buyers were questioned (SOU 1999:88 p. 206). The bottom, all .357 owners in Sweden in 1986, is not in any report found; it is in the police binders from the March 1986 check of every S&W .357 licence holder (SOU 1999:88 pp. 200–201). See docs/research/metal-piercing-ammunition.md.',
+      'En grov gissning, inte från en källa. Täljaren: 5 900 Metal Piercing-patroner gick till 19 svenska handlare från oktober 1979 till december 1980, och omkring 350 möjliga köpare hördes (SOU 1999:88 s. 206). Nämnaren, alla .357-ägare i Sverige 1986, finns inte i någon rapport vi hittat; den finns i polisens pärmar från kontrollen i mars 1986 av alla licensinnehavare av S&W .357 (SOU 1999:88 s. 200–201). Se docs/research/metal-piercing-ammunition.md.',
+    ),
+  },
+  {
+    id: 'mp_access_andersson',
+    label: tx('Probability Andersson had Metal Piercing rounds', 'Sannolikhet att Andersson hade Metal Piercing-patroner'),
+    value: 0.9,
+    status: 'guess',
+    source: tx(
+      'A rough guess: his club bought a box about 1983–84 and members bought their ammunition through the club (IVA 20894-01, IVA 16655); below 1 because he may not have taken rounds from it.',
+      'En grov gissning: hans klubb köpte en ask omkring 1983–84 och medlemmarna köpte sin ammunition genom klubben (IVA 20894-01, IVA 16655); under 1 eftersom han kanske inte tog patroner ur den.',
+    ),
+  },
+  {
+    id: 'mp_lot_match',
+    label: tx('What is left after the club box’s lead did not match', 'Vad som återstår sedan klubbaskens bly inte stämde'),
+    value: 0.6,
+    status: 'guess',
+    source: tx(
+      'A rough guess: the club’s box was from another lead melt than the murder bullets (IVA 20894-07, 2011). A non-match is common even from the right source: 9 of 31 seized lots matched (SOU 1999:88 p. 207), so it lowers the factor only somewhat.',
+      'En grov gissning: klubbens ask kom från en annan blysmälta än mordkulorna (IVA 20894-07, 2011). Att det inte stämmer är vanligt även från rätt källa: 9 av 31 beslagtagna partier stämde (SOU 1999:88 s. 207), så det sänker faktorn bara något.',
+    ),
+  },
   {
     id: 'sweden_population',
     label: tx('Population of Sweden', 'Sveriges folkmängd'),
@@ -754,8 +787,8 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Hans klubb köpte mordets ammunitionstyp',
     description:
       'Mordkulorna var Winchester-Western .357 Metal Piercing, en ovanlig typ. En tidigare medlem i hans klubb sa att klubben köpte en ask Winchester Super X Metal Piercing .357 omkring 1983–84 och att medlemmarna köpte sin ammunition genom klubben (IVA 20894-01, IVA 16655). Blyisotopanalyserna var negativa: den asken kom inte från samma blysmälta som mordkulorna (2011, IVA 20894-07), och mantelbiten från hans eget vådaskott stämde inte heller (SOU 1999:88 s. 256). 1995 sa han att han inte mindes att han använt det märket.',
-    formula: 'LR = P(hade tillgång till Metal Piercing | skyldig) / P(samma | en oskyldig .357-ägare).',
-    comment: 'Överlappar med vapentypen och det oprovskjutna vapnet, som redan samlar vapen och ammunition. Isotopanalyserna talar bara svagt emot: en ask från en annan smälta säger lite om andra askar.',
+    formula: 'Faktor = a · m ÷ s. a = sannolikheten att han hade Metal Piercing-patroner. m = vad som återstår sedan klubbaskens bly inte stämde. s = andelen .357-ägare med Metal Piercing, räknad som x av n: (x + 1) ÷ (n + 2), medelvärdet av en betafördelning. För Engström och Pettersson, utan känd tillgång, är det 1.',
+    comment: 'Utöver vapentypen: av dem som hade en .357, vilka hade den här ovanliga ammunitionen. Det oprovskjutna vapnet räknar bara vapnet, inte ammunitionen, så det räknas inte två gånger. Isotopanalyserna talar bara svagt emot: en ask från en annan smälta säger lite om andra askar.',
   },
   a_suicide: {
     title: 'Självmord under ett polisbesök (2008)',
