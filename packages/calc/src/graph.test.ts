@@ -113,3 +113,70 @@ describe('graph checks', () => {
     expect(evaluateGraph(node).node).toBe(node)
   })
 })
+
+describe('graph behaviour', () => {
+  /** Three suspects: a start (1 in N) times each one's evidence, normalised against the other two and everyone else. */
+  const cases = [
+    { id: 'x', start: 1 / 16000, evidence: [62000, 0.5] },
+    { id: 'y', start: 1 / 16000, evidence: [3, 2] },
+    { id: 'z', start: 1 / 200000, evidence: [40] },
+  ]
+  const rest = 0.0031
+  const weight = (c: (typeof cases)[number]) => c.evidence.reduce((p, x) => p * x, c.start)
+  const node = (c: (typeof cases)[number]): GraphNode<string> => ({
+    id: c.id,
+    op: 'normalise',
+    inputs: [
+      leaf(`${c.id}:start`, c.start),
+      { id: `${c.id}:evidence`, op: 'product', inputs: c.evidence.map((x, n) => leaf(`${c.id}:e${n}`, x)) },
+      { id: `${c.id}:others`, op: 'sum', inputs: [...cases.filter((o) => o !== c).map((o) => leaf(`${c.id}:${o.id}`, weight(o))), leaf(`${c.id}:rest`, rest)] },
+    ],
+  })
+
+  it('normalised cases and everyone else add up to 1', () => {
+    const shares = cases.map((c) => evaluateGraph(node(c)).value)
+    const total = cases.reduce((s, c) => s + weight(c), rest)
+    expect(shares.reduce((a, x) => a + x, 0) + rest / total).toBeCloseTo(1, 12)
+    shares.forEach((x, n) => expect(x).toBeCloseTo(weight(cases[n]) / total, 12))
+  })
+
+  it('switching a factor off is the same as leaving it out', () => {
+    const on = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2)] }).value
+    const off = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2), { id: 'c', value: 1e6, off: true }] }).value
+    expect(off).toBe(on)
+  })
+
+  it('lets switched-off factors sit in a product inside a normalise', () => {
+    const r = evaluateGraph<string>({
+      id: 'n',
+      op: 'normalise',
+      inputs: [leaf('p', 0.5), { id: 'e', op: 'product', inputs: [leaf('a', 4), { id: 'b', value: 100, off: true }] }, leaf('W', 2)],
+    })
+    expect(r.value).toBe(0.5)
+  })
+
+  it('lists nodes depth first, the root first, and finds the first node with an id', () => {
+    const r = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [{ id: 's', op: 'product', inputs: [leaf('a', 2), leaf('b', 3)] }, leaf('c', 4)] })
+    expect(graphNodes(r).map((x) => x.node.id)).toEqual(['r', 's', 'a', 'b', 'c'])
+    expect(r.value).toBe(10)
+    expect(findNode(r, 'r')).toBe(r)
+    const twice = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [leaf('a', 1), leaf('a', 2)] })
+    expect(findNode(twice, 'a')?.value).toBe(1)
+  })
+
+  it('takes a single input to a sum or product as itself', () => {
+    expect(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 7)] }).value).toBe(7)
+    expect(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 7)] }).value).toBe(7)
+  })
+
+  it('lets a factor of 0 rule a case out', () => {
+    expect(evaluateGraph<string>({ id: 'n', op: 'normalise', inputs: [leaf('p', 0.1), leaf('alibi', 0), leaf('W', 1)] }).value).toBe(0)
+  })
+
+  it('does not change the nodes it is given', () => {
+    const g: GraphNode<string> = { id: 'r', op: 'ratio', inputs: [leaf('a', 1), leaf('b', 4)] }
+    const copy = JSON.parse(JSON.stringify(g))
+    evaluateGraph(g)
+    expect(g).toEqual(copy)
+  })
+})
