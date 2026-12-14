@@ -282,19 +282,12 @@ const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.m
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
 function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
   const d = display(b, ctx)
-  // A branch with no title of its own is just its boxes: no empty frame around them. A line runs from its last box
-  // down to its value, level with the other branches'.
-  if (!b.chain.title)
-    return (
-      <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Box sx={{ width: '100%' }}>{d.boxes}</Box>
-        <Box sx={{ flex: 1, minHeight: 0, width: 2, bgcolor: 'text.secondary' }} />
-        <Connector label={ctx.format(b.value, b.unit)} />
-      </Box>
-    )
+  // A branch with no title of its own is just its boxes: no empty frame around them. A titled one is its card. Either
+  // is only as tall as its content; a line runs from it down to its value, level with the other branches'.
   return (
     <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <ChainCard b={b} ctx={ctx} />
+      <Box sx={{ width: '100%' }}>{b.chain.title ? <ChainCard b={b} ctx={ctx} /> : d.boxes}</Box>
+      <Box sx={{ flex: 1, minHeight: 0, width: 2, bgcolor: 'text.secondary' }} />
       <Connector label={ctx.format(b.value, b.unit)} />
     </Box>
   )
@@ -320,7 +313,6 @@ function ChainCard<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
       startCollapsed={b.chain.id !== undefined && !!ctx.folded?.(b.chain.id)}
       toggleLabel={ctx.toggleLabel}
       fallback="transparent"
-      sx={{ flex: 1 }}
     />
   )
 }
