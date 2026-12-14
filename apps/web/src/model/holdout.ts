@@ -45,7 +45,7 @@ export function holdoutCalc(v: Values): ItemCalc {
         symbol: 'F',
         symbols: { innocent_holdouts: 'x', [totalOf('innocent_holdouts')]: 'n' },
         steps: [
-          { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing (q)', 'Rimlighet för att en oskyldig ägare undviker provskjutningen (q)'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
+          { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing (q)', 'Rimlighet för att en oskyldig ägare undviker provskjutningen (q)'), line: HOLDOUT_LINE, where: { x: tx('other owners who never had their .357 tested', 'andra ägare som aldrig fick sin .357 provskjuten'), n: tx('other licensed Stockholm .357 owners', 'andra licensierade .357-ägare i Stockholm') }, count: 'innocent_holdouts', unit: 'probability' },
           { op: 'reciprocal', title: tx('One over it', 'Ett delat med den'), unit: '' },
         ],
       },

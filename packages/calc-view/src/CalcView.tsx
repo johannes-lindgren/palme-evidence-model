@@ -153,12 +153,28 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
           <RefValue o={r.parts.sd} id={opRef(s.sd)} ctx={ctx} />
         </>
       )}
-      {r.inputs.length > 0 && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
-      {/* A share counted as x of n: the sum it is, with the counts filled in. */}
+      {r.inputs.length > 0 && !(s.op === 'beta' && s.where) && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
+      {/* A share counted as x of n: the formula in symbols, then what each symbol is. Its value is in the box below. */}
       {s.op === 'beta' && r.beta && (
         <Box sx={{ mt: 0.5 }}>
-          {/* Numbers only: the count it is made of is named just above ("0 of 482"), so no letters to explain. */}
-          <Tex display latex={`\\frac{${r.beta.alpha - 1} + 1}{${r.beta.alpha + r.beta.beta - 2} + 2} = \\frac{${r.beta.alpha}}{${r.beta.alpha + r.beta.beta}}`} />
+          <Tex display latex={`\\frac{x + 1}{n + 2}`} />
+          {s.where && (
+            <Box sx={{ textAlign: 'left', mt: 0.5 }}>
+              <Typography variant="caption" color="text.secondary" component="div">
+                {ctx.formulaWhere ?? 'where'}
+              </Typography>
+              {([['x', s.where.x, r.beta.alpha - 1], ['n', s.where.n, r.beta.alpha + r.beta.beta - 2]] as const).map(([sym, label, v]) => (
+                <Box key={sym} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
+                  <Box sx={{ minWidth: 24, flexShrink: 0, textAlign: 'right' }}>
+                    <Tex latex={sym} />
+                  </Box>
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    {ctx.label(label)}: <b>{ctx.format(v, '')}</b>
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
         </Box>
       )}
     </>

@@ -86,7 +86,13 @@ export type Step<L> =
    * Start from a share known by counting: x of n (the input count is x; n is the input totalOf(count)).
    * The share is Beta(x + 1, n − x + 1); its mean, (x + 1) ÷ (n + 2), is the probability that one more is a yes.
    */
-  | (StepBase<L> & { op: 'beta'; count: string; unit?: Unit })
+  | (StepBase<L> & {
+      op: 'beta'
+      count: string
+      unit?: Unit
+      /** What x and n stand for, listed under the formula (x + 1) ÷ (n + 2). */
+      where?: { x: L; n: L }
+    })
   | (StepBase<L> & { op: 'reciprocal'; unit: Unit })
   /** The running value squared, or its square root (e.g. from an SD to a variance and back). */
   | (StepBase<L> & { op: 'square'; unit?: Unit })

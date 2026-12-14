@@ -44,7 +44,7 @@ export function ammoCalc(v: Values): ItemCalc {
         symbol: 'F',
         symbols: { mp_share: 'x', [totalOf('mp_share')]: 'n', mp_access_andersson: 'a', mp_lot_match: 'm' },
         steps: [
-          { op: 'beta', title: tx('Share of .357 owners with Metal Piercing', 'Andel .357-ägare med Metal Piercing'), count: 'mp_share', unit: 'probability' },
+          { op: 'beta', title: tx('Share of .357 owners with Metal Piercing', 'Andel .357-ägare med Metal Piercing'), where: { x: tx('.357 owners with Metal Piercing rounds', '.357-ägare med Metal Piercing-patroner'), n: tx('.357 owners in Sweden', '.357-ägare i Sverige') }, count: 'mp_share', unit: 'probability' },
           { op: 'reciprocal', title: tx('One over it', 'Ett delat med den'), unit: '' },
           { op: 'times', title: tx('Times his access', 'Gånger hans tillgång'), by: { input: 'mp_access_andersson' } },
           { op: 'times', title: tx('Times what the lead test leaves', 'Gånger vad blytestet lämnar'), by: { input: 'mp_lot_match' } },
