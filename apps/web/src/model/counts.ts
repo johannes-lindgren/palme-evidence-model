@@ -323,10 +323,10 @@ export const gunTypeOnly: CalcTree<Text> = {
   steps: [
     {
       op: 'share',
-      title: tx('His gun’s share', 'Hans vapens andel'),
+      title: tx('', ''),
       line: tx(
-        'By the weapon type alone every gun is as likely as any other: his gun ÷ (his gun + the illegal guns).',
-        'Enbart efter vapentypen är varje vapen lika troligt som något annat: hans vapen ÷ (hans vapen + de illegala vapnen).',
+        'By the weapon type alone every gun is as likely as any other, so his chance is his gun’s part of all the guns.',
+        'Enbart efter vapentypen är varje vapen lika troligt som något annat, så hans chans är hans vapens del av alla vapen.',
       ),
       unit: 'probability',
       branches: [
@@ -353,10 +353,10 @@ export const gunWithHoldout: CalcTree<Text> = {
   steps: [
     {
       op: 'share',
-      title: tx('His gun’s share', 'Hans vapens andel'),
+      title: tx('', ''),
       line: tx(
-        'His weight ÷ (his weight + the illegal guns’ weight).',
-        'Hans vikt ÷ (hans vikt + de illegala vapnens vikt).',
+        'His chance is his gun’s part of all the weight.',
+        'Hans chans är hans vapens del av all vikt.',
       ),
       unit: 'probability',
       branches: [
