@@ -323,3 +323,24 @@ describe('a reused calculation', () => {
     expect(s).toContain('Counted from the list')
   })
 })
+
+describe('which boxes start folded', () => {
+  const trees: CalcTree<string>[] = [
+    { id: 'nearby', title: 'Nearby guns', steps: [{ op: 'start', title: 'Guns within reach', value: { input: 'reach' }, unit: 'guns' }] },
+    { id: 'w', title: 'Weight', steps: [{ op: 'product', title: 'Both', branches: [{ steps: [{ op: 'start', title: 'Nearby guns', value: { ref: 'nearby' }, unit: 'guns' }] }, { steps: [{ op: 'start', title: 'Illegal', value: { input: 'illegal' }, unit: 'guns' }] }] }] },
+  ]
+  const r = evaluateTrees(trees, values)
+  const draw = (folded: string[]) => renderToStaticMarkup(<CalcTreeView result={r.w} ctx={{ ...ctx, folded: (id) => folded.includes(id) }} />)
+
+  it('is set by the view: the same calculation starts folded in one view and open in another', () => {
+    const open = draw([])
+    const folded = draw(['nearby'])
+    // Open: its inside is drawn; folded: only its title and value, with the chevron to unfold it.
+    expect(open).toContain('Guns within reach')
+    expect(folded).not.toContain('Guns within reach')
+    expect(folded).toContain('Nearby guns')
+    expect(folded).toContain('aria-expanded="false"')
+    // Every other box is as it was.
+    expect(folded).toContain('Illegal')
+  })
+})

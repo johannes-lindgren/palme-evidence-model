@@ -14,6 +14,11 @@ import { VectorInfo } from './VectorInfo'
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
 export interface ViewContext<L> {
   label: (l: L) => string
+  /**
+   * Whether a box starts folded, by its id (a tree's or a named chain's): set by the view, so the same calculation
+   * can start folded in one view and open in another. Unset or false: open. The reader can still fold and unfold it.
+   */
+  folded?: (id: string) => boolean
   format: (value: number, unit: Unit) => string
   /** The inputs of a box, e.g. "Share of men: 0.5". */
   inputs?: (ids: string[], prefix?: string) => ReactNode
@@ -312,6 +317,7 @@ function ChainCard<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
       startFormula={d.startFormula}
       displayLabel={d.displayLabel}
       exit
+      startCollapsed={b.chain.id !== undefined && !!ctx.folded?.(b.chain.id)}
       toggleLabel={ctx.toggleLabel}
       fallback="transparent"
       sx={{ flex: 1 }}

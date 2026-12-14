@@ -12,7 +12,7 @@ import { inputsFor, who } from './explain'
 import { ParamRow, ParamSummary } from './ParamField'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
-import { useCalcContext } from './calcContext'
+import { FoldedContext, useCalcContext } from './calcContext'
 import SharedCalc from './SharedCalc'
 import { EvidenceControls } from './evidenceSwitch'
 import { sharedResults } from './sharedCalcs'
@@ -46,7 +46,9 @@ interface Props {
 export default function PersonTree({ model, result, full, off, hypId, values, onChange, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
   // Every card that unfolds into a calculation offers it as boxes or as one formula.
-  const ctx = useCalcContext(model, values, onOpen)
+  // The boxes this suspect's view starts folded, for this tree's own boxes and every card inside it.
+  const folded = useMemo(() => new Set(model.foldedFor?.(hypId) ?? []), [model, hypId])
+  const ctx = { ...useCalcContext(model, values, onOpen), folded: (id: string) => folded.has(id) }
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   // A person with more than one case (Andersson alone, Andersson hired): each case is a branch, and the tab adds them up.
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
@@ -344,6 +346,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
 
   return (
+    <FoldedContext.Provider value={folded}>
     <NestRoot>
       <Stack sx={{ alignItems: 'center' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
@@ -389,5 +392,6 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         />
       </Stack>
     </NestRoot>
+    </FoldedContext.Provider>
   )
 }

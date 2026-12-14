@@ -167,7 +167,7 @@ const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ?
 /** A named step's chain, from its start up to and including the step, titled by the step: what works out its value. */
 function chainUpTo<L>(r: ChainResult<L>, id: string): ChainResult<L> | undefined {
   for (const [n, s] of r.steps.entries()) {
-    if (s.step.id === id) return { chain: { ...r.chain, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
+    if (s.step.id === id) return { chain: { ...r.chain, id, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
     for (const b of s.branches ?? []) {
       const f = chainUpTo(b, id)
       if (f) return f

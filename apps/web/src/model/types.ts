@@ -125,6 +125,8 @@ export interface Model {
   tree?: TreeMember[]
   /** A suspect's own layout, when it differs from `tree` (e.g. another suspect's evidence in one node). */
   treeFor?: (hypId: string) => TreeMember[]
+  /** Which boxes start folded in a suspect's tree, by id (a calculation's or a named step's); every other box starts open. */
+  foldedFor?: (hypId: string) => string[]
   /** An item's calculation for one suspect, drawn inside its likelihood node. */
   /** An item's own calculation for one suspect (by suspect id) or one hypothesis without a suspect (by hypothesis id). */
   itemCalc?: (itemId: string, who: string, v: Values) => ItemCalc | undefined
@@ -135,7 +137,7 @@ export interface Model {
   /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
   likelihoodTitles?: TreeTitles
   /** Counts shown above the tabs (people, guns), as calculation trees the tabs can refer to. */
-  facts?: { title: Text; trees: CalcTree<Text>[]; columns?: string }[]
+  facts?: { title: Text; trees: CalcTree<Text>[]; columns?: string; /** The boxes that start folded in this section, by id; every other box starts open. */ folded?: string[] }[]
   /** Values computed from the inputs (e.g. by a calculation tree), added before evaluating. */
   derive?: (v: Values) => Values
   /** A suspect's starting probability as a calculation chain that may refer to the counts. Missing: one box for the whole prior. */

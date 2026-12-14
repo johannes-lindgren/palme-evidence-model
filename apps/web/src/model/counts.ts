@@ -12,6 +12,8 @@ export interface FactSection {
   trees: CalcTree<Text>[]
   /** Grid columns on wide screens, one per tree. */
   columns?: string
+  /** The boxes that start folded in this section, by id; every other box starts open. The reader can unfold them. */
+  folded?: string[]
 }
 
 /**
@@ -375,7 +377,8 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
-  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
+  // The competing guns are worked out in their own card just above: where the second card uses them, they start folded.
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)', folded: [competingGuns.id] },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 

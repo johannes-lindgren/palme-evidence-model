@@ -108,6 +108,8 @@ export type Step<L> =
   | (StepBase<L> & { op: 'sqrt'; unit?: Unit })
 
 export interface Chain<L> {
+  /** Names the chain, e.g. for a view's list of boxes that start folded. A tree's id; a reused step's id. */
+  id?: string
   title?: L
   /** A line under the title. */
   description?: L

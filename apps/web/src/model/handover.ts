@@ -9,7 +9,7 @@ import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom, totalOf } from '@repo/calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
+import { competingGuns, FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { ammoCalc, ammoFactor } from './ammo'
 import { holdoutCalc, holdoutShare } from './holdout'
 import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
@@ -151,6 +151,12 @@ const HIRED_START: TreeMember = {
   ),
   members: [PRIOR_STEPS],
 }
+
+/** By suspect: the boxes that start folded in his tree. The reader can unfold them. */
+const FOLDED: Record<string, string[]> = {
+  andersson: [competingGuns.id],
+}
+const foldedFor = (hypId: string): string[] => FOLDED[hypotheses.find((h) => h.id === hypId)?.suspect ?? ''] ?? []
 
 function treeFor(hypId: string): TreeMember[] {
   if (hypId === 'other_plot') return [PLOT_START, ...TREE.slice(1)]
@@ -552,6 +558,7 @@ export const handoverModel: Model = {
   start: (hypId, v) => startChain(hypId, v, items),
   tree: TREE,
   treeFor,
+  foldedFor,
   formulaCards: ['a_untested_gun', 'a_ammo'],
   itemCalc: (itemId, who, v) => {
     if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)

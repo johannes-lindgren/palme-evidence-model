@@ -268,3 +268,23 @@ describe('worked example', () => {
     expect(drawn).toBeLessThan(1)
   })
 })
+
+describe('folded boxes per suspect', () => {
+  it('starts the illegal .357s in the vicinity folded in Andersson’s tree only', async () => {
+    const { handoverModel } = await import('./handover')
+    const { competingGuns } = await import('./counts')
+    expect(handoverModel.foldedFor!('andersson_alone')).toContain(competingGuns.id)
+    expect(handoverModel.foldedFor!('andersson_hired')).toContain(competingGuns.id)
+    expect(handoverModel.foldedFor!('pettersson_alone')).not.toContain(competingGuns.id)
+  })
+})
+
+describe('folded boxes per section', () => {
+  it('starts the competing guns folded where the gun section’s second card uses them', async () => {
+    const { FACTS, competingGuns } = await import('./counts')
+    const gun = FACTS.find((s) => s.trees.some((t) => t.id === 'gun_with_holdout'))!
+    expect(gun.folded).toEqual([competingGuns.id])
+    // Every other section keeps every box open.
+    expect(FACTS.filter((s) => s !== gun).every((s) => !s.folded?.length)).toBe(true)
+  })
+})
