@@ -178,6 +178,18 @@ const en = {
     notCountedNote: 'These have no effect on the result until someone can put numbers on them: how much more likely each is if the person did it than if someone else did.',
     numbersByStatus: { needed: 'Numbers with no source yet', check: 'Numbers that need checking', guess: 'Numbers that are guesses' } as Record<string, string>,
   },
+  caseIntro: {
+    title: 'The murder and the suspects',
+    text: 'On 28 February 1986, at 23:21, Prime Minister Olof Palme was shot dead on Sveavägen in Stockholm, walking home from the cinema with his wife Lisbeth. The killer fired two shots and ran. The bullets came from a .357 Magnum revolver; the gun has never been found. In 2020 the prosecutor closed the case and named Stig Engström, who had died in 2000, so no court has tried it.',
+    suspectsLead: 'The model weighs three people who have been named in public as the killer, with the same rules for each:',
+    suspects: {
+      pettersson: 'convicted of the murder in 1989 and acquitted on appeal the same year. Lisbeth Palme picked him out in a line-up.',
+      engstrom: '“the Skandia man”, a witness at the scene, named by the prosecutor in 2020 as the likely killer.',
+      andersson: 'a sport shooter who lived about 15 minutes’ walk from the scene and owned a .357 Magnum revolver that the police never test-fired. He said he sold it in 1992; it has never been found. Police first questioned him in 1994; the 1999 Review Commission calls him “GH”.',
+    } as Record<string, string>,
+    others: 'Everyone else is in the model too: other owners of a licensed .357, someone with an illegal one, someone else acting alone, and a plot with an unknown assassin. They are counted in “Everyone else” in each suspect’s tree. So each suspect is always weighed against all of them.',
+    open: 'Open the tab',
+  },
   aboutTitle: 'About this page',
   aboutText:
     'The aim is to give people who were wrongly pointed out as the murderer some vindication, and to make an honest, transparent estimate. It is not meant as speculation, but to put numbers where there has been wild speculation. Evidence that cannot be put into numbers yet is listed under each suspect, under “Other evidence”, and is left out of the calculation until numbers can back it up. Every number and calculation is published openly, as open source, so that anyone can check, challenge and improve it. Nothing here is meant to misrepresent anyone; it is all done in good faith. Suggest improvements in the',
@@ -445,6 +457,18 @@ const sv: Ui = {
   notCountedNote: 'Räknas inte än. Det har ingen effekt tills det finns siffror.',
   evidence: 'Bevis',
   otherEvidence: 'Övriga bevis',
+  caseIntro: {
+    title: 'Mordet och de misstänkta',
+    text: 'Den 28 februari 1986, klockan 23.21, sköts statsminister Olof Palme till döds på Sveavägen i Stockholm, på väg hem från bion med sin fru Lisbeth. Gärningsmannen sköt två skott och sprang. Kulorna kom från en .357 Magnum-revolver; vapnet har aldrig hittats. År 2020 lade åklagaren ned utredningen och pekade ut Stig Engström, som hade dött år 2000, så ingen domstol har prövat det.',
+    suspectsLead: 'Modellen väger tre personer som offentligt har pekats ut som mördaren, med samma regler för var och en:',
+    suspects: {
+      pettersson: 'dömdes för mordet 1989 och friades i hovrätten samma år. Lisbeth Palme pekade ut honom vid en konfrontation.',
+      engstrom: '”Skandiamannen”, ett vittne på platsen, som åklagaren 2020 pekade ut som den troliga gärningsmannen.',
+      andersson: 'en sportskytt som bodde ungefär 15 minuters promenad från platsen och ägde en .357 Magnum-revolver som polisen aldrig provsköt. Han sa att han sålde den 1992; den har aldrig hittats. Polisen förhörde honom första gången 1994; Granskningskommissionen 1999 kallar honom ”GH”.',
+    } as Record<string, string>,
+    others: 'Alla andra finns också i modellen: andra ägare av en licensierad .357, någon med en illegal, någon annan som agerade ensam, och en konspiration med en okänd lönnmördare. De räknas in i ”Alla andra” i varje misstänkts träd. Så varje misstänkt vägs alltid mot dem alla.',
+    open: 'Öppna fliken',
+  },
   aboutTitle: 'Om sidan',
   aboutText:
     'Syftet är att ge upprättelse åt dem som felaktigt pekats ut som mördaren, och att göra en ärlig och öppen uppskattning. Det är inte tänkt som spekulation, utan som siffror där det har spekulerats vilt. Bevis som ännu inte kan uttryckas i siffror listas under varje misstänkt, under ”Övriga bevis”, och räknas inte in förrän siffror kan backa upp dem. Alla siffror och beräkningar publiceras öppet, som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra dem. Inget här är tänkt att ge en felaktig bild av någon; allt är gjort i god tro. Föreslå förbättringar i',

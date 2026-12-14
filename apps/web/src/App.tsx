@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Alert,
   AppBar,
@@ -21,6 +21,7 @@ import {
   Typography,
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
+import CaseIntro from './components/CaseIntro'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
 import OpenQuestions from './components/OpenQuestions'
@@ -89,6 +90,12 @@ export default function App() {
     window.history.replaceState(null, '', next === SUSPECTS[0] ? window.location.pathname + window.location.search : `#${next}`)
     window.scrollTo({ top: 0 })
   }
+  // From a link above the tabs (the intro, the headline): open his tab and scroll down to it.
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const openTab = (next: string) => {
+    setTab(next)
+    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }))
+  }
 
   let result: Result | null = null
   let full: Result | null = null
@@ -147,7 +154,13 @@ export default function App() {
             .
           </Typography>
         </Alert>
-        {/* How it works, first: one box of inputs, the model, the probability of each case. The result and the details follow. */}
+        {/* What it is about, first: the murder, the named suspects and why each is here. */}
+        <Box sx={{ mb: 3 }}>
+          <Section title={ui.caseIntro.title}>
+            <CaseIntro suspects={SUSPECTS.filter((s) => !PLOT_TABS[s])} onPick={openTab} />
+          </Section>
+        </Box>
+        {/* How it works, next: one box of inputs, the model, the probability of each case. The result and the details follow. */}
         <Box sx={{ mb: 3 }}>
           <Section title={ui.overview.title}>
             <ModelOverview model={model} result={full ?? undefined} scenario={scenario} />
@@ -157,7 +170,7 @@ export default function App() {
         {full && (
           <Box sx={{ mb: 3 }}>
             <Section title={ui.doubt.title}>
-              <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? setTab(s) : undefined)} />
+              <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
             </Section>
           </Box>
         )}
@@ -176,7 +189,7 @@ export default function App() {
         </Box>
       </Container>
 
-      <Paper square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
+      <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider', mt: 3 }}>
         <Container maxWidth="xl">
           <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
             {SUSPECTS.map((id) => (
