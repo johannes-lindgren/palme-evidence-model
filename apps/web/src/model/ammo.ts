@@ -1,14 +1,10 @@
 import { totalOf } from '@repo/calc'
-import { betaQuantile } from '@repo/math'
 import { tx } from '../i18n'
 import type { ItemCalc, Values } from './types'
+import { countedShare, overShareRange } from './countedShare'
 
 /** The share of .357 owners with Metal Piercing as Beta(α, β), from the counted input x of n. */
-export function ammoShare(v: Values): { alpha: number; beta: number; mean: number } {
-  const alpha = v.mp_share + 1
-  const beta = v[totalOf('mp_share')] - v.mp_share + 1
-  return { alpha, beta, mean: alpha / (alpha + beta) }
-}
+export const ammoShare = (v: Values) => countedShare(v, 'mp_share')
 
 /**
  * Andersson's factor for the Metal Piercing rounds: a × m ÷ s. The killer had them; if it was Andersson, with
@@ -22,9 +18,7 @@ export function ammoFactor(v: Values): number {
 
 /** The factor if the share were at its 95th or its 5th percentile: a range for how unsure the share is. */
 export function ammoFactorRange(v: Values): [number, number] {
-  const { alpha, beta } = ammoShare(v)
-  const am = v.mp_access_andersson * v.mp_lot_match
-  return [am / betaQuantile(0.95, alpha, beta), am / betaQuantile(0.05, alpha, beta)]
+  return overShareRange(v, 'mp_share', v.mp_access_andersson * v.mp_lot_match)
 }
 
 /** The item as one formula: the share as a Beta mean, then over it, times his access and the lead test. */

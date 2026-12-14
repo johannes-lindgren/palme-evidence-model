@@ -1,19 +1,15 @@
 import { totalOf } from '@repo/calc'
-import { betaQuantile } from '@repo/math'
 import { makeFormat } from '@repo/format'
 import { tx } from '../i18n'
 import type { ItemCalc, Values } from './types'
+import { countedShare, overShareRange } from './countedShare'
 import { HOLDOUT_LINE } from './counts'
 
 /**
  * How often an innocent owner holds out: keeps his licensed .357 from the test-firing to the end. Counted from the
  * other owners on the same list, x of n, so it is uncertain: Beta(x + 1, n − x + 1), with mean (x + 1) ÷ (n + 2).
  */
-export function holdoutShare(v: Values): { alpha: number; beta: number; mean: number } {
-  const alpha = v.innocent_holdouts + 1
-  const beta = v[totalOf('innocent_holdouts')] - v.innocent_holdouts + 1
-  return { alpha, beta, mean: alpha / (alpha + beta) }
-}
+export const holdoutShare = (v: Values) => countedShare(v, 'innocent_holdouts')
 
 /**
  * Andersson's factor for his untested gun: 1 ÷ q. If he did it, his gun avoiding the test is about certain; if he
@@ -25,8 +21,7 @@ export function holdoutFactor(v: Values): number {
 
 /** The factor if q were at its 95th or its 5th percentile: a range for how unsure q is. */
 export function holdoutFactorRange(v: Values): [number, number] {
-  const { alpha, beta } = holdoutShare(v)
-  return [1 / betaQuantile(0.95, alpha, beta), 1 / betaQuantile(0.05, alpha, beta)]
+  return overShareRange(v, 'innocent_holdouts')
 }
 
 /** The item as one formula: q as a Beta mean, then one over it. */
