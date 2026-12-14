@@ -265,3 +265,22 @@ describe('every view places controls through the box, the same way', () => {
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 })
+
+describe('no box writes maths by hand', () => {
+  // Every expression comes from the model's formula (formulaOf, toLatex). Known exception still to move: GraphFormula.
+  // Vite reads the files (vitest runs on it); this package has no Vite types.
+  // @ts-expect-error import.meta.glob is Vite's
+  const sources: Record<string, string> = import.meta.glob(['./*.tsx', '!./*.test.tsx', '!./GraphFormula.tsx'], { query: '?raw', import: 'default', eager: true })
+  it.each(Object.entries(sources))('%s has no hand-written formula', (_, src) => {
+    expect(src).not.toMatch(/\\\\frac|\\\\sqrt|\\\\times|\\\\cdot/)
+  })
+
+  it('draws a counted share from its formula: the same symbols as boxes and as a formula', () => {
+    const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', count: 'k', where: { x: 'held out', n: 'owners' } }] }
+    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x) }
+    const html = renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], { k: 0, k_total: 4 }).t} ctx={ctx} />)
+    // The input boxes and the where list both name x and n with what they count.
+    expect(html.split('held out').length - 1).toBeGreaterThanOrEqual(2)
+    expect(html.split('owners').length - 1).toBeGreaterThanOrEqual(2)
+  })
+})

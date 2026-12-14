@@ -1,11 +1,13 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Typography } from '@mui/material'
-import { totalOf, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { formulaOf, symbolsFor, toLatex, variablesOf, varKey, type Var, type ChainResult, type OperandValue, type StepResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { chainBlocks, computes } from './blocks'
 import { Connector } from './parts'
 import { TreeNode } from './node'
 import { operation } from './operation'
 import { ChainFormula, Tex } from './Formula'
+import { Fork } from './Fork'
+import { texNumber } from './tex'
 import { DEF_ATTR } from './jump'
 import { RefLink } from './RefLink'
 import { VectorInfo } from './VectorInfo'
@@ -160,37 +162,61 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
       {r.inputs.length > 0 && !(s.op === 'beta' && s.where) && ctx.inputs?.(r.inputs, oneMinusInput(s) ? '1 − ' : undefined)}
     </>
   )
-  // A share counted as x of n: the formula in symbols, then what each symbol is. Its value is in the box below.
-  // It is the box's inside, so it folds, and shows as the step's formula with its numbers, like every card with maths.
-  const math = s.op === 'beta' && r.beta && (
-    <>
-      {(
-        <Box sx={{ mt: 0.5 }}>
-          <Tex display latex={`\\frac{x + 1}{n + 2}`} />
-          {s.where && (
-            <Box sx={{ textAlign: 'left', mt: 0.5 }}>
-              <Typography variant="caption" color="text.secondary" component="div">
-                {ctx.formulaWhere ?? 'where'}
-              </Typography>
-              {([['x', s.where.x, r.beta.alpha - 1, s.count], ['n', s.where.n, r.beta.alpha + r.beta.beta - 2, totalOf(s.count)]] as const).map(([sym, label, v, id]) => (
-                <Box key={sym} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-                  <Box sx={{ minWidth: 24, flexShrink: 0, textAlign: 'right' }}>
-                    <Tex latex={sym} />
-                  </Box>
-                  <Typography variant="caption" color="text.secondary" component="div">
-                    {ctx.label(label)}: {ctx.editValue ? ctx.editValue(id) : <b>{ctx.format(v, '')}</b>}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          )}
-        </Box>
-      )}
-    </>
-  )
-  const asFormula = math && ctx.formulas !== false ? <ChainFormula r={{ chain: { steps: [s] }, steps: [r], value: r.value, unit: r.unit }} ctx={ctx} /> : undefined
-  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} inside={math || undefined} formula={asFormula} displayLabel={ctx.displayLabel ?? defaultDisplayLabel} toggleLabel={ctx.toggleLabel} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
+  if (s.op === 'beta' && r.beta) return <CountedShare r={r} ctx={ctx} />
+  const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
+  return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
+}
+
+/**
+ * A share counted as x of n, drawn from its formula (formulaOf), like every chain: as boxes, x and n are input boxes
+ * whose arrows meet in the operation, the formula's own expression on its chip; as a formula, the general formula
+ * with its where list. The card folds and switches like every other.
+ */
+function CountedShare<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }) {
+  const s = r.step
+  const one: ChainResult<L> = { chain: { steps: [s] }, steps: [r], value: r.value, unit: r.unit }
+  const expr = formulaOf(one)
+  const vars = variablesOf(expr)
+  const symbols = symbolsFor(vars)
+  const number = (x: number) => texNumber(String(x))
+  const input = (v: Var): Block => ({
+    node: (
+      <TreeNode
+        key={varKey(v)}
+        value
+        title={<Tex latex={symbols.get(varKey(v))!} />}
+        description={v.title !== undefined ? ctx.label(v.title as L) : undefined}
+        body={ctx.editValue ? ctx.editValue(v.id) : undefined}
+        sx={{ flex: 1 }}
+      />
+    ),
+    out: ctx.format(v.value, ''),
+  })
+  const operationBox = (
+    <TreeNode
+      arrowsBeside
+      corner={
+        <Box component="span" sx={{ fontSize: '1rem' }}>
+          <Tex latex={toLatex(expr, { variable: (v) => symbols.get(varKey(v))!, number })} />
+        </Box>
+      }
+      description={s.line && ctx.label(s.line)}
+    />
+  )
+  const node = (
+    <TreeNode
+      title={ctx.label(s.title)}
+      value
+      inside={<Fork branches={vars.map(input)} join={operationBox} />}
+      formula={ctx.formulas !== false ? <ChainFormula r={one} ctx={ctx} /> : undefined}
+      displayLabel={ctx.displayLabel ?? defaultDisplayLabel}
+      toggleLabel={ctx.toggleLabel}
+      exit
+      leading={s.evidence && ctx.evidenceControls?.([s.evidence])}
+      sx={r.off ? offStyle : undefined}
+    />
+  )
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
 }
 

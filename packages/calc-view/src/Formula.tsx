@@ -67,6 +67,12 @@ export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: Vi
 
 /** What a symbol stands for: an input as the app writes it, or another tree's title and result. */
 function VarMeaning<L>({ v, ctx }: { v: Var; ctx: ViewContext<L> }) {
+  if (v.source === 'input' && v.title !== undefined)
+    return (
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+        {ctx.label(v.title as L)}: {ctx.editValue ? ctx.editValue(v.id) : <b>{ctx.format(v.value, '')}</b>}
+      </Typography>
+    )
   if (v.source === 'input' && ctx.inputs) return <>{ctx.inputs([v.id])}</>
   if (v.source === 'vector' && v.vector) return <VectorInfo v={v.vector as Vector<L>} ctx={ctx} />
   const title = v.title !== undefined ? ctx.label(v.title as L) : v.id

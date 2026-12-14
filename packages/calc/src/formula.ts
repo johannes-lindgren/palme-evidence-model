@@ -85,8 +85,9 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
     else if (step.op === 'beta') {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!
-      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1 }
-      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2 }
+      // With where: the step's own symbols (x, n) and what each counts, so every drawing of it names them the same.
+      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1, ...(step.where && { symbol: 'x', title: step.where.x }) }
+      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2, ...(step.where && { symbol: 'n', title: step.where.n }) }
       e = { kind: 'frac', num: [{ kind: 'sum', terms: [{ x }, { x: num(1) }] }], den: [{ kind: 'sum', terms: [{ x: n }, { x: num(2) }] }] }
     }
     else if (step.op === 'sum') {
