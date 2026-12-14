@@ -137,18 +137,21 @@ describe('handover model', () => {
     expect(branchTotals(m, evaluate(m, { ...v, leader_attacks_plots: 0 }).posterior).plot).toBe(0)
   })
 
-  it('clothing: while we do not know what anyone wore (w = q_coat), every suspect scores exactly 1', () => {
+  it('clothing: where we do not know what he wore (w = q_coat, Andersson), the suspect scores exactly 1', () => {
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!(v)
-    for (const h of ['andersson_alone', 'andersson_hired', 'engstrom_alone', 'pettersson_alone']) expect(valueOf(t[h])).toBeCloseTo(1, 9)
+    for (const h of ['andersson_alone', 'andersson_hired']) expect(valueOf(t[h])).toBeCloseTo(1, 9)
+    // Engström wore a coat (w = 0.95), Pettersson probably a jacket (w = 0.4): (w·k + 1−w) / (q·k + 1−q), with k = 4.
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo((0.95 * 4 + 0.05) / (0.8 * 4 + 0.2), 9)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo((0.4 * 4 + 0.6) / (0.8 * 4 + 0.2), 9)
   })
 
-  it('clothing (c = 0.85 from the witnesses alone, q_coat 0.8): a coat gives k/(q·k + 1−q) ≈ 1.20, a jacket 1/(q·k + 1−q) ≈ 0.21', () => {
-    const k = 0.85 / 0.15
+  it('clothing (c = 0.8 from the witnesses alone, q_coat 0.8): a coat gives k/(q·k + 1−q) ≈ 1.18, a jacket 1/(q·k + 1−q) ≈ 0.29', () => {
+    const k = 0.8 / 0.2
     const t = m.items.find((i) => i.id === 'clothing')!.breakdown!({ ...v, engstrom_wore_coat: 1, pettersson_wore_coat: 0 })
     expect(valueOf(t.engstrom_alone)).toBeCloseTo(k / (0.8 * k + 0.2), 9)
-    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.2, 1)
+    expect(valueOf(t.engstrom_alone)).toBeCloseTo(1.18, 2)
     expect(valueOf(t.pettersson_alone)).toBeCloseTo(1 / (0.8 * k + 0.2), 9)
-    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.21, 2)
+    expect(valueOf(t.pettersson_alone)).toBeCloseTo(0.29, 2)
   })
 
   it('height, like age: Andersson (185) ≈ 1.04, Engström (182) ≈ 1.33, Pettersson (not known) exactly 1, a given male 1', () => {

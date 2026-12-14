@@ -134,10 +134,10 @@
     },
     {
       "name": "coat_prob",
-      "value": 0.85,
+      "value": 0.8,
       "unit": "",
-      "label": "guess",
-      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common), 0.83-0.91; needs police count of coat vs jacket witnesses"
+      "label": "rough estimate",
+      "source": "probability the killer wore a long coat rather than a padded jacket, judged from the witnesses alone (as if coats and jackets were equally common); from a tally of the witnesses' descriptions of the killer's clothing (coat against jacket) on the witnesses' pages at wpu.nu"
     },
     {
       "name": "q_coat",

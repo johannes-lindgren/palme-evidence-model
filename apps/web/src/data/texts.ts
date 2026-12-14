@@ -63,7 +63,7 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
       'Probability that the killer wore a long coat rather than a padded jacket, judged from the witnesses alone',
       'Sannolikhet att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena',
     ),
-    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga), 0,83–0,91; polisens räkning av rock- mot jackvittnen behövs',
+    sourceSv: 'sannolikheten att gärningsmannen bar lång rock snarare än vadderad jacka, bedömd enbart från vittnena (som om rockar och jackor vore lika vanliga); från en räkning av vittnenas beskrivningar av gärningsmannens kläder (rock mot jacka) på vittnenas sidor på wpu.nu',
   },
   q_coat: {
     label: tx('Share of men out that night wearing a long dark coat', 'Andel män ute den kvällen som bar en lång mörk rock'),
@@ -381,11 +381,11 @@ export const EXTRA_PARAMS: {
       'Probability Engström wore a long coat (rather than a padded jacket) that night, if he did it',
       'Sannolikhet att Engström bar lång rock (snarare än vadderad jacka) den kvällen, om han gjorde det',
     ),
-    value: 0.8,
-    status: 'needed',
+    value: 0.95,
+    status: 'rough',
     source: tx(
-      'No record of what he wore that night has been found yet, so set to the same as for any male out that night.',
-      'Inga uppgifter om vad han bar den kvällen har hittats än, så satt till samma som för vilken man som helst ute den kvällen.',
+      'He wore a long dark coat that night by his own account to the police, twice: a buttoned black winter coat to below the knees (telephone interview 10 March 1986, E63-00-A, https://wpu.nu/wiki/Uppslag:E63-00-A) and an unbelted dark coat over a scarf (interview 25 April 1986, E63-00-C, https://wpu.nu/wiki/Uppslag:E63-00-C). His ex-wife says the same, a dark overcoat (2017, E63-07, https://wpu.nu/wiki/Uppslag:E63-07). One account differs: a Skandia guard remembered a duffel-type jacket, with a caveat about her memory (EA9982-04, https://wpu.nu/wiki/Uppslag:EA9982-04). Hence near, not at, 1.',
+      'Han bar en lång mörk rock den kvällen enligt sina egna uppgifter till polisen, två gånger: en knäppt svart vinterrock till nedanför knäna (telefonförhör 10 mars 1986, E63-00-A, https://wpu.nu/wiki/Uppslag:E63-00-A) och en oknäppt mörk rock över en halsduk (förhör 25 april 1986, E63-00-C, https://wpu.nu/wiki/Uppslag:E63-00-C). Hans före detta fru säger detsamma, en mörk överrock (2017, E63-07, https://wpu.nu/wiki/Uppslag:E63-07). En uppgift avviker: en väktare på Skandia mindes en duffelliknande jacka, med reservation för sitt minne (EA9982-04, https://wpu.nu/wiki/Uppslag:EA9982-04). Därför nära, men inte, 1.',
     ),
   },
   {
@@ -394,11 +394,11 @@ export const EXTRA_PARAMS: {
       'Probability Pettersson wore a long coat (rather than a padded jacket) that night, if he did it',
       'Sannolikhet att Pettersson bar lång rock (snarare än vadderad jacka) den kvällen, om han gjorde det',
     ),
-    value: 0.8,
-    status: 'needed',
+    value: 0.4,
+    status: 'rough',
     source: tx(
-      'No record of what he wore that night has been found yet, so set to the same as for any male out that night. Weak hint: he is said to have worn only jackets (handover §8, a website on Swedish political murders).',
-      'Inga uppgifter om vad han bar den kvällen har hittats än, så satt till samma som för vilken man som helst ute den kvällen. Svagt tecken: han sägs bara ha burit jackor (överlämningen §8, en sajt om svenska politiska mord).',
+      'Ulf Spinnars told the police that when Pettersson left that evening he wore, possibly, a military-green Fjällräven-type jacket ending a few inches above the knee (interview 17 December 1988, KD10406-00-E, listed on https://wpu.nu/wiki/Christer_Pettersson). One witness, two years after, and unsure; so below the base rate, not near 0. Weak hint the same way: he is said to have worn only jackets (handover §8).',
+      'Ulf Spinnars berättade för polisen att Pettersson när han gick den kvällen eventuellt bar en militärgrön jacka av Fjällräven-typ som slutade någon decimeter ovanför knäna (förhör 17 december 1988, KD10406-00-E, listat på https://wpu.nu/wiki/Christer_Pettersson). Ett vittne, två år efteråt, och osäkert; därför under basnivån, inte nära 0. Svagt tecken åt samma håll: han sägs bara ha burit jackor (överlämningen §8).',
     ),
   },
   {
