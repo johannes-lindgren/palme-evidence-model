@@ -350,7 +350,7 @@ export const gunWithHoldout: CalcTree<Text> = {
   ),
   steps: [
     { op: 'beta', title: tx('Likelihood an innocent owner avoids the test-firing', 'Rimlighet för att en oskyldig ägare undviker provskjutningen'), line: HOLDOUT_LINE, count: 'innocent_holdouts', unit: 'probability' },
-    { op: 'times', title: tx('Times the competing guns', 'Gånger de konkurrerande vapnen'), by: { ref: competingGuns.id }, unit: 'guns' },
+    { op: 'times', title: tx('The competing guns’ weight', 'De konkurrerande vapnens vikt'), line: tx('Each competing gun counts only that much: if one of them was used, Andersson, innocent, must still have avoided the test. So their weight is their number times that likelihood.', 'Varje konkurrerande vapen räknas bara så mycket: om ett av dem användes måste Andersson, oskyldig, ändå ha undvikit provet. Så deras vikt är deras antal gånger den rimligheten.'), by: { ref: competingGuns.id }, unit: 'guns' },
     { op: 'plus', title: tx('Plus his gun', 'Plus hans vapen'), line: tx('Andersson’s own .357 counts as a whole gun: if he did it, his gun going untested is what you would expect. Together with the competing guns’ weight, this is the total weight.', 'Anderssons egen .357 räknas som ett helt vapen: om han gjorde det är det väntat att hans vapen förblev oprovskjutet. Tillsammans med de konkurrerande vapnens vikt blir det den totala vikten.'), by: 1, unit: 'guns' },
     {
       op: 'reciprocal',
