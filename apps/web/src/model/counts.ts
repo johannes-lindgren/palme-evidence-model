@@ -290,25 +290,25 @@ export function plotGunCalc(): ItemCalc {
  */
 export const competingGuns: CalcTree<Text> = {
   id: 'competing_guns',
-  title: tx('Illegal .357s whose holder is in the pool', 'Illegala .357:or vars innehavare finns i urvalet'),
+  title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'),
   description: tx(
     'The guns that compete with Andersson’s: illegal .357s held by a male who could have planned the murder.',
     'Vapnen som konkurrerar med Anderssons: illegala .357:or hos en man som kan ha planerat mordet.',
   ),
   steps: [
-    { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: people.id }, unit: 'people' },
     {
-      op: 'divide',
-      title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'),
-      by: { input: 'men_stockholm' },
-      unit: 'probability',
-    },
-    {
-      op: 'times',
-      title: tx('Times the illegal .357s in Stockholm', 'Gånger de illegala .357:orna i Stockholm'),
-      line: tx('Counted above.', 'Räknat ovan.'),
-      by: { ref: 'illegal_357s' },
+      op: 'product',
+      title: tx('Illegal .357s held by someone who could have planned it', 'Illegala .357:or hos någon som kan ha planerat det'),
       unit: 'guns',
+      branches: [
+        {
+          steps: [
+            { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: people.id }, unit: 'people' },
+            { op: 'divide', title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'), by: { input: 'men_stockholm' }, unit: 'probability' },
+          ],
+        },
+        { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), line: tx('Counted above.', 'Räknat ovan.'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
+      ],
     },
   ],
 }
