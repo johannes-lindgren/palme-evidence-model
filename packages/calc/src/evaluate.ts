@@ -41,7 +41,7 @@ export function normal(x: number, centre: number, sd: number, form: 'fit' | 'den
 export const averagePoints = <L>(v: Vector<L>): { x: number; w: number }[] =>
   v.key ? v.entries.map((e) => ({ x: e.key ?? NaN, w: e.value })) : v.entries.map((e) => ({ x: e.value, w: 1 }))
 
-const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'average' || op === 'beta'
+const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'product' || op === 'average' || op === 'beta'
 
 /** The id of a counted share's total: the n in x of n. */
 export const totalOf = (id: string) => `${id}_total`
@@ -106,6 +106,11 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
       value = branches.reduce((s, b) => (b.chain.negate ? s - b.value : s + b.value), 0)
       unit = step.unit ?? branches[0]?.unit ?? ''
       push({ step, value, unit, inputs: show, branches })
+    } else if (step.op === 'product') {
+      const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
+      value = branches.reduce((p, b) => p * b.value, 1)
+      unit = step.unit ?? branches[0]?.unit ?? ''
+      push({ step, value, unit, inputs: show, branches })
     } else if (step.op === 'square') {
       value = value * value
       unit = step.unit ?? unit
@@ -141,7 +146,7 @@ function findStep<L>(r: ChainResult<L>, id: string): StepResult<L> | undefined {
 }
 
 /** Ids of the named steps in a chain and its branches. */
-const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ? [s.id] : []), ...(s.op === 'sum' ? s.branches.flatMap(stepIds) : [])])
+const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ? [s.id] : []), ...(s.op === 'sum' || s.op === 'product' ? s.branches.flatMap(stepIds) : [])])
 
 /** The value after a named step of an evaluated tree, for use as a ref. */
 function stepValue<L>(r: ChainResult<L>, id: string) {

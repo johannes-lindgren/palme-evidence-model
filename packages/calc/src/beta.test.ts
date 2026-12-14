@@ -31,3 +31,17 @@ describe('beta step', () => {
     expect(() => evaluateChain({ steps: [{ op: 'start', title: 'x', value: 1, unit: '' }, chain.steps[0]] }, values)).toThrow('can only begin')
   })
 })
+
+describe('product step', () => {
+  it('multiplies its branches, and its formula is their product', () => {
+    const c: Chain<string> = {
+      steps: [
+        { op: 'product', title: 'Weight', branches: [{ steps: [{ op: 'beta', title: 'Share', count: 'holders' }] }, { steps: [{ op: 'start', title: 'Guns', value: 3, unit: 'guns' }] }], unit: 'guns' },
+        { op: 'plus', title: 'Plus one', by: 1 },
+      ],
+    }
+    const r = evaluateChain(c, values)
+    expect(r.value).toBeCloseTo((9 / 100) * 3 + 1, 12)
+    expect(toLatex(formulaOf(r), { variable: (v) => v.id, number: String })).toContain('3')
+  })
+})
