@@ -330,8 +330,8 @@ export const gunTypeOnly: CalcTree<Text> = {
       ),
       unit: 'probability',
       branches: [
-        { steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets.', 'Anderssons egen .357 kan också ha avfyrat kulorna.'), value: 1, unit: 'guns' }] },
-        { steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
+        { title: tx('Case: Andersson did it', 'Fall: Andersson gjorde det'), steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Andersson’s own .357 could also have fired the bullets.', 'Anderssons egen .357 kan också ha avfyrat kulorna.'), value: 1, unit: 'guns' }] },
+        { title: tx('Case: an illegal gun was used', 'Fall: ett illegalt vapen användes'), steps: [{ op: 'start', title: tx('Illegal .357s in the vicinity', 'Illegala .357:or i närheten'), value: { ref: competingGuns.id }, unit: 'guns' }] },
       ],
     },
   ],
@@ -360,8 +360,8 @@ export const gunWithHoldout: CalcTree<Text> = {
       ),
       unit: 'probability',
       branches: [
-        { steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Weight 1: if he did it, his gun going untested is what you’d expect.', 'Vikt 1: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), value: 1, unit: '' }] },
-        { steps: [
+        { title: tx('Case: Andersson did it', 'Fall: Andersson gjorde det'), steps: [{ op: 'start', title: tx('His gun', 'Hans vapen'), line: tx('Weight 1: if he did it, his gun going untested is what you’d expect.', 'Vikt 1: om han gjorde det är det väntat att hans vapen förblev oprovskjutet.'), value: 1, unit: '' }] },
+        { title: tx('Case: an illegal gun, Andersson innocent yet refused testing', 'Fall: ett illegalt vapen, Andersson oskyldig men vägrade ändå provskjutning'), steps: [
     {
       op: 'product',
       title: tx('Weight of “an illegal gun nearby was used”', 'Vikt för ”ett illegalt vapen i närheten användes”'),
