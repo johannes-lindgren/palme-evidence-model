@@ -315,7 +315,7 @@ export const competingGuns: CalcTree<Text> = {
 
 export const gunTypeOnly: CalcTree<Text> = {
   id: 'gun_type_only',
-  title: tx('Probability it was Andersson, from the weapon type alone', 'Sannolikhet att det var Andersson, enbart från vapentypen'),
+  title: tx('Probability the murder weapon was Andersson’s gun, counting every gun as equal', 'Sannolikhet att mordvapnet var Anderssons vapen, om alla vapen räknas som lika'),
   description: tx(
     'His gun and the competing guns, counted as equal: what the weapon type alone says, before the untested gun.',
     'Hans vapen och de konkurrerande vapnen, räknade som lika: vad vapentypen ensam säger, före det oprovskjutna vapnet.',
@@ -343,7 +343,7 @@ export const HOLDOUT_LINE = tx(
 
 export const gunWithHoldout: CalcTree<Text> = {
   id: 'gun_with_holdout',
-  title: tx('Probability it was Andersson, from the gun alone', 'Sannolikhet att det var Andersson, enbart från vapnet'),
+  title: tx('Probability the murder weapon was Andersson’s gun, given he never had it test-fired', 'Sannolikhet att mordvapnet var Anderssons vapen, givet att han aldrig lät provskjuta det'),
   description: tx(
     'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
     'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
