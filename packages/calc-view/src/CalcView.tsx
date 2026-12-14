@@ -130,6 +130,12 @@ function RefLine<L>({ o, ctx }: { o: OperandValue; ctx: ViewContext<L> }) {
 
 const labels = <L,>(ctx: ViewContext<L>) => ({ toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel ?? defaultDisplayLabel })
 
+/** A step's own sign, from its formula (chipLatex): a bell curve's N. */
+const stepChip = <L,>(one: ChainResult<L>): ReactNode => {
+  const latex = chipLatex(formulaOf(one))
+  return latex ? <Tex latex={latex} /> : undefined
+}
+
 /** One step as a node for the one drawing: its card, with the step before it (and any calculation it uses) as inputs. */
 function stepNode<L>(r: StepResult<L>, ctx: ViewContext<L>, key: string, upTo: ChainResult<L>, prev?: ViewNode): ViewNode {
   const s = r.step
@@ -219,7 +225,8 @@ function stepNode<L>(r: StepResult<L>, ctx: ViewContext<L>, key: string, upTo: C
     card: {
       title: ctx.label(s.title),
       description: s.line && ctx.label(s.line),
-      corner: combine ? <GraphOpChip op={s.op} /> : operation(r, ctx),
+      // The operator's chip; else what it does to the value (× 483); else the sign its formula has (a bell curve).
+      corner: combine ? <GraphOpChip op={s.op} /> : operation(r, ctx) ?? stepChip(one),
       value: s.op === 'start' || s.op === 'average' || s.op === 'beta',
       arrowsBeside: combine || refs.length > 0,
       body,
@@ -246,24 +253,32 @@ export function chainNode<L>(r: ChainResult<L>, ctx: ViewContext<L>, key: string
 }
 
 /**
- * A titled chain (a tree, a case, a calculation used where another uses its value) as a node: its card, the chain's
- * value, with the chain's last step as its input. A reused one starts closed unless the view lists it as open.
+ * A titled chain (a tree, a case, a calculation used where another uses its value) as a node: its last step, named
+ * by the chain. No card of its own that would only pass the last step's value on: the step's value is the chain's,
+ * written once. The step keeps its chip, body and controls; the chain gives the title and description (else the
+ * step's own), the formula (the whole chain) and whether it starts closed (a reused one does, unless the view lists it).
  */
 function chainCard<L>(b: ChainResult<L>, ctx: ViewContext<L>, key: string, reused: boolean, card: Partial<ViewNode['card']> = {}, symbol?: string): ViewNode {
   const offered = ctx.formulas !== false
+  const last = chainNode(b, ctx, `${key}.c`)
+  const joins = last.inputs.length > 0
   return {
+    ...last,
     key: b.chain.id ? `${key}:${b.chain.id}` : key,
-    card: { title: b.chain.title !== undefined ? ctx.label(b.chain.title) : undefined, description: b.chain.description !== undefined ? ctx.label(b.chain.description) : undefined, value: true, ...card },
-    inputs: [chainNode(b, ctx, `${key}.c`)],
+    card: {
+      ...last.card,
+      title: b.chain.title !== undefined ? ctx.label(b.chain.title) : last.card.title,
+      description: b.chain.description !== undefined ? ctx.label(b.chain.description) : last.card.description,
+      ...card,
+    },
     out: ctx.format(b.value, b.unit),
-    folds: true,
+    folds: joins,
     startOpen: !startsFolded(ctx.folds, b.chain.id, reused),
-    formula: offered ? <ChainFormula r={b} ctx={ctx} symbol={symbol} /> : undefined,
-    startFormula: offered && b.chain.display === 'formula',
+    formula: offered && joins ? <ChainFormula r={b} ctx={ctx} symbol={symbol} /> : undefined,
+    startFormula: offered && joins && b.chain.display === 'formula',
     ...labels(ctx),
   }
 }
-
 /** A whole tree as a node: its steps joined in its card, the tree's value. `corner`: it is an operation on the value before it. */
 export function treeNode<L>(result: TreeResult<L>, ctx: ViewContext<L>, { startCollapsed, corner }: { startCollapsed?: boolean; corner?: string } = {}): ViewNode {
   const tree = result.tree
@@ -276,8 +291,7 @@ export function treeNode<L>(result: TreeResult<L>, ctx: ViewContext<L>, { startC
       {
         title: ctx.label(tree.titleOff && anyOff(result) ? tree.titleOff : tree.title),
         links: ctx.treeLinks?.(tree.id),
-        corner,
-        value: !corner,
+        ...(corner !== undefined && { corner, value: false }),
       },
       tree.symbol,
     ),

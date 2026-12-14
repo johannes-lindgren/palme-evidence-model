@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
-import { ChainFormula, chainNode, Connector, graphNode, Legend, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
+import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { calcsOf, inputsOf } from '../model/terms'
@@ -151,70 +151,72 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
       const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
-      const inputs: ViewNode[] = own
-        ? [chainWithFacts(own.chain, `${id}:${h.id}.own`, parts)]
-        : calcIds.filter((c) => shared[c]).map((c) => ({ ...treeNode(shared[c], ctx, { startCollapsed: true }), key: `${id}:${h.id}:${c}`, out: ctx.format(shared[c].value, shared[c].unit) }))
       const on = !!r
-      return {
-        key: `${id}:${h.id}`,
-        card: evidenceCard({
-          item,
-          model,
-          values,
-          on,
-          onOpen,
-          title: model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id],
-          line: h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined,
-          inputs: inputsFor(model, item, values, h.id).filter((x) => !shown.has(x)),
-          factor: relative && !own && (
-            <Typography variant="caption" color="text.secondary">
-              {ui.relativeNote}
-            </Typography>
-          ),
-          t,
-          ui,
-        }),
-        inputs,
-        // Folded at first: the tree reads as its pieces of evidence and their values; the switch shows how each was worked out.
-        folds: inputs.length > 0,
-        startOpen: false,
-        formula: inputs.length > 0 && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : undefined,
-        ...labels,
-      }
+      const key = `${id}:${h.id}`
+      const { value: _value, ...card } = evidenceCard({
+        item,
+        model,
+        values,
+        on,
+        onOpen,
+        title: model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id],
+        line: h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined,
+        inputs: inputsFor(model, item, values, h.id).filter((x) => !shown.has(x)),
+        factor: relative && !own && (
+          <Typography variant="caption" color="text.secondary">
+            {ui.relativeNote}
+          </Typography>
+        ),
+        t,
+        ui,
+      })
+      // How it was worked out: its own calculation, or the one shared calculation it is. That calculation's last box is
+      // this card, named by the evidence; no card around it that would only pass its value on.
+      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single.value) ? treeNode(single, ctx) : undefined
+      if (!source) return { key, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
+      const joins = source.inputs.length > 0
+      return named(
+        source,
+        { ...card, body: (source.card.body || card.body) && <>{source.card.body}{card.body}</> },
+        {
+          key,
+          // Closed at first: the tree reads as its pieces of evidence and their values.
+          startOpen: false,
+          folds: joins,
+          formula: joins && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : undefined,
+          startFormula: false,
+          ...labels,
+        },
+      )
     }
 
-    // The starting probability as one card, closed at first: the count above, then why this person is one of them.
+    // The starting probability, closed at first: the count above, then why this person is one of them; its last box
+    // named by the start.
     const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
     const start = (): ViewNode => {
       // Its group's title and text when the start is one, else "Starting probability: <name>".
       const group = startMember && typeof startMember !== 'string' ? startMember : undefined
       const text = group && (group.short ?? group.description)
-      return {
-        key: group?.id ?? `${h.id}.start`,
-        card: { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), value: true, stacked: true, sx: { flex: 1 } },
-        inputs: [priorInput()],
-        folds: true,
-        startOpen: false,
-        formula: priorFormula(),
-        ...labels,
-      }
+      const prior = priorInput()
+      const joins = prior.inputs.length > 0
+      return named(
+        prior,
+        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 } },
+        { key: group?.id ?? `${h.id}.start`, folds: joins, startOpen: false, formula: joins ? priorFormula() : undefined, ...labels },
+      )
     }
-    // A piece of evidence as one card: its title and factor, its own calculation above it, shown first as one formula.
+    // A piece of evidence worked out by its own calculation, shown first as one formula: the calculation's last box,
+    // named by the evidence.
     const formulaCard = (id: string, r: GraphResult<string>): ViewNode | undefined => {
       const own = model.itemCalc?.(id, h.suspect ?? h.id, values)
       const part = own?.parts[own.parts.length - 1]
       if (!own || !part) return undefined
       const parts = evaluateTrees(own.parts, values)
-      return {
-        key: r.node.id,
-        card: { title: r.node.title, value: true, stacked: true, leading: gctx.controls?.(r), sx: { flex: 1 } },
-        inputs: [chainNode(parts[part.id], ctx, `${r.node.id}.c`)],
-        folds: true,
-        startOpen: false,
-        startFormula: true,
-        formula: <ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />,
-        ...labels,
-      }
+      return named(
+        chainNode(parts[part.id], ctx, `${r.node.id}.c`),
+        { title: r.node.title, stacked: true, leading: gctx.controls?.(r), sx: { flex: 1 } },
+        { key: r.node.id, folds: true, startOpen: false, startFormula: true, formula: <ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />, ...labels },
+      )
     }
     return { start, likelihood, formulaCard }
   }

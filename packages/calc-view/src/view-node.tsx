@@ -54,6 +54,15 @@ export interface CardProps {
   sx?: object
 }
 
+/**
+ * A node named by what it stands for (a calculation, a piece of evidence): the same node, its card with the given
+ * title, description, controls or body. No card is added around it, which would only pass its value on.
+ */
+export function named(n: ViewNode, card: Partial<CardProps>, rest: Partial<Omit<ViewNode, 'card' | 'inputs'>> = {}): ViewNode {
+  const given = Object.fromEntries(Object.entries(card).filter(([, v]) => v !== undefined && v !== null && v !== false))
+  return { ...n, ...rest, card: { ...n.card, ...given } }
+}
+
 /** Which nodes are open, and which show as a formula, by key. */
 export interface GraphFolds {
   /** `byDefault`: until toggled. */

@@ -50,9 +50,9 @@ const html = (id: string) => renderToStaticMarkup(<CalcTreeView result={results[
 const order = (s: string, parts: string[]) => parts.map((p) => s.indexOf(p))
 
 describe('CalcTreeView', () => {
-  it('draws each box, the value after each box on the arrows, then the tree’s card with its title and description, in order', () => {
+  it('draws each box with the value after it on the arrow, the last one named by the tree, in order', () => {
     const s = html('people')
-    const at = order(s, ['Within reach', '100000 people', 'A man', 'Witnesses described a man.', '50000 people', 'No alibi', '14000 people', 'Possible perpetrators', 'Anyone within walking'])
+    const at = order(s, ['Within reach', '100000 people', 'A man', 'Witnesses described a man.', '50000 people', 'Possible perpetrators', 'Anyone within walking', '14000 people'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
@@ -64,23 +64,25 @@ describe('CalcTreeView', () => {
 
   it('draws every branch with its own result, then the sum box and the total', () => {
     const s = html('guns')
-    const at = order(s, ['1 guns', 'Never tested', 'Illegal', '10 guns', 'Could have been the weapon', '11 guns'])
+    // Each titled branch is its one step, named by the branch; the sum, named by the tree.
+    const at = order(s, ['Never tested', '1 guns', 'Illegal', '10 guns', '>Guns<', '11 guns'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
-  it('offers boxes or a formula on every tree that folds, a single step too', () => {
+  it('offers boxes or a formula on every tree that has boxes to fold; a single step is just its card', () => {
     expect(html('people')).toContain('aria-label="Show as a formula"')
     expect(html('one')).toContain('aria-label="Show as a formula"')
     const single = evaluateTrees([{ id: 's', title: 'Single', steps: [{ op: 'start', title: 'Only', value: 1, unit: 'guns' }] }], values)
-    expect(renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)).toContain('Show as a formula')
+    const one = renderToStaticMarkup(<CalcTreeView result={single.s} ctx={ctx} />)
+    expect(one).toContain('Single')
+    expect(one).not.toContain('Show as a formula')
   })
 
-  it('draws an arrowhead between boxes, from every branch into the sum box and into the tree’s card, but none after the tree’s result', () => {
+  it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
-    expect(heads(html('people'))).toBe(3)
-    // Two titled branches, each its boxes into its card, then into the sum box: 2 + 2, and 1 into the tree's card.
-    expect(heads(html('guns'))).toBe(5)
+    expect(heads(html('people'))).toBe(2)
+    expect(heads(html('guns'))).toBe(2)
   })
 
   it('writes a probability with the app’s formatter and turns a labelled line with a link into a button', () => {
@@ -162,7 +164,7 @@ describe('formula display', () => {
     expect(s).not.toContain('Within reach')
     expect(s).not.toMatch(/role="button"[^>]*>Handguns/)
     expect(draw('h')).toContain('data-calc-def="h"')
-    expect(s).toContain('Illegal box')
+    expect(s).toContain('As boxes')
   })
 })
 
@@ -318,10 +320,10 @@ describe('a reused calculation', () => {
     expect(b.value).toBe(a.value)
     const s = draw(b)
     expect(s).toContain('Nearby guns')
-    expect(s).not.toContain('Share nearby')
+    expect(s).not.toContain('Listed guns')
     expect(s).toMatch(/aria-pressed="true" aria-label="Collapse"/)
     // Written inline, the same calculation starts open.
-    expect(draw(a)).toContain('Share nearby')
+    expect(draw(a)).toContain('Listed guns')
   })
 
   it('starts open when the view lists it as open, and then draws exactly as if it were written there', () => {
@@ -335,6 +337,6 @@ describe('a reused calculation', () => {
   it('has no link line in any box: the calculation itself is drawn', () => {
     const s = draw(b, { open: ['nearby'] })
     expect(s).not.toContain('role="button"')
-    expect(s).toContain('Share nearby')
+    expect(s).toContain('Listed guns')
   })
 })

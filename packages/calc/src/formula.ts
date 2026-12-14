@@ -264,6 +264,8 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
  */
 export function chipLatex(e: Expr): string | undefined {
   if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
+  // The bell curve (normal distribution) at the value coming in.
+  if (e.kind === 'normal') return '\\mathcal{N}'
   return undefined
 }
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Box, Typography } from '@mui/material'
 import { evaluateGraph } from '@repo/calc'
-import { Connector, graphNode, GraphFormula, GraphOpChip, NestRoot, NodeTree, useGraphFolds, type GraphViewContext, type ViewNode } from '@repo/calc-view'
+import { Connector, graphNode, GraphOpChip, NestRoot, NodeTree, useGraphFolds, type GraphViewContext } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities } from '../model/demo'
 
@@ -66,19 +66,8 @@ export default function ModelOverview() {
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
   }
-  // The model: the demo graph joined in one card, which closes and switches to the graph's formula like every other.
-  const graphRoot = graphNode(graph, gctx)
-  const model: ViewNode = {
-    key: 'model',
-    card: { title: o.model, description: o.modelText, value: true },
-    inputs: [graphRoot],
-    out: graphRoot.out,
-    folds: true,
-    startOpen: true,
-    formula: <GraphFormula r={graph} ctx={gctx} />,
-    toggleLabel: gctx.toggleLabel,
-    displayLabel: gctx.displayLabel,
-  }
+  // The model: the demo graph, its last card the probability of each case.
+  const model = graphNode(graph, gctx)
 
   return (
     <Box>

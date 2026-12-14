@@ -15,6 +15,8 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
   return (
     <Box
       component="span"
+      // Marked for checks over a whole view: the card works its value out (it is not only passing one on).
+      data-op-chip
       sx={{
         display: 'inline-flex',
         alignItems: 'center',

@@ -108,6 +108,9 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
       const join = elements(e).find((x) => has(x, 'data-calc-node'))
       if (join && !full(join)) found.push(`${name}: box with inputs above it, no fold or formula switch: "${nameOf(join)}"`)
     }
+    // A card with inputs above it shows the operation that works its value out; one without would only pass its input on.
+    if (isCard(e) && val(e, 'data-inputs') === 'above' && !elements(e).some((x) => has(x, 'data-op-chip')))
+      found.push(`${name}: card that only passes its input on: "${nameOf(e)}"`)
     if (isCard(e) && ancestors(e).some(isCard)) found.push(`${name}: box inside another box: "${nameOf(e)}" in "${nameOf(ancestors(e).find(isCard)!)}"`)
     // 0. One drawing: every box is drawn by it (NodeView marks each with its node), none by a view of its own.
     if (has(e, 'data-calc-node') && !has(e, 'data-node') && !ancestors(e).some((x) => has(x, 'data-calc-legend')))
