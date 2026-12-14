@@ -2,7 +2,7 @@ import { totalOf } from '@repo/calc'
 import { fillText } from '@repo/format'
 import { sharedResults } from './sharedCalcs'
 import { createContext, useContext } from 'react'
-import type { ViewContext } from '@repo/calc-view'
+import type { Folds, ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
 import { ParamSummary, ValueEdit } from './ParamField'
@@ -15,14 +15,14 @@ import VectorInfo from './VectorInfo'
  */
 export const RefJumpContext = createContext<((id: string) => void) | undefined>(undefined)
 
-/** The boxes that start folded in the view around (a suspect's tree sets them from the model); none elsewhere. */
-export const FoldedContext = createContext<ReadonlySet<string>>(new Set())
+/** The view's exceptions to which boxes start folded (a suspect's tree sets them from the model); none elsewhere. */
+export const FoldsContext = createContext<Folds>({})
 
 /** How this app writes calculation trees: translated labels, counts and probabilities, inputs. */
 export function useCalcContext(model: Model, values: Values, onOpen?: (id: string) => void): ViewContext<Text> {
   const { t, f, ui } = useI18n()
   const onRef = useContext(RefJumpContext)
-  const folded = useContext(FoldedContext)
+  const folds = useContext(FoldsContext)
   // Whole counts exactly (483), others to four significant figures (1.006, 0.002079, 16.2),
   // with the language's separators: 14,000 / 14 000.
   const num = f.count
@@ -52,7 +52,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
   const fill = (s: string) => fillText(s, (id) => values[id] ?? nodes[id]?.value, f)
   return {
     label: (l) => fill(t(l)),
-    folded: (id) => folded.has(id),
+    folds,
     format,
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,

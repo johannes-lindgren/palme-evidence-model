@@ -1,5 +1,5 @@
 /** Draws calculation trees from @repo/calc as boxes joined by arrows. Knows nothing about the app. */
-export { CalcTreeView, Column, GRAPH_OP_SIGN, GraphOpChip, SHARE_LATEX, ShareChip, StepBox, type Block, type ViewContext } from './CalcView'
+export { CalcTreeView, Column, GRAPH_OP_SIGN, GraphOpChip, SHARE_LATEX, ShareChip, StepBox, startsFolded, type Block, type Folds, type ViewContext } from './CalcView'
 export { chainBlocks } from './blocks'
 export { ArrowHead, Connector, NestRoot, NodeCard, ValueBadge } from './parts'
 export { OperationChip, TreeNode } from './node'

@@ -1,3 +1,4 @@
+import type { Folds } from '@repo/calc-view'
 /**
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
@@ -12,8 +13,8 @@ export interface FactSection {
   trees: CalcTree<Text>[]
   /** Grid columns on wide screens, one per tree. */
   columns?: string
-  /** The boxes that start folded in this section, by id; every other box starts open. The reader can unfold them. */
-  folded?: string[]
+  /** This section's exceptions to which boxes start folded (reused calculations do, other boxes don't). */
+  folds?: Folds
 }
 
 /**
@@ -377,8 +378,7 @@ export const pPlot = (v: Values) => factValue(plot.id, v)
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
   { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
-  // The competing guns are worked out in their own card just above: where the second card uses them, they start folded.
-  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)', folded: [competingGuns.id] },
+  { title: tx('The gun, in plain counts', 'Vapnet, i enkla tal'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 

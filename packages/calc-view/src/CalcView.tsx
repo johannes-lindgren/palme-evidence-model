@@ -12,13 +12,24 @@ import { DEF_ATTR } from './jump'
 import { VectorInfo } from './VectorInfo'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
+/**
+ * A view's exceptions to which boxes start folded, by id (a tree's or a named chain's). By default a reused calculation
+ * (one drawn where another uses its value) starts folded and every other box starts open; `open` lists reused ones to
+ * start open, `folded` other ones to start folded. The reader can still fold and unfold every box.
+ */
+export interface Folds {
+  open?: string[]
+  folded?: string[]
+}
+
+/** Whether a box starts folded: reused ones do, others don't, unless the view says otherwise. */
+export const startsFolded = (folds: Folds | undefined, id: string | undefined, reused: boolean): boolean =>
+  id === undefined ? reused : reused ? !folds?.open?.includes(id) : !!folds?.folded?.includes(id)
+
 export interface ViewContext<L> {
   label: (l: L) => string
-  /**
-   * Whether a box starts folded, by its id (a tree's or a named chain's): set by the view, so the same calculation
-   * can start folded in one view and open in another. Unset or false: open. The reader can still fold and unfold it.
-   */
-  folded?: (id: string) => boolean
+  /** This view's exceptions to which boxes start folded. */
+  folds?: Folds
   format: (value: number, unit: Unit) => string
   /** The inputs of a box, e.g. "Share of men: 0.5". */
   inputs?: (ids: string[], prefix?: string) => ReactNode
@@ -114,7 +125,7 @@ function RefValue<L>({ o, ctx, label }: { o: OperandValue; ctx: ViewContext<L>; 
             {o.ref.oneMinus && '1 − '}
           </Typography>
         )}
-        <ChainCard b={o.ref.result as ChainResult<L>} ctx={ctx} />
+        <ChainCard b={o.ref.result as ChainResult<L>} ctx={ctx} reused />
         <Box sx={{ display: 'flex', justifyContent: 'center' }}>
           <Connector label={ctx.format(o.ref.value, o.ref.unit)} head={false} />
         </Box>
@@ -196,7 +207,7 @@ export function StepBox<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> }
   )
   if (s.op === 'beta' && r.beta) return <CountedShare r={r} ctx={ctx} />
   // A start that is another calculation's value is that calculation, drawn exactly as if it were written here.
-  if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return <ChainCard b={r.ref.result as ChainResult<L>} ctx={ctx} />
+  if (s.op === 'start' && r.ref?.result && !r.ref.oneMinus && !r.off) return <ChainCard b={r.ref.result as ChainResult<L>} ctx={ctx} reused />
   const node = <TreeNode title={ctx.label(s.title)} description={s.line && ctx.label(s.line)} corner={s.op === 'share' ? <ShareChip /> : operation(r, ctx)} value={s.op === 'start' || s.op === 'sum' || s.op === 'average' || s.op === 'beta'} arrowsBeside={s.op === 'product' || s.op === 'share'} body={body} leading={s.evidence && ctx.evidenceControls?.([s.evidence])} sx={r.off ? offStyle : undefined} />
   // A named step can be used by other trees: mark where it is defined, so they can link to it.
   return s.id ? <Box {...{ [DEF_ATTR]: s.id }} sx={{ width: '100%', scrollMarginTop: 80 }}>{node}</Box> : node
@@ -266,7 +277,7 @@ export function Branches<L>({ r, ctx }: { r: StepResult<L>; ctx: ViewContext<L> 
       <Box sx={{ minWidth }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.5 }, alignItems: 'stretch' }}>
           {r.branches!.map((b, n) => (
-            <Branch key={n} b={inlined(b)} ctx={ctx} />
+            <Branch key={n} b={inlined(b)} reused={inlined(b) !== b} ctx={ctx} />
           ))}
         </Box>
         <StepBox r={r} ctx={ctx} />
@@ -280,13 +291,13 @@ const columnsOf = <L,>(r: StepResult<L>): number => (r.branches ? r.branches.red
 const chainColumns = <L,>(c: ChainResult<L>): number => Math.max(1, ...c.steps.map(columnsOf))
 
 /** One branch of a sum: its own frame, drawn as boxes or a formula, and its arrow into the sum box. */
-function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
+function Branch<L>({ b, reused, ctx }: { b: ChainResult<L>; reused?: boolean; ctx: ViewContext<L> }) {
   const d = display(b, ctx)
   // A branch with no title of its own is just its boxes: no empty frame around them. A titled one is its card. Either
   // is only as tall as its content; a line runs from it down to its value, level with the other branches'.
   return (
     <Box sx={{ flex: chainColumns(b), minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Box sx={{ width: '100%' }}>{b.chain.title ? <ChainCard b={b} ctx={ctx} /> : d.boxes}</Box>
+      <Box sx={{ width: '100%' }}>{b.chain.title ? <ChainCard b={b} ctx={ctx} reused={reused} /> : d.boxes}</Box>
       <Box sx={{ flex: 1, minHeight: 0, width: 2, bgcolor: 'text.secondary' }} />
       <Connector label={ctx.format(b.value, b.unit)} />
     </Box>
@@ -297,7 +308,7 @@ function Branch<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
  * A titled chain as a card: title, description, its boxes (or formula) inside. The same card wherever the chain is
  * drawn: as a branch, or where another calculation uses its value, so a reused calculation looks as if written there.
  */
-function ChainCard<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
+function ChainCard<L>({ b, ctx, reused = false }: { b: ChainResult<L>; ctx: ViewContext<L>; reused?: boolean }) {
   const d = display(b, ctx)
   return (
     <TreeNode
@@ -310,7 +321,7 @@ function ChainCard<L>({ b, ctx }: { b: ChainResult<L>; ctx: ViewContext<L> }) {
       startFormula={d.startFormula}
       displayLabel={d.displayLabel}
       exit
-      startCollapsed={b.chain.id !== undefined && !!ctx.folded?.(b.chain.id)}
+      startCollapsed={startsFolded(ctx.folds, b.chain.id, reused)}
       toggleLabel={ctx.toggleLabel}
       fallback="transparent"
     />
