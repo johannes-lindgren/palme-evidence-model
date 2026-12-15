@@ -395,10 +395,13 @@ describe('two buttons, each on its own', () => {
 
 describe('evidence on/off button', () => {
   const draw = (on: boolean) => renderToStaticMarkup(<OnOffToggle on={on} onChange={() => {}} labels={{ on: 'Count it', off: 'Dismiss it' }} />)
-  it('is green when on and red when off', () => {
+  it('is neutral, on and off alike: never green or red', () => {
     const { palette } = createTheme()
-    expect(draw(true)).toContain(`color:${palette.success.main};`)
-    expect(draw(false)).toContain(`color:${palette.error.main};`)
+    for (const s of [draw(true), draw(false)]) {
+      expect(s).toContain(`color:${palette.text.secondary};`)
+      expect(s).not.toContain(palette.success.main)
+      expect(s).not.toContain(palette.error.main)
+    }
   })
 
   it('is one button, pressed when on, labelled with what a click does', () => {

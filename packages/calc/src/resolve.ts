@@ -120,6 +120,7 @@ function written(e: Expr, label: (l: unknown) => string): Expr {
       case 'tuple':
         return { ...x, items: x.items.map(go) }
       case 'pick':
+      case 'norm':
         return { ...x, of: go(x.of) }
       default:
         return x
@@ -140,7 +141,7 @@ function vectorsIn(e: Expr, into: Map<string, Vector<unknown>>) {
     else if (x.kind === 'sum') x.terms.forEach((t) => walk(t.x))
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
     else if (x.kind === 'tuple') x.items.forEach(walk)
-    else if (x.kind === 'pick') walk(x.of)
+    else if (x.kind === 'pick' || x.kind === 'norm') walk(x.of)
   }
   walk(e)
 }

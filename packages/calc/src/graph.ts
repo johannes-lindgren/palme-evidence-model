@@ -109,6 +109,16 @@ export function opExpr(op: GraphOp, xs: Expr[]): Expr {
   return isVector(op) ? VECTOR_OPERATORS[op].expr(xs) : OPERATORS[op].expr(xs)
 }
 
+/** Whether an input is written out in the formula of the node it goes into, rather than named by a symbol. */
+const writtenOut = (x: GraphResult<unknown>) => !!x.node.op && !x.node.fold && !x.node.symbol
+/** An input's symbol: its own, else a, b, c by its place. */
+const symbolAt = (x: GraphResult<unknown>, n: number) => x.node.symbol ?? String.fromCharCode(97 + n)
+
+/** What a node's formula (graphExpr) names by a symbol, in order: for the list under it. `into`: the node it goes into. */
+export function graphSymbols<L>(r: GraphResult<L>): { symbol: string; input: GraphResult<L>; into: GraphResult<L> }[] {
+  return r.inputs.flatMap((x, n) => (writtenOut(x) ? graphSymbols(x) : [{ symbol: symbolAt(x, n), input: x, into: r }]))
+}
+
 /**
  * A graph node's formula: its operator over its inputs. An input drawn as its own operation beside it (not folded,
  * no symbol of its own) is written out in it, as it is drawn; any other input is a variable with its symbol, title
@@ -116,7 +126,7 @@ export function opExpr(op: GraphOp, xs: Expr[]): Expr {
  */
 export function graphExpr<L>(r: GraphResult<L>): Expr {
   const vars: Expr[] = r.inputs.map((x, n) =>
-    x.node.op && !x.node.fold && !x.node.symbol ? graphExpr(x) : { kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: x.node.symbol ?? String.fromCharCode(97 + n), title: x.node.title },
+    writtenOut(x) ? graphExpr(x) : { kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: symbolAt(x, n), title: x.node.title },
   )
   return opExpr(r.node.op!, vars)
 }

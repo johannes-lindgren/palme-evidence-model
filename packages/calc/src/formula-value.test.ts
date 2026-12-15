@@ -33,6 +33,7 @@ function valueOf(e: Expr, each?: number): number {
       return normal(go(e.x), go(e.centre), go(e.sd), e.density ? 'density' : 'fit')
     case 'tuple':
     case 'pick':
+    case 'norm':
       return NaN
     case 'avg': {
       const points = averagePoints(e.of.vector as Vector<unknown>)

@@ -29,6 +29,9 @@ export interface Operator {
   identity: (place: number) => number | undefined
 }
 
+/** Normalising by its name; its formula says how, x / ‖x‖₁. */
+const NORMALIZE = '\\mathrm{normalize}'
+
 export const OPERATORS: Record<Combine, Operator> = {
   sum: {
     takes: (n) => n >= 1,
@@ -59,7 +62,7 @@ export const OPERATORS: Record<Combine, Operator> = {
       return xs[0] === 0 ? 0 : xs[0] / all
     },
     expr: (xs) => ({ kind: 'frac', num: [xs[0]], den: [{ kind: 'sum', terms: xs.map((x) => ({ x })) }] }),
-    sign: 'x / \\lVert x \\rVert_1',
+    sign: NORMALIZE,
     // The first's part of them all changes with any of them: no input leaves it as it is.
     identity: () => undefined,
   },
@@ -111,9 +114,8 @@ export const VECTOR_OPERATORS: Record<VectorOp, VectorOperator> = {
       const total = all.reduce((a, x) => a + x.value, 0)
       return all.map((x) => ({ key: x.key, value: x.value === 0 ? 0 : x.value / total }))
     },
-    // A vector input's value is the sum of its entries, so the sum of the inputs is ‖x‖₁.
-    expr: (xs) => ({ kind: 'frac', num: [tuple(xs)], den: [{ kind: 'sum', terms: xs.map((x) => ({ x })) }] }),
-    sign: 'x / \\lVert x \\rVert_1',
+    expr: (xs) => ({ kind: 'frac', num: [tuple(xs)], den: [{ kind: 'norm', of: tuple(xs) }] }),
+    sign: NORMALIZE,
     identity: () => undefined,
   },
   select: {

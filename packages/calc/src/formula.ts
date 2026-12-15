@@ -37,6 +37,8 @@ export type Expr =
   | { kind: 'tuple'; items: Expr[] }
   /** One entry picked out of a vector, xᵢ. */
   | { kind: 'pick'; of: Expr }
+  /** A vector's 1-norm, the sum of its entries: ‖x‖₁. */
+  | { kind: 'norm'; of: Expr }
 
 /** A variable of a formula: an input, or another tree's result. */
 export type Var = Extract<Expr, { kind: 'var' }>
@@ -167,7 +169,7 @@ function tidy(e: Expr): Expr {
   if (e.kind === 'normal') return { ...e, x: tidy(e.x), centre: tidy(e.centre), sd: tidy(e.sd) }
   if (e.kind === 'minmax') return { ...e, a: tidy(e.a), b: tidy(e.b) }
   if (e.kind === 'tuple') return { ...e, items: e.items.map(tidy) }
-  if (e.kind === 'pick') return { ...e, of: tidy(e.of) }
+  if (e.kind === 'pick' || e.kind === 'norm') return { ...e, of: tidy(e.of) }
   return e
 }
 
@@ -192,7 +194,7 @@ export function variablesOf(e: Expr): Var[] {
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
     else if (x.kind === 'tuple') x.items.forEach(walk)
-    else if (x.kind === 'pick') walk(x.of)
+    else if (x.kind === 'pick' || x.kind === 'norm') walk(x.of)
   }
   walk(e)
   return out
@@ -268,6 +270,8 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return `\\${x.fn}\\left(${go(x.a)},\\ ${go(x.b)}\\right)`
       case 'tuple':
         return paren(x.items.map(go).join(',\\ '))
+      case 'norm':
+        return `\\lVert ${go(x.of)} \\rVert_1`
       case 'pick':
         return `{${power(x.of)}}_{i}`
     }

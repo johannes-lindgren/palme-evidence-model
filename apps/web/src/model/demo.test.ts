@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateGraph } from '@repo/calc'
+import { evaluateGraph, graphExpr, graphSymbols, variablesOf } from '@repo/calc'
 import { DEMO, demoGraph, demoProbabilities, type DemoWords } from './demo'
 
 const w: DemoWords = {
@@ -39,5 +39,10 @@ describe('demo model', () => {
     const [weight, others] = demoGraph('a', w).inputs![0].inputs!
     expect(weight.inputs!.map((x) => x.symbol)).toEqual(['p', 'F'])
     expect(others.symbol).toBe('W')
+  })
+  it('lists under the formula exactly the symbols written in it', () => {
+    const bayes = evaluateGraph(demoGraph('a', w)).inputs[0]
+    expect(graphSymbols(bayes).map((x) => x.symbol)).toEqual(['p', 'F', 'W'])
+    expect(variablesOf(graphExpr(bayes)).map((v) => v.symbol)).toEqual(['p', 'F', 'W'])
   })
 })

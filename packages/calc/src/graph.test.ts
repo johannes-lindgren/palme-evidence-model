@@ -268,7 +268,7 @@ describe('vectors: Bayes over every case at once', () => {
 
   it('their formulas: side by side, normalised, picked', () => {
     expect(opLatex('vector', ['a', 'W'])).toBe('\\left(a,\\ W\\right)')
-    expect(opLatex('normalise', ['a', 'W'])).toBe('\\frac{\\left(a,\\ W\\right)}{a + W}')
+    expect(opLatex('normalise', ['a', 'W'])).toBe('\\frac{\\left(a,\\ W\\right)}{\\lVert \\left(a,\\ W\\right) \\rVert_1}')
     expect(opLatex('select', ['x'])).toBe('{x}_{i}')
   })
 })
