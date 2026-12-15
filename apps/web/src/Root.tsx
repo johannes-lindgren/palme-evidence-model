@@ -25,6 +25,8 @@ export default function Root() {
           // Near-black (near-white in dark mode): a sober, report-like look. Links stay a muted ink blue, so they still read as links.
           primary: dark ? { main: '#ececec', contrastText: '#121212' } : { main: '#1f1f1f', contrastText: '#ffffff' },
           secondary: dark ? { main: '#9fb6da' } : { main: '#2c4a78' },
+          // A little darker than MUI's own red.
+          error: dark ? { main: '#e53935' } : { main: '#b71c1c' },
         },
         components: {
           MuiLink: { defaultProps: { color: 'secondary' } },
