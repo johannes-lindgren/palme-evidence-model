@@ -31,16 +31,17 @@ import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
 import { useScenarios } from './useScenarios'
-import ModelOverview from './components/ModelOverview'
+import ModelOverview, { SimpleModel } from './components/ModelOverview'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
-import { ISSUES_URL, REPO_URL } from './links'
+import { ISSUES_URL } from './links'
 import { TEXT_COLUMN } from './layout'
-import TrustResults from './components/TrustResults'
+import ArticleBlocks from './components/ArticleBlocks'
+import type { StartSectionId } from './startText'
 import EvidenceSection from './components/EvidenceSection'
 
 /**
@@ -170,6 +171,26 @@ export default function App() {
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
   const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} fits={scenarios.fits} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} values={scenarios.values} off={scenarios.off} />
 
+  // The start page's text, section by section, each in its own section; the slots are the boxes, the demo and the
+  // headline chart and table.
+  const startSections = (ids?: StartSectionId[]) =>
+    ui.start
+      .filter((sec) => !ids || ids.includes(sec.id))
+      .map((sec) => (
+        <Box key={sec.id} sx={{ mb: 3 }}>
+          <Section title={sec.title} article>
+            <ArticleBlocks
+              blocks={sec.blocks}
+              slots={{
+                simple: <SimpleModel />,
+                demo: <ModelOverview />,
+                doubt: <ReasonableDoubt model={model} result={full} off={off} onPick={(t) => (SUSPECTS.includes(t) ? openTab(t) : undefined)} />,
+              }}
+            />
+          </Section>
+        </Box>
+      ))
+
   return (
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
@@ -234,61 +255,16 @@ export default function App() {
             <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
               ← {ui.backToModel}
             </Button>
-            {/* How it works: one box of inputs, the model, the probability of each case. */}
-            <Section title={ui.overview.title} article>
-              <ModelOverview onAllEvidence={() => setView('evidence')} />
-            </Section>
+            {/* How it works: the start page's sections on the model and the evidence, the same text and boxes. */}
+            {startSections(['model', 'evidence'])}
           </Container>
         )}
 
         {view === 'model' && (
           <>
             <Container maxWidth="xl" sx={{ pt: 3 }}>
-              {/* What it is about, first: the murder and what the page does. Then straight to the suspects. */}
-              <Box sx={{ mb: 3 }}>
-                <Section title={ui.aboutTitle} article>
-                  <Stack spacing={1.5} sx={TEXT_COLUMN}>
-                    <Typography variant="body2">
-                      {ui.about.murder} {ui.about.purpose}
-                    </Typography>
-                    <Typography variant="body2">{ui.about.interactive}</Typography>
-                    <Typography variant="body2">{ui.aboutText}</Typography>
-                    <Typography variant="body2">
-                      {ui.aboutCheck}{' '}
-                      <Link href={REPO_URL} target="_blank" rel="noreferrer">
-                        {ui.aboutCode}
-                      </Link>
-                      {ui.aboutSuggest}{' '}
-                      {ISSUES_URL ? (
-                        <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
-                          {ui.aboutIssues}
-                        </Link>
-                      ) : (
-                        ui.aboutIssues
-                      )}
-                      .
-                    </Typography>
-                  </Stack>
-                </Section>
-              </Box>
-              {/* How the model works, before its results. */}
-              <Box sx={{ mb: 3 }}>
-                <Section title={ui.overview.title} article>
-                  <ModelOverview onAllEvidence={() => setView('evidence')} />
-                </Section>
-              </Box>
-              {/* What the results are worth, in a section of its own before them. */}
-              <Box sx={{ mb: 3 }}>
-                <Section title={ui.trust.title} article>
-                  <TrustResults />
-                </Section>
-              </Box>
-              {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
-              <Box sx={{ mb: 3 }}>
-                <Section title={ui.doubt.section} subtitle={ui.doubt.title} article>
-                  <ReasonableDoubt model={model} result={full} off={off} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
-                </Section>
-              </Box>
+              {/* The start page's text up to the suspects, section by section, with the boxes, the demo and the headline chart in place. */}
+              {startSections()}
               {/* A heading above the tabs; only the tab bar below it sticks. */}
               {/* Same look as the section titles above. */}
               <Typography variant="h2" sx={{ mt: 3, mb: 1 }}>

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Box, Link, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { evaluateGraph } from '@repo/calc'
 import { Connector, ControlsLegend, FormulaSample, graphNode, GraphOpChip, InputsSample, NestRoot, NodeTree, SwitchSample, useGraphFolds, type GraphViewContext } from '@repo/calc-view'
 import { useI18n } from '../i18n'
@@ -45,7 +45,7 @@ function DemoTable({ rows }: { rows: Row[] }) {
  * The model is a small made-up demo (suspects A and B, model/demo.ts), built as the same kind of graph as a
  * suspect's tree and drawn by the same boxes; it is not the real model.
  */
-export default function ModelOverview({ onAllEvidence }: { /** Opens the page with every piece of evidence. */ onAllEvidence?: () => void } = {}) {
+export default function ModelOverview() {
   const { f, ui } = useI18n()
   const o = ui.overview
   const d = o.demo
@@ -107,36 +107,8 @@ export default function ModelOverview({ onAllEvidence }: { /** Opens the page wi
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, ...TEXT_COLUMN }}>
-        {o.intro}
-      </Typography>
-      {/* The whole model at a glance, in the same boxes as the demo below: parameters in, the model, the result out. */}
-      <Box sx={{ mb: 3 }}>
-      <NestRoot>
-        <Box data-overview-simple sx={{ maxWidth: 420, mx: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          {o.simple.map(([title, description], i) => (
-            <Fragment key={i}>
-              {i > 0 && <Connector />}
-              <NodeTree root={{ key: `simple/${i}`, card: { value: true, title, description }, inputs: [], folds: false, startOpen: true }} />
-            </Fragment>
-          ))}
-        </Box>
-      </NestRoot>
-      </Box>
-      {/* Bayes' rule in plain words, then a short word on trying it, the key to the controls, and the demo itself. */}
+      {/* The key to the controls, then the demo itself. */}
       <Box sx={{ mb: 2, ...TEXT_COLUMN }}>
-        <Typography variant="h4" component="h3" sx={{ mb: 1 }}>
-          {o.bayes.title}
-        </Typography>
-        <Typography variant="body2" sx={{ mb: 3 }}>
-          {o.bayes.text}
-        </Typography>
-        <Typography variant="h4" component="h3" sx={{ mb: 1 }}>
-          {o.use.title}
-        </Typography>
-        <Typography variant="body2" sx={{ mb: 2 }}>
-          {o.use.text}
-        </Typography>
         {/* Each control drawn as on the boxes, with what it does. */}
         <ControlsLegend
           title={o.marksTitle}
@@ -182,24 +154,23 @@ export default function ModelOverview({ onAllEvidence }: { /** Opens the page wi
       </NestRoot>
       </ParamsEditContext>
       </EvidenceSwitchContext.Provider>
-      {/* Last part of the model: what it takes for a piece of evidence to be counted. */}
-      <Box sx={{ mt: 3, ...TEXT_COLUMN }}>
-        <Typography variant="h4" component="h3" sx={{ mb: 1 }}>
-          {o.evidence.title}
-        </Typography>
-        <Typography variant="body2">
-          {o.evidence.text}
-          {onAllEvidence && (
-            <>
-              {' '}
-              <Link component="button" type="button" variant="body2" onClick={onAllEvidence} sx={{ verticalAlign: 'baseline' }}>
-                {o.evidence.seeAll}
-              </Link>
-              .
-            </>
-          )}
-        </Typography>
-      </Box>
     </Box>
+  )
+}
+
+/** The whole model at a glance, in the same boxes as the demo: parameters in, the model, the result out. */
+export function SimpleModel() {
+  const { ui } = useI18n()
+  return (
+    <NestRoot>
+      <Box data-overview-simple sx={{ maxWidth: 420, mx: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        {ui.overview.simple.map(([title, description], i) => (
+          <Fragment key={i}>
+            {i > 0 && <Connector />}
+            <NodeTree root={{ key: `simple/${i}`, card: { value: true, title, description }, inputs: [], folds: false, startOpen: true }} />
+          </Fragment>
+        ))}
+      </Box>
+    </NestRoot>
   )
 }

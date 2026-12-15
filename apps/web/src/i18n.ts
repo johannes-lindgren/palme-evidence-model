@@ -5,6 +5,7 @@ import type { Rating } from './model/profiles'
 import { makeFormat, type Format } from '@repo/format'
 import { countedShareLatex, opLatex } from '@repo/calc'
 import { GRAPH_OP_SIGN } from '@repo/calc-view'
+import { START_EN, START_SV } from './startText'
 
 /** A count read as one thing: exactly 1. */
 const one = (n: string) => n === '1'
@@ -122,8 +123,6 @@ const en = {
   othersNote: (who: string) => `W: every other case’s starting probability times its evidence factor (against ${who}), one line per case.`,
   overview: {
     title: 'How the model works',
-    intro:
-      'The model is one calculation. Numbers go in at the top and the probability of every case comes out at the bottom.',
     inputs: 'Parameters',
     inputsText:
       'The input to the model: numbers, each with where it comes from (counts, rates and estimates). A scenario sets their values, and you can change any of them where it is used.',
@@ -133,23 +132,10 @@ const en = {
     output: 'Probability of each case',
     outputText: 'Here, for the demo. The real results are on the start page.',
     simple: [
-      ['Parameters', 'Facts about the world and the evidence: counts, shares and what the witnesses saw.'],
-      ['The model', 'A statistical model: the known relationships between the parameters, worked out step by step.'],
-      ['The result', 'How likely each hypothesis is: here, the probability that a suspect is guilty.'],
+      ['Parameters', 'Quantified facts about the world, such as population sizes and sample sizes.'],
+      ['Model', 'Known relationships between the parameters, connected by mathematical operators.'],
+      ['The result', 'The likelihood of a hypothesis in the model.'],
     ] as [string, string][],
-    evidence: {
-      title: 'When a piece of evidence is counted',
-      text: 'A piece of evidence is counted when it can be given a defensible number: how much more likely it is if the suspect did it than if someone else did. That number rests on a source, or is marked as a guess so that it can be checked and improved. Each piece is counted once, so evidence that overlaps with something already counted, such as the starting probability, is not counted again. The same rules apply to every suspect, whether the evidence points towards them or away from them. Evidence that does not meet these yet is still listed, but has no effect on the result.',
-      seeAll: 'See all the evidence',
-    },
-    bayes: {
-      title: 'How the Bayesian model works',
-      text: 'The model starts with how likely each person is to have done it before any evidence is looked at: one person among everyone who could have done it. Each piece of evidence then makes a suspect more or less likely, by how much more likely that evidence is if the suspect did it than if someone else did. Last, the numbers are normalised, so that the probabilities of all the cases, everyone else included, add up to 100%. This is Bayes’ rule. The demo below shows it with two made-up suspects, A and B; its numbers are not the model’s own.',
-    },
-    use: {
-      title: 'Try it yourself',
-      text: 'The demo is interactive, just like the real model in each suspect’s tab.',
-    },
     marksTitle: 'The controls',
     marks: {
       pencil: 'Opens the numbers a box depends on, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
@@ -192,12 +178,6 @@ const en = {
     everyone: 'everyone',
   },
   trust: {
-    title: 'Can I trust the results?',
-    text: [
-      'Naturally, take the results of a model like this with a grain of salt. The results are probabilities, not verdicts: they say how likely each scenario is, not what happened. Even if the model and every parameter were exactly right, something improbable _can_ still happen.',
-      'Yet a court does much the same thing, only informally. The prosecutor builds up a story, and each juror weighs it in their head. You can think of the mind as a probability model of its own, built in layers, much like the one in this app. The difference is that the jurors’ models are not shared or written down, they may differ from one juror to the next, and there is no way to check that they were right.',
-      'A model that is written down, where anyone can check every number and every step, can therefore prove something. It cannot prove that a scenario happened; nothing can. But it can prove that a scenario is likely, given the evidence and the numbers put into it, and that can carry a lot of weight.',
-    ],
   },
   frame: {
     inputs: 'Parameters',
@@ -228,24 +208,19 @@ const en = {
   factsTitle: 'Shared calculations',
   openQuestionsTitle: 'Open questions',
   doubt: {
-    section: 'Results',
-    title: 'Should anyone have been convicted?',
-    lead: 'No court puts a number on "beyond reasonable doubt". These are the numbers people have given it, set against how likely the model finds it that each suspect fired the shot, alone or in a plot. Whether he acted alone or was hired does not change whether he is guilty of murder. The scale is logarithmic on both sides of 50%: each big step is ten times less doubt above 50%, and ten times less likely below it. Long empty stretches are cut out, marked //.',
+    title: 'Would Someone Have Been Convicted?',
+    chartCaption: 'The scale is logarithmic on both sides of 50%: each big step is ten times less doubt above 50%, and ten times less likely below it. Long empty stretches are cut out, marked //.',
+    tableLead: 'The table below presents which suspects should be convicted based on those standards.',
+    tableCaption: '✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not.',
     doubtOf: (n: string) => `1 in ${n} doubt`,
     oneIn: (n: string) => `1 in ${n}`,
-    doubtOneIn: (n: string) => `doubt 1 in ${n}`,
-    lessLikely: '← ever less likely it was him',
-    onlyOne: 'At most one suspect can reach any of these standards: the probabilities of all suspects add up to at most 100%, and every standard is above 50%.',
-    doubtItWasNot: 'sure it was him, and the doubt left →',
-    tableTitle: 'Who would convict on this probability alone?',
-    tableLead:
-      'The standards of proof are what jurors and judges said in surveys, or a "better n guilty go free" saying. ✓ the probability it was him reaches that standard, ≈ it is on the line, ✗ it does not. A real court weighs more than one number.',
+    lessLikely: 'less likely',
+    doubtItWasNot: 'higher certainty',
     verdict: { yes: 'Clears the bar', on: 'On the line', no: 'Does not clear the bar' },
     notes: [
       'Surveys: US judges were asked three times. [Simon & Mahan 1971](simonMahan) got 89% on average, but the answers split into roughly equal groups at 100%, 90–95% and 80%. McCauliff 1982 got 90.3% (195 federal judges) and [Hansberry et al. 2016](judicature) 90.1% (124 judges). The jurors’ 79% is also from Simon & Mahan.',
       'Sayings: [Blackstone’s](blackstone) “better that ten guilty persons escape, than that one innocent suffer” is read as 10 out of 11, or 91% sure. [Hale, Fortescue, Franklin and Maimonides](ratio) are read the same way, each with his own number. Reading a saying as a number is itself disputed.',
       'Courts: neither Swedish nor US courts give a number. The Swedish Supreme Court sets out the standard in [NJA 2009 s. 447](nja), the US Supreme Court in [Victor v. Nebraska (1994)](victor).',
-      'No court decides on one number alone.',
     ],
   },
   openQ: {
@@ -264,20 +239,9 @@ const en = {
     notCountedNote: 'These have no effect on the result until someone can put numbers on them: how much more likely each is if the person did it than if someone with an illegal .357 did.',
     numbersByStatus: { needed: 'Numbers with no source yet', check: 'Numbers that need checking', guess: 'Numbers that are guesses' } as Record<string, string>,
   },
-  about: {
-    murder: 'On 28 February 1986, at 23:21, Prime Minister Olof Palme was shot dead on Sveavägen in Stockholm, walking home from the cinema with his wife Lisbeth. The killer fired two shots and ran. The bullets came from a .357 Magnum revolver; the gun has never been found. In 2020 the prosecutor closed the case and named Stig Engström, who had died in 2000, so no court has tried it.',
-    purpose: 'This work attempts to compute the probability that each suspect committed the murder.',
-    interactive:
-      'The model is interactive. Change any number where it is used, switch a piece of evidence on or off, and unfold a card to see how its number is worked out, as boxes or as one formula. Your changes are kept in this browser as your own scenario ("Custom 1"), and the scenarios that come with the model stay as they are.',
-  },
-  aboutTitle: 'About this work',
   suspectsTitle: 'The suspects',
-  aboutText:
-    'The aim is to put numbers where there has been wild speculation, and to give some vindication to people wrongly pointed out as the murderer. Evidence that cannot yet be given a defensible number is listed under each suspect and left out of the calculation.',
-  aboutCheck:
-    'The model was built with help from AI, but with the author in control of the work at every step; it is not a quick answer from a chatbot. The numbers rest on sources chosen with care, yet some of them can still be improved, and better numbers would give a better answer. If you see a number differently, change it in the app and the probabilities are worked out again. Criticism is welcome, and anyone with a head for maths is invited to check the model. Everything is done in good faith, and the',
-  aboutCode: 'source code is open',
-  aboutSuggest: ', so anyone can check, challenge and improve it. Suggest improvements in the',
+  /** The start page's text up to the suspects, section by section. */
+  start: START_EN,
   aboutIssues: 'issues on GitHub',
   factsNote: 'These calculations are used in the probability calculation for each suspect.',
   backToModel: 'Back to the suspects',
@@ -446,8 +410,6 @@ const sv: Ui = {
   othersNote: (who: string) => `W: varje annat falls startsannolikhet gånger dess bevisfaktor (mot ${who}), en rad per fall.`,
   overview: {
     title: 'Så fungerar modellen',
-    intro:
-      'Modellen är en enda beräkning. Siffror går in överst och sannolikheten för varje fall kommer ut nederst.',
     inputs: 'Parametrar',
     inputsText:
       'Indata till modellen: siffror, var och en med sin källa (antal, andelar och uppskattningar). Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
@@ -457,23 +419,10 @@ const sv: Ui = {
     output: 'Sannolikheten för varje fall',
     outputText: 'Här för demot. De riktiga resultaten finns på startsidan.',
     simple: [
-      ['Parametrar', 'Fakta om världen och bevisen: antal, andelar och vad vittnena såg.'],
-      ['Modellen', 'En statistisk modell: de kända sambanden mellan parametrarna, uträknade steg för steg.'],
-      ['Resultatet', 'Hur trolig varje hypotes är: här, sannolikheten att en misstänkt är skyldig.'],
+      ['Parametrar', 'Kvantifierade fakta om världen, som befolkningsstorlekar och urvalsstorlekar.'],
+      ['Modell', 'Kända samband mellan parametrarna, sammankopplade med matematiska operatorer.'],
+      ['Resultatet', 'Sannolikheten för en hypotes i modellen.'],
     ],
-    evidence: {
-      title: 'När ett bevis räknas',
-      text: 'Ett bevis räknas när det kan ges en försvarbar siffra: hur mycket troligare det är om den misstänkte gjorde det än om någon annan gjorde det. Siffran vilar på en källa, eller är markerad som en gissning så att den kan granskas och förbättras. Varje bevis räknas en gång, så bevis som överlappar något som redan räknats, till exempel sannolikheten före bevisen, räknas inte igen. Samma regler gäller för alla misstänkta, oavsett om beviset talar för eller emot dem. Bevis som ännu inte uppfyller dem listas ändå, men påverkar inte resultatet.',
-      seeAll: 'Se alla bevis',
-    },
-    bayes: {
-      title: 'Så fungerar den bayesianska modellen',
-      text: 'Modellen börjar med hur troligt det är att varje person gjorde det innan några bevis har vägts in: en person bland alla som kunde ha gjort det. Varje bevis gör sedan en misstänkt mer eller mindre trolig, med hur mycket troligare beviset är om den misstänkte gjorde det än om någon annan gjorde det. Sist normaliseras siffrorna, så att sannolikheterna för alla fall, alla andra inräknade, blir 100 % tillsammans. Det är Bayes sats. Demot nedan visar det med två påhittade misstänkta, A och B; siffrorna är inte modellens egna.',
-    },
-    use: {
-      title: 'Prova själv',
-      text: 'Demot är interaktivt, precis som den riktiga modellen i varje misstänkts flik.',
-    },
     marksTitle: 'Kontrollerna',
     marks: {
       pencil: 'Öppnar siffrorna som en ruta beror på, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
@@ -516,12 +465,6 @@ const sv: Ui = {
     everyone: 'alla',
   },
   trust: {
-    title: 'Kan jag lita på resultaten?',
-    text: [
-      'Naturligtvis ska resultaten från en sådan här modell tas med en nypa salt. Resultaten är sannolikheter, inte domar: de säger hur troligt varje händelseförlopp är, inte vad som hände. Även om modellen och varje parameter vore helt rätt _kan_ något osannolikt ändå hända.',
-      'Men en domstol gör ungefär samma sak, bara informellt. Åklagaren bygger upp ett händelseförlopp, och varje nämndeman eller domare väger det i huvudet. Man kan se tänkandet som en egen sannolikhetsmodell i flera lager, ungefär som den i den här appen. Skillnaden är att deras modeller inte delas eller skrivs ned, att de kan skilja sig mellan personerna, och att det inte går att kontrollera att de var rätt.',
-      'En modell som är nedskriven, där vem som helst kan granska varje siffra och varje steg, kan därför bevisa något. Den kan inte bevisa att ett händelseförlopp inträffade; det kan ingenting. Men den kan bevisa att ett händelseförlopp är troligt, givet bevisen och siffrorna som stoppats in, och det kan väga mycket tungt.',
-    ],
   },
   frame: {
     inputs: 'Parametrar',
@@ -551,24 +494,19 @@ const sv: Ui = {
   attacks: (n: string) => (one(n) ? `${n} attack` : `${n} attacker`),
   openQuestionsTitle: 'Öppna frågor',
   doubt: {
-    section: 'Resultat',
-    title: 'Borde någon ha dömts?',
-    lead: 'Ingen domstol sätter en siffra på "utom rimligt tvivel". Här är siffrorna som andra har gett det, jämförda med hur troligt modellen tycker att det är att varje misstänkt sköt, ensam eller i en konspiration. Om han var ensam eller anlitad ändrar inte om han är skyldig till mord. Skalan är logaritmisk på båda sidor om 50 %: varje stort steg är tio gånger mindre tvivel över 50 %, och tio gånger mindre troligt under. Långa tomma sträckor är bortklippta, markerade //.',
+    title: 'Skulle någon ha dömts?',
+    chartCaption: 'Skalan är logaritmisk på båda sidor om 50 %: varje stort steg är tio gånger mindre tvivel över 50 %, och tio gånger mindre troligt under. Långa tomma sträckor är bortklippta, markerade //.',
+    tableLead: 'Tabellen nedan visar vilka misstänkta som borde dömas utifrån de kraven.',
+    tableCaption: '✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte.',
     doubtOf: (n: string) => `1 på ${n} tvivel`,
     oneIn: (n: string) => `1 på ${n}`,
-    doubtOneIn: (n: string) => `tvivel 1 på ${n}`,
-    lessLikely: '← allt mindre troligt att det var han',
-    onlyOne: 'Högst en misstänkt kan nå upp till något av kraven: sannolikheterna för alla misstänkta blir tillsammans högst 100 %, och varje krav ligger över 50 %.',
-    doubtItWasNot: 'säker på att det var han, och tvivlet som återstår →',
-    tableTitle: 'Vem skulle döma på bara den här sannolikheten?',
-    tableLead:
-      'Beviskraven är vad jurymedlemmar och domare har svarat i enkäter, eller ett "hellre n skyldiga fria"-talesätt. ✓ sannolikheten att det var han når upp till kravet, ≈ den är på gränsen, ✗ den gör det inte. En riktig domstol väger in mer än en siffra.',
+    lessLikely: 'mindre troligt',
+    doubtItWasNot: 'högre säkerhet',
     verdict: { yes: 'Når upp till ribban', on: 'På gränsen', no: 'Når inte upp till ribban' },
     notes: [
       'Enkäter: amerikanska domare har tillfrågats tre gånger. [Simon & Mahan 1971](simonMahan) fick 89 % i snitt, men svaren delade sig i ungefär lika stora grupper vid 100 %, 90–95 % och 80 %. McCauliff 1982 fick 90,3 % (195 federala domare) och [Hansberry m.fl. 2016](judicature) 90,1 % (124 domare). Jurymedlemmarnas 79 % kommer också från Simon & Mahan.',
       'Talesätt: [Blackstones](blackstone) ”hellre att tio skyldiga går fria än att en oskyldig lider” läses som 10 av 11, alltså 91 % säker. [Hale, Fortescue, Franklin och Maimonides](ratio) läses på samma sätt, var och en med sin siffra. Att läsa ett talesätt som en siffra är i sig omstritt.',
       'Domstolar: varken svenska eller amerikanska domstolar anger en siffra. Högsta domstolen beskriver beviskravet i [NJA 2009 s. 447](nja), USA:s högsta domstol i [Victor v. Nebraska (1994)](victor).',
-      'Ingen domstol dömer på en enda siffra.',
     ],
   },
   openQ: {
@@ -636,20 +574,8 @@ const sv: Ui = {
   notCountedNote: 'Räknas inte än. Det har ingen effekt tills det finns siffror.',
   evidence: 'Bevis',
   otherEvidence: 'Övriga bevis',
-  about: {
-    murder: 'Den 28 februari 1986, klockan 23.21, sköts statsminister Olof Palme till döds på Sveavägen i Stockholm, på väg hem från bion med sin fru Lisbeth. Gärningsmannen sköt två skott och sprang. Kulorna kom från en .357 Magnum-revolver; vapnet har aldrig hittats. År 2020 lade åklagaren ned utredningen och pekade ut Stig Engström, som hade dött år 2000, så ingen domstol har prövat det.',
-    purpose: 'Arbetet försöker räkna ut sannolikheten att var och en av de misstänkta begick mordet.',
-    interactive:
-      'Modellen är interaktiv. Ändra vilken siffra som helst där den används, slå av eller på ett bevis, och fäll ut ett kort för att se hur dess siffra räknas fram, som rutor eller som en formel. Dina ändringar sparas i den här webbläsaren som ett eget scenario (”Eget 1”), och scenarierna som följer med modellen förblir som de är.',
-  },
-  aboutTitle: 'Om arbetet',
   suspectsTitle: 'De misstänkta',
-  aboutText:
-    'Syftet är att sätta siffror där det har spekulerats vilt, och att ge upprättelse åt dem som felaktigt pekats ut som mördaren. Bevis som ännu inte kan ges en försvarbar siffra listas under varje misstänkt och räknas inte in.',
-  aboutCheck:
-    'Modellen är byggd med hjälp av AI, men med upphovspersonen i kontroll över arbetet i varje steg; det är inte ett snabbt svar från en chattbot. Siffrorna vilar på källor som valts med omsorg, men en del av dem kan fortfarande förbättras, och bättre siffror skulle ge ett bättre svar. Ser du en siffra annorlunda, ändra den i appen så räknas sannolikheterna ut på nytt. Kritik är välkommen, och den som kan matematik är välkommen att granska modellen. Allt är gjort i god tro, och',
-  aboutCode: 'källkoden är öppen',
-  aboutSuggest: ', så att vem som helst kan granska, ifrågasätta och förbättra den. Föreslå förbättringar i',
+  start: START_SV,
   aboutIssues: 'ärendena (issues) på GitHub',
   value: 'Värde',
   unit: 'Enhet',
