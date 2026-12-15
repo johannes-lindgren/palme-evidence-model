@@ -95,11 +95,11 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
   // small ticks at 2–9 within each step.
   // Above 50% the "1 in" counts the doubt left, below it the chance, so the two read differently.
   // Below 50% the wide chart labels every other step only (sparse), so the labels fit on one row.
-  type Tick = { l: number; top?: string; bottom?: string; low?: boolean; sparse?: boolean }
+  type Tick = { l: number; top?: string; sparse?: boolean }
   const ticks: Tick[] = [{ l: 0, top: f.chance(0.5) }]
   for (let k = 1; k <= hi; k++) {
     const d = 10 ** -k
-    ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d), bottom: ui.doubt.doubtOneIn(f.times(1 / d)), low: k % 2 === 0 })
+    ticks.push({ l: pos(1 - d, d), top: f.chance(1 - d) })
   }
   for (let k = 1; k <= -lo; k++) {
     const p = 10 ** -k
@@ -286,11 +286,6 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
                   {tk.top}
                 </text>
               )}
-              {tk.bottom && (
-                <text x={AX - 12} y={y + (tk.top ? 17 : 4)} fontSize={10} fill={muted} textAnchor="end">
-                  {tk.bottom}
-                </text>
-              )}
             </g>
           )
         })}
@@ -301,9 +296,6 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, ...TEXT_COLUMN }}>
-        {ui.doubt.lead}
-      </Typography>
       {phone ? upright() : <Box sx={{ overflowX: 'auto', '& > *': { mx: 'auto' } }}>
         <Box component="svg" viewBox={`0 0 ${W} ${H}`} sx={{ width: '100%', minWidth: 720, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
           {/* The bars to clear: dashed, from their label down to the scale. */}
@@ -349,6 +341,10 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
             .map((l, i) => (
               <line key={i} x1={xOf(l)} x2={xOf(l)} y1={axis} y2={axis + 4} stroke={muted} />
             ))}
+          {/* Each suspect's pointer, from his dot down to his name; drawn first, so the scale's labels sit on top with a halo. */}
+          {placed.map((s) => (
+            <line key={s.id} x1={s.x} x2={s.x} y1={axis + 10} y2={axis + 100 + s.row * 42 - 15} stroke={ink} strokeWidth={1.5} />
+          ))}
           {shownTicks.map((tk) => {
             const x = xOf(tk.l)
             const anchor = x < PAD + 40 ? 'start' : 'middle'
@@ -356,23 +352,20 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
               <g key={tk.l}>
                 <line x1={x} x2={x} y1={axis} y2={axis + 7} stroke={ink} />
                 {tk.top && !tk.sparse && (
-                  <text x={x} y={axis + 22} fontSize={12} fill={ink} textAnchor={anchor}>
+                  <text x={x} y={axis + 22} fontSize={12} fill={ink} textAnchor={anchor} stroke={theme.palette.background.paper} strokeWidth={4} paintOrder="stroke">
                     {tk.top}
-                  </text>
-                )}
-                {tk.bottom && (
-                  <text x={x} y={axis + (tk.low ? 48 : 36)} fontSize={10} fill={muted} textAnchor={anchor}>
-                    {tk.bottom}
                   </text>
                 )}
               </g>
             )
           })}
-          {/* What the scale counts, both ways. */}
-          <text x={PAD} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic">
+          {/* What the scale counts, both ways: arrowheads on the scale's ends, each with its word above. */}
+          <polygon points={`${PAD - 9},${axis} ${PAD + 1},${axis - 5} ${PAD + 1},${axis + 5}`} fill={ink} />
+          <polygon points={`${xEnd + 9},${axis} ${xEnd - 1},${axis - 5} ${xEnd - 1},${axis + 5}`} fill={ink} />
+          <text x={PAD - 9} y={axis - 12} fontSize={12} fill={ink} fontStyle="italic" stroke={theme.palette.background.paper} strokeWidth={4} paintOrder="stroke">
             {ui.doubt.lessLikely}
           </text>
-          <text x={xEnd} y={axis + 66} fontSize={11} fill={muted} fontStyle="italic" textAnchor="end">
+          <text x={xEnd + 9} y={axis - 12} fontSize={12} fill={ink} fontStyle="italic" textAnchor="end" stroke={theme.palette.background.paper} strokeWidth={4} paintOrder="stroke">
             {ui.doubt.doubtItWasNot}
           </text>
           {/* The suspects: solid, below the scale. */}
@@ -384,7 +377,6 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
             return (
               <g key={s.id}>
                 <circle cx={x} cy={axis} r={8} fill={theme.palette.primary.main} stroke={theme.palette.background.paper} strokeWidth={2} />
-                <line x1={x} x2={x} y1={axis + 72} y2={y - 15} stroke={ink} strokeWidth={1.5} />
                 <text x={x} y={y} fontSize={15} fontWeight={700} fill={ink} textAnchor={anchor}>
                   {s.name}
                 </text>
@@ -396,11 +388,12 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
           })}
         </Box>
       </Box>}
-      {/* Every suspect against every bar. */}
-      <Typography variant="h4" component="h3" sx={{ mt: 3, ...TEXT_COLUMN }}>
-        {ui.doubt.tableTitle}
+      {/* How to read the chart, under it. */}
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1, ...TEXT_COLUMN }}>
+        {ui.doubt.chartCaption}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={TEXT_COLUMN}>
+      {/* Every suspect against every bar. */}
+      <Typography variant="body2" sx={{ mt: 3, ...TEXT_COLUMN }}>
         {ui.doubt.tableLead}
       </Typography>
       <Box sx={{ overflowX: 'auto', mt: 1 }}>
@@ -453,8 +446,8 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
           </Table>
         )}
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1, ...TEXT_COLUMN }}>
-        {ui.doubt.onlyOne}
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1, ...TEXT_COLUMN }}>
+        {ui.doubt.tableCaption}
       </Typography>
 
       {/* What the standards are and where they come from: one short line each, links where they are named. */}
