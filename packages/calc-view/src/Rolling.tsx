@@ -23,7 +23,8 @@ export function Rolling({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return (
-    <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom' }}>
+    // Room above and below that takes no space: letters that hang below the line are not cut off.
+    <span style={{ display: 'inline-block', overflow: 'hidden', verticalAlign: 'bottom', padding: '0.2em 0', margin: '-0.2em 0' }}>
       <span ref={ref} style={{ display: 'inline-block' }}>
         {children}
       </span>

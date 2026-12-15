@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, modelResults, valuesOf } from './bayes'
+import { modelResults, valuesOf } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m, leavesOf } from './handover'
 import { likelihoodId } from './ast'
 import { flattenTree, PRIOR_STEPS } from './types'
 import { ageCalc } from './age'
 import { ageLikelihood, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage, witnessesCombined, witnessesFit } from './oracle.test-helpers'
-import { evaluateChain, evaluateTrees, offKey, refsFrom } from '@repo/calc'
+import { evaluateChain, evaluateTrees, offKey, refsFrom, must } from '@repo/calc'
 import { normalPdf } from '@repo/math'
 import { heightCalc } from './height'
 
 const v = valuesOf(m)
 /** An item's likelihood for every case, from the model's calculations. */
-const lik = (item: string, vals: Record<string, number> = v) => Object.fromEntries(m.hypotheses.map((h) => [h.id, modelResults(m, vals)[likelihoodId(item, h.id)].value]))
-const prior = (vals: Record<string, number> = v) => evaluate(m, vals).prior
+const lik = (item: string, vals: Record<string, number> = v) => Object.fromEntries(m.hypotheses.map((h) => [h.id, must(modelResults(m, vals)[likelihoodId(item, h.id)])]))
+const prior = (vals: Record<string, number> = v) => numbersOf(m, vals).prior
 const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0)
 
 describe('handover model', () => {
@@ -31,22 +32,22 @@ describe('handover model', () => {
 
   it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
     for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
-      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(start(h, vals).value).toBeCloseTo(prior(vals)[h], 12)
+      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(must(start(h, vals))).toBeCloseTo(prior(vals)[h], 12)
   })
 
   it('counts people: 100,000 within reach, 50,000 men; 750 men out near the scene, alone', () => {
     const r = facts(v)
-    expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000])
-    expect(r.street.value).toBeCloseTo(5000 * 0.5 * 0.3, 9)
+    expect(r.people.steps.map((s) => Math.round(must(s)))).toEqual([100000, 50000])
+    expect(must(r.street)).toBeCloseTo(5000 * 0.5 * 0.3, 9)
     // The people first, then the suspect is the one among them.
-    expect(start('pettersson_alone', v).steps[0].operand).toBeCloseTo(50000, 9)
-    expect(start('engstrom_alone', v).steps[0].operand).toBeCloseTo(750, 9)
+    expect(must(start('pettersson_alone', v).steps[0].operand!)).toBeCloseTo(50000, 9)
+    expect(must(start('engstrom_alone', v).steps[0].operand!)).toBeCloseTo(750, 9)
     expect(m.start!('pettersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['p_presence'])
   })
 
   it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {
     const r = facts(v).illegal_357_per_man
-    expect(r.value).toBeCloseTo(refsFrom(facts(v))('illegal_357s').value / v.men_stockholm, 12)
+    expect(must(r)).toBeCloseTo(must(refsFrom(facts(v))('illegal_357s')) / v.men_stockholm, 12)
     expect(r.unit).toBe('probability')
   })
 
@@ -105,9 +106,9 @@ describe('handover model', () => {
       for (const x of [v, { ...v, age_witness_mean_error: 9, age_witness_disagreement_sd: 20 }]) {
         const own = ageCalc(s)
         const parts = evaluateTrees(own.parts, x)
-        expect(evaluateChain(own.chain, x, refsFrom(parts)).value).toBeCloseTo(ageLikelihood(x, s), 10)
-        expect(parts.witness_centre.value).toBeCloseTo(witnessesCombined(x).centre, 10)
-        expect(parts.witness_sd.value).toBeCloseTo(witnessesCombined(x).sd, 10)
+        expect(must(evaluateChain(own.chain, x, refsFrom(parts)))).toBeCloseTo(ageLikelihood(x, s), 10)
+        expect(must(parts.witness_centre)).toBeCloseTo(witnessesCombined(x).centre, 10)
+        expect(must(parts.witness_sd)).toBeCloseTo(witnessesCombined(x).sd, 10)
       }
     }
   })
@@ -131,9 +132,9 @@ describe('handover model', () => {
   })
 
   it('posterior sums to 1; plot is 0 while P(plot) = 0', () => {
-    const r = evaluate(m, v)
+    const r = numbersOf(m, v)
     expect(sum(r.posterior)).toBeCloseTo(1, 12)
-    expect(evaluate(m, { ...v, leader_attacks_plots: 0 }).branches.plot).toBe(0)
+    expect(numbersOf(m, { ...v, leader_attacks_plots: 0 }).branches.plot).toBe(0)
   })
 
   it('clothing: where we do not know what he wore (w = q_coat, Andersson), the suspect scores exactly 1', () => {
@@ -179,14 +180,14 @@ describe('handover model', () => {
       for (const x of [v, { ...v, height_witness_mean_error: 9, height_witness_disagreement_sd: 20 }]) {
         const own = heightCalc(s)
         const parts = evaluateTrees(own.parts, x)
-        expect(evaluateChain(own.chain, x, refsFrom(parts)).value).toBeCloseTo(heightLikelihood(x, s), 10)
+        expect(must(evaluateChain(own.chain, x, refsFrom(parts)))).toBeCloseTo(heightLikelihood(x, s), 10)
       }
     }
     expect(m.itemCalc!('height', 'pettersson', v)).toBeUndefined()
   })
 
   it('Andersson comes out on top, and more innocent owners holding out lower him', () => {
-    const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + evaluate(m, vals).posterior[h], 0)
+    const a = (vals: Record<string, number>) => leavesOf('andersson').reduce((s, h) => s + numbersOf(m, vals).posterior[h], 0)
     const best = a(v)
     expect(best).toBeGreaterThan(0.98)
     expect(a({ ...v, innocent_holdouts: 19 })).toBeLessThan(best)
@@ -196,25 +197,25 @@ describe('handover model', () => {
     const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
     const share = (items: string[]) => {
       // No plots: Andersson's start is then his lone one only.
-      const p = evaluate(m, { ...v, leader_attacks_plots: 0 }, new Set(['no_alibi', ...items])).posterior
+      const p = numbersOf(m, { ...v, leader_attacks_plots: 0 }, new Set(['no_alibi', ...items])).posterior
       return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
     }
-    expect(facts.competing_guns.value).toBeCloseTo(1, 1)
+    expect(must(facts.competing_guns)).toBeCloseTo(1, 1)
     // The untested gun switched off: every gun counts the same.
     const off = evaluateTrees(m.facts!.flatMap((s) => s.trees), { ...v, [offKey('a_untested_gun')]: 1 })
-    expect(off.gun_with_holdout.value).toBeCloseTo(share(['weapon_type']), 12)
-    expect(facts.gun_with_holdout.value).toBeCloseTo(share(['weapon_type', 'a_untested_gun']), 12)
-    expect(facts.gun_with_holdout.value).toBeGreaterThan(0.99)
+    expect(must(off.gun_with_holdout)).toBeCloseTo(share(['weapon_type']), 12)
+    expect(must(facts.gun_with_holdout)).toBeCloseTo(share(['weapon_type', 'a_untested_gun']), 12)
+    expect(must(facts.gun_with_holdout)).toBeGreaterThan(0.99)
   })
 
   it('untested gun: q = (x + 1) / (n + 2) from 0 of 482 other owners, so ×484 for Andersson', () => {
     expect(v.innocent_holdouts).toBe(0)
     expect(v.innocent_holdouts_total).toBe(482)
-    expect(modelResults(m, v).holdout_q.value).toBeCloseTo(1 / 484, 12)
+    expect(must(modelResults(m, v).holdout_q)).toBeCloseTo(1 / 484, 12)
     const t = lik('a_untested_gun')
     expect(t.andersson_alone).toBe(1)
     expect(t.engstrom_alone).toBeCloseTo(1 / 484, 12)
-    expect(evaluate(m, v).items.find((i) => i.id === 'a_untested_gun')!.lr.andersson_alone).toBeCloseTo(484, 9)
+    expect(numbersOf(m, v).items.find((i) => i.id === 'a_untested_gun')!.lr.andersson_alone).toBeCloseTo(484, 9)
   })
 })
 
@@ -222,18 +223,18 @@ describe('the model, more', () => {
   it('a tested gun counts only if the killer handed it in: at 0, other licensed owners are ruled out (with one untested gun)', () => {
     expect(v.killer_hands_in_gun).toBe(0.01)
     const none = { ...v, killer_hands_in_gun: 0 }
-    expect(evaluate(m, none).posterior.other_local_owner).toBe(0)
-    expect(evaluate(m, { ...v, killer_hands_in_gun: 1 }).posterior.other_local_owner).toBeGreaterThan(0)
+    expect(numbersOf(m, none).posterior.other_local_owner).toBe(0)
+    expect(numbersOf(m, { ...v, killer_hands_in_gun: 1 }).posterior.other_local_owner).toBeGreaterThan(0)
   })
 
   it('illegal .357s in Stockholm = illegal guns × handgun share ÷ licensed handguns × licensed .357s in Stockholm', () => {
     const expected = ((v.illegal_guns_sweden * v.illegal_handgun_share) / v.licensed_handguns_sweden) * v.licensed_357_stockholm
-    expect(refsFrom(modelResults(m, v))('illegal_357s').value).toBeCloseTo(expected, 10)
+    expect(must(refsFrom(modelResults(m, v))('illegal_357s'))).toBeCloseTo(expected, 10)
     expect(m.inputs.some((i) => i.id === 'illegal_357_stockholm')).toBe(false)
   })
 
   it('an illegal .357 is only illegal .357s per male, for the unknown holder as for Engström and Pettersson', () => {
-    const perMan = refsFrom(modelResults(m, v))('illegal_357s').value / v.men_stockholm
+    const perMan = must(refsFrom(modelResults(m, v))('illegal_357s')) / v.men_stockholm
     expect(prior().illegal_357_holder).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
   })
   it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
@@ -242,7 +243,7 @@ describe('the model, more', () => {
       m.facts!.flatMap((s) => s.trees),
       v,
     )
-    const drawn = evaluateChain(own.chain, v, refsFrom({ ...shared, ...evaluateTrees(own.parts, v) })).value
+    const drawn = must(evaluateChain(own.chain, v, refsFrom({ ...shared, ...evaluateTrees(own.parts, v) })))
     expect(drawn).toBeCloseTo(lik('weapon_type').other_plot, 12)
     expect(drawn).toBeLessThan(1)
   })

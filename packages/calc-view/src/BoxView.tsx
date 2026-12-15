@@ -5,7 +5,7 @@ import { RefLink } from './RefLink'
 import { texNumber } from './tex'
 import { VectorInfo } from './VectorInfo'
 import type { ViewNode } from './view-node'
-import { GraphOpChip, offStyle, startsFolded, type ViewContext } from './CalcView'
+import { GraphOpChip, offStyle, startsFolded, written, type ViewContext } from './CalcView'
 import { makeFormat } from '@repo/format'
 
 /**
@@ -16,7 +16,7 @@ import { makeFormat } from '@repo/format'
 
 const defaultNumber = makeFormat('en').sig3
 
-const x: Var = { kind: 'var', source: 'input', id: 'x', value: NaN, symbol: 'x' }
+const x: Var = { kind: 'var', source: 'input', id: 'x', symbol: 'x' }
 /** An operator's sign on a chip, written by the formula writer from the operator applied to x, so it reads as the formulas do. */
 const signOf = (e: Expr) => toLatex(e, { variable: (v) => v.symbol ?? v.id })
 const OP_LATEX: Partial<Record<string, string>> = {
@@ -88,7 +88,7 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
                 {/* The symbol is the link; the words say what it is. */}
-                {b?.title ?? id}: <b>{ctx.format(b?.value ?? v?.value ?? NaN, b?.unit ?? '')}</b>
+                {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '')}</b>
               </Typography>
             ),
           }
@@ -99,7 +99,7 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
         const meaning =
           typeof v?.title === 'string' ? (
             <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-              {v.title}: {ctx.editValue ? ctx.editValue(input) : <b>{ctx.format(v.value, '')}</b>}
+              {v.title}: {ctx.editValue ? ctx.editValue(input) : <b>{written(ctx, v.value, '')}</b>}
             </Typography>
           ) : (
             ctx.inputs?.([input])
@@ -130,7 +130,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     const rid = refId(k)
     if (!rid || !res.boxes[rid]) return []
     const child = boxNode(res, rid, ctx, `${key}/${rid}`)
-    return [{ ...child, out: ctx.format(res.boxes[rid].value, res.boxes[rid].unit) }]
+    return [{ ...child, out: written(ctx, res.boxes[rid].value, res.boxes[rid].unit) }]
   })
   const params = box.inputs.filter((k) => k.startsWith('input:')).map((k) => k.slice(6))
   // A parameter with a meaning of its own here (x and n of a count): its symbol, what it counts and its value, editable.
@@ -154,7 +154,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
           ))}
           {own.map(({ id, v }) => (
             <Typography key={id} variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-              <Tex latex={box.symbols[`input:${id}`]} /> {v!.title as string}: {ctx.editValue ? ctx.editValue(id) : <b>{ctx.format(v!.value, '')}</b>}
+              <Tex latex={box.symbols[`input:${id}`]} /> {v!.title as string}: {ctx.editValue ? ctx.editValue(id) : <b>{written(ctx, v!.value, '')}</b>}
             </Typography>
           ))}
           {plain.length > 0 && ctx.inputs?.(plain)}
@@ -166,7 +166,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       ...card,
     },
     inputs: children,
-    out: ctx.format(box.value, box.unit),
+    out: written(ctx, box.value, box.unit),
     folds: joins,
     startOpen: !folded(ctx, box),
     formula: offered ? <BoxFormula res={res} box={box} ctx={ctx} symbol={symbol} /> : undefined,

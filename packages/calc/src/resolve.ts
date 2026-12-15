@@ -1,4 +1,5 @@
 import { formulaOf, symbolsFor, variablesOf, varKey, type Cut, type Expr, type Var } from './formula'
+import { resultOf, type Result } from './result'
 import type { CalcTree, ChainResult, Unit, Vector } from './types'
 
 /**
@@ -24,7 +25,8 @@ export interface ResolvedBox {
   description?: string
   /** Its own symbol in formulas, when it has one (LaTeX). */
   symbol?: string
-  value: number
+  /** Its value, or why it has none. */
+  value: Result
   unit: Unit
   /**
    * Its expression, over its inputs: a parameter or a data list as itself, another box as a variable with that
@@ -181,7 +183,7 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
       title: c.chain.title !== undefined ? text(c.chain.title) : undefined,
       description: c.chain.description !== undefined ? text(c.chain.description) : undefined,
       symbol: symbol ?? (c.chain as CalcTree<unknown>).symbol,
-      value: c.value,
+      value: resultOf(c),
       unit: c.unit,
       expr: { kind: 'num', value: NaN },
       inputs: [],

@@ -1,14 +1,14 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Tooltip, Typography } from '@mui/material'
-import { canSwitch, evaluateChain, evaluateTrees, graphNodes, inputsUsed, refsFrom, refsIn, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
+import { canSwitch, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
 import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
-import type { Result } from '../model/bayes'
+import { chainOf, treesOf, type Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
 import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
-import { inputsFor, who } from './explain'
+import { inputsFor, isRelative, who } from './explain'
 import { ParamSummary } from './ParamField'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
@@ -44,6 +44,8 @@ interface Props {
  */
 export default function PersonTree({ model, result, full, off, hypId, values, onChange, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
+  /** A probability as written, or why there is none. */
+  const chance = (x: Value) => (x.ok ? f.chance(x.value) : ui.errors[x.error.kind])
   // Every card that unfolds into a calculation offers it as boxes or as one formula.
   // This suspect's exceptions to which boxes start folded, for this tree's own boxes and every card inside it.
   const startFolds = useMemo(() => model.foldsFor?.(hypId) ?? {}, [model, hypId])
@@ -72,7 +74,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
 
     // The shared calculations (counts above the tabs), which a chain here can build on.
     const facts: Record<string, TreeResult<Text>> = model.facts
-      ? evaluateTrees(
+      ? treesOf(
+          model,
           model.facts.flatMap((s) => s.trees),
           values,
         )
@@ -81,15 +84,12 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const labels = { toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
     // A chain as nodes. A step that uses a shared calculation has it as an input above it, in full (closed at first).
     const chainWithFacts = (chain: Chain<Text>, key: string, own: Record<string, TreeResult<Text>> = {}): ViewNode =>
-      chainNode(evaluateChain(chain, values, refsFrom({ ...facts, ...own })), ctx, key)
+      chainNode(chainOf(model, chain, values, refsFrom({ ...facts, ...own })), ctx, key)
 
-    // The same as one formula: the start chain, or the single value it is.
+    // The same as one formula; a single value has none.
     const priorFormula = (): ReactNode => {
       const chain = model.start?.(h.id)
-      const r = chain && model.facts
-        ? evaluateChain(chain, values, refsFrom(facts))
-        : evaluateChain({ steps: [{ op: 'start', title: ui.probBefore(name), value: result.prior[h.id], unit: 'probability' }] }, values)
-      return <ChainFormula r={r} ctx={ctx} />
+      return chain && model.facts && <ChainFormula r={chainOf(model, chain, values, refsFrom(facts))} ctx={ctx} />
     }
 
     // The starting probability: the count above (people), then why this person is one of them; else the value alone.
@@ -107,7 +107,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           body: priorItem && <ParamSummary inputs={model.inputs.filter((i) => priorItem.inputs.includes(i.id))} values={values} />,
         },
         inputs: [],
-        out: f.chance(result.prior[h.id]),
+        out: chance(result.prior[h.id]),
         folds: false,
         startOpen: true,
       }
@@ -123,11 +123,11 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const lt = model.trees.find((x) => x.id === likelihoodId(item.id, h.id))
       const calcIds = lt ? [...refsIn(lt)].filter((x) => facts[x]) : []
       const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
-      const parts = own ? evaluateTrees(own.parts, values) : {}
+      const parts = own ? treesOf(model, own.parts, values) : {}
       const ownInputs = own
         ? [
             ...Object.values(parts).flatMap((p) => p.steps),
-            ...evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts })).steps,
+            ...chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts })).steps,
             // Inputs of the shared calculations it draws.
             ...own.chain.steps.flatMap((s) => {
               const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
@@ -136,17 +136,18 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           ].flatMap(stepInputs)
         : []
       const lik = r?.likelihood[h.id]
-      const sameAs = (x: number | undefined) => lik !== undefined && x !== undefined && Math.abs(x - lik) <= 1e-9 * Math.max(1, Math.abs(lik))
+      // The same value, or the same error where neither has one.
+      const sameAs = (x: Value) => !!lik && (lik.ok && x.ok ? Math.abs(x.value - lik.value) <= 1e-9 * Math.max(1, Math.abs(lik.value)) : !lik.ok && !x.ok && x.error.kind === lik.error.kind)
       const shared = sharedResults(model, values)
       const single = calcIds.length === 1 ? shared[calcIds[0]] : undefined
       const formula = own
-        ? <ChainFormula r={evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts }))} ctx={ctx} />
-        : single && sameAs(single.value)
+        ? <ChainFormula r={chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts }))} ctx={ctx} />
+        : single && sameAs(single)
           ? <ChainFormula r={single} ctx={ctx} symbol={single.tree.symbol} />
           : undefined
       const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
-      const relative = !!r && Object.values(r.likelihood).some((x) => x > 1)
+      const relative = !!r && isRelative(r)
       const on = !!r
       const key = `${id}:${h.id}`
       const { value: _value, ...card } = evidenceCard({
@@ -168,7 +169,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       })
       // How it was worked out: its own calculation, or the one shared calculation it is. That calculation's last box is
       // this card, named by the evidence; no card around it that would only pass its value on.
-      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single.value) ? treeNode(single, ctx) : undefined
+      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single) ? treeNode(single, ctx) : undefined
       if (!source) return { key, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
       const joins = source.inputs.length > 0
       return named(
@@ -206,7 +207,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const own = model.itemCalc?.(id, h.suspect ?? h.id, values)
       const part = own?.parts[own.parts.length - 1]
       if (!own || !part) return undefined
-      const parts = evaluateTrees(own.parts, values)
+      const parts = treesOf(model, own.parts, values)
       return named(
         chainNode(parts[part.id], ctx, `${r.node.id}.c`),
         { title: r.node.title, stacked: true, leading: gctx.controls?.(r), sx: { flex: 1 } },
@@ -253,7 +254,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const leafOf = (id: string) => id.split(':')
   const relative = (itemId: string) => {
     const r = full.items.find((x) => x.id === itemId)
-    return !!r && Object.values(r.likelihood).some((x) => x > 1)
+    return !!r && isRelative(r)
   }
   const folds = useGraphFolds()
   const gctx: GraphViewContext<string> = {
@@ -263,6 +264,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     displayLabel: ctx.displayLabel,
     formulaWhere: ctx.formulaWhere,
     format: (r) => {
+      if (!r.ok) return ui.errors[r.error.kind]
       const x = r.value
       switch (r.node.unit) {
         case 'factor':
@@ -317,7 +319,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
   const mine = bayesRule.node.op === 'normalise' && bayesRule.inputs.length === 2 ? bayesRule.inputs[0] : undefined
   const starts = mine?.inputs[0]?.node.op === 'sum' ? mine.inputs[0] : undefined
-  const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
+  const split =
+    starts?.ok && starts.value > 0 && graph.ok
+      ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${chance(map(s, (x) => (x / starts.value) * graph.value))}`).join(' · ')
+      : undefined
 
   return (
     // Every pencil in his tree opens these values, and changes them as an edit anywhere does.
@@ -364,10 +369,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               body: (
                 <Stack sx={{ alignItems: 'center' }}>
                   <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
-                    <Rolling>{f.chance(graph.value)}</Rolling>
+                    <Rolling>{chance(graph)}</Rolling>
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    {ui.chanceItWasNot(personName)}: <b><Rolling>{f.chance(doubt)}</Rolling></b>
+                    {ui.chanceItWasNot(personName)}: <b><Rolling>{chance(doubt)}</Rolling></b>
                   </Typography>
                   {split && (
                     <Typography variant="body2" color="text.secondary">

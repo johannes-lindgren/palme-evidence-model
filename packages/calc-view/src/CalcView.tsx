@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Box } from '@mui/material'
-import { COMBINE_OPS, OPERATORS, operatorOf, VECTOR_OPS, resolve, type GraphOp, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { COMBINE_OPS, OPERATORS, operatorOf, VECTOR_OPS, resolve, type CalcError, type GraphOp, type Result, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { Connector } from './parts'
 import { Tex } from './Formula'
 import { NodeTree, type ViewNode } from './view-node'
@@ -26,6 +26,8 @@ export interface ViewContext<L> {
   /** This view's exceptions to which boxes start folded. */
   folds?: Folds
   format: (value: number, unit: Unit) => string
+  /** Why a value could not be worked out, in a few words: written where the value would be. Defaults to "–". */
+  error?: (e: CalcError) => string
   /** The inputs of a box, e.g. "Share of men: 0.5". */
   inputs?: (ids: string[], prefix?: string) => ReactNode
   onOpen?: (link: string) => void
@@ -60,6 +62,10 @@ export interface ViewContext<L> {
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
 }
+
+/** A value as written on an arrow or in a list, or in its place why there is none. */
+export const written = <L,>(ctx: Pick<ViewContext<L>, 'format' | 'error'>, r: Result | undefined, unit: Unit): string =>
+  r?.ok ? ctx.format(r.value, unit) : r && ctx.error ? ctx.error(r.error) : '–'
 
 /** Some step of the chain, or of a branch inside it, is evidence that is switched off. */
 const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
@@ -151,7 +157,7 @@ export function CalcTreeView<L>({
       {/* The tree's value: on the line out of its card, with no arrow into nothing. */}
       {!hideResult && (
         <Box sx={column}>
-          <Connector label={ctx.format(result.value, result.unit)} head={false} between={!!corner} />
+          <Connector label={written(ctx, result, result.unit)} head={false} between={!!corner} />
         </Box>
       )}
     </Box>

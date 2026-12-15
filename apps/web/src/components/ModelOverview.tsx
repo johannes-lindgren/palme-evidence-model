@@ -56,6 +56,7 @@ export default function ModelOverview() {
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     formulaWhere: ui.formulaWhere,
     format: (r) => {
+      if (!r.ok) return ui.errors[r.error.kind]
       const unit = r.node.unit
       if (unit === 'factor') return f.likelier(r.value)
       // Every case's probability: a list, which adds up to 100%.

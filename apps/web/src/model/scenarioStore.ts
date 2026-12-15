@@ -50,6 +50,20 @@ export async function loadScenarios(): Promise<CustomScenario[]> {
   return all.sort((a, b) => a.n - b.n)
 }
 
+/**
+ * The saved scenarios together with what was changed here before they had loaded: a scenario changed here is kept as
+ * it is here; a new one comes last, numbered after the saved ones when its number is taken ("Custom 2").
+ */
+export function mergeLoaded(loaded: CustomScenario[], here: CustomScenario[]): CustomScenario[] {
+  const merged = loaded.map((s) => here.find((x) => x.id === s.id) ?? s)
+  for (const s of here) {
+    if (loaded.some((x) => x.id === s.id)) continue
+    const taken = merged.some((x) => x.n === s.n)
+    merged.push(taken ? { ...s, n: Math.max(...merged.map((x) => x.n)) + 1 } : s)
+  }
+  return merged
+}
+
 export const saveScenario = (s: CustomScenario) => run('readwrite', (store) => store.put(s)).then(() => undefined)
 
 export const deleteScenario = (id: string) => run('readwrite', (store) => store.delete(id)).then(() => undefined)

@@ -1,5 +1,6 @@
 import { toLatex, type Expr } from './formula'
-import { OPERATORS, VECTOR_OPERATORS, type Combine, type Entry, type VectorOp } from './operators'
+import { isVectorOp, OPERATORS, VECTOR_OPERATORS, type Combine, type Entry, type VectorOp } from './operators'
+import { all, andThen, checked, map, ok, resultOf, type Result } from './result'
 import type { RefLookup } from './types'
 
 /**
@@ -14,10 +15,8 @@ import type { RefLookup } from './types'
  */
 export type GraphOp = Combine | VectorOp
 
-const isVector = (op: GraphOp): op is VectorOp => op in VECTOR_OPERATORS
-
 /** An operator's one definition, whichever table it is in: how many inputs it takes, its sign, its identity. */
-export const operatorOf = (op: GraphOp) => (isVector(op) ? VECTOR_OPERATORS[op] : OPERATORS[op])
+export const operatorOf = (op: GraphOp) => (isVectorOp(op) ? VECTOR_OPERATORS[op] : OPERATORS[op])
 
 export interface GraphNode<L> {
   id: string
@@ -49,21 +48,22 @@ export interface GraphNode<L> {
   symbol?: string
 }
 
-export interface GraphResult<L> {
+/** A node worked out: its value, or why it has none, and its inputs worked out. */
+export type GraphResult<L> = {
   node: GraphNode<L>
-  value: number
   inputs: GraphResult<L>[]
-  /** A vector's entries, each named by its case (vector and normalise); its value is their sum. */
+  /** A vector's entries, each named by its case (vector and normalise); its value is their sum. None when it has no value. */
   entries?: Entry[]
-}
+} & Result
 
 /** Applies an operator to its inputs' values: the one definition in operators.ts. */
-export function applyOp(op: Combine, xs: number[]): number {
+export function applyOp(op: Combine, xs: number[]): Result {
   return OPERATORS[op].apply(xs)
 }
 
 /**
- * Works out every node from its inputs. A leaf must have a value; an operation must have inputs it can take.
+ * Works out every node from its inputs: to its value, or to why it has none. An error goes on only to the nodes it
+ * goes into. A graph that is built wrong (a leaf with no value, an operation with inputs it cannot take) is thrown.
  * A switched-off node gives the identity of the operator it goes into, at its place (`identity`, from its parent):
  * its own inputs are still worked out, so it can still be shown and opened.
  */
@@ -73,24 +73,26 @@ export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup, identity?
     if (node.inputs?.length) throw new Error(`Node "${node.id}" has inputs but no operation`)
     if (node.ref !== undefined && node.value !== undefined) throw new Error(`Leaf "${node.id}" has both a value and a reference`)
     if (node.ref !== undefined && !refs) throw new Error(`Leaf "${node.id}" refers to "${node.ref}", but no calculations were given`)
-    const value = node.ref !== undefined ? refs!(node.ref).value : node.value
-    if (value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
-    return { node, value: node.off ? identity! : value, inputs: [] }
+    if (node.ref === undefined && node.value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
+    const value = node.ref !== undefined ? resultOf(refs!(node.ref)) : checked(ok(node.value!), node.unit)
+    return { node, ...(node.off ? ok(identity!) : value), inputs: [] }
   }
   if (node.value !== undefined || node.ref !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
   const op = node.op
   const inputs = (node.inputs ?? []).map((x, n) => evaluateGraph(x, refs, operatorOf(op).identity(n)))
   if (!operatorOf(op).takes(inputs.length)) throw new Error(`Node "${node.id}": ${op} cannot take ${inputs.length} inputs`)
-  if (isVector(op)) {
-    if (op === 'select' && !inputs[0].entries) throw new Error(`Node "${node.id}": select needs a vector`)
+  if (isVectorOp(op)) {
+    if (op === 'select' && inputs[0].ok && !inputs[0].entries) throw new Error(`Node "${node.id}": select needs a vector`)
     // A number goes in as one entry, named by its case.
-    const xs: Entry[][] = inputs.map((x) => x.entries ?? [{ key: x.node.key ?? x.node.id, value: x.value }])
-    const entries = VECTOR_OPERATORS[op].apply(xs, node.pick)
-    const value = entries.reduce((a, x) => a + x.value, 0)
-    return { node, value: node.off ? identity! : value, inputs, ...(op !== 'select' && { entries }) }
+    const xs = all(inputs.map((x) => map(x, (value): Entry[] => x.entries ?? [{ key: x.node.key ?? x.node.id, value }])))
+    const entries = andThen(xs, (v) => VECTOR_OPERATORS[op].apply(v, node.pick))
+    const value = checked(map(entries, (es) => es.reduce((a, x) => a + x.value, 0)), node.unit)
+    return { node, ...(node.off ? ok(identity!) : value), inputs, ...(op !== 'select' && value.ok && entries.ok && { entries: entries.value }) }
   }
-  return { node, value: node.off ? identity! : applyOp(op, inputs.map((x) => x.value)), inputs }
+  const value = checked(andThen(all<number>(inputs), (xs) => applyOp(op, xs)), node.unit)
+  return { node, ...(node.off ? ok(identity!) : value), inputs }
 }
+
 /** Whether the input at a place of a node can be switched off: the node's operator has an identity there. */
 export const canSwitch = (op: GraphOp | undefined, place: number) => op !== undefined && operatorOf(op).identity(place) !== undefined
 
@@ -106,7 +108,7 @@ export function findNode<L>(r: GraphResult<L>, id: string): GraphResult<L> | und
 
 /** An operator over its inputs as an expression of the formula AST: the one definition in operators.ts. */
 export function opExpr(op: GraphOp, xs: Expr[]): Expr {
-  return isVector(op) ? VECTOR_OPERATORS[op].expr(xs) : OPERATORS[op].expr(xs)
+  return isVectorOp(op) ? VECTOR_OPERATORS[op].expr(xs) : OPERATORS[op].expr(xs)
 }
 
 /** Whether an input is written out in the formula of the node it goes into, rather than named by a symbol. */
@@ -126,12 +128,12 @@ export function graphSymbols<L>(r: GraphResult<L>): { symbol: string; input: Gra
  */
 export function graphExpr<L>(r: GraphResult<L>): Expr {
   const vars: Expr[] = r.inputs.map((x, n) =>
-    writtenOut(x) ? graphExpr(x) : { kind: 'var', source: 'ref', id: x.node.id, value: x.value, symbol: symbolAt(x, n), title: x.node.title },
+    writtenOut(x) ? graphExpr(x) : { kind: 'var', source: 'ref', id: x.node.id, value: resultOf(x), symbol: symbolAt(x, n), title: x.node.title },
   )
   return opExpr(r.node.op!, vars)
 }
 
 /** An operation written with the given symbols, as every drawing of it writes it: for the legend. */
 export function opLatex(op: GraphOp, symbols: string[]): string {
-  return toLatex(opExpr(op, symbols.map((symbol) => ({ kind: 'var', source: 'ref', id: symbol, value: NaN, symbol }))), { variable: (v) => v.symbol! })
+  return toLatex(opExpr(op, symbols.map((symbol) => ({ kind: 'var', source: 'ref', id: symbol, symbol }))), { variable: (v) => v.symbol! })
 }

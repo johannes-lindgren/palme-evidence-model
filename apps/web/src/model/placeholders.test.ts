@@ -1,3 +1,4 @@
+import { must } from '@repo/calc'
 import { describe, expect, it } from 'vitest'
 import { fillText, makeFormat, placeholders } from '@repo/format'
 import { sharedResults } from '../components/sharedCalcs'
@@ -18,7 +19,7 @@ const written = Object.entries(sources).flatMap(([file, src]) =>
 const values = valuesOf(m)
 const nodes = sharedResults(m, values)
 // The same lookup as the app's calculation context: an input, else a shared calculation's result.
-const lookup = (id: string) => values[id] ?? nodes[id]?.value
+const lookup = (id: string) => values[id] ?? must(nodes[id]!)
 
 describe('placeholders in the texts', () => {
   it('are used (the holdout line names its count)', () => {

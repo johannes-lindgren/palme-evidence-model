@@ -1,4 +1,4 @@
-import { evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type ChainResult, type GraphNode, type GraphResult } from '@repo/calc'
+import { err, evaluateGraph, graphNodes, inputsUsed as readsInputs, map, ok, refsFrom, resultOf, type ChainResult, type GraphNode, type GraphResult, type Result as Value } from '@repo/calc'
 import type { Text } from '../i18n'
 import { modelResults, withEnabled, type Result } from './bayes'
 import { likelihoodId, posteriorId, priorId } from './ast'
@@ -207,12 +207,13 @@ export function everyCase(model: Model, w: GraphWords, off: ReadonlySet<string> 
  * The probability it was not him, from the graph: the entries not picked, added up, W / (p·F + W), so a tiny
  * doubt keeps its digits (1 − 99.9999% would not).
  */
-export function doubtOf(r: GraphResult<string>): number {
+export function doubtOf(r: GraphResult<string>): Value {
+  if (!r.ok) return err(r.error)
   if (r.node.op === 'select') {
     const picked = new Set(r.node.pick)
-    return r.inputs[0].entries!.filter((x) => !picked.has(x.key)).reduce((a, x) => a + x.value, 0)
+    return ok(r.inputs[0].entries!.filter((x) => !picked.has(x.key)).reduce((a, x) => a + x.value, 0))
   }
-  return 1 - r.value
+  return map(r, (p) => 1 - p)
 }
 
 /** Plain words, for tests and anywhere no language is chosen. */
@@ -253,10 +254,10 @@ const offIn = (model: Model, result: Result) => new Set(model.counted.filter((id
 export const personGraphResult = (model: Model, result: Result, hypId: string, w: GraphWords, off: ReadonlySet<string> = offIn(model, result)) =>
   evaluateGraph(personGraph(model, hypId, w, off), refsFrom(result.trees))
 
-/** A person's probability and the doubt left, worked out from the graph. */
-export function personResult(model: Model, result: Result, hypId: string) {
-  const r = personGraphResult(model, result, hypId, plainWords(model))
-  return { p: r.value, doubt: doubtOf(r) }
+/** A person's probability and the doubt left, worked out from the graph; `off`: what is switched off, as his tab has it. */
+export function personResult(model: Model, result: Result, hypId: string, off?: ReadonlySet<string>): { p: Value; doubt: Value } {
+  const r = personGraphResult(model, result, hypId, plainWords(model), off)
+  return { p: resultOf(r), doubt: doubtOf(r) }
 }
 
 /**

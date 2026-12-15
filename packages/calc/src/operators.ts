@@ -1,4 +1,5 @@
 import type { Expr } from './formula'
+import { all, divide, map, ok, type Result } from './result'
 
 /**
  * The operators that combine several inputs at once, each defined once: how many inputs it takes, how it works
@@ -16,8 +17,8 @@ export type Combine = 'sum' | 'product' | 'ratio' | 'share'
 export interface Operator {
   /** Whether it can take this many inputs. */
   takes: (n: number) => boolean
-  /** Its value from its inputs' values. A sum's inputs come signed (a branch taken away, negative). */
-  apply: (xs: number[]) => number
+  /** Its value from its inputs' values, or why there is none. A sum's inputs come signed (a branch taken away, negative). */
+  apply: (xs: number[]) => Result
   /** Its formula over its inputs' formulas; `minus` marks a sum's inputs taken away. */
   expr: (xs: Expr[], minus?: boolean[]) => Expr
   /** Its sign on the chip and in the legend, as LaTeX. */
@@ -29,27 +30,29 @@ export interface Operator {
   identity: (place: number) => number | undefined
 }
 
+const total = (xs: number[]) => xs.reduce((a, x) => a + x, 0)
+
 /** Normalising by its name; its formula says how, x / ‖x‖₁. */
 const NORMALIZE = '\\mathrm{normalize}'
 
 export const OPERATORS: Record<Combine, Operator> = {
   sum: {
     takes: (n) => n >= 1,
-    apply: (xs) => xs.reduce((a, x) => a + x, 0),
+    apply: (xs) => ok(total(xs)),
     expr: (xs, minus) => (xs.length === 1 && !minus?.[0] ? xs[0] : { kind: 'sum', terms: xs.map((x, n) => ({ x, minus: minus?.[n] })) }),
     sign: '\\Sigma',
     identity: () => 0,
   },
   product: {
     takes: (n) => n >= 1,
-    apply: (xs) => xs.reduce((a, x) => a * x, 1),
+    apply: (xs) => ok(xs.reduce((a, x) => a * x, 1)),
     expr: (xs) => (xs.length === 1 ? xs[0] : { kind: 'frac', num: xs, den: [] }),
     sign: '\\Pi',
     identity: () => 1,
   },
   ratio: {
     takes: (n) => n === 2,
-    apply: (xs) => xs[0] / xs[1],
+    apply: (xs) => divide(xs[0], xs[1]),
     expr: (xs) => ({ kind: 'frac', num: [xs[0]], den: [xs[1]] }),
     sign: 'a \\div b',
     // Dividing by 1 leaves the first as it is; nothing leaves the second as it is.
@@ -57,10 +60,7 @@ export const OPERATORS: Record<Combine, Operator> = {
   },
   share: {
     takes: (n) => n >= 2,
-    apply: (xs) => {
-      const all = xs.reduce((a, x) => a + x, 0)
-      return xs[0] === 0 ? 0 : xs[0] / all
-    },
+    apply: (xs) => divide(xs[0], total(xs)),
     expr: (xs) => ({ kind: 'frac', num: [xs[0]], den: [{ kind: 'sum', terms: xs.map((x) => ({ x })) }] }),
     sign: NORMALIZE,
     // The first's part of them all changes with any of them: no input leaves it as it is.
@@ -83,7 +83,7 @@ export type VectorOp = 'vector' | 'normalise' | 'select'
 export interface VectorOperator {
   takes: (n: number) => boolean
   /** Its entries from its inputs' (each a number or a vector), and the names picked (select only). */
-  apply: (xs: Entry[][], pick?: string[]) => Entry[]
+  apply: (xs: Entry[][], pick?: string[]) => Result<Entry[]>
   /** Its formula over its inputs' formulas. */
   expr: (xs: Expr[]) => Expr
   sign: string
@@ -102,7 +102,7 @@ const tuple = (xs: Expr[]): Expr => (xs.length === 1 ? xs[0] : { kind: 'tuple', 
 export const VECTOR_OPERATORS: Record<VectorOp, VectorOperator> = {
   vector: {
     takes: (n) => n >= 1,
-    apply: (xs) => xs.flat(),
+    apply: (xs) => ok(xs.flat()),
     expr: tuple,
     sign: '\\left( \\cdot \\right)',
     identity: () => undefined,
@@ -110,9 +110,9 @@ export const VECTOR_OPERATORS: Record<VectorOp, VectorOperator> = {
   normalise: {
     takes: (n) => n >= 1,
     apply: (xs) => {
-      const all = xs.flat()
-      const total = all.reduce((a, x) => a + x.value, 0)
-      return all.map((x) => ({ key: x.key, value: x.value === 0 ? 0 : x.value / total }))
+      const entries = xs.flat()
+      const sum = total(entries.map((x) => x.value))
+      return map(all(entries.map((x) => divide(x.value, sum))), (parts) => entries.map((x, n) => ({ key: x.key, value: parts[n] })))
     },
     expr: (xs) => ({ kind: 'frac', num: [tuple(xs)], den: [{ kind: 'norm', of: tuple(xs) }] }),
     sign: NORMALIZE,
@@ -124,13 +124,15 @@ export const VECTOR_OPERATORS: Record<VectorOp, VectorOperator> = {
       const wanted = new Set(pick)
       const found = xs[0].filter((x) => wanted.has(x.key))
       if (found.length !== wanted.size) throw new Error(`select: ${[...wanted].filter((k) => !found.some((x) => x.key === k)).join(', ')} not in the vector`)
-      return found
+      return ok(found)
     },
     expr: (xs) => ({ kind: 'pick', of: xs[0] }),
     sign: 'x_i',
     identity: () => undefined,
   },
 }
+
+export const isVectorOp = (op: string): op is VectorOp => op in VECTOR_OPERATORS
 
 export const VECTOR_OPS = Object.keys(VECTOR_OPERATORS) as VectorOp[]
 

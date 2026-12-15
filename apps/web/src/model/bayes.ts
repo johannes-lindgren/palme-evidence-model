@@ -1,4 +1,5 @@
-import { evaluateTrees, offKey, totalOf, type TreeResult } from '@repo/calc'
+import { evaluateChain, evaluateTrees, offKey, resultOf, totalOf, type CalcTree, type Chain, type Ranges, type RefLookup, type Result as Value, type TreeResult } from '@repo/calc'
+import { TOTAL_RANGE } from '../data/ranges'
 import type { Text } from '../i18n'
 import { branchId, factorId, likelihoodId, posteriorId, priorId, TOTAL_ID, weightId } from './ast'
 import type { Model, PerHypothesis, Values } from './types'
@@ -19,7 +20,7 @@ export interface Result {
   /** prior × Π P(E | H), before dividing by the sum. */
   product: PerHypothesis
   /** Sum of `product` over all hypotheses. */
-  total: number
+  total: Value
   posterior: PerHypothesis
   /** Each branch's probability (lone gunman, plot): the sum of its cases'. */
   branches: PerHypothesis
@@ -35,6 +36,21 @@ export function withEnabled(model: Model, input: Values, enabled?: Set<string>):
   return { ...input, ...Object.fromEntries(model.counted.filter((id) => !enabled.has(id)).map((id) => [offKey(id), 1])) }
 }
 
+const rangesPer = new WeakMap<Model, Ranges>()
+/** What each of the model's inputs can be. */
+export function rangesOf(model: Model): Ranges {
+  let r = rangesPer.get(model)
+  if (!r) {
+    r = Object.fromEntries(model.inputs.flatMap((i) => [...(i.range ? [[i.id, i.range] as const] : []), ...(i.total === undefined ? [] : [[totalOf(i.id), TOTAL_RANGE] as const])]))
+    rangesPer.set(model, r)
+  }
+  return r
+}
+
+/** Calculations worked out from the model's inputs: one outside its range is an error wherever it is read. */
+export const treesOf = (model: Model, trees: CalcTree<Text>[], values: Values) => evaluateTrees(trees, values, rangesOf(model))
+export const chainOf = (model: Model, chain: Chain<Text>, values: Values, refs?: RefLookup) => evaluateChain(chain, values, refs, rangesOf(model))
+
 /** Worked-out calculations per values object, so every view of the same values shares one evaluation. */
 const cache = new WeakMap<Model, WeakMap<Values, Record<string, TreeResult<Text>>>>()
 export function modelResults(model: Model, values: Values): Record<string, TreeResult<Text>> {
@@ -45,7 +61,7 @@ export function modelResults(model: Model, values: Values): Record<string, TreeR
   }
   let r = byValues.get(values)
   if (!r) {
-    r = evaluateTrees(model.trees, values)
+    r = treesOf(model, model.trees, values)
     byValues.set(values, r)
   }
   return r
@@ -53,30 +69,24 @@ export function modelResults(model: Model, values: Values): Record<string, TreeR
 
 /**
  * posterior(H) ∝ prior(H) × Π P(E_i | H), over enabled counted items: all worked out by the model's calculations
- * (ast.ts); this only reads their results. `enabled` lists item ids to include; omit it to include every counted item.
+ * (ast.ts); this only reads their results. A value that cannot be worked out is an error, and so is only what depends
+ * on it. `enabled` lists item ids to include; omit it to include every counted item.
  */
 export function evaluate(model: Model, input: Values, enabled?: Set<string>): Result {
   const values = withEnabled(model, input, enabled)
   const trees = modelResults(model, values)
   const ids = model.hypotheses.map((h) => h.id)
-  const per = (id: (h: string) => string): PerHypothesis => Object.fromEntries(ids.map((h) => [h, trees[id(h)].value]))
+  const per = (id: (h: string) => string): PerHypothesis => Object.fromEntries(ids.map((h) => [h, resultOf(trees[id(h)])]))
   const items = model.counted
     .filter((id) => !enabled || enabled.has(id))
-    .map((id): ItemResult => {
-      const likelihood = per((h) => likelihoodId(id, h))
-      for (const h of ids) {
-        const l = likelihood[h]
-        if (l === undefined || l < 0 || !Number.isFinite(l)) throw new Error(`Item "${id}" gave an invalid likelihood for "${h}": ${l}`)
-      }
-      return { id, likelihood, lr: per((h) => factorId(id, h)) }
-    })
+    .map((id): ItemResult => ({ id, likelihood: per((h) => likelihoodId(id, h)), lr: per((h) => factorId(id, h)) }))
   return {
     trees,
     prior: per(priorId),
     items,
     product: per(weightId),
-    total: trees[TOTAL_ID].value,
+    total: resultOf(trees[TOTAL_ID]),
     posterior: per(posteriorId),
-    branches: Object.fromEntries(model.branches.map((b) => [b.id, trees[branchId(b.id)].value])),
+    branches: Object.fromEntries(model.branches.map((b) => [b.id, resultOf(trees[branchId(b.id)])])),
   }
 }

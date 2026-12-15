@@ -6,6 +6,7 @@
 import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT, STATUS_SV } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
+import { RANGES } from '../data/ranges'
 import { ageCalc } from './age'
 import { tx, type Text } from '../i18n'
 import { FACTS, plotGunCalc, startChain } from './counts'
@@ -219,7 +220,7 @@ const inputs: Input[] = [
       source: tx(p.source, PARAM_TEXT[p.name]?.sourceSv ?? p.source),
     })),
   ...EXTRA_PARAMS,
-].map((i) => ({ ...i, info: PARAM_INFO[i.id] }))
+].map((i) => ({ ...i, info: PARAM_INFO[i.id], range: RANGES[i.id] }))
 
 const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
   id: h.id,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Chain } from '@repo/calc'
 import type { Text } from '../i18n'
-import { evaluate } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
 import { modelTrees } from './ast'
 import type { EvidenceItem, Hypothesis, Model } from './types'
 
@@ -29,7 +29,7 @@ const toy: Model = { branches, hypotheses, inputs: [], presets: [], items, count
 describe('evaluate (hand-computed toy model)', () => {
   // Unnormalised: a = 0.2·0.9·0.5 = 0.09, b = 0.3·0.5·0.4 = 0.06, c = 0.5·0.1·0.2 = 0.01. Total 0.16.
   it('multiplies and normalises', () => {
-    const r = evaluate(toy, {})
+    const r = numbersOf(toy, {})
     expect(r.posterior.a).toBeCloseTo(0.09 / 0.16, 12)
     expect(r.posterior.b).toBeCloseTo(0.06 / 0.16, 12)
     expect(r.posterior.c).toBeCloseTo(0.01 / 0.16, 12)
@@ -37,31 +37,31 @@ describe('evaluate (hand-computed toy model)', () => {
   })
 
   it('ignores set-B items and disabled items', () => {
-    const r = evaluate(toy, {}, new Set(['e1']))
+    const r = numbersOf(toy, {}, new Set(['e1']))
     // After E1 only: a = 0.18, b = 0.15, c = 0.05 over 0.38.
     expect(r.posterior.a).toBeCloseTo(0.18 / 0.38, 12)
     expect(r.items.map((i) => i.id)).toEqual(['e1'])
   })
 
   it('branch totals are sums of leaves', () => {
-    const r = evaluate(toy, {})
+    const r = numbersOf(toy, {})
     expect(r.branches.x).toBeCloseTo(0.15 / 0.16, 12)
     expect(r.branches.y).toBeCloseTo(0.01 / 0.16, 12)
   })
 
   it('with no evidence, posterior equals prior', () => {
-    const r = evaluate(toy, {}, new Set())
+    const r = numbersOf(toy, {}, new Set())
     for (const h of hypotheses) expect(r.posterior[h.id]).toBeCloseTo(r.prior[h.id], 12)
   })
 
   it('each factor compares with the reference case', () => {
-    const r = evaluate(toy, {})
+    const r = numbersOf(toy, {})
     expect(r.items[0].lr.a).toBeCloseTo(0.9 / 0.1, 12)
     expect(r.items[1].lr.b).toBeCloseTo(0.4 / 0.2, 12)
   })
 
   it('a case with no weight gets none of the probability', () => {
     const zero: Model = { ...toy, trees: build((h) => fixed(h === 'a' ? 0 : PRIOR[h])) }
-    expect(evaluate(zero, {}).posterior.a).toBe(0)
+    expect(numbersOf(zero, {}).posterior.a).toBe(0)
   })
 })

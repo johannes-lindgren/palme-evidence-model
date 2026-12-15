@@ -39,7 +39,8 @@ const CLOTHING_PARTS: CalcTree<Text>[] = [
   {
     id: 'coat_q_total',
     title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'),
-    steps: [{ op: 'sum', title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'), branches: [chain(from(tx('Men in coats', 'Män i rock'), input('q_coat'))), chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')))] }],
+    // The two shares need not add up to 1: each is taken as a part of both together.
+    steps: [{ op: 'sum', title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'), unit: 'ratio', branches: [chain(from(tx('Men in coats', 'Män i rock'), input('q_coat'))), chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')))] }],
   },
   {
     id: 'coat_any_male',
@@ -49,7 +50,7 @@ const CLOTHING_PARTS: CalcTree<Text>[] = [
         op: 'sum',
         title: tx('A given male, weighed the same way', 'En given man, vägd på samma sätt'),
         branches: [
-          chain(from(tx('Men in coats', 'Män i rock'), input('q_coat')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }, { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' } }),
+          chain(from(tx('Men in coats', 'Män i rock'), input('q_coat')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }, { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' }, unit: 'ratio' }),
           chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }),
         ],
       },
@@ -63,8 +64,8 @@ const clothing = (wore: string): ItemCalc => ({
     title: tx('What he wore, compared with a given male', 'Vad han bar, jämfört med en given man'),
     unit: 'ratio',
     branches: [
-      chain(from(tx('Coat: his chance of a coat', 'Rock: hans sannolikhet för rock'), input(wore)), { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' } }, { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' } }),
-      chain(from(tx('Jacket: his chance of a jacket', 'Jacka: hans sannolikhet för jacka'), input(wore, true)), { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' } }),
+      chain(from(tx('Coat: his chance of a coat', 'Rock: hans sannolikhet för rock'), input(wore)), { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' }, unit: 'ratio' }, { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' }, unit: 'ratio' }),
+      chain(from(tx('Jacket: his chance of a jacket', 'Jacka: hans sannolikhet för jacka'), input(wore, true)), { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' }, unit: 'ratio' }),
     ],
   }),
 })

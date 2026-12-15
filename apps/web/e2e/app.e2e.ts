@@ -15,7 +15,7 @@ function prob(s: string): number {
   // A comma before three digits groups thousands (English); any other comma is the decimal sign (Swedish).
   const num = (x: string) => Number(/,\d{3}(?!\d)/.test(x) ? x.replace(/,/g, '') : x.replace(',', '.'))
   if (oneIn) return 1 / num(oneIn[1])
-  const pct = t.match(/^([\d.,]+)%$/)
+  const pct = t.match(/^>?([\d.,]+)%$/)
   if (pct) return num(pct[1]) / 100
   throw new Error(`Not a probability: "${s}"`)
 }
@@ -54,12 +54,12 @@ async function everywhere(page: Page) {
 /** The same number written with any kind of space (the chart and the table may use different ones). */
 const same = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ')
 
-/** All views agree on every suspect; the probabilities, as numbers. headline: the chart and the table are checked too. */
-async function agreed(page: Page, headline = true): Promise<Record<string, number>> {
+/** All views agree on every suspect; the probabilities, as numbers. */
+async function agreed(page: Page): Promise<Record<string, number>> {
   const all = await everywhere(page)
   for (const s of SUSPECTS) {
     expect(same(all[s].chart), `${s}: chart and table`).toBe(same(all[s].table))
-    if (headline) expect(same(all[s].chart), `${s}: chart and his tree`).toBe(same(all[s].tree))
+    expect(same(all[s].chart), `${s}: chart and his tree`).toBe(same(all[s].tree))
   }
   return Object.fromEntries(SUSPECTS.map((s) => [s, prob(all[s].tree)]))
 }
@@ -137,8 +137,8 @@ test('an evidence switch reaches every view, and every switch for that evidence;
   await expect(gun).toHaveAttribute('aria-pressed', 'true')
   await gun.click()
   await expect(gun).toHaveAttribute('aria-pressed', 'false')
-  // The trees follow the switch. (The headline chart and table do not: see the test below.)
-  const off = await agreed(page, false)
+  // Every view follows the switch, the headline chart and the table too.
+  const off = await agreed(page)
   expect(off.Andersson).toBeLessThan(before.Andersson)
 
   // The pieces of gun evidence show as off wherever they are drawn: in the evidence list and the shared calculations.
@@ -157,13 +157,17 @@ test('an evidence switch reaches every view, and every switch for that evidence;
   expect(errs).toEqual([])
 })
 
-// Found by these tests: the headline chart and the conviction table are worked out with every piece of evidence on,
-// whatever is switched off. Marked as failing until it is decided whether they should follow the switches.
-test('the headline follows the evidence switches', async ({ page }) => {
-  test.fail()
+test('the headline follows every kind of switch: a piece of evidence, and a box that is not evidence', async ({ page }) => {
   await ready(page)
-  await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
-  await agreed(page)
+  const before = await agreed(page)
+  for (const node of ['evidence:andersson_alone/gun', 'evidence:andersson_alone']) {
+    const button = page.locator(`[data-node="${node}"] [data-button="evidence"]`).first()
+    await button.click()
+    const off = await agreed(page)
+    expect(off.Andersson, node).toBeLessThan(before.Andersson)
+    await button.click()
+    expect(await agreed(page), node).toEqual(before)
+  }
 })
 
 test('Swedish shows the same numbers as English, with every text filled in', async ({ page }) => {
@@ -270,5 +274,42 @@ test('a box that is not evidence can be switched off where its operator has an i
   expect(await treeResult(page)).toBe(before)
   // Boxes that go into a share (Bayes' rule) get no switch.
   await expect(page.locator('[data-node^="weight-of:"] > * [data-button="evidence"]')).toHaveCount(0)
+  expect(errs).toEqual([])
+})
+
+test('a value a parameter cannot have: its field is marked, what depends on it says why, the rest keeps its numbers', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const before = await agreed(page)
+  await page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]').click()
+  const dialog = page.getByRole('dialog')
+  const field = dialog.getByRole('textbox', { name: 'Engström’s age', exact: false })
+  const was = await field.inputValue()
+  const start = page.locator('[data-node^="start:"]').first()
+  const startText = await start.innerText()
+  await field.fill('-5')
+  // The dialog stays, with the field marked and what it can be under it.
+  await expect(dialog).toBeVisible()
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await expect(dialog).toContainText('From 0 to 120')
+  await expect(page.locator('[data-node="result"]')).toContainText('Out of range')
+  // The starting probability does not depend on his age.
+  expect(await start.innerText()).toBe(startText)
+  await field.fill(was)
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  expect(await agreed(page)).toEqual(before)
+  expect(errs).toEqual([])
+})
+
+test('a chance typed through 0 (0, 0., 0.0, 0.05) never stops the page', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  await page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]').click()
+  const field = page.getByRole('dialog').getByRole('textbox', { name: /Metal Piercing/ }).first()
+  await field.fill('')
+  await field.pressSequentially('0.05', { delay: 50 })
+  await expect(field).toHaveValue('0.05')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await agreed(page)
   expect(errs).toEqual([])
 })

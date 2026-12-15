@@ -1,4 +1,4 @@
-import { evaluateGraph, type GraphNode } from '@repo/calc'
+import { evaluateGraph, must, type GraphNode } from '@repo/calc'
 import { bayesRule } from './personGraph'
 
 /**
@@ -83,5 +83,5 @@ export function demoGraph(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string
 }
 /** Every case's probability in the demo, each worked out by its own graph. They add up to 1. */
 export function demoProbabilities(w: DemoWords, d = DEMO): Record<DemoCase, number> {
-  return Object.fromEntries(DEMO_CASES.map((k) => [k, evaluateGraph(demoGraph(k, w, d)).value])) as Record<DemoCase, number>
+  return Object.fromEntries(DEMO_CASES.map((k) => [k, must(evaluateGraph(demoGraph(k, w, d)))])) as Record<DemoCase, number>
 }

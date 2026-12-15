@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateGraph, graphExpr, graphSymbols, variablesOf } from '@repo/calc'
+import { evaluateGraph, graphExpr, graphSymbols, variablesOf, must } from '@repo/calc'
 import { DEMO, demoGraph, demoProbabilities, type DemoWords } from './demo'
 
 const w: DemoWords = {
@@ -31,7 +31,7 @@ describe('demo model', () => {
     expect(got.a + got.b + got.others).toBeCloseTo(1, 12)
   })
   it('follows its inputs', () => {
-    const more = evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })).value
+    const more = must(evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })))
     expect(more).toBeLessThan(demoProbabilities(w).a)
   })
   it('names p, F and W in Bayes’ rule', () => {

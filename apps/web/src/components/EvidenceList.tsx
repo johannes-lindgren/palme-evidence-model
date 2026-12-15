@@ -2,6 +2,7 @@ import { entry, INPUT_REFS, ITEM_REFS } from '../library'
 import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
+import { andThen, divide, type Result as Value } from '@repo/calc'
 import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material'
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
@@ -43,11 +44,22 @@ const refName = (model: Model, t: (x: Text) => string) => {
 
 /** How strongly an item moves any of these people's chances. */
 const strength = (r: ItemResult | undefined, hyps: string[]) =>
-  r ? Math.max(0, ...hyps.map((h) => (r.lr[h] > 0 && Number.isFinite(r.lr[h]) ? Math.abs(Math.log(r.lr[h])) : r.likelihood[h] === 0 ? Infinity : 0))) : -1
+  r
+    ? Math.max(
+        0,
+        ...hyps.map((h) => {
+          const [factor, likelihood] = [r.lr[h], r.likelihood[h]]
+          if (likelihood.ok && likelihood.value === 0) return Infinity
+          return factor.ok && factor.value > 0 ? Math.abs(Math.log(factor.value)) : 0
+        }),
+      )
+    : -1
 
 function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: string[] }) {
   const { t, ui, f } = useI18n()
-  const p = (x: number) => f.frac(x)
+  const written = (x: Value, how: (x: number) => string) => (x.ok ? how(x.value) : ui.errors[x.error.kind])
+  // If it was the reference case: his own likelihood over his factor.
+  const reference = (h: string) => andThen(r.likelihood[h], (l) => andThen(r.lr[h], (x) => divide(l, x)))
   return (
     <Table size="small" sx={{ '& td, & th': { px: 1, py: 0.5 }, width: 'auto' }}>
       <TableHead>
@@ -62,9 +74,9 @@ function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: stri
         {hyps.map((h) => (
           <TableRow key={h}>
             {hyps.length > 1 && <TableCell>{t(model.hypotheses.find((x) => x.id === h)!.short)}</TableCell>}
-            <TableCell align="right">{p(r.likelihood[h])}</TableCell>
-            <TableCell align="right">{p(r.likelihood[h] / r.lr[h])}</TableCell>
-            <TableCell align="right">{f.factor(r.lr[h])}</TableCell>
+            <TableCell align="right">{written(r.likelihood[h], f.frac)}</TableCell>
+            <TableCell align="right">{written(reference(h), f.frac)}</TableCell>
+            <TableCell align="right">{written(r.lr[h], f.factor)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material'
+import type { Result as Value } from '@repo/calc'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
@@ -19,6 +20,24 @@ const LABEL_GAP = 150
 const LABEL_ROOM = 180
 const pos = (chance: number, doubt: number) => Math.log10(chance / doubt)
 
+/** One suspect in the headline: his probability (all his cases) and the doubt left, or why there is none. */
+export interface Person {
+  id: string
+  name: string
+  p: Value
+  doubt: Value
+}
+/** A suspect with a place on the scale: neither ruled out (0) nor certain (no doubt left), which are no place on it. */
+interface Placed extends Person {
+  chance: number
+  l: number
+}
+const place = (s: Person): Placed[] => {
+  if (!s.p.ok || !s.doubt.ok) return []
+  const l = pos(s.p.value, s.doubt.value)
+  return Number.isFinite(l) ? [{ ...s, chance: s.p.value, l }] : []
+}
+
 /** Whether a certainty p clears the bar t: yes, no, or on the line (doubts within about 10% of each other). */
 const verdict = (doubt: number, t: number): 'yes' | 'no' | 'on' => (Math.abs(Math.log(doubt / (1 - t))) < 0.1 ? 'on' : doubt <= 1 - t ? 'yes' : 'no')
 
@@ -26,7 +45,20 @@ const verdict = (doubt: number, t: number): 'yes' | 'no' | 'on' => (Math.abs(Mat
  * Is it beyond reasonable doubt? Each named suspect's probability (all his cases: alone or in a plot) against the
  * certainty people have said the words mean. Courts give no number, so these are the numbers others have given.
  */
-export default function ReasonableDoubt({ model, result, onPick }: { model: Model; result: Result; onPick?: (suspect: string) => void }) {
+export default function ReasonableDoubt({ model, result, off, onPick }: { model: Model; result: Result; /** What is switched off, as in his tab. */ off?: ReadonlySet<string>; onPick?: (suspect: string) => void }) {
+  const { t } = useI18n()
+  // One row per named suspect; his chance sums all his cases, the doubt sums everyone else (so a tiny doubt survives rounding).
+  const ids = [...new Set(model.hypotheses.flatMap((h) => (h.suspect ? [h.suspect] : [])))]
+  const people = ids.map((id): Person => {
+    const h = model.hypotheses.find((h) => h.suspect === id)!
+    // From the same graph his tab draws, so the chart and the tree can't disagree.
+    return { id, name: t(h.short), ...personResult(model, result, h.id, off) }
+  })
+  return <DoubtScale people={people} onPick={onPick} />
+}
+
+/** The chart and the table, from the suspects' probabilities. One with no place on the scale is in the table only. */
+export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick?: (suspect: string) => void }) {
   const { t, ui, f } = useI18n()
   const theme = useTheme()
   const ink = theme.palette.text.primary
@@ -37,19 +69,15 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   // On a phone the scale stands upright, so its labels have room.
   const phone = useMediaQuery(theme.breakpoints.down('sm'))
 
-  // One row per named suspect; his chance sums all his cases, the doubt sums everyone else (so a tiny doubt survives rounding).
-  const ids = [...new Set(model.hypotheses.flatMap((h) => (h.suspect ? [h.suspect] : [])))]
-  const people = ids
-    .map((id) => {
-      // From the same graph his tab draws, so the chart and the tree can't disagree.
-      const { p, doubt } = personResult(model, result, model.hypotheses.find((h) => h.suspect === id)!.id)
-      return { id, name: t(model.hypotheses.find((h) => h.suspect === id)!.short), p, doubt }
-    })
-    .sort((a, b) => b.p - a.p)
+  // Most likely first; those with no value last.
+  const rank = (s: Person) => (s.p.ok ? s.p.value : -1)
+  const people = [...given].sort((a, b) => rank(b) - rank(a))
+  const onScale = people.flatMap(place)
+  const written = (s: Person) => (s.p.ok ? f.chance(s.p.value) : ui.errors[s.p.error.kind])
 
   // One continuous scale, the same length per step on both sides of 50%. Above it, from 50% to at least 1 in 10,000
   // doubt; below it, down to whole steps past the least likely suspect. Each widened if a suspect is further out.
-  const ls = people.map((s) => pos(s.p, s.doubt))
+  const ls = onScale.map((s) => s.l)
   const hi = Math.max(4, Math.ceil(Math.max(...ls)))
   const lo = Math.min(0, Math.floor(Math.min(...ls)))
   // Half a step of room at each end, so the end labels can be centred too. Long empty stretches are cut (see scaleBreaks).
@@ -61,7 +89,6 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   const xEnd = PAD + LEN
   // Below 50% label every other step only if the steps are short.
   const crowded = LEN / scale.length < 90
-  const xOfPerson = (s: { p: number; doubt: number }) => xOf(pos(s.p, s.doubt))
 
   // Big ticks at 50%, then each step ten times less doubt above it, and ten times less likely below it;
   // small ticks at 2–9 within each step.
@@ -91,8 +118,8 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
   // Suspect labels below the line, placed right to left; one that would overlap its right neighbour moves a row down,
   // so its pointer line passes left of the labels above it.
   const rowStarts: number[] = []
-  const placed = people
-    .map((s) => ({ ...s, x: xOfPerson(s) }))
+  const placed = onScale
+    .map((s) => ({ ...s, x: xOf(s.l) }))
     .sort((a, b) => b.x - a.x)
     .map((s) => {
       let r = rowStarts.findIndex((start) => start - s.x >= LABEL_GAP)
@@ -102,7 +129,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
     })
 
   const axis = DOUBT_THRESHOLDS.length * ROW + 24
-  const H = axis + 130 + (rowStarts.length - 1) * 42
+  const H = axis + 130 + Math.max(0, rowStarts.length - 1) * 42
   const name = (s: { id: string; name: string }) =>
     onPick ? (
       <Link component="button" onClick={() => onPick(s.id)} sx={{ fontWeight: 700, verticalAlign: 'baseline', fontSize: 'inherit' }}>
@@ -112,7 +139,6 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
       <b>{s.name}</b>
     )
 
-  type Person = (typeof people)[number]
   type Standard = (typeof DOUBT_THRESHOLDS)[number]
   // The table's pieces, shared by the wide layout (a row per suspect) and the narrow one (a row per standard).
   const standardHead = (th: Standard) => (
@@ -132,21 +158,21 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
         component="span"
         sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', color: 'text.secondary', ...(stacked ? { display: 'block', fontSize: '0.75rem' } : { ml: 0.5 }) }}
       >
-        {f.chance(s.p)}
+        {written(s)}
       </Box>
     </>
   )
   const mark = (s: Person, th: Standard) => {
-    const v = verdict(s.doubt, th.p)
+    const v = s.doubt.ok ? verdict(s.doubt.value, th.p) : undefined
     return (
       <TableCell
         key={`${s.id}-${th.id}`}
         align="center"
-        aria-label={ui.doubt.verdict[v]}
-        title={ui.doubt.verdict[v]}
+        aria-label={v && ui.doubt.verdict[v]}
+        title={v && ui.doubt.verdict[v]}
         sx={{ fontWeight: 700, fontSize: '1rem', color: v === 'yes' ? 'success.main' : v === 'on' ? 'text.primary' : 'text.disabled' }}
       >
-        {v === 'yes' ? '✓' : v === 'on' ? '≈' : '✗'}
+        {v === undefined ? '–' : v === 'yes' ? '✓' : v === 'on' ? '≈' : '✗'}
       </TableCell>
     )
   }
@@ -191,9 +217,9 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
           ),
         }
       }),
-      ...people
+      ...onScale
         .map((s) => {
-          const y = yOf(pos(s.p, s.doubt))
+          const y = yOf(s.l)
           return {
             key: s.id,
             y,
@@ -206,7 +232,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
                   {s.name}
                 </text>
                 <text x={LX} y={ly + 23} fontSize={15} fill={ink} fontFamily="KaTeX_Main, Times New Roman, serif">
-                  {f.chance(s.p)}
+                  {f.chance(s.chance)}
                 </text>
               </g>
             ),
@@ -362,7 +388,7 @@ export default function ReasonableDoubt({ model, result, onPick }: { model: Mode
                   {s.name}
                 </text>
                 <text x={x} y={y + 18} fontSize={15} fill={ink} textAnchor={anchor} fontFamily="KaTeX_Main, Times New Roman, serif">
-                  {f.chance(s.p)}
+                  {f.chance(s.chance)}
                 </text>
               </g>
             )

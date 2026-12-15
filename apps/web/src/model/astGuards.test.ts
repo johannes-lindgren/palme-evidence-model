@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees } from '@repo/calc'
-import { evaluate, valuesOf } from './bayes'
+import { evaluateTrees, resultOf } from '@repo/calc'
+import { valuesOf } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m } from './handover'
 import { posteriorId } from './ast'
 import { PHOTO_TO_MURDER_YEARS } from './age'
@@ -45,7 +46,7 @@ describe('the model is data', () => {
     const v = { ...valuesOf(m), people_within_reach: 250_000, innocent_holdouts: 3 }
     const a = evaluateTrees(m.trees, v)
     const b = evaluateTrees(loaded, v)
-    for (const id of Object.keys(a)) expect(b[id].value, id).toBe(a[id].value)
+    for (const id of Object.keys(a)) expect(resultOf(b[id]), id).toEqual(resultOf(a[id]))
   })
 })
 
@@ -53,8 +54,8 @@ describe('the model follows an edit by itself', () => {
   it('one model, built once: a changed parameter changes every number that depends on it, and the model is untouched', () => {
     const before = JSON.stringify(m.trees)
     const v = valuesOf(m)
-    const a = evaluate(m, v)
-    const b = evaluate(m, { ...v, people_within_reach: v.people_within_reach * 2 })
+    const a = numbersOf(m, v)
+    const b = numbersOf(m, { ...v, people_within_reach: v.people_within_reach * 2 })
     // Twice as many people: half the start for Andersson and Pettersson, and every probability moves.
     expect(b.prior.pettersson_alone).toBeCloseTo(a.prior.pettersson_alone / 2, 12)
     expect(b.prior.pettersson_alone).toBeCloseTo(a.prior.pettersson_alone / 2, 12)
@@ -65,7 +66,7 @@ describe('the model follows an edit by itself', () => {
   })
 
   it('every result reads its parameters through the model: each case’s probability names the inputs it depends on', () => {
-    const r = evaluate(m, valuesOf(m))
+    const r = numbersOf(m, valuesOf(m))
     const reads = (id: string) => new Set(r.trees[id].steps.flatMap((s) => s.inputs))
     expect(reads(posteriorId('andersson_alone')).size).toBe(0) // a share of weights: its inputs are further down
     expect(r.trees[posteriorId('andersson_alone')].steps[0].branches!.length).toBe(m.hypotheses.length)

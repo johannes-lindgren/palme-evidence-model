@@ -22,16 +22,19 @@ export default function AgeChart({ model, values }: { model: Model; values: Valu
   const theme = useTheme()
   // Every number from the model's age calculation: one witness's error, the witnesses together, each suspect's apparent age.
   const node = refsFrom(modelResults(model, values))
-  const age = (scope: string, id: string) => node(partId('age', scope, id)).value
+  const age = (scope: string, id: string) => {
+    const r = node(partId('age', scope, id))
+    return r.ok ? r.value : NaN
+  }
   const sd = age('andersson', 'witness_error_sd')
-  if (!(sd > 0)) return null
-
   const x = (age: number) => PAD.left + ((age - FROM) / (TO - FROM)) * (W - PAD.left - PAD.right)
   const base = H - PAD.bottom
   const ages = Array.from({ length: 401 }, (_, i) => FROM + (i * (TO - FROM)) / 400)
   // Each witness's bell, area 1; all of them together, also area 1.
   const ests = WITNESS_AGES.map((w) => ({ w, e: w.about !== undefined ? fromPoint(w.about, sd) : fromRange(w.from!, w.to!, sd) }))
   const together = { centre: age('andersson', 'witness_centre'), sd: age('andersson', 'witness_sd') }
+  // Nothing to draw without the witnesses' error, or the witnesses together.
+  if (!(sd > 0 && together.sd > 0 && Number.isFinite(together.centre))) return null
   const peakAt = together.centre
   const top = density(together, together.centre)
   const y = (d: number) => base - (d / top) * (base - PAD.top)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averagePoints, evaluateChain, formulaOf, normal, toLatex, variablesOf, varKey, type Chain, type Vector } from './index'
+import { averagePoints, evaluateChain, formulaOf, normal, toLatex, variablesOf, varKey, type Chain, type Vector, must } from './index'
 
 const values = { e: 2, s: 9, mu: 40, sd: 5 }
 const tex = (c: Chain<string>) => toLatex(formulaOf(evaluateChain(c, values)), { variable: (v) => v.symbol ?? v.id })
@@ -32,7 +32,7 @@ const byAge: Vector<string> = {
 describe('averages over a vector', () => {
   it('averages the values, each once, and writes 1/n Σ wᵢ', () => {
     const c: Chain<string> = { steps: [{ op: 'average', title: '', over: said, unit: 'years' }] }
-    expect(evaluateChain(c, values).value).toBe(40)
+    expect(must(evaluateChain(c, values))).toBe(40)
     expect(tex(c)).toBe('\\frac{1}{3} \\sum_{i=1}^{3} w_{i}')
     expect(variablesOf(formulaOf(evaluateChain(c, values))).map(varKey)).toEqual(['vector:said'])
   })
@@ -50,7 +50,7 @@ describe('averages over a vector', () => {
       ],
     }
     const want = (2 * normal(20.5, 40, 5) + normal(50.5, 40, 5)) / 3
-    expect(evaluateChain(c, values).value).toBeCloseTo(want, 12)
+    expect(must(evaluateChain(c, values))).toBeCloseTo(want, 12)
     expect(tex(c)).toBe('\\frac{\\sum_{a} n_{a} \\cdot e^{-\\frac{1}{2}\\left(\\frac{a - mu}{sd}\\right)^{2}}}{\\sum_{a} n_{a}}')
     // The vector is a variable, listed first; the curve's inputs follow.
     expect(variablesOf(formulaOf(evaluateChain(c, values))).map(varKey)).toEqual(['vector:by_age', 'input:mu', 'input:sd'])
@@ -71,7 +71,7 @@ describe('bell curve, min and constants', () => {
 
   it('writes the density with its 1/(σ√(2π)) in front', () => {
     const c: Chain<string> = { steps: [{ op: 'start', title: '', value: { input: 'mu' }, unit: '' }, { op: 'normal', title: '', centre: 38, sd: { input: 'sd' }, form: 'density' }] }
-    expect(evaluateChain(c, values).value).toBeCloseTo(normal(40, 38, 5, 'density'), 12)
+    expect(must(evaluateChain(c, values))).toBeCloseTo(normal(40, 38, 5, 'density'), 12)
     expect(tex(c)).toBe('\\frac{1}{sd\\sqrt{2\\pi}} e^{-\\frac{1}{2}\\left(\\frac{mu - 38}{sd}\\right)^{2}}')
   })
 
@@ -92,7 +92,7 @@ describe('bell curve, min and constants', () => {
       ],
     }
     const T = 2 * Math.sqrt(Math.PI / 2)
-    expect(evaluateChain(c, values).value).toBeCloseTo(Math.sqrt(T * T - T * T), 12)
+    expect(must(evaluateChain(c, values))).toBeCloseTo(Math.sqrt(T * T - T * T), 12)
     expect(tex(c)).toBe('\\sqrt{\\left(e \\cdot \\sqrt{\\pi/2}\\right)^{2} - \\min\\left(s,\\ T\\right)^{2}}')
   })
 })
@@ -103,15 +103,15 @@ describe('vector edge cases', () => {
       { x: 20.5, w: 2 },
       { x: 50.5, w: 1 },
     ])
-    expect(evaluateChain<string>({ steps: [{ op: 'average', title: '', over: byAge, unit: 'years' }] }, values).value).toBeCloseTo((2 * 20.5 + 50.5) / 3, 12)
+    expect(must(evaluateChain<string>({ steps: [{ op: 'average', title: '', over: byAge, unit: 'years' }] }, values))).toBeCloseTo((2 * 20.5 + 50.5) / 3, 12)
     const missing: Vector<string> = { ...byAge, entries: [{ value: 1 }] }
     expect(averagePoints(missing)[0].x).toBeNaN()
   })
 
-  it('gives NaN for the average of nothing, and runs no inner chain', () => {
+  it('gives an error for the average of nothing, and runs no inner chain', () => {
     const empty: Vector<string> = { ...said, entries: [] }
     const r = evaluateChain<string>({ steps: [{ op: 'average', title: '', over: empty, unit: '', of: { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }] } }] }, values)
-    expect(r.value).toBeNaN()
+    expect(r).toMatchObject({ ok: false, error: { kind: 'divideByZero' } })
     expect(r.steps[0].inner).toBeUndefined()
   })
 

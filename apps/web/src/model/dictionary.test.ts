@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees, offKey, refsIn, resolve, totalOf, type CalcTree, type ChainResult, type Operand, type Step } from '@repo/calc'
-import { evaluate, modelResults, valuesOf } from './bayes'
+import { evaluateTrees, offKey, refsIn, resolve, totalOf, type CalcTree, type ChainResult, type Operand, type Step, must, resultOf } from '@repo/calc'
+import { modelResults, valuesOf } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m } from './handover'
 
 /**
@@ -93,11 +94,11 @@ describe('the dictionary of named calculations', () => {
   })
 
   it('a switched-off piece of evidence is the same switch wherever it is used', () => {
-    const off = evaluate(m, { ...v, [offKey('a_untested_gun')]: 1 }, new Set(m.counted.filter((i) => i !== 'a_untested_gun')))
-    const on = evaluate(m, v)
+    const off = numbersOf(m, { ...v, [offKey('a_untested_gun')]: 1 }, new Set(m.counted.filter((i) => i !== 'a_untested_gun')))
+    const on = numbersOf(m, v)
     expect(off.posterior.andersson_alone).not.toBe(on.posterior.andersson_alone)
     // The gun tree, which uses the same evidence step, counts every gun as equal while it is off.
-    const gun = (x: Record<string, number>) => modelResults(m, x).gun_with_holdout.value
+    const gun = (x: Record<string, number>) => must(modelResults(m, x).gun_with_holdout)
     expect(gun({ ...v, [offKey('a_untested_gun')]: 1 })).not.toBe(gun(v))
   })
 })
@@ -113,9 +114,9 @@ describe('resolved into boxes, the real model', () => {
 
   it('gives each box the value of the calculation it stands for, and every arrow a box to come from', () => {
     for (const [id, res] of all) {
-      expect(res.boxes[res.root].value, id).toBe(results[id].value)
+      expect(res.boxes[res.root].value, id).toEqual(resultOf(results[id]))
       for (const box of Object.values(res.boxes)) {
-        if (results[box.id]) expect(box.value, `${id}: ${box.id}`).toBe(results[box.id].value)
+        if (results[box.id]) expect(box.value, `${id}: ${box.id}`).toEqual(resultOf(results[box.id]))
         for (const k of box.inputs.filter((k) => k.startsWith('ref:'))) expect(res.boxes[k.slice(4)], `${id}: ${box.id} ← ${k}`).toBeDefined()
       }
     }

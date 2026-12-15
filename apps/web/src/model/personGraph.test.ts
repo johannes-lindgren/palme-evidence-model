@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
+import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom, must } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
-import { doubtOf, everyCase, inputsUsed, personGraph, personGraphResult, personResult, plainWords } from './personGraph'
+import { personNumbers } from './numbers.test-helpers'
+import { doubtOf, everyCase, inputsUsed, personGraph, personGraphResult, plainWords } from './personGraph'
 
 const result = evaluate(m, valuesOf(m))
 const words = plainWords(m)
@@ -13,11 +14,11 @@ const mine = (s: string) => m.hypotheses.filter((h) => (h.suspect ?? h.id) === s
 describe('person graph', () => {
   it.each(suspects)('%s: the graph gives the same probability as the model', (s) => {
     const r = personGraphResult(m, result, caseOf(s), words)
-    const expected = mine(s).reduce((a, h) => a + result.posterior[h], 0)
-    expect(r.value).toBeCloseTo(expected, 12)
+    const expected = mine(s).reduce((a, h) => a + must(result.posterior[h]), 0)
+    expect(must(r)).toBeCloseTo(expected, 12)
     // The doubt, from the graph too, keeps its digits.
-    const doubt = Object.entries(result.posterior).reduce((a, [h, q]) => (mine(s).includes(h) ? a : a + q), 0)
-    const { doubt: fromGraph } = personResult(m, result, caseOf(s))
+    const doubt = Object.entries(result.posterior).reduce((a, [h, q]) => (mine(s).includes(h) ? a : a + must(q)), 0)
+    const { doubt: fromGraph } = personNumbers(m, result, caseOf(s))
     expect(Math.abs(fromGraph - doubt) / Math.max(doubt, 1e-300)).toBeLessThan(1e-9)
   })
 
@@ -42,9 +43,9 @@ describe('person graph', () => {
       const g = personGraphResult(m, result, caseOf(s), words, new Set([id]))
       const offNodes = graphNodes(g).filter((x) => x.node.off)
       expect(offNodes.length, id).toBeGreaterThan(0)
-      for (const x of offNodes) expect(x.value).toBe(1)
-      expect(g.value, id).toBeCloseTo(
-        mine(s).reduce((a, h) => a + without.posterior[h], 0),
+      for (const x of offNodes) expect(must(x)).toBe(1)
+      expect(must(g), id).toBeCloseTo(
+        mine(s).reduce((a, h) => a + must(without.posterior[h]), 0),
         12,
       )
     }
@@ -61,24 +62,24 @@ describe('person graph', () => {
     expect(all.node.op).toBe('normalise')
     const shares = Object.fromEntries(all.entries!.map((x) => [x.key, x.value]))
     expect(Object.keys(shares).sort()).toEqual(m.hypotheses.map((h) => h.id).sort())
-    expect(all.value).toBeCloseTo(1, 12)
+    expect(must(all)).toBeCloseTo(1, 12)
     for (const h of m.hypotheses) {
       // The same as the model's own Bayes' rule (the posterior calculations), to the last digits.
-      expect(shares[h.id]).toBeCloseTo(r.posterior[h.id], 14)
+      expect(shares[h.id]).toBeCloseTo(must(r.posterior[h.id]), 14)
       const g = personGraphResult(m, r, h.id, words)
       expect(g.node.op).toBe('select')
       expect(g.inputs[0].node.op).toBe('normalise')
       // The tab's vector, his weight drawn apart: entry for entry the shared one.
       for (const e of g.inputs[0].entries!) expect(e.value).toBeCloseTo(shares[e.key], 14)
-      expect(g.value).toBeCloseTo(r.posterior[h.id], 14)
-      expect(doubtOf(g)).toBeCloseTo(1 - r.posterior[h.id], 12)
+      expect(must(g)).toBeCloseTo(must(r.posterior[h.id]), 14)
+      expect(must(doubtOf(g))).toBeCloseTo(1 - must(r.posterior[h.id]), 12)
     }
   })
 })
 
 describe('one number, one source', () => {
   it('every factor the app shows is the graph’s: start × evidence against the same reference', () => {
-    for (const r of result.items) for (const h of m.hypotheses) expect(r.lr[h.id]).toBeCloseTo(r.likelihood[h.id] / r.likelihood[m.reference!], 12)
+    for (const r of result.items) for (const h of m.hypotheses) expect(must(r.lr[h.id])).toBeCloseTo(must(r.likelihood[h.id]) / must(r.likelihood[m.reference!]), 12)
   })
 
   it('every starting probability equals the start chain its card draws', () => {
@@ -87,7 +88,7 @@ describe('one number, one source', () => {
     for (const h of m.hypotheses) {
       const chain = m.start?.(h.id)
       if (!chain) continue
-      expect(evaluateChain(chain, v, refsFrom(facts)).value, h.id).toBeCloseTo(result.prior[h.id], 12)
+      expect(must(evaluateChain(chain, v, refsFrom(facts))), h.id).toBeCloseTo(must(result.prior[h.id]), 12)
     }
   })
 })
@@ -124,9 +125,9 @@ describe('switching a box of the graph off', () => {
     const swap = (n: ReturnType<typeof personGraph>): ReturnType<typeof personGraph> =>
       n.id === id ? { id: n.id, value: identity } : { ...n, ...(n.inputs && { inputs: n.inputs.map(swap) }) }
     const hand = evaluateGraphOf(swap(personGraph(m, 'andersson_alone', words)))
-    expect(off.value).toBeCloseTo(hand, 12)
-    expect(off.value).not.toBeCloseTo(g.value, 6)
+    expect(must(off)).toBeCloseTo(hand, 12)
+    expect(must(off)).not.toBeCloseTo(must(g), 6)
   })
 })
 
-const evaluateGraphOf = (n: ReturnType<typeof personGraph>) => evaluateGraph(n, refsFrom(result.trees)).value
+const evaluateGraphOf = (n: ReturnType<typeof personGraph>) => must(evaluateGraph(n, refsFrom(result.trees)))

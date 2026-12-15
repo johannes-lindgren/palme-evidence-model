@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector } from './index'
+import { evaluateTrees, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector, ok } from './index'
 
 const label = (l: string) => l.toUpperCase()
 /** A branch that is one parameter, with no title of its own (titled, it would be named). */
@@ -25,7 +25,7 @@ describe('one box per named value', () => {
     expect(Object.keys(r.boxes)).toEqual(['top'])
     const top = r.boxes.top
     expect(top.inputs).toEqual(['input:a', 'input:b', 'input:c'])
-    expect(top.value).toBe(1)
+    expect(top.value).toEqual(ok(1))
     expect(latexOf(top.expr, top.symbols)).toBe('\\frac{x_{1} + x_{2}}{x_{3}}')
   })
 
@@ -33,7 +33,7 @@ describe('one box per named value', () => {
     const r = run([abc(true)], 'top')
     expect(Object.keys(r.boxes).sort()).toEqual(['top', 'x'])
     expect(r.boxes.x.inputs).toEqual(['input:a', 'input:b'])
-    expect(r.boxes.x.value).toBe(5)
+    expect(r.boxes.x.value).toEqual(ok(5))
     expect(r.boxes.x.title).toBe('A PLUS B')
     expect(r.boxes.top.inputs).toEqual(['ref:x', 'input:c'])
     expect(latexOf(r.boxes.top.expr, r.boxes.top.symbols)).toBe('\\frac{x_{1}}{x_{2}}')
@@ -75,11 +75,11 @@ describe('one box per named value', () => {
     }
     const on = run([tree], 'top')
     expect(Object.keys(on.boxes).sort()).toEqual(['top', 'top.1', 'top.2'])
-    expect(on.boxes['top.1']).toMatchObject({ title: 'GUN', description: 'WHY', evidence: 'gun', value: 2 })
-    expect(on.boxes['top.2']).toMatchObject({ title: 'AGE', evidence: 'age', value: 30 })
+    expect(on.boxes['top.1']).toMatchObject({ title: 'GUN', description: 'WHY', evidence: 'gun', value: ok(2) })
+    expect(on.boxes['top.2']).toMatchObject({ title: 'AGE', evidence: 'age', value: ok(30) })
     expect(on.boxes.top.inputs).toEqual(['ref:top.2', 'input:d'])
     const off = resolve(evaluateTrees([tree], { ...values, 'off:gun': 1 }).top, label)
-    expect(off.boxes['top.1']).toMatchObject({ off: true, value: 1 })
+    expect(off.boxes['top.1']).toMatchObject({ off: true, value: ok(1) })
   })
 
   it('another tree used is a box, and nested names nest: each box’s inputs are the nearest named values only', () => {
@@ -90,7 +90,7 @@ describe('one box per named value', () => {
     expect(r.boxes.outer.inputs).toEqual(['ref:inner', 'input:d'])
     expect(r.boxes.inner.inputs).toEqual(['ref:ab', 'input:c'])
     expect(r.boxes.ab.inputs).toEqual(['input:a', 'input:b'])
-    expect(r.boxes.outer.value).toBe(32)
+    expect(r.boxes.outer.value).toEqual(ok(32))
     // The other tree's own symbol, in the formula that uses it.
     expect(r.boxes.outer.symbols['ref:inner']).toBe('I')
     // Another tree, used here: drawn where it is used, folded unless the view opens it. A named step of the tree is not.
@@ -154,7 +154,7 @@ describe('chips', () => {
     const r = run([plain], 'm')
     expect(r.boxes.m.chip).toEqual({ kind: 'op', op: 'average' })
     expect(r.boxes.m.expr.kind).toBe('avg')
-    expect(r.boxes.m.value).toBe(35)
+    expect(r.boxes.m.value).toEqual(ok(35))
     // The data list it reads, as given.
     expect(r.vectors.w.title).toBe('what they said')
     const fitted: CalcTree<string> = {

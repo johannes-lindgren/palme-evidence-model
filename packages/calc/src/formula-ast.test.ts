@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Expr, type Step, type Vector } from './index'
+import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Expr, type Step, type Vector, ok } from './index'
 
 /** The expression tree (AST) a chain is turned into, node by node, and how it is written. */
 
@@ -8,7 +8,7 @@ const f = (...steps: Step<string>[]) => formulaOf(evaluateChain<string>({ steps 
 const tex = (...steps: Step<string>[]) => toLatex(f(...steps), { variable: (v) => v.id })
 const start = (id: string, oneMinus?: boolean): Step<string> => ({ op: 'start', title: '', value: { input: id, oneMinus }, unit: '' })
 const by = (op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max', x: number | string): Step<string> => ({ op, title: '', by: typeof x === 'number' ? x : { input: x } })
-const v = (id: string): Expr => ({ kind: 'var', source: 'input', id, value: values[id as keyof typeof values] })
+const v = (id: string): Expr => ({ kind: 'var', source: 'input', id, value: ok(values[id as keyof typeof values]) })
 
 describe('the expression tree', () => {
   it('is a single variable for a chain that only starts', () => {
@@ -118,7 +118,7 @@ describe('variables of the tree', () => {
       of: { steps: [{ op: 'start', title: '', value: { each: true }, unit: '' }, { op: 'normal', title: '', centre: { input: 'b' }, sd: { input: 'a' } }] },
     })
     expect(variablesOf(e).map(varKey)).toEqual(['vector:n', 'input:b', 'input:a'])
-    expect(variablesOf(e)[0]).toMatchObject({ symbol: 'n', value: 1 })
+    expect(variablesOf(e)[0]).toMatchObject({ symbol: 'n', value: ok(1) })
   })
 
   it('numbers only the variables with no symbol, in order, whatever comes between', () => {

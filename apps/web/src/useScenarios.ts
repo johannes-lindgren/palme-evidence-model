@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { deleteScenario, loadScenarios, saveScenario, type CustomScenario } from './model/scenarioStore'
+import { deleteScenario, loadScenarios, mergeLoaded, saveScenario, type CustomScenario } from './model/scenarioStore'
 import type { Preset, Values } from './model/types'
 
 const NONE: ReadonlySet<string> = new Set()
@@ -21,9 +21,19 @@ export function useScenarios(builtIn: Preset[], defaults: Values) {
     state.current = { custom, current, values, off }
   })
 
+  // Deleted here: not brought back by a load that was already on its way.
+  const deleted = useRef(new Set<string>())
+
   useEffect(() => {
     loadScenarios()
-      .then(setCustom)
+      .then((loaded) => {
+        // Changes made before this are kept: the picked scenario stays in the list.
+        const here = state.current.custom
+        const list = mergeLoaded(loaded.filter((s) => !deleted.current.has(s.id)), here)
+        setCustom(list)
+        state.current = { ...state.current, custom: list }
+        for (const s of list) if (here.some((x) => x.id === s.id && x.n !== s.n)) saveScenario(s).catch(() => undefined)
+      })
       .catch(() => undefined)
   }, [])
 
@@ -69,6 +79,7 @@ export function useScenarios(builtIn: Preset[], defaults: Values) {
   const toggle = (id: string) => switchOff([id], !state.current.off.has(id))
 
   const remove = (id: string) => {
+    deleted.current.add(id)
     const list = state.current.custom.filter((c) => c.id !== id)
     setCustom(list)
     state.current = { ...state.current, custom: list }

@@ -1,6 +1,7 @@
 import { betaQuantile } from '@repo/math'
 import { OPERATORS, STEP_IDENTITY } from './operators'
-import type { CalcTree, Chain, ChainResult, Operand, RefLookup, Step, StepResult, TreeResult, Unit, Vector } from './types'
+import { all, andThen, checked, divide, err, map, ok, readInput, resultOf, type Ranges, type Result } from './result'
+import type { CalcTree, Chain, ChainResult, Operand, OperandValue, RefLookup, RefValue, Step, StepResult, TreeResult, Unit, Vector } from './types'
 
 type Values = Record<string, number>
 
@@ -8,29 +9,39 @@ const noRefs: RefLookup = (id) => {
   throw new Error(`Unknown tree: ${id}`)
 }
 
-function operand(o: Operand, values: Values, refs: RefLookup, each?: number): { value: number; unit?: Unit; inputs: string[]; ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> } } {
-  if (typeof o === 'number') return { value: o, inputs: [] }
-  if ('constant' in o) return { value: o.constant, inputs: [] }
+/** What a chain is worked out from: the inputs' values and what they can be, the other calculations, and where it is. */
+interface Env<L> {
+  values: Values
+  ranges?: Ranges
+  refs: RefLookup
+  /** The entry an average is at, for { each: true }. */
+  each?: number
+  /** The named steps so far, of this chain and of the chains it is a branch of. */
+  local: Map<string, StepResult<L>>
+}
+
+function operand(o: Operand, { values, ranges, refs, each }: Env<never>): OperandValue & { inputs: string[] } {
+  if (typeof o === 'number') return { ...ok(o), inputs: [] }
+  if ('constant' in o) return { ...ok(o.constant), inputs: [] }
   if ('each' in o) {
     if (each === undefined) throw new Error('{ each: true } is only allowed inside an average')
-    return { value: each, inputs: [] }
+    return { ...ok(each), inputs: [] }
   }
   if ('ref' in o) {
     const r = refs(o.ref)
-    const value = o.oneMinus ? 1 - r.value : r.value
-    return { value, unit: r.unit, inputs: [], ref: { title: r.title, value: r.value, unit: r.unit, oneMinus: o.oneMinus, symbol: r.symbol, result: r.result } }
+    return { ...(o.oneMinus ? map(r, (x) => 1 - x) : resultOf(r)), inputs: [], ref: { ...r, oneMinus: o.oneMinus } }
   }
-  const x = values[o.input] ?? NaN
-  return { value: o.oneMinus ? 1 - x : x, inputs: [o.input] }
+  const x = readInput(values, o.input, ranges)
+  return { ...(o.oneMinus ? map(x, (v) => 1 - v) : x), inputs: [o.input] }
 }
 
-function apply(op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max', a: number, b: number): number {
-  if (op === 'min') return Math.min(a, b)
-  if (op === 'max') return Math.max(a, b)
-  if (op === 'times') return a * b
-  if (op === 'divide') return a / b
-  if (op === 'plus') return a + b
-  return a - b
+function apply(op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max', a: number, b: number): Result {
+  if (op === 'divide') return divide(a, b)
+  if (op === 'min') return ok(Math.min(a, b))
+  if (op === 'max') return ok(Math.max(a, b))
+  if (op === 'times') return ok(a * b)
+  if (op === 'plus') return ok(a + b)
+  return ok(a - b)
 }
 
 /** The bell curve at x: 1 at the centre ('fit'), or the density. */
@@ -69,113 +80,101 @@ export function branchKey(c: Chain<unknown>): string | undefined {
 function switchedBranch<L>(op: 'sum' | 'product', b: ChainResult<L>, values: Values): ChainResult<L> {
   const key = branchKey(b.chain as Chain<unknown>)
   if (key === undefined || values[offKey(key)] !== 1) return b
-  return { ...b, value: OPERATORS[op].identity(0)!, off: true }
+  return { ...b, ...ok(OPERATORS[op].identity(0)!), off: true }
 }
 
 /**
  * Runs a chain top to bottom. A chain must begin with 'start', 'sum' or 'average'. A step can use the value
- * of an earlier named step of the same chain (or of an earlier branch) through { ref: id }. each is the
- * entry an average is at, for { each: true }.
+ * of an earlier named step of the same chain (or of an earlier branch) through { ref: id }. A step that cannot be
+ * worked out is an error, and so is every step after it; a chain that is built wrong is thrown.
+ * ranges: what each input can be; one outside its range is an error wherever it is read.
  */
-export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLookup = noRefs, each?: number, local: Map<string, StepResult<L>> = new Map()): ChainResult<L> {
-  const outer = refs
-  refs = (id) => {
-    const s = local.get(id)
-    return s ? { value: s.value, unit: s.unit, title: s.step.title, symbol: chain.symbols?.[id] } : outer(id)
+export const evaluateChain = <L>(chain: Chain<L>, values: Values, refs: RefLookup = noRefs, ranges?: Ranges): ChainResult<L> => runChain(chain, { values, ranges, refs, local: new Map() })
+
+function runChain<L>(chain: Chain<L>, outer: Env<L>): ChainResult<L> {
+  const { values, ranges, local } = outer
+  const env: Env<L> = {
+    ...outer,
+    refs: (id) => {
+      const s = local.get(id)
+      return s ? { ...resultOf(s), unit: s.unit, title: s.step.title, symbol: chain.symbols?.[id] } : outer.refs(id)
+    },
   }
+  const read = (o: Operand) => operand(o, env as Env<never>)
+  const branch = (b: Chain<L>) => runChain(b, env)
   const steps: StepResult<L>[] = []
-  let value = NaN
+  let now: Result = err({ kind: 'missing' })
   let unit: Unit = ''
-  const push = (r: StepResult<L>) => {
+  /** The step's own result, checked against its unit, becomes the running value. */
+  const push = (step: Step<L>, result: Result, to: Unit, parts: Omit<StepResult<L>, 'step' | 'unit' | 'ok' | 'value' | 'error'>) => {
     // Switched-off evidence counts as nothing: a start is 1, an operation leaves the value as it came in.
-    if (r.step.evidence && values[offKey(r.step.evidence)] === 1) {
-      const before = steps.at(-1)
-      const first = begins(r.step.op)
-      value = first ? 1 : before!.value
-      unit = first ? r.unit : before!.unit
-      r = { ...r, value, unit, off: true }
-    }
+    const off = !!step.evidence && values[offKey(step.evidence)] === 1
+    if (!off || begins(step.op)) unit = to
+    now = !off ? checked(result, unit) : begins(step.op) ? ok(1) : now
+    const r: StepResult<L> = { step, unit, ...parts, ...now, ...(off && { off }) }
     steps.push(r)
-    if (r.step.id) local.set(r.step.id, r)
+    if (step.id) local.set(step.id, r)
   }
   chain.steps.forEach((step: Step<L>, n) => {
     const show = step.show ?? []
     if (n === 0 && !begins(step.op)) throw new Error('A chain must begin with start, sum, average or beta')
     if (n > 0 && begins(step.op)) throw new Error('start, sum, average and beta can only begin a chain')
     if (step.op === 'beta') {
-      const x = values[step.count] ?? NaN
-      const total = values[totalOf(step.count)] ?? NaN
-      const alpha = x + 1
-      const beta = total - x + 1
-      value = step.quantile === undefined ? alpha / (alpha + beta) : betaQuantile(step.quantile, alpha, beta)
-      unit = step.unit ?? ''
-      push({ step, value, unit, inputs: [step.count, ...show], beta: { alpha, beta } })
+      const x = readInput(values, step.count, ranges)
+      const total = readInput(values, totalOf(step.count), ranges)
+      const share = andThen(all([x, total]), ([k, m]): Result => {
+        // Counted x of n: never less than none of them, nor more than all.
+        if (k < 0 || k > m) return err({ kind: 'outOfRange', input: step.count, value: k })
+        return step.quantile === undefined ? divide(k + 1, m + 2) : ok(betaQuantile(step.quantile, k + 1, m - k + 1))
+      })
+      push(step, share, step.unit ?? '', { inputs: [step.count, ...show], beta: { x, n: total } })
     } else if (step.op === 'average') {
       const points = averagePoints(step.over)
-      const f = (x: number) => (step.of ? evaluateChain(step.of, values, refs, x).value : x)
-      const total = points.reduce((s, p) => s + p.w, 0)
-      value = points.reduce((s, p) => s + p.w * f(p.x), 0) / total
-      unit = step.unit
-      const inner = step.of && points.length > 0 ? evaluateChain(step.of, values, refs, points[0].x) : undefined
-      push({ step, value, unit, inputs: [...new Set([...(inner?.steps.flatMap((x) => x.inputs) ?? []), ...show])], inner })
+      const at = (x: number): Result => (step.of ? runChain(step.of, { ...env, each: x }) : ok(x))
+      const each = all(points.map((p) => map(at(p.x), (v) => p.w * v)))
+      const mean = andThen(each, (xs) => divide(xs.reduce((s, x) => s + x, 0), points.reduce((s, p) => s + p.w, 0)))
+      const inner = step.of && points.length > 0 ? runChain(step.of, { ...env, each: points[0].x }) : undefined
+      push(step, mean, step.unit, { inputs: [...new Set([...(inner?.steps.flatMap((x) => x.inputs) ?? []), ...show])], inner })
     } else if (step.op === 'normal') {
-      const c = operand(step.centre, values, refs, each)
-      const d = operand(step.sd, values, refs, each)
-      value = normal(value, c.value, d.value, step.form)
-      unit = step.unit ?? ''
-      push({
-        step,
-        value,
-        unit,
-        inputs: [...c.inputs, ...d.inputs, ...show],
-        parts: { centre: { value: c.value, ref: c.ref }, sd: { value: d.value, ref: d.ref } },
-      })
+      const { inputs: ci, ...centre } = read(step.centre)
+      const { inputs: di, ...sd } = read(step.sd)
+      const bell = andThen(all([now, centre, sd]), ([x, c, d]) => (d === 0 ? divide(1, d) : ok(normal(x, c, d, step.form))))
+      push(step, bell, step.unit ?? '', { inputs: [...ci, ...di, ...show], parts: { centre, sd } })
     } else if (step.op === 'start') {
-      const o = operand(step.value, values, refs, each)
-      value = o.value
-      unit = step.unit
-      push({ step, value, unit, operand: o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'] })
+      const o = read(step.value)
+      push(step, resultOf(o), step.unit, { operand: resultOf(o), inputs: [...o.inputs, ...show], ref: o.ref })
     } else if (step.op === 'sum') {
-      const branches = step.branches.map((b) => switchedBranch('sum', evaluateChain(b, values, refs, each, local), values))
-      value = OPERATORS.sum.apply(branches.map((b) => (b.chain.negate ? -b.value : b.value)))
-      unit = step.unit ?? branches[0]?.unit ?? ''
-      push({ step, value, unit, inputs: show, branches })
+      const branches = step.branches.map((b) => switchedBranch('sum', branch(b), values))
+      const sum = andThen(all(branches.map((b) => map(b, (x) => (b.chain.negate ? -x : x)))), OPERATORS.sum.apply)
+      push(step, sum, step.unit ?? branches[0]?.unit ?? '', { inputs: show, branches })
     } else if (step.op === 'product') {
-      const branches = step.branches.map((b) => switchedBranch('product', evaluateChain(b, values, refs, each, local), values))
-      value = OPERATORS.product.apply(branches.map((b) => b.value))
-      unit = step.unit ?? branches[0]?.unit ?? ''
-      push({ step, value, unit, inputs: show, branches })
+      const branches = step.branches.map((b) => switchedBranch('product', branch(b), values))
+      push(step, andThen(all<number>(branches), OPERATORS.product.apply), step.unit ?? branches[0]?.unit ?? '', { inputs: show, branches })
     } else if (step.op === 'share') {
-      const branches = step.branches.map((b) => evaluateChain(b, values, refs, each, local))
-      value = OPERATORS.share.apply(branches.map((b) => b.value))
-      unit = step.unit ?? 'probability'
-      push({ step, value, unit, inputs: show, branches })
+      const branches = step.branches.map(branch)
+      push(step, andThen(all<number>(branches), OPERATORS.share.apply), step.unit ?? 'probability', { inputs: show, branches })
     } else if (step.op === 'square') {
-      value = value * value
-      unit = step.unit ?? unit
-      push({ step, value, unit, inputs: show })
+      push(step, map(now, (x) => x * x), step.unit ?? unit, { inputs: show })
     } else if (step.op === 'sqrt') {
-      value = Math.sqrt(value)
-      unit = step.unit ?? unit
-      push({ step, value, unit, inputs: show })
+      push(step, andThen(now, (x) => (x < 0 ? err({ kind: 'rootOfNegative', value: x }) : ok(Math.sqrt(x)))), step.unit ?? unit, { inputs: show })
     } else if (step.op === 'ifUnknown') {
-      if (!Number.isFinite(value) || step.inputs.some((id) => !Number.isFinite(values[id] ?? NaN))) value = step.value
-      unit = step.unit ?? unit
-      push({ step, value, unit, inputs: [...step.inputs, ...show] })
+      const unknown = !now.ok && (now.error.kind === 'missing' || now.error.kind === 'divideByZero')
+      const unset = step.inputs.some((id) => {
+        const x = readInput(values, id, ranges)
+        return !x.ok && x.error.kind === 'missing'
+      })
+      push(step, unknown || unset ? ok(step.value) : now, step.unit ?? unit, { inputs: [...step.inputs, ...show] })
     } else if (step.op === 'reciprocal') {
-      value = 1 / value
-      unit = step.unit
-      push({ step, value, unit, inputs: show })
+      push(step, andThen(now, (x) => divide(1, x)), step.unit, { inputs: show })
     } else {
-      const o = operand(step.by, values, refs, each)
+      const o = read(step.by)
       // Its operand switched off: the operand is the step's identity, so the running value goes on as it came in.
       const off = typeof step.by === 'object' && 'ref' in step.by && values[offKey(step.by.ref)] === 1
-      value = apply(step.op, value, off ? STEP_IDENTITY[step.op] : o.value)
-      unit = step.unit ?? unit
-      push({ step, value, unit, operand: off ? STEP_IDENTITY[step.op] : o.value, inputs: [...o.inputs, ...show], ref: o.ref as StepResult<L>['ref'], ...(off && { off: true }) })
+      const by: Result = off ? ok(STEP_IDENTITY[step.op]) : resultOf(o)
+      push(step, andThen(all([now, by]), ([a, b]) => apply(step.op, a, b)), step.unit ?? unit, { operand: by, inputs: [...o.inputs, ...show], ref: o.ref, ...(off && { off: true }) })
     }
   })
-  return { chain, steps, value, unit }
+  return { chain, steps, ...now, unit }
 }
 
 /** A named step's result, searched in the chain and its branches. */
@@ -196,7 +195,7 @@ const stepIds = <L>(c: Chain<L>): string[] => c.steps.flatMap((s) => [...(s.id ?
 /** A named step's chain, from its start up to and including the step, titled by the step: what works out its value. */
 function chainUpTo<L>(r: ChainResult<L>, id: string): ChainResult<L> | undefined {
   for (const [n, s] of r.steps.entries()) {
-    if (s.step.id === id) return { chain: { ...r.chain, id, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), value: s.value, unit: s.unit }
+    if (s.step.id === id) return { chain: { ...r.chain, id, title: s.step.title, description: undefined, negate: undefined, steps: r.chain.steps.slice(0, n + 1) }, steps: r.steps.slice(0, n + 1), ...resultOf(s), unit: s.unit }
     for (const b of s.branches ?? []) {
       const f = chainUpTo(b, id)
       if (f) return f
@@ -206,9 +205,9 @@ function chainUpTo<L>(r: ChainResult<L>, id: string): ChainResult<L> | undefined
 }
 
 /** The value after a named step of an evaluated tree, for use as a ref, with the chain that works it out. */
-function stepValue<L>(r: ChainResult<L>, id: string) {
+function stepValue<L>(r: ChainResult<L>, id: string): RefValue {
   const s = findStep(r, id)!
-  return { value: s.value, unit: s.unit, title: s.step.title, result: chainUpTo(r, id) as ChainResult<unknown> | undefined }
+  return { ...resultOf(s), unit: s.unit, title: s.step.title, result: chainUpTo(r, id) as ChainResult<unknown> | undefined }
 }
 
 /**
@@ -223,8 +222,11 @@ export function inlined<L>(b: ChainResult<L>): ChainResult<L> {
   return { ...(r as ChainResult<L>), chain: { ...(r.chain as Chain<L>), negate: b.chain.negate } }
 }
 
-/** Runs every tree; a tree can use another's result, or a named step's value, through { ref: id }. Cycles are an error. */
-export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<string, TreeResult<L>> {
+/**
+ * Runs every tree; a tree can use another's result, or a named step's value, through { ref: id }. An error in one goes
+ * on only to those that use it. Trees that name each other in a loop, or that are not there, are thrown.
+ */
+export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values, ranges?: Ranges): Record<string, TreeResult<L>> {
   const byId = new Map(trees.map((t) => [t.id, t]))
   const stepOwner = new Map(trees.flatMap((t) => stepIds(t).map((s) => [s, t.id] as const)))
   // Every name means one thing: a second tree or named step with the same id would quietly hide the first.
@@ -244,8 +246,8 @@ export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<s
         const owner = stepOwner.get(ref)
         if (owner && !byId.has(ref)) return stepValue(run(owner), ref)
         const x = run(ref)
-        return { value: x.value, unit: x.unit, title: x.tree.title, symbol: x.tree.symbol, result: x as ChainResult<unknown> }
-      }),
+        return { ...resultOf(x), unit: x.unit, title: x.tree.title, symbol: x.tree.symbol, result: x as ChainResult<unknown> }
+      }, ranges),
       tree,
     }
     busy.delete(id)
@@ -261,7 +263,7 @@ export const refsFrom =
   <L>(results: Record<string, TreeResult<L>>): RefLookup =>
   (id) => {
     const r = results[id]
-    if (r) return { value: r.value, unit: r.unit, title: r.tree.title, symbol: r.tree.symbol, result: r as ChainResult<unknown> }
+    if (r) return { ...resultOf(r), unit: r.unit, title: r.tree.title, symbol: r.tree.symbol, result: r as ChainResult<unknown> }
     const owner = Object.values(results).find((t) => findStep(t, id))
     if (!owner) throw new Error(`Unknown tree: ${id}`)
     return stepValue(owner, id)

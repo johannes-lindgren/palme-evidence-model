@@ -1,6 +1,7 @@
 import { plainNumber } from '@repo/format'
 import { OPERATORS } from './operators'
 import { totalOf } from './evaluate'
+import { map, ok, resultOf, type Result } from './result'
 import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
 
 /**
@@ -11,10 +12,11 @@ import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './t
 export type Expr =
   | { kind: 'num'; value: number }
   /**
-   * An input, another tree's result (or a named step's value), or a vector. value is before any 1 − it; a ref
+   * An input, another tree's result (or a named step's value), or a vector. value is before any 1 − it, or why it has
+   * none; missing where the variable only stands for something (a legend); a ref
    * also has the other tree's symbol, title and unit; a vector has itself (for its entries and sources).
    */
-  | { kind: 'var'; source: 'input' | 'ref' | 'vector'; id: string; value: number; symbol?: string; title?: unknown; unit?: string; vector?: Vector<unknown> }
+  | { kind: 'var'; source: 'input' | 'ref' | 'vector'; id: string; value?: Result; symbol?: string; title?: unknown; unit?: string; vector?: Vector<unknown> }
   /** A constant written its own way (√(π/2)). */
   | { kind: 'const'; value: number; tex: string }
   /** Inside an average: the entry it is at (aᵢ, or the key a). */
@@ -51,12 +53,11 @@ function leaf(o: Operand, r: OperandValue, each?: Expr, cut?: Cut): Expr {
   if ('each' in o) return each ?? num(NaN)
   if ('ref' in o) {
     if (r.ref?.result) cut?.ref?.(o.ref, r.ref.result)
-    const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref?.value ?? NaN, symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
+    const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref && resultOf(r.ref), symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
     return o.oneMinus ? { kind: 'oneMinus', x: v } : v
   }
   // The step's operand is 1 − the input when oneMinus; the variable keeps the input itself.
-  const used = r.value
-  const v: Expr = { kind: 'var', source: 'input', id: o.input, value: o.oneMinus ? 1 - used : used }
+  const v: Expr = { kind: 'var', source: 'input', id: o.input, value: o.oneMinus ? map(r, (x) => 1 - x) : resultOf(r) }
   return o.oneMinus ? { kind: 'oneMinus', x: v } : v
 }
 
@@ -84,7 +85,7 @@ function plus(a: Expr, b: Expr, minus?: boolean): Expr {
 }
 
 /** A vector as a variable of a formula. */
-const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: v.entries.length, symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
+const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: ok(v.entries.length), symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
 
 /**
  * Where an expression stops and names a value instead of writing it out: a calculation of its own (a branch, another
@@ -104,7 +105,7 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
   const steps = r.steps as StepResult<unknown>[]
   steps.forEach((s, at) => {
     const step = s.step
-    const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
+    const used: OperandValue = { ...(s.operand ?? ok(NaN)), ref: s.ref }
     const leaf_ = (o: Operand, v: OperandValue) => leaf(o, v, each, cut)
     if (step.op === 'start') {
       if (s.ref?.result && !s.ref.oneMinus && !s.off) e = sub(s.ref.result, each)
@@ -114,8 +115,8 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!
       // With where: the step's own symbols (x, n) and what each counts, so every drawing of it names them the same.
-      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1, ...(step.where && { symbol: 'x', title: step.where.x }) }
-      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2, ...(step.where && { symbol: 'n', title: step.where.n }) }
+      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.x, ...(step.where && { symbol: 'x', title: step.where.x }) }
+      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.n, ...(step.where && { symbol: 'n', title: step.where.n }) }
       e = { kind: 'betaMean', x, n, quantile: step.quantile }
     }
     else if (step.op === 'sum') {
@@ -145,7 +146,7 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
     // ifUnknown: the formula is the one it falls back from.
     // A named step's value, used by what follows: its name, not its working.
     if (cut?.step && at < steps.length - 1) {
-      const upTo: ChainResult<unknown> = { chain: { ...r.chain, steps: r.chain.steps.slice(0, at + 1) }, steps: steps.slice(0, at + 1), value: s.value, unit: s.unit }
+      const upTo: ChainResult<unknown> = { chain: { ...r.chain, steps: r.chain.steps.slice(0, at + 1) }, steps: steps.slice(0, at + 1), ...resultOf(s), unit: s.unit }
       const v = cut.step(s, upTo)
       if (v) e = v
     }
@@ -315,7 +316,7 @@ export function chipLatex(e: Expr): string | undefined {
 
 /** The counted share in symbols, as every drawing of it writes it: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). For the legend. */
 export const countedShareLatex = (): string => {
-  const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, value: NaN, symbol })
+  const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, symbol })
   return toLatex({ kind: 'betaMean', x: v('x'), n: v('n') }, { variable: (x) => x.symbol!, closedForm: true })
 }
 

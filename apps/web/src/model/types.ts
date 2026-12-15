@@ -1,6 +1,6 @@
 import type { Folds } from '@repo/calc-view'
 import type { Text } from '../i18n'
-import type { CalcTree, Chain } from '@repo/calc'
+import type { CalcTree, Chain, Range, Result } from '@repo/calc'
 
 /**
  * How well a number is backed, following the handover's labels:
@@ -15,6 +15,8 @@ export interface Input {
   label: Text
   value: number
   unit?: string
+  /** What the value can be (data/ranges.ts). Outside it, its field is marked and what is worked out from it is an error. */
+  range?: Range
   status: Status
   /**
    * A share known by counting, x of n: value is x, total is n (stored as its own value, totalOf(id)). Read by
@@ -44,7 +46,8 @@ export interface Hypothesis {
 }
 
 export type Values = Record<string, number>
-export type PerHypothesis = Record<string, number>
+/** A worked-out value per case, or why there is none. */
+export type PerHypothesis = Record<string, Result>
 
 /**
  * One piece of evidence, as in evidence.json.

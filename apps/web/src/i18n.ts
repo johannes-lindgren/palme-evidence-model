@@ -1,3 +1,4 @@
+import type { CalcError } from '@repo/calc'
 import { createContext, useContext } from 'react'
 import type { Status } from './model/types'
 import type { Rating } from './model/profiles'
@@ -29,7 +30,17 @@ export function translate(text: Text | undefined, lang: Lang): string {
 const en = {
   appTitle: 'Palme: Bayesian suspect model',
   tree: 'Tree',
-  calcError: 'Calculation error',
+  /** Where a value could not be worked out: why, in its place. */
+  errors: {
+    missing: '–',
+    outOfRange: 'Out of range',
+    divideByZero: 'Division by 0',
+    notAProbability: 'Not between 0 and 1',
+    rootOfNegative: 'Root of a negative number',
+    tooLarge: 'Too large',
+  } as Record<CalcError['kind'], string>,
+  /** Under a field whose value is outside what it can be. */
+  mustBe: (min: string | undefined, max: string | undefined) => (min === undefined ? `At most ${max}` : max === undefined ? `At least ${min}` : `From ${min} to ${max}`),
   whoShot: 'Who shot Olof Palme?',
   intro:
     'Each person starts with a probability based on how many men could have been there. Each piece of evidence then has a factor: how many times more likely that evidence is if it was this person than if it was someone with an illegal .357. Every factor compares with that same case, so the factors multiply. Change the numbers in a box to see the factors move; click a title for the math and sources.',
@@ -296,7 +307,15 @@ export type Ui = typeof en
 const sv: Ui = {
   appTitle: 'Palme: bayesiansk modell över misstänkta',
   tree: 'Träd',
-  calcError: 'Beräkningsfel',
+  errors: {
+    missing: '–',
+    outOfRange: 'Otillåtet värde',
+    divideByZero: 'Division med 0',
+    notAProbability: 'Inte mellan 0 och 1',
+    rootOfNegative: 'Roten ur ett negativt tal',
+    tooLarge: 'För stort',
+  },
+  mustBe: (min: string | undefined, max: string | undefined) => (min === undefined ? `Högst ${max}` : max === undefined ? `Minst ${min}` : `Från ${min} till ${max}`),
   whoShot: 'Vem sköt Olof Palme?',
   intro:
     'Varje person börjar med en sannolikhet utifrån hur många män som kunde ha varit där. Varje bevis har sedan en faktor: hur många gånger mer sannolikt beviset är om det var den personen än om det var någon med en illegal .357. Varje faktor jämförs med samma fall, så faktorerna kan multipliceras. Ändra siffrorna i en ruta så ser du faktorerna ändras; klicka på en rubrik för matematik och källor.',

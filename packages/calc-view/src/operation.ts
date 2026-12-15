@@ -1,5 +1,5 @@
 import type { StepResult } from '@repo/calc'
-import type { ViewContext } from './CalcView'
+import { written, type ViewContext } from './CalcView'
 
 const SYMBOL = { times: '×', divide: '÷', plus: '+', minus: '−', min: 'min', max: 'max' } as const
 
@@ -13,6 +13,6 @@ export function operation<L>(r: StepResult<L>, ctx: ViewContext<L>): string | un
   // Σ, Π and share have their chip from the operator itself (GraphOpChip).
   if (s.op === 'start' || s.op === 'sum' || s.op === 'product' || s.op === 'share' || s.op === 'average' || r.operand === undefined) return undefined
   // Another tree's result keeps its unit (1.4%); anything else is a plain number, written a little more exactly (unit 'operand').
-  const shown = r.ref && !r.ref.oneMinus ? ctx.format(r.operand, r.ref.unit) : ctx.format(r.operand, 'operand')
+  const shown = written(ctx, r.operand, r.ref && !r.ref.oneMinus ? r.ref.unit : 'operand')
   return `${SYMBOL[s.op]} ${shown}`
 }

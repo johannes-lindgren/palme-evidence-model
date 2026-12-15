@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { COMBINE_OPS, evaluateGraph, evaluateTrees, graphNodes, OPERATORS, operatorOf, VECTOR_OPERATORS, VECTOR_OPS, type ChainResult, type Combine, type GraphResult } from '@repo/calc'
+import { COMBINE_OPS, evaluateGraph, evaluateTrees, graphNodes, OPERATORS, operatorOf, VECTOR_OPERATORS, VECTOR_OPS, type ChainResult, type Combine, type GraphResult, must } from '@repo/calc'
 import { GraphOpChip, Tex } from '@repo/calc-view'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
@@ -18,17 +18,17 @@ const close = (a: number, b: number) => Math.abs(a - b) <= 1e-12 * Math.max(1, M
 /** An operation's value from its operator over its inputs: a vector's, the sum of the entries it gives. */
 function valueOf(x: GraphResult<unknown>): number {
   const op = x.node.op!
-  if (isCombine(op)) return OPERATORS[op].apply(x.inputs.map((i) => i.value))
-  const xs = x.inputs.map((i) => i.entries ?? [{ key: i.node.key ?? i.node.id, value: i.value }])
-  return VECTOR_OPERATORS[op].apply(xs, x.node.pick).reduce((a, e) => a + e.value, 0)
+  if (isCombine(op)) return must(OPERATORS[op].apply(x.inputs.map((i) => must(i))))
+  const xs = x.inputs.map((i) => i.entries ?? [{ key: i.node.key ?? i.node.id, value: must(i) }])
+  return must(VECTOR_OPERATORS[op].apply(xs, x.node.pick)).reduce((a, e) => a + e.value, 0)
 }
 
 /** The operations in a graph whose value is not their operator's over their inputs. */
 function graphMismatches(name: string, r: GraphResult<unknown>): string[] {
   return graphNodes(r)
     .filter((x) => x.node.op && !x.node.off)
-    .filter((x) => !close(x.value, valueOf(x)))
-    .map((x) => `${name}: ${x.node.id} (${x.node.op}) is ${x.value}`)
+    .filter((x) => !close(must(x), valueOf(x)))
+    .map((x) => `${name}: ${x.node.id} (${x.node.op}) is ${must(x)}`)
 }
 
 /** The steps with branches in a chain whose value is not their operator's over the branches. */
@@ -38,8 +38,8 @@ function chainMismatches(name: string, c: ChainResult<unknown>): string[] {
     const inner = s.branches.flatMap((b) => chainMismatches(name, b))
     const op = s.step.op
     if (!isCombine(op) || s.off) return inner
-    const xs = s.branches.map((b) => (op === 'sum' && b.chain.negate ? -b.value : b.value))
-    return close(s.value, OPERATORS[op].apply(xs)) ? inner : [`${name}: ${s.step.title ?? op} (${op}) is ${s.value}`, ...inner]
+    const xs = s.branches.map((b) => (op === 'sum' && b.chain.negate ? -must(b) : must(b)))
+    return close(must(s), must(OPERATORS[op].apply(xs))) ? inner : [`${name}: ${s.step.title ?? op} (${op}) is ${must(s)}`, ...inner]
   })
 }
 

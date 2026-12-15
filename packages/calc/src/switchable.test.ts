@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees, inputsUsed, offKey, OPERATORS, STEP_IDENTITY, switchable, type CalcTree } from './index'
+import { evaluateTrees, inputsUsed, offKey, OPERATORS, STEP_IDENTITY, switchable, type CalcTree, must, ok } from './index'
 
 const tree = (t: Omit<CalcTree<string>, 'title'> & { title?: string }): CalcTree<string> => ({ title: t.id, ...t })
 
@@ -12,8 +12,8 @@ describe('the identity of each operator', () => {
 
   it('leaves every value as it is, for every operator', () => {
     for (const x of [-3, 0, 0.25, 7]) {
-      for (const op of ['sum', 'product'] as const) expect(OPERATORS[op].apply([x, OPERATORS[op].identity(1)!])).toBe(x)
-      expect(OPERATORS.ratio.apply([x, OPERATORS.ratio.identity(1)!])).toBe(x)
+      for (const op of ['sum', 'product'] as const) expect(OPERATORS[op].apply([x, OPERATORS[op].identity(1)!])).toEqual(ok(x))
+      expect(OPERATORS.ratio.apply([x, OPERATORS.ratio.identity(1)!])).toEqual(ok(x))
       expect([x * STEP_IDENTITY.times, x / STEP_IDENTITY.divide, x + STEP_IDENTITY.plus, x - STEP_IDENTITY.minus]).toEqual([x, x, x, x])
       expect([Math.min(x, STEP_IDENTITY.min), Math.max(x, STEP_IDENTITY.max)]).toEqual([x, x])
     }
@@ -60,24 +60,24 @@ describe('a calculation switched off counts as the identity where it is used', (
 
   it('1 − p with p off: as if the step were not there, x is 1 in 40', () => {
     const off = evaluateTrees(trees, { ...values, [offKey('p')]: 1 })
-    expect(on.x.value).toBeCloseTo((1 / 40) * 0.75, 12)
-    expect(off.x.value).toBeCloseTo(1 / 40, 12)
+    expect(must(on.x)).toBeCloseTo((1 / 40) * 0.75, 12)
+    expect(must(off.x)).toBeCloseTo(1 / 40, 12)
     expect(off.x.steps[2].off).toBe(true)
     // p itself is still worked out, with its own value.
-    expect(off.p.value).toBe(0.25)
+    expect(must(off.p)).toBe(0.25)
   })
 
   it('q off: 0 in the sum, 1 in the product', () => {
     const off = evaluateTrees(trees, { ...values, [offKey('q')]: 1 })
-    expect([on.y.value, off.y.value]).toEqual([5, 2])
-    expect(off.z.value).toBeCloseTo(on.x.value, 12)
+    expect([must(on.y), must(off.y)]).toEqual([5, 2])
+    expect(must(off.z)).toBeCloseTo(must(on.x), 12)
   })
 
   it('gives what the identity put in by hand gives', () => {
     const byHand = trees.map((t) =>
       t.id === 'x' ? { ...t, steps: t.steps.map((s, n) => (n === 2 ? { ...s, by: 1 } : s)) } as CalcTree<string> : t,
     )
-    expect(evaluateTrees(trees, { ...values, [offKey('p')]: 1 }).x.value).toBe(evaluateTrees(byHand, values).x.value)
+    expect(must(evaluateTrees(trees, { ...values, [offKey('p')]: 1 }).x)).toBe(must(evaluateTrees(byHand, values).x))
   })
 
   it('reads nothing that is switched off', () => {

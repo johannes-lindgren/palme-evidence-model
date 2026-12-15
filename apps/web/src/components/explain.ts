@@ -33,15 +33,15 @@ const SAME = 0.05
  * True when the item's numbers only make sense as ratios between people
  * (densities, or factors above 1), not as chances.
  */
-export const isRelative = (r: ItemResult) => Object.values(r.likelihood).some((x) => x > 1)
+export const isRelative = (r: ItemResult) => Object.values(r.likelihood).some((x) => x.ok && x.value > 1)
 
-/** How one piece of evidence moves one person's chance, as two or three short sentences. */
+/** How one piece of evidence moves one person's chance, as two or three short sentences; none where it has no value. */
 export function explain(r: ItemResult, hId: string, name: string, ui: Ui, f: Format, ref: string): string[] {
   const how = ui.how
-  const lr = r.lr[hId]
-  const guilty = r.likelihood[hId]
-  if (guilty === 0) return [how.rulesOut(name)]
-  if (!Number.isFinite(lr) || lr <= 0) return []
+  const [factor, likelihood] = [r.lr[hId], r.likelihood[hId]]
+  if (likelihood.ok && likelihood.value === 0) return [how.rulesOut(name)]
+  if (!factor.ok || !likelihood.ok || factor.value <= 0) return []
+  const [lr, guilty] = [factor.value, likelihood.value]
   if (Math.abs(Math.log(lr)) < SAME) return [how.same(name, ref)]
   if (isRelative(r)) return [lr > 1 ? how.better(f.times(lr), name, ref) : how.worse(f.times(1 / lr), name, ref)]
   const otherwise = guilty / lr
@@ -55,9 +55,10 @@ export function explain(r: ItemResult, hId: string, name: string, ui: Ui, f: For
 
 /** The factor an item puts on one person's odds: "×370", "÷270", "×1", "×0" when it rules them out. */
 export function factorOf(r: ItemResult, hId: string, f: Format): string {
-  if (r.likelihood[hId] === 0) return '×0'
-  const lr = r.lr[hId]
-  if (!Number.isFinite(lr) || lr <= 0) return '–'
+  const [factor, likelihood] = [r.lr[hId], r.likelihood[hId]]
+  if (likelihood.ok && likelihood.value === 0) return '×0'
+  if (!factor.ok || factor.value <= 0) return '–'
+  const lr = factor.value
   if (Math.abs(Math.log(lr)) < SAME) return '×1'
   return f.factor(lr)
 }

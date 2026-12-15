@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { branchKey, evaluateTrees, offKey, OPERATORS, STEP_IDENTITY, switchable, type CalcTree, type Chain, type Step } from '@repo/calc'
+import { branchKey, evaluateTrees, offKey, OPERATORS, STEP_IDENTITY, switchable, type CalcTree, type Chain, type ChainResult, type Step, resultOf } from '@repo/calc'
 import type { Text } from '../i18n'
 import { valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
@@ -30,6 +30,9 @@ function byHand(id: string): CalcTree<Text>[] {
   return m.trees.map((t) => chain(t) as CalcTree<Text>)
 }
 
+/** Something in the calculation is switched off, however deep. */
+const anyOff = (c: ChainResult<Text>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some((b) => b.off || anyOff(b)) || (s.inner && anyOff(s.inner)))
+
 describe('switching a calculation off where it is used', () => {
   it('offers switches in the model', () => expect(ids.length).toBeGreaterThan(0))
 
@@ -37,9 +40,10 @@ describe('switching a calculation off where it is used', () => {
     const off = evaluateTrees(m.trees, { ...v, [offKey(id)]: 1 })
     const hand = evaluateTrees(byHand(id), v)
     for (const t of m.trees) {
-      const [a, b] = [off[t.id].value, hand[t.id].value]
-      if (Number.isNaN(b)) expect(a, t.id).toBeNaN()
-      else expect(a, t.id).toBeCloseTo(b, 12)
+      const [a, b] = [resultOf(off[t.id]), resultOf(hand[t.id])]
+      // Where there is no value (a height not known yet), there is none by hand either, for the same reason.
+      if (a.ok && b.ok) expect(a.value, t.id).toBeCloseTo(b.value, 12)
+      else expect(a, t.id).toEqual(b)
     }
   })
 
@@ -48,7 +52,7 @@ describe('switching a calculation off where it is used', () => {
     for (const id of ids) {
       const off = evaluateTrees(m.trees, { ...v, [offKey(id)]: 1 })
       expect(
-        m.trees.some((t) => off[t.id].value !== on[t.id].value || off[t.id].steps.some((s) => s.off || s.branches?.some((b) => b.off))),
+        m.trees.some((t) => JSON.stringify(resultOf(off[t.id])) !== JSON.stringify(resultOf(on[t.id])) || anyOff(off[t.id])),
         id,
       ).toBe(true)
     }

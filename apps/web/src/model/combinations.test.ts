@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { evaluate, valuesOf } from './bayes'
+import { valuesOf } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m } from './handover'
 
 /**
@@ -9,7 +10,7 @@ import { handoverModel as m } from './handover'
  */
 
 const v = valuesOf(m)
-const all = evaluate(m, v)
+const all = numbersOf(m, v)
 const counted = m.counted
 const hyps = Object.keys(all.prior)
 
@@ -29,13 +30,13 @@ describe('two pieces of evidence off at once', () => {
 
   it.each(pairs)('%s and %s off: the model’s posterior equals Bayes’ rule by hand', (a, b) => {
     const off = new Set([a, b])
-    const got = evaluate(m, v, new Set(counted.filter((id) => !off.has(id))))
+    const got = numbersOf(m, v, new Set(counted.filter((id) => !off.has(id))))
     const want = byHand(off)
     for (const h of hyps) expect(got.posterior[h], h).toBeCloseTo(want[h], 12)
   })
 
   it('all of it off: the posterior is the starting probabilities', () => {
-    const got = evaluate(m, v, new Set())
+    const got = numbersOf(m, v, new Set())
     for (const h of hyps) expect(got.posterior[h], h).toBeCloseTo(all.prior[h] / Object.values(all.prior).reduce((x, y) => x + y, 0), 12)
   })
 })

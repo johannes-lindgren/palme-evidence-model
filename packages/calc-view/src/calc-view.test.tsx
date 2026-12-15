@@ -1,7 +1,7 @@
 import { createTheme } from '@mui/material'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
+import { evaluateGraph, evaluateTrees, offKey, type CalcTree, must } from '@repo/calc'
 import { Fork } from './Fork'
 import { CalcTreeView, graphBlock, NodeTree, OnOffToggle, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
 
@@ -197,6 +197,7 @@ describe('controls come from the box itself', () => {
       {
         op: 'product',
         title: 'Weight',
+        unit: 'guns',
         branches: [
           { steps: [{ op: 'beta', title: 'Holds out', evidence: 'untested', count: 'holdouts', where: { x: 'held out', n: 'owners' }, unit: 'probability' }] },
           { steps: [{ op: 'start', title: 'Guns', value: { input: 'guns' }, unit: 'guns' }] },
@@ -240,8 +241,8 @@ describe('controls come from the box itself', () => {
   })
 
   it('switched off, the evidence counts as nothing and its switch stays', () => {
-    const on = evaluateTrees([tree], v).held.value
-    const off = evaluateTrees([tree], { ...v, [offKey('untested')]: 1 }).held.value
+    const on = must(evaluateTrees([tree], v).held)
+    const off = must(evaluateTrees([tree], { ...v, [offKey('untested')]: 1 }).held)
     expect(on).toBeCloseTo((1 / 484) * 2, 12)
     expect(off).toBe(2)
     expect(draw({ ...v, [offKey('untested')]: 1 })).toContain('[switch untested]')
@@ -273,7 +274,7 @@ describe('every view places controls through the box, the same way', () => {
     })
     const gctx: GraphViewContext<string> = {
       label: (l) => l,
-      format: (r) => String(r.value),
+      format: (r) => String(must(r)),
       chip: () => 'x',
       controls: (r) => <span>[controls {r.node.id}]</span>,
       displayLabel: (f) => (f ? '[to boxes]' : '[to formula]'),
@@ -341,7 +342,7 @@ describe('a reused calculation', () => {
   const b = evaluateTrees(extracted, values).w
 
   it('starts folded with no settings: its title and value, its inputs button off', () => {
-    expect(b.value).toBe(a.value)
+    expect(must(b)).toBe(must(a))
     const s = draw(b)
     expect(s).toContain('Nearby guns')
     expect(s).not.toContain('Listed guns')
