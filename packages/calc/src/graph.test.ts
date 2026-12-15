@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, evaluateGraph, findNode, graphNodes, type GraphNode } from './index'
+import { applyOp, canSwitch, evaluateGraph, findNode, graphNodes, type GraphNode } from './index'
 
 const leaf = (id: string, value: number): GraphNode<string> => ({ id, value })
 
@@ -77,18 +77,23 @@ describe('switched-off nodes', () => {
     expect(findNode(r, 'f')?.inputs.map((x) => x.value)).toEqual([10, 2])
   })
 
-  it('is 1 at the root too', () => {
-    expect(evaluateGraph<string>({ id: 'a', value: 7, off: true }).value).toBe(1)
-    expect(evaluateGraph<string>({ id: 's', op: 'sum', off: true, inputs: [leaf('a', 7)] }).value).toBe(1)
+  it('turns a switched-off input of a sum into 0, and the divisor of a ratio into 1', () => {
+    expect(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] }).value).toBe(3)
+    expect(findNode(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] }), 'b')?.value).toBe(0)
+    expect(evaluateGraph<string>({ id: 'r', op: 'ratio', inputs: [leaf('a', 6), { id: 'b', value: 50, off: true }] }).value).toBe(6)
   })
 
-  it('refuses a switched-off node anywhere but in a product, where 1 would not be neutral', () => {
-    for (const op of ['sum', 'share'] as const)
-      expect(() => evaluateGraph<string>({ id: 'x', op, inputs: [leaf('a', 1), { id: 'b', value: 2, off: true }] })).toThrow(/"b" is switched off, but goes into/)
-    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [{ id: 'b', value: 2, off: true }, leaf('a', 1)] })).toThrow(/goes into ratio/)
+  it('refuses a switched-off node where its operator has no identity: a share, the top of a ratio, the root', () => {
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'share', inputs: [leaf('a', 1), { id: 'b', value: 2, off: true }] })).toThrow(/"b" is switched off/)
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [{ id: 'b', value: 2, off: true }, leaf('a', 1)] })).toThrow(/"b" is switched off/)
+    expect(() => evaluateGraph<string>({ id: 'a', value: 7, off: true })).toThrow(/"a" is switched off/)
+  })
+
+  it('offers a switch exactly where the operator has an identity', () => {
+    expect([canSwitch('product', 0), canSwitch('sum', 3), canSwitch('ratio', 1)]).toEqual([true, true, true])
+    expect([canSwitch('ratio', 0), canSwitch('share', 0), canSwitch('share', 1), canSwitch(undefined, 0)]).toEqual([false, false, false, false])
   })
 })
-
 describe('graph checks', () => {
   it('refuses an operation with no inputs listed at all', () => {
     expect(() => evaluateGraph<string>({ id: 'x', op: 'product' })).toThrow(/product cannot take 0/)

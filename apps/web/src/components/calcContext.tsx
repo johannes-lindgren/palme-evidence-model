@@ -1,4 +1,4 @@
-import { totalOf } from '@repo/calc'
+import { switchable, totalOf } from '@repo/calc'
 import { fillText } from '@repo/format'
 import { sharedResults } from './sharedCalcs'
 import { createContext, useContext } from 'react'
@@ -6,7 +6,7 @@ import type { Folds, ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
 import { ParamSummary, ValueEdit } from './ParamField'
-import { EditParams, EvidenceControls } from './evidenceSwitch'
+import { BoxControls, EvidenceControls } from './evidenceSwitch'
 import VectorInfo from './VectorInfo'
 
 /**
@@ -14,6 +14,17 @@ import VectorInfo from './VectorInfo'
  * calculations have a page of their own). Unset: scroll to it on this page.
  */
 export const RefJumpContext = createContext<((id: string) => void) | undefined>(undefined)
+
+/** The calculations of a model that can be switched off: used only where an operator has an identity (see switchable). */
+const switchables = new WeakMap<Model, Set<string>>()
+export function switchableOf(model: Model): Set<string> {
+  let s = switchables.get(model)
+  if (!s) {
+    s = switchable(model.trees)
+    switchables.set(model, s)
+  }
+  return s
+}
 
 /** The view's exceptions to which boxes start folded (a suspect's tree sets them from the model); none elsewhere. */
 export const FoldsContext = createContext<Folds>({})
@@ -59,7 +70,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
     editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} />,
     evidenceControls: (ids) => <EvidenceControls ids={ids} />,
-    editParams: (ids, title) => <EditParams ids={ids} title={title} />,
+    boxControls: (id, params, title) => <BoxControls switchId={switchableOf(model).has(id) ? id : undefined} params={params} title={title} />,
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

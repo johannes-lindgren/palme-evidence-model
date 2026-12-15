@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
+import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
 import { inputsUsed, personGraph, personGraphResult, personResult, plainWords } from './personGraph'
@@ -91,3 +91,28 @@ describe('inputs a person depends on', () => {
   })
 })
 
+describe('switching a box of the graph off', () => {
+  const g = personGraphResult(m, result, 'andersson_alone', words)
+  const switchable = graphNodes(g).flatMap((x) => x.inputs.filter((_, n) => canSwitch(x.node.op, n)).map((c) => ({ id: c.node.id, op: x.node.op! })))
+
+  it('offers a switch on every input of a sum or a product, and the divisor of a ratio; none into a share', () => {
+    const ids = switchable.map((x) => x.id)
+    expect(ids).toContain('start:andersson_hired')
+    expect(ids).toContain('evidence:andersson_alone')
+    expect(ids.some((id) => id.startsWith('others:') || id.startsWith('weight-of:'))).toBe(false)
+  })
+
+  it.each(['start:andersson_hired', 'start:andersson_alone', 'evidence:andersson_alone'])('%s off: the graph is what the identity put in by hand gives', (id) => {
+    const off = personGraphResult(m, result, 'andersson_alone', words, new Set([id]))
+    const op = switchable.find((x) => x.id === id)!.op
+    const identity = op === 'sum' ? 0 : 1
+    // By hand: the same graph with that node a plain value, the identity.
+    const swap = (n: ReturnType<typeof personGraph>): ReturnType<typeof personGraph> =>
+      n.id === id ? { id: n.id, value: identity } : { ...n, ...(n.inputs && { inputs: n.inputs.map(swap) }) }
+    const hand = evaluateGraphOf(swap(personGraph(m, 'andersson_alone', words)))
+    expect(off.value).toBeCloseTo(hand, 12)
+    expect(off.value).not.toBeCloseTo(g.value, 6)
+  })
+})
+
+const evaluateGraphOf = (n: ReturnType<typeof personGraph>) => evaluateGraph(n, refsFrom(result.trees)).value

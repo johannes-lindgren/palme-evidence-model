@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, inputsUsed, refsFrom, refsIn, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
+import { canSwitch, evaluateChain, evaluateTrees, graphNodes, inputsUsed, refsFrom, refsIn, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
 import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
@@ -13,7 +13,7 @@ import { ParamSummary } from './ParamField'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { FoldsContext, useCalcContext } from './calcContext'
-import { EditParams, EvidenceControls, ParamsEditContext } from './evidenceSwitch'
+import { BoxControls, EvidenceControls, ParamsEditContext } from './evidenceSwitch'
 import { sharedResults } from './sharedCalcs'
 import { sharedInputs } from './sharedCalcs'
 
@@ -188,7 +188,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // The starting probability, closed at first: the count above, then why this person is one of them; its last box
     // named by the start.
     const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
-    const start = (): ViewNode => {
+    const start = (r?: GraphResult<string>): ViewNode => {
       // Its group's title and text when the start is one, else "Starting probability: <name>".
       const group = startMember && typeof startMember !== 'string' ? startMember : undefined
       const text = group && (group.short ?? group.description)
@@ -196,7 +196,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const joins = prior.inputs.length > 0
       return named(
         prior,
-        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 } },
+        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && { leading: gctx.controls?.(r) }) },
         { key: group?.id ?? `${h.id}.start`, folds: joins, startOpen: false, formula: joins ? priorFormula() : undefined, ...labels },
       )
     }
@@ -240,6 +240,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     sumNote: ui.sumNote,
   }
   const graph = personGraphResult(model, full, hypId, words, off)
+  // The nodes that can be switched off: each input whose operator has an identity at its place.
+  const switchHere = new Set(graphNodes(graph).flatMap((x) => x.inputs.filter((_, n) => canSwitch(x.node.op, n)).map((c) => c.node.id)))
   const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
 
   // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
@@ -283,15 +285,17 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
       if (open || switchable(r).length > 0) return <EvidenceControls ids={switchable(r)} open={open} />
-      // Any other box: the pencil for the parameters it depends on, found by walking the calculations it uses.
+      // Any other box: the pencil for the parameters it depends on, found by walking the calculations it uses, and
+      // a switch when the operator it goes into has an identity.
       const ids = graphInputs(r, full.trees)
-      return ids.length > 0 ? <EditParams ids={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined
+      const switchId = switchHere.has(r.node.id) ? r.node.id : undefined
+      return ids.length > 0 || switchId ? <BoxControls switchId={switchId} params={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
     // The same switch as every other box that stands for evidence.
     custom: (r) => {
       const [, a, b] = leafOf(r.node.id)
-      if (r.node.view === 'start') return cardsOf(a).start()
+      if (r.node.view === 'start') return cardsOf(a).start(r)
       if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
       if (r.node.view === 'formula') {
         const [, item, hyp] = leafOf(r.inputs[0].node.id)

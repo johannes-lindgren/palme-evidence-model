@@ -249,3 +249,21 @@ test('every box with parameters has a pencil that opens only those; the Paramete
   expect(start).toBeLessThan(all)
   expect(errs).toEqual([])
 })
+
+test('a box that is not evidence can be switched off where its operator has an identity: his hired case out of the sum of his starts', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const before = await treeResult(page)
+  const hired = page.locator('[data-node="start:andersson_hired"] [data-button="evidence"]').first()
+  await expect(hired).toHaveAttribute('aria-label', 'Switch off')
+  await hired.click()
+  await expect(hired).toHaveAttribute('aria-pressed', 'false')
+  // Counted as 0 in the sum: only Andersson alone is left of his cases.
+  await expect(page.locator('[data-node="result"]')).toContainText('Andersson, hired (plot): 0%')
+  expect(await treeResult(page)).not.toBe(before)
+  await hired.click()
+  expect(await treeResult(page)).toBe(before)
+  // Boxes that go into a share (Bayes' rule) get no switch.
+  await expect(page.locator('[data-node^="weight-of:"] > * [data-button="evidence"]')).toHaveCount(0)
+  expect(errs).toEqual([])
+})

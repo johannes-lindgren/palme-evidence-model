@@ -170,6 +170,8 @@ export interface ChainResult<L> {
   steps: StepResult<L>[]
   value: number
   unit: Unit
+  /** A branch switched off: it counted as the identity of the sum or product it goes into (`value`), not as itself. */
+  off?: boolean
 }
 
 export interface TreeResult<L> extends ChainResult<L> {
