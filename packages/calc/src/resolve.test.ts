@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest'
+import { evaluateTrees, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector } from './index'
+
+const label = (l: string) => l.toUpperCase()
+const start = (input: string, title = input): Chain<string> => ({ title, steps: [{ op: 'start', title, value: { input }, unit: '' }] })
+const values = { a: 2, b: 3, c: 5, d: 7 }
+
+/** (a + b) ÷ c, with a + b named (an id) or not. */
+const abc = (named: boolean): CalcTree<string> => ({
+  id: 'top',
+  title: 'top',
+  steps: [
+    { op: 'sum', title: 'a plus b', branches: [start('a'), start('b')], ...(named && { id: 'x' }) },
+    { op: 'divide', title: 'over c', by: { input: 'c' } },
+  ],
+})
+
+const run = (trees: CalcTree<string>[], root: string) => resolve(evaluateTrees(trees, values)[root], label)
+const latexOf = (e: Expr, symbols: Record<string, string>) => toLatex(e, { variable: (v) => symbols[`${v.source}:${v.id}`] ?? v.id })
+
+describe('one box per named value', () => {
+  it('(a + b) ÷ c with a + b unnamed: one box, inputs a, b and c, its expression the whole formula', () => {
+    const r = run([abc(false)], 'top')
+    expect(Object.keys(r.boxes)).toEqual(['top'])
+    const top = r.boxes.top
+    expect(top.inputs).toEqual(['input:a', 'input:b', 'input:c'])
+    expect(top.value).toBe(1)
+    expect(latexOf(top.expr, top.symbols)).toBe('\\frac{x_{1} + x_{2}}{x_{3}}')
+  })
+
+  it('name a + b as x, and it is two boxes: x = a + b, then x ÷ c', () => {
+    const r = run([abc(true)], 'top')
+    expect(Object.keys(r.boxes).sort()).toEqual(['top', 'x'])
+    expect(r.boxes.x.inputs).toEqual(['input:a', 'input:b'])
+    expect(r.boxes.x.value).toBe(5)
+    expect(r.boxes.x.title).toBe('A PLUS B')
+    expect(r.boxes.top.inputs).toEqual(['ref:x', 'input:c'])
+    expect(latexOf(r.boxes.top.expr, r.boxes.top.symbols)).toBe('\\frac{x_{1}}{x_{2}}')
+  })
+
+  it('an unnamed branch is inlined; a branch with an id is a box of its own', () => {
+    const tree: CalcTree<string> = {
+      id: 'top',
+      title: 'top',
+      steps: [{ op: 'product', title: 'both', branches: [{ ...start('a'), id: 'pa' }, start('b')] }],
+    }
+    const r = run([tree], 'top')
+    expect(Object.keys(r.boxes).sort()).toEqual(['pa', 'top'])
+    expect(r.boxes.top.inputs).toEqual(['ref:pa', 'input:b'])
+    expect(r.boxes.pa.inputs).toEqual(['input:a'])
+  })
+
+  it('another tree used is a box, and nested names nest: each box’s inputs are the nearest named values only', () => {
+    const inner: CalcTree<string> = { id: 'inner', title: 'inner', symbol: 'I', steps: [{ op: 'sum', title: 's', id: 'ab', branches: [start('a'), start('b')] }, { op: 'times', title: 't', by: { input: 'c' } }] }
+    const outer: CalcTree<string> = { id: 'outer', title: 'outer', steps: [{ op: 'start', title: 'from inner', value: { ref: 'inner' }, unit: '' }, { op: 'plus', title: 'p', by: { input: 'd' } }] }
+    const r = run([inner, outer], 'outer')
+    expect(Object.keys(r.boxes).sort()).toEqual(['ab', 'inner', 'outer'])
+    expect(r.boxes.outer.inputs).toEqual(['ref:inner', 'input:d'])
+    expect(r.boxes.inner.inputs).toEqual(['ref:ab', 'input:c'])
+    expect(r.boxes.ab.inputs).toEqual(['input:a', 'input:b'])
+    expect(r.boxes.outer.value).toBe(32)
+    // The other tree's own symbol, in the formula that uses it.
+    expect(r.boxes.outer.symbols['ref:inner']).toBe('I')
+  })
+
+  it('a calculation used twice is one box', () => {
+    const shared: CalcTree<string> = { id: 'shared', title: 'shared', steps: [{ op: 'start', title: 's', value: { input: 'a' }, unit: '' }, { op: 'square', title: 'sq' }] }
+    const top: CalcTree<string> = {
+      id: 'top',
+      title: 'top',
+      steps: [{ op: 'sum', title: 'both', branches: [{ steps: [{ op: 'start', title: 'one', value: { ref: 'shared' }, unit: '' }] }, { steps: [{ op: 'start', title: 'two', value: { ref: 'shared' }, unit: '' }] }] }],
+    }
+    const r = run([shared, top], 'top')
+    expect(Object.keys(r.boxes).sort()).toEqual(['shared', 'top'])
+    expect(r.boxes.top.inputs).toEqual(['ref:shared'])
+  })
+
+  it('boxes and formulas split at the same names: a box’s formula names exactly its input boxes', () => {
+    const r = run([abc(true)], 'top')
+    for (const box of Object.values(r.boxes)) {
+      const refs = box.inputs.filter((k) => k.startsWith('ref:')).map((k) => k.slice(4))
+      for (const id of refs) expect(r.boxes[id], id).toBeDefined()
+    }
+  })
+
+  it('is plain data: a JSON round trip changes nothing', () => {
+    const r = run([abc(true)], 'top')
+    expect(JSON.parse(JSON.stringify(r))).toEqual(r)
+  })
+})
+
+describe('chips', () => {
+  it('a single standard operator keeps its chip', () => {
+    const r = run([abc(true)], 'top')
+    expect(r.boxes.x.chip).toEqual({ kind: 'op', op: 'sum' })
+    expect(r.boxes.top.chip).toEqual({ kind: 'op', op: 'divide' })
+  })
+
+  it('a compound box is a function of its inputs, f(a, b, c), or named by its own symbol', () => {
+    expect(run([abc(false)], 'top').boxes.top.chip).toEqual({ kind: 'fn', name: 'f', args: ['x_{1}', 'x_{2}', 'x_{3}'] })
+    const g = run([{ ...abc(false), symbol: 'g', symbols: { a: 'a', b: 'b', c: 'c' } }], 'top').boxes.top
+    expect(g.chip).toEqual({ kind: 'fn', name: 'g', args: ['a', 'b', 'c'] })
+  })
+
+  it('a value is no operation', () => {
+    expect(run([{ id: 'v', title: 'v', steps: [{ op: 'start', title: 'v', value: { input: 'a' }, unit: '' }] }], 'v').boxes.v.chip).toEqual({ kind: 'value' })
+  })
+
+  it('the share and E[Beta] keep their own chips', () => {
+    const share: CalcTree<string> = { id: 's', title: 's', steps: [{ op: 'share', title: 'share', branches: [start('a'), start('b'), start('c')] }] }
+    expect(run([share], 's').boxes.s.chip).toEqual({ kind: 'op', op: 'share' })
+    const beta: CalcTree<string> = { id: 'q', title: 'q', steps: [{ op: 'beta', title: 'x of n', count: 'a' }] }
+    expect(resolve(evaluateTrees([beta], { a: 1, a_total: 9 }).q, label).boxes.q.chip).toEqual({ kind: 'op', op: 'beta' })
+  })
+
+  it('an average stays an average, whatever it averages: never written out as a sum over n', () => {
+    const over: Vector<string> = { id: 'w', title: 'what they said', unit: 'years', entries: [{ value: 30 }, { value: 40 }] }
+    const plain: CalcTree<string> = { id: 'm', title: 'm', steps: [{ op: 'average', title: 'mean', over, unit: 'years' }] }
+    const r = run([plain], 'm')
+    expect(r.boxes.m.chip).toEqual({ kind: 'op', op: 'average' })
+    expect(r.boxes.m.expr.kind).toBe('avg')
+    expect(r.boxes.m.value).toBe(35)
+    // The data list it reads, with its labels written out.
+    expect(r.vectors.w.title).toBe('WHAT THEY SAID')
+    const fitted: CalcTree<string> = {
+      id: 'f',
+      title: 'f',
+      steps: [{ op: 'average', title: 'mean fit', over, unit: '', of: { steps: [{ op: 'start', title: 'x', value: { each: true }, unit: '' }, { op: 'normal', title: 'fit', centre: { input: 'c' }, sd: { input: 'd' } }] } }],
+    }
+    expect(run([fitted], 'f').boxes.f.chip).toEqual({ kind: 'op', op: 'average' })
+  })
+})

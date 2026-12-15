@@ -5,3 +5,4 @@ export { chipLatex, constantOf, countedShareLatex, formulaOf, symbolsFor, toLate
 export { applyOp, graphExpr, opExpr, opLatex, evaluateGraph, findNode, graphNodes, type GraphNode, type GraphOp, type GraphResult } from './graph'
 export { COMBINE_OPS, OPERATORS, type Combine, type Operator } from './operators'
 export { scoped } from './scope'
+export * from './resolve'

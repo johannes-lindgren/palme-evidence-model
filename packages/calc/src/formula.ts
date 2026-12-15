@@ -39,11 +39,12 @@ export type Var = Extract<Expr, { kind: 'var' }>
 
 const num = (value: number): Expr => ({ kind: 'num', value })
 
-function leaf(o: Operand, r: OperandValue, each?: Expr): Expr {
+function leaf(o: Operand, r: OperandValue, each?: Expr, cut?: Cut): Expr {
   if (typeof o === 'number') return num(o)
   if ('constant' in o) return { kind: 'const', value: o.constant, tex: o.tex }
   if ('each' in o) return each ?? num(NaN)
   if ('ref' in o) {
+    if (r.ref?.result) cut?.ref?.(o.ref, r.ref.result)
     const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref?.value ?? NaN, symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
     return o.oneMinus ? { kind: 'oneMinus', x: v } : v
   }
@@ -79,13 +80,30 @@ function plus(a: Expr, b: Expr, minus?: boolean): Expr {
 /** A vector as a variable of a formula. */
 const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: v.entries.length, symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
 
+/**
+ * Where an expression stops and names a value instead of writing it out: a calculation of its own (a branch, another
+ * tree's result) or the value after a named step. Each hook returns the variable that stands for it, or nothing to
+ * write it out here. ref: told of another calculation used by its id, so it can be resolved too.
+ */
+export interface Cut {
+  chain?: (r: ChainResult<unknown>) => Var | undefined
+  step?: (s: StepResult<unknown>, upTo: ChainResult<unknown>) => Var | undefined
+  ref?: (id: string, r: ChainResult<unknown>) => void
+}
+
 /** A chain as one expression. A sum step becomes the sum of its branches' expressions. each: what { each: true } stands for, inside an average. */
-export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
+export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
   let e: Expr = num(NaN)
-  for (const s of r.steps as StepResult<unknown>[]) {
+  const sub = (c: ChainResult<unknown>, each?: Expr): Expr => cut?.chain?.(c) ?? formulaOf(c, each, cut)
+  const steps = r.steps as StepResult<unknown>[]
+  steps.forEach((s, at) => {
     const step = s.step
     const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
-    if (step.op === 'start') e = s.ref?.result && !s.ref.oneMinus && !s.off ? formulaOf(s.ref.result, each) : leaf(step.value, used, each)
+    const leaf_ = (o: Operand, v: OperandValue) => leaf(o, v, each, cut)
+    if (step.op === 'start') {
+      if (s.ref?.result && !s.ref.oneMinus && !s.off) e = sub(s.ref.result, each)
+      else e = leaf_(step.value, used)
+    }
     else if (step.op === 'beta') {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!
@@ -97,29 +115,35 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
     else if (step.op === 'sum') {
       const bs = s.branches ?? []
       e = OPERATORS.sum.expr(
-        bs.map((b) => formulaOf(b, each)),
+        bs.map((b) => sub(b, each)),
         bs.map((b) => !!b.chain.negate),
       )
     } else if (step.op === 'product') {
-      e = OPERATORS.product.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
+      e = OPERATORS.product.expr((s.branches ?? []).map((b) => sub(b, each)))
     } else if (step.op === 'share') {
-      e = OPERATORS.share.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
+      e = OPERATORS.share.expr((s.branches ?? []).map((b) => sub(b, each)))
     } else if (step.op === 'average') {
       const of = vectorVar(step.over)
-      e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }), n: step.over.entries.length }
+      e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }, cut), n: step.over.entries.length }
     } else if (step.op === 'normal') {
       const p = s.parts!
-      e = { kind: 'normal', x: e, centre: leaf(step.centre, p.centre, each), sd: leaf(step.sd, p.sd, each), density: step.form === 'density' }
-    } else if (step.op === 'min' || step.op === 'max') e = { kind: 'minmax', fn: step.op, a: e, b: leaf(step.by, used, each) }
-    else if (step.op === 'times') e = times(e, leaf(step.by, used, each))
-    else if (step.op === 'divide') e = divide(e, leaf(step.by, used, each))
-    else if (step.op === 'plus') e = plus(e, leaf(step.by, used, each))
-    else if (step.op === 'minus') e = plus(e, leaf(step.by, used, each), true)
+      e = { kind: 'normal', x: e, centre: leaf_(step.centre, p.centre), sd: leaf_(step.sd, p.sd), density: step.form === 'density' }
+    } else if (step.op === 'min' || step.op === 'max') e = { kind: 'minmax', fn: step.op, a: e, b: leaf_(step.by, used) }
+    else if (step.op === 'times') e = times(e, leaf_(step.by, used))
+    else if (step.op === 'divide') e = divide(e, leaf_(step.by, used))
+    else if (step.op === 'plus') e = plus(e, leaf_(step.by, used))
+    else if (step.op === 'minus') e = plus(e, leaf_(step.by, used), true)
     else if (step.op === 'reciprocal') e = divide(num(1), e)
     else if (step.op === 'square') e = { kind: 'square', x: e }
     else if (step.op === 'sqrt') e = { kind: 'sqrt', x: e }
     // ifUnknown: the formula is the one it falls back from.
-  }
+    // A named step's value, used by what follows: its name, not its working.
+    if (cut?.step && at < steps.length - 1) {
+      const upTo: ChainResult<unknown> = { chain: { ...r.chain, steps: r.chain.steps.slice(0, at + 1) }, steps: steps.slice(0, at + 1), value: s.value, unit: s.unit }
+      const v = cut.step(s, upTo)
+      if (v) e = v
+    }
+  })
   return tidy(e)
 }
 
