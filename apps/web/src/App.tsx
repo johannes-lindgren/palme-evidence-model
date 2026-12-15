@@ -196,6 +196,7 @@ export default function App() {
 
   // The top bar's links: side by side, or in a menu where they do not fit.
   const narrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
+  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
   const links: NavLink[] = [
     { label: ui.overview.title, current: view === 'how', onClick: () => setView('how') },
     { label: ui.factsTitle, current: view === 'calculations', onClick: () => setView('calculations') },
@@ -208,26 +209,22 @@ export default function App() {
       <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Toolbar sx={{ columnGap: 2, rowGap: 1.5, flexWrap: 'wrap', py: 1 }}>
-            {/* On a phone the title and the menu button fill the first row, and the controls the second. */}
-            <Typography variant="h5" component="div" sx={{ flex: { xs: '1 1 calc(100% - 64px)', sm: 1 } }}>
+          <Toolbar sx={{ columnGap: { xs: 1, sm: 2 }, rowGap: 1, flexWrap: 'wrap', py: 1 }}>
+            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
               <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline', textAlign: 'left' }}>
-                {ui.appTitle}
+                {phone ? ui.appTitleShort : ui.appTitle}
               </Link>
             </Typography>
-            {narrow ? (
-              <NavMenu links={links} />
-            ) : (
+            {!narrow &&
               links.map((l) => (
                 <Button key={l.label} size="small" variant={l.current ? 'outlined' : 'text'} onClick={l.onClick}>
                   {l.label}
                 </Button>
-              ))
-            )}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', columnGap: { xs: 1, sm: 2 }, width: { xs: '100%', sm: 'auto' } }}>
-              {scenario}
-              <LanguageToggle />
-            </Box>
+              ))}
+            {/* Not on a phone: there it is in the dialog behind the pencil on a suspect's Parameters card. */}
+            {!phone && scenario}
+            <LanguageToggle />
+            {narrow && <NavMenu links={links} />}
           </Toolbar>
         </AppBar>
 
