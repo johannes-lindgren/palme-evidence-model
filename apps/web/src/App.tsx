@@ -15,8 +15,6 @@ import {
   Stack,
   Tab,
   Tabs,
-  ToggleButton,
-  ToggleButtonGroup,
   Toolbar,
   Typography,
   useMediaQuery,
@@ -34,10 +32,11 @@ import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
 import { useScenarios } from './useScenarios'
 import ModelOverview, { SimpleModel } from './components/ModelOverview'
+import LanguageToggle from './components/LanguageToggle'
 import NavMenu, { type NavLink } from './components/NavMenu'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
-import { LANGS, useI18n } from './i18n'
+import { useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
@@ -92,7 +91,7 @@ type View = 'model' | 'calculations' | 'how' | 'evidence'
 const VIEWS: View[] = ['calculations', 'how', 'evidence']
 
 export default function App() {
-  const { t, ui, lang, setLang } = useI18n()
+  const { t, ui } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
   const scenarios = useScenarios(model.presets, defaults, SWITCHES)
   const { values, off } = scenarios
@@ -227,13 +226,7 @@ export default function App() {
             )}
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', columnGap: { xs: 1, sm: 2 }, width: { xs: '100%', sm: 'auto' } }}>
               {scenario}
-              <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
-                {LANGS.map((l) => (
-                  <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
-                    {l.toUpperCase()}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
+              <LanguageToggle />
             </Box>
           </Toolbar>
         </AppBar>

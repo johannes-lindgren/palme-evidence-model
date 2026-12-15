@@ -59,7 +59,8 @@ const en = {
   evidenceOff: 'Dismiss evidence',
   switchOn: 'Switch on',
   switchOff: 'Switch off',
-  language: 'Language',
+  /** The switch to the other language, named in that language. */
+  otherLanguage: 'Svenska',
   menu: 'Menu',
   footer: 'By Johannes Lindgren',
   footerCode: 'Code on GitHub',
@@ -350,7 +351,7 @@ const sv: Ui = {
   evidenceOff: 'Bortse från beviset',
   switchOn: 'Slå på',
   switchOff: 'Stäng av',
-  language: 'Språk',
+  otherLanguage: 'English',
   menu: 'Meny',
   footer: 'Av Johannes Lindgren',
   footerCode: 'Kod på GitHub',
