@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
@@ -316,4 +317,40 @@ test('a chance typed through 0 (0, 0., 0.0, 0.05) never stops the page', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await agreed(page)
   expect(errs).toEqual([])
+})
+
+test('the scenario, with an edited value and a switch off, can be copied and downloaded as the same JSON', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await ready(page)
+  const menu = () => page.getByRole('button', { name: 'Save the scenario as JSON' }).first().click()
+  const copied = async () => {
+    await page.evaluate(() => navigator.clipboard.writeText(''))
+    await menu()
+    await page.getByRole('menuitem', { name: 'Copy as JSON' }).click()
+    await expect(page.getByText('Copied the scenario as JSON')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe('')
+    return page.evaluate(() => navigator.clipboard.readText())
+  }
+  const before = JSON.parse(await copied())
+  expect(before.switchedOff).toEqual([])
+
+  await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
+  const reach = page.getByRole('textbox', { name: 'People within reach' }).first()
+  await reach.fill('200000')
+  await reach.press('Enter')
+  await expect(page.getByRole('combobox').first()).toContainText('Custom 1')
+  const text = await copied()
+  const after = JSON.parse(text)
+  expect(after.scenario).toBe('Custom 1')
+  expect(after.switchedOff.length).toBeGreaterThan(0)
+  // The edited value, and only that one, is different.
+  const changed = Object.keys(after.values).filter((k) => after.values[k] !== before.values[k])
+  expect(changed.map((k) => after.values[k])).toEqual([200000])
+
+  await menu()
+  const download = page.waitForEvent('download')
+  await page.getByRole('menuitem', { name: 'Download as JSON' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('palme-scenario-custom-1.json')
+  expect(readFileSync(await file.path(), 'utf8')).toBe(text.replace(/\r\n/g, '\n'))
 })

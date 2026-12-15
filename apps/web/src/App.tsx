@@ -159,7 +159,7 @@ export default function App() {
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
-  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} />
+  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} values={scenarios.values} off={scenarios.off} />
 
   return (
     <OpenRefContext value={library.open}>
