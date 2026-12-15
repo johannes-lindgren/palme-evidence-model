@@ -37,7 +37,7 @@ export function DisplayToggle({
       </Box>,
     ])
   return (
-    <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', mt: '3px' }}>
+    <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
       {parts.map(([key, b, glyph]) => (
         <ButtonBase
           key={key}

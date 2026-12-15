@@ -128,7 +128,7 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     // offers one, each on its own; no chevron, no three-way switch.
     if (isCard(e)) {
       const own = elements(e).filter((x) => x !== e && ancestors(x).find(isCard) === e && x.tag === 'button')
-      const kinds = own.filter((x) => has(x, 'aria-pressed')).map((x) => val(x, 'data-button'))
+      const kinds = own.map((x) => val(x, 'data-button')).filter((k) => k === 'inputs' || k === 'formula')
       const want = [...(val(e, 'data-fold') === '1' ? ['inputs'] : []), ...(val(e, 'data-switch') === '1' ? ['formula'] : [])]
       if (kinds.join() !== want.join()) found.push(`${name}: box whose buttons are not one for its inputs and one for its formula: "${nameOf(e)}"`)
       // Every formula is off at first: a reader switches it on.

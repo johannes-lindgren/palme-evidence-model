@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
 import { Fork } from './Fork'
-import { CalcTreeView, graphBlock, NodeTree, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
+import { CalcTreeView, graphBlock, NodeTree, OnOffToggle, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
 const trees: CalcTree<string>[] = [
@@ -369,5 +369,14 @@ describe('two buttons, each on its own', () => {
     expect(s.includes('katex')).toBe(formula)
     expect(s).toMatch(new RegExp(`data-button="inputs" aria-pressed="${inputs}"`))
     expect(s).toMatch(new RegExp(`data-button="formula" aria-pressed="${formula}"`))
+  })
+})
+
+describe('evidence on/off button', () => {
+  const draw = (on: boolean) => renderToStaticMarkup(<OnOffToggle on={on} onChange={() => {}} labels={{ on: 'Count it', off: 'Dismiss it' }} />)
+  it('is one button, pressed and coloured when on, muted when off, labelled with what a click does', () => {
+    expect(draw(true).match(/<button/g)?.length).toBe(1)
+    expect(draw(true)).toMatch(/aria-pressed="true" aria-label="Dismiss it"/)
+    expect(draw(false)).toMatch(/aria-pressed="false" aria-label="Count it"/)
   })
 })
