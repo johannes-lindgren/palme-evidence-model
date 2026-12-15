@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { evaluateTrees, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector } from './index'
 
 const label = (l: string) => l.toUpperCase()
-const start = (input: string, title = input): Chain<string> => ({ title, steps: [{ op: 'start', title, value: { input }, unit: '' }] })
+/** A branch that is one parameter, with no title of its own (titled, it would be named). */
+const start = (input: string, title?: string): Chain<string> => ({ ...(title !== undefined && { title }), steps: [{ op: 'start', title: input, value: { input }, unit: '' }] })
 const values = { a: 2, b: 3, c: 5, d: 7 }
 
 /** (a + b) ÷ c, with a + b named (an id) or not. */
@@ -50,6 +51,37 @@ describe('one box per named value', () => {
     expect(r.boxes.pa.inputs).toEqual(['input:a'])
   })
 
+  it('a branch with a title of its own is named too; an empty title is no name', () => {
+    const tree: CalcTree<string> = {
+      id: 'top',
+      title: 'top',
+      steps: [{ op: 'sum', title: 'both', branches: [start('a', 'Case A'), start('b', ''), start('c')] }],
+    }
+    const r = run([tree], 'top')
+    expect(Object.keys(r.boxes).sort()).toEqual(['top', 'top.1'])
+    expect(r.boxes['top.1'].title).toBe('CASE A')
+    expect(r.boxes.top.inputs).toEqual(['ref:top.1', 'input:b', 'input:c'])
+  })
+
+  it('a step that is a piece of evidence is its own box, to switch it off; switched off, it counts as nothing', () => {
+    const tree: CalcTree<string> = {
+      id: 'top',
+      title: 'top',
+      steps: [
+        { op: 'product', title: 'both', branches: [{ steps: [{ op: 'start', title: 'Gun', line: 'why', value: { input: 'a' }, unit: '', evidence: 'gun' }] }, start('b')] },
+        { op: 'times', title: 'Age', by: { input: 'c' }, evidence: 'age' },
+        { op: 'plus', title: 'p', by: { input: 'd' } },
+      ],
+    }
+    const on = run([tree], 'top')
+    expect(Object.keys(on.boxes).sort()).toEqual(['top', 'top.1', 'top.2'])
+    expect(on.boxes['top.1']).toMatchObject({ title: 'GUN', description: 'WHY', evidence: 'gun', value: 2 })
+    expect(on.boxes['top.2']).toMatchObject({ title: 'AGE', evidence: 'age', value: 30 })
+    expect(on.boxes.top.inputs).toEqual(['ref:top.2', 'input:d'])
+    const off = resolve(evaluateTrees([tree], { ...values, 'off:gun': 1 }).top, label)
+    expect(off.boxes['top.1']).toMatchObject({ off: true, value: 1 })
+  })
+
   it('another tree used is a box, and nested names nest: each box’s inputs are the nearest named values only', () => {
     const inner: CalcTree<string> = { id: 'inner', title: 'inner', symbol: 'I', steps: [{ op: 'sum', title: 's', id: 'ab', branches: [start('a'), start('b')] }, { op: 'times', title: 't', by: { input: 'c' } }] }
     const outer: CalcTree<string> = { id: 'outer', title: 'outer', steps: [{ op: 'start', title: 'from inner', value: { ref: 'inner' }, unit: '' }, { op: 'plus', title: 'p', by: { input: 'd' } }] }
@@ -61,6 +93,9 @@ describe('one box per named value', () => {
     expect(r.boxes.outer.value).toBe(32)
     // The other tree's own symbol, in the formula that uses it.
     expect(r.boxes.outer.symbols['ref:inner']).toBe('I')
+    // Another tree, used here: drawn where it is used, folded unless the view opens it. A named step of the tree is not.
+    expect(r.boxes.inner.reused).toBe(true)
+    expect(r.boxes.ab.reused).toBeUndefined()
   })
 
   it('a calculation used twice is one box', () => {
@@ -120,8 +155,8 @@ describe('chips', () => {
     expect(r.boxes.m.chip).toEqual({ kind: 'op', op: 'average' })
     expect(r.boxes.m.expr.kind).toBe('avg')
     expect(r.boxes.m.value).toBe(35)
-    // The data list it reads, with its labels written out.
-    expect(r.vectors.w.title).toBe('WHAT THEY SAID')
+    // The data list it reads, as given.
+    expect(r.vectors.w.title).toBe('what they said')
     const fitted: CalcTree<string> = {
       id: 'f',
       title: 'f',

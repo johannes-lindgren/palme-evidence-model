@@ -1,0 +1,183 @@
+import { Box, Typography } from '@mui/material'
+import { chipLatex, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
+import { FormulaBody, Tex } from './Formula'
+import { RefLink } from './RefLink'
+import { texNumber } from './tex'
+import { VectorInfo } from './VectorInfo'
+import type { ViewNode } from './view-node'
+import { GraphOpChip, offStyle, startsFolded, type ViewContext } from './CalcView'
+import { makeFormat } from '@repo/format'
+
+/**
+ * A resolved calculation drawn as boxes: one box per named value (see resolve in @repo/calc), its inputs the boxes of
+ * the named values it uses, drawn above it. Its parameters and data lists are written in it. Boxes and formulas both
+ * read only the resolved data, so they split in the same places.
+ */
+
+const defaultNumber = makeFormat('en').sig3
+
+const x: Var = { kind: 'var', source: 'input', id: 'x', value: NaN, symbol: 'x' }
+/** An operator's sign on a chip, written by the formula writer from the operator applied to x, so it reads as the formulas do. */
+const signOf = (e: Expr) => toLatex(e, { variable: (v) => v.symbol ?? v.id })
+const OP_LATEX: Partial<Record<string, string>> = {
+  divide: '\\div',
+  average: '\\bar{x}',
+  min: '\\min',
+  max: '\\max',
+  square: signOf({ kind: 'square', x }),
+  sqrt: signOf({ kind: 'sqrt', x }),
+  oneMinus: signOf({ kind: 'oneMinus', x }),
+}
+
+/** A function chip, f(a, b, c): its name applied to its inputs' symbols. */
+export const fnLatex = (chip: Extract<Chip, { kind: 'fn' }>) => `${chip.name}\\left(${chip.args.join(',\\ ')}\\right)`
+
+/** The chip on a box's corner: an operator's sign, or f(a, b, c); none for a value. */
+export function BoxChip({ box }: { box: ResolvedBox }) {
+  const chip = box.chip
+  if (chip.kind === 'value') return null
+  if (chip.kind === 'fn') return <Tex latex={fnLatex(chip)} />
+  if (chip.op === 'sum' || chip.op === 'product' || chip.op === 'share') return <GraphOpChip op={chip.op} />
+  const latex = chip.op === 'beta' || chip.op === 'normal' ? chipLatex(box.expr) : OP_LATEX[chip.op]
+  return latex ? (
+    <Box component="span" sx={{ fontSize: '1rem' }}>
+      <Tex latex={latex} />
+    </Box>
+  ) : null
+}
+
+/** The variable with this key in an expression. */
+function findVar(e: Expr, key: string): Var | undefined {
+  let found: Var | undefined
+  const walk = (x: unknown) => {
+    if (found || !x || typeof x !== 'object') return
+    const v = x as Var
+    if (v.kind === 'var' && `${v.source}:${v.id}` === key) found = v
+    else Object.values(x).forEach(walk)
+  }
+  walk(e)
+  return found
+}
+
+const refId = (key: string) => (key.startsWith('ref:') ? key.slice(4) : undefined)
+
+/** A box's formula: its own expression over its inputs' symbols, and what each symbol stands for. A function box: f(a, b, c) = …. */
+export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box: ResolvedBox; ctx: ViewContext<L>; /** The left of the formula, when the box has no symbol of its own. */ symbol?: string }) {
+  const number = (x: number) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))
+  const sym = (v: Var) => box.symbols[`${v.source}:${v.id}`] ?? v.id
+  const left = box.chip.kind === 'fn' && !box.symbol ? `${fnLatex(box.chip)} = ` : (box.symbol ?? symbol) ? `${box.symbol ?? symbol} = ` : ''
+  const latex = left + toLatex(box.expr, { variable: sym, number })
+  const varOf = (key: string) => findVar(box.expr, key)
+  return (
+    <FormulaBody
+      latex={latex}
+      where={ctx.formulaWhere}
+      rows={box.inputs.map((key) => {
+        const v = varOf(key)
+        const s = <Tex latex={box.symbols[key]} />
+        const id = refId(key)
+        if (id) {
+          const b = res.boxes[id]
+          return {
+            key,
+            symbol: (
+              <RefLink id={id} ctx={ctx}>
+                {s}
+              </RefLink>
+            ),
+            meaning: (
+              <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+                <RefLink id={id} ctx={ctx}>
+                  {b?.title ?? id}
+                </RefLink>
+                : <b>{ctx.format(b?.value ?? v?.value ?? NaN, b?.unit ?? '')}</b>
+              </Typography>
+            ),
+          }
+        }
+        if (key.startsWith('vector:')) return { key, symbol: s, meaning: <VectorInfo v={res.vectors[key.slice(7)]} ctx={ctx} /> }
+        const input = key.slice(6)
+        // A parameter with a meaning of its own here (x and n of a count): that, and its value.
+        const meaning =
+          typeof v?.title === 'string' ? (
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+              {v.title}: {ctx.editValue ? ctx.editValue(input) : <b>{ctx.format(v.value, '')}</b>}
+            </Typography>
+          ) : (
+            ctx.inputs?.([input])
+          )
+        return { key, symbol: s, meaning }
+      })}
+    />
+  )
+}
+
+/** Whether a box starts folded: a reused one does, unless the view opens it; others don't, unless the view folds them. */
+const folded = <L,>(ctx: ViewContext<L>, box: ResolvedBox) => startsFolded(ctx.folds, box.id, !!box.reused)
+
+/**
+ * One box as a node of the drawing: its card (title, description, chip, its parameters and data lists, its evidence
+ * controls), with the boxes of the named values it uses as its inputs above it.
+ */
+export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, key: string, card: Partial<ViewNode['card']> = {}, symbol?: string): ViewNode {
+  const box = res.boxes[id]
+  // A box that is only another named value passes nothing of its own on: it is that value's box, under its own name.
+  const only = box.chip.kind === 'value' && box.inputs.length === 1 ? refId(box.inputs[0]) : undefined
+  if (only && res.boxes[only]) {
+    const inner = boxNode(res, only, ctx, key, {}, symbol)
+    return { ...inner, card: { ...inner.card, ...(box.title && { title: box.title }), ...(box.description && { description: box.description }), ...card }, def: box.id }
+  }
+  const children = box.inputs.flatMap((k) => {
+    const rid = refId(k)
+    if (!rid || !res.boxes[rid]) return []
+    const child = boxNode(res, rid, ctx, `${key}/${rid}`)
+    return [{ ...child, out: ctx.format(res.boxes[rid].value, res.boxes[rid].unit) }]
+  })
+  const params = box.inputs.filter((k) => k.startsWith('input:')).map((k) => k.slice(6))
+  // A parameter with a meaning of its own here (x and n of a count): its symbol, what it counts and its value, editable.
+  const own = params.map((id) => ({ id, v: findVar(box.expr, `input:${id}`) })).filter((p) => typeof p.v?.title === 'string')
+  const plain = params.filter((id) => !own.some((p) => p.id === id))
+  const lists = box.inputs.filter((k) => k.startsWith('vector:')).map((k) => res.vectors[k.slice(7)])
+  const joins = children.length > 0
+  const offered = ctx.formulas !== false && box.chip.kind !== 'value'
+  return {
+    key,
+    card: {
+      title: box.title,
+      description: box.description,
+      corner: box.chip.kind === 'value' ? undefined : <BoxChip box={box} />,
+      value: box.chip.kind === 'value',
+      arrowsBeside: joins && (box.chip.kind === 'op' ? ['sum', 'product', 'share'].includes(box.chip.op) : true),
+      body: (
+        <>
+          {lists.map((v) => (
+            <VectorInfo key={v.id} v={v} ctx={ctx} />
+          ))}
+          {own.map(({ id, v }) => (
+            <Typography key={id} variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+              <Tex latex={box.symbols[`input:${id}`]} /> {v!.title as string}: {ctx.editValue ? ctx.editValue(id) : <b>{ctx.format(v!.value, '')}</b>}
+            </Typography>
+          ))}
+          {plain.length > 0 && ctx.inputs?.(plain)}
+        </>
+      ),
+      leading: box.evidence && ctx.evidenceControls?.([box.evidence]),
+      sx: box.off ? offStyle : undefined,
+      ...card,
+    },
+    inputs: children,
+    out: ctx.format(box.value, box.unit),
+    folds: joins,
+    startOpen: !folded(ctx, box),
+    formula: offered ? <BoxFormula res={res} box={box} ctx={ctx} symbol={symbol} /> : undefined,
+    def: box.id,
+    toggleLabel: ctx.toggleLabel,
+    displayLabel: ctx.displayLabel ?? ((formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')),
+  }
+}
+
+/** A chain as one formula: resolved, and its last box written out over the named values it uses. */
+export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: ViewContext<L>; /** The chain's own symbol, for the left of the formula. */ symbol?: string }) {
+  const res = resolve(r, ctx.label, r.chain.id ?? 'formula')
+  return <BoxFormula res={res} box={res.boxes[res.root]} ctx={ctx} symbol={symbol} />
+}

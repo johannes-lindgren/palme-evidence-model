@@ -5,16 +5,17 @@ import type { CalcTree, ChainResult, Unit, Vector } from './types'
  * A calculation, worked out and resolved into boxes: plain data, ready to draw as boxes or as formulas, with no
  * labels to translate and nothing left to work out. Both drawings read only this, so they split in the same places.
  *
- * One box per named value. A value is named when it has an id: a tree, a calculation of its own (a branch with an
- * id), or a named step. A box covers its named value and every unnamed operation under it; its inputs are the
- * nearest named values under it, and the parameters and data it reads. Name a part, and it becomes a box of its own.
+ * One box per named value. A value is named when it has an id or a title of its own: a tree, a calculation of its own
+ * (a branch with an id or a title), a named step (with an id), or a step that is a piece of evidence (it can be switched
+ * off). A box covers its named value and every unnamed operation under it; its inputs are the nearest named values under
+ * it, and the parameters and data it reads. Name a part, and it becomes a box of its own.
  */
-export interface Resolved {
+export interface Resolved<L = unknown> {
   /** The box the calculation comes out of. */
   root: string
   boxes: Record<string, ResolvedBox>
-  /** The data lists the boxes read (what each witness said), by id, with their labels written out. */
-  vectors: Record<string, Vector<string>>
+  /** The data lists the boxes read (what each witness said), by id: data, as given. */
+  vectors: Record<string, Vector<L>>
 }
 
 export interface ResolvedBox {
@@ -36,6 +37,10 @@ export interface ResolvedBox {
   symbols: Record<string, string>
   /** What its chip shows. */
   chip: Chip
+  /** Another calculation of its own, used here (a tree, or a named step of one): drawn where it is used, folded unless the view opens it. */
+  reused?: boolean
+  /** The piece of evidence it is, when it is one: it can be switched off. */
+  evidence?: string
   /** A switched-off piece of evidence: it counts as nothing. */
   off?: boolean
 }
@@ -134,12 +139,16 @@ function vectorsIn(e: Expr, into: Map<string, Vector<unknown>>) {
   walk(e)
 }
 
+/** The branch is written in the chain (a branch of one of its steps, at any depth), not another calculation it uses. */
+const partOf = (c: ChainResult<unknown>, b: ChainResult<unknown>): boolean => c.steps.some((s) => (s.branches ?? []).some((x) => x === b || partOf(x, b)) || (!!s.inner && (s.inner === b || partOf(s.inner, b))))
+
 /**
  * Resolves a worked-out calculation into boxes (see Resolved). label writes a title or a description out (a
  * translated text, with its placeholders filled). The root box's id is the chain's id, or `rootId`.
  */
-export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = r.chain.id ?? 'root'): Resolved {
+export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = r.chain.id ?? 'root'): Resolved<L> {
   const boxes: Record<string, ResolvedBox> = {}
+  const seen = new Map<object, string>()
   const vectors = new Map<string, Vector<unknown>>()
   const text = label as (l: unknown) => string
   const asVar = (id: string): Var => {
@@ -147,8 +156,18 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
     return { kind: 'var', source: 'ref', id, value: b.value, unit: b.unit, symbol: b.symbol, title: b.title }
   }
 
-  const visit = (id: string, c: ChainResult<unknown>, symbol?: string) => {
+  /** The chain is named: it has an id or a title, or it ends in a piece of evidence. */
+  const titled = (c: ChainResult<unknown>) => c.chain.title !== undefined && text(c.chain.title) !== ''
+  const visit = (id: string, c: ChainResult<unknown>, symbol?: string, reused = false) => {
     if (boxes[id]) return
+    let n = 0
+    /** A part's box id: its own id, else the one it was given where first met, else the next under this box. */
+    const child = (part: object, own: string | undefined) => {
+      const id_ = own ?? seen.get(part) ?? `${id}.${++n}`
+      seen.set(part, id_)
+      return id_
+    }
+    const last = c.steps.at(-1)
     // Taken before its parts, so a calculation reached twice is one box.
     const box: ResolvedBox = {
       id,
@@ -161,22 +180,32 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
       inputs: [],
       symbols: {},
       chip: { kind: 'value' },
-      ...(c.steps.at(-1)?.off && { off: true }),
+      ...(reused && { reused: true }),
+      ...(last?.step.evidence && { evidence: last.step.evidence }),
+      ...(last?.off && { off: true }),
     }
     boxes[id] = box
     const cut: Cut = {
       chain: (b) => {
-        if (b.chain.id === undefined) return undefined
-        visit(b.chain.id, b)
-        return asVar(b.chain.id)
+        const end = b.steps.at(-1)?.step
+        if (b.chain.id === undefined && !titled(b)) {
+          // An untitled branch that is one piece of evidence: the evidence's box.
+          if (!end?.evidence) return undefined
+          const sid = child(b, end.id)
+          visit(sid, { ...b, chain: { ...b.chain, id: sid, title: end.title, description: end.line } }, c.chain.symbols?.[sid])
+          return asVar(sid)
+        }
+        const bid = child(b, b.chain.id)
+        visit(bid, b, undefined, !partOf(c, b))
+        return asVar(bid)
       },
       step: (s, upTo) => {
-        const sid = s.step.id
-        if (sid === undefined) return undefined
-        visit(sid, { ...upTo, chain: { ...upTo.chain, id: sid, title: s.step.title, description: undefined } }, c.chain.symbols?.[sid])
+        if (s.step.id === undefined && !s.step.evidence) return undefined
+        const sid = child(s, s.step.id)
+        visit(sid, { ...upTo, chain: { ...upTo.chain, id: sid, title: s.step.title, description: s.step.line } }, c.chain.symbols?.[sid])
         return asVar(sid)
       },
-      ref: (rid, res) => visit(rid, res),
+      ref: (rid, res) => visit(rid, res, undefined, true),
     }
     const raw = formulaOf(c, undefined, cut)
     vectorsIn(raw, vectors)
@@ -189,16 +218,5 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
   }
 
   visit(rootId, r as ChainResult<unknown>)
-  const plainVectors = Object.fromEntries(
-    [...vectors].map(([id, v]) => [
-      id,
-      {
-        ...v,
-        title: text(v.title),
-        entries: v.entries.map((e) => ({ ...e, ...(e.label !== undefined && { label: text(e.label) }) })),
-        ...(v.key && { key: { ...v.key, title: text(v.key.title) } }),
-      } as Vector<string>,
-    ]),
-  )
-  return { root: rootId, boxes, vectors: plainVectors }
+  return { root: rootId, boxes, vectors: Object.fromEntries(vectors) as Record<string, Vector<L>> }
 }

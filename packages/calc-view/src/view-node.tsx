@@ -26,7 +26,7 @@ export interface ViewNode {
   folds: boolean
   /** Open at first. */
   startOpen: boolean
-  /** It as one formula; with folds. */
+  /** It as one formula: its own switch, with or without inputs to fold. */
   formula?: ReactNode
   /** Marks where a named calculation is defined, so others can link to it. */
   def?: string
@@ -120,13 +120,13 @@ export function NodeView({ n }: { n: ViewNode }) {
           open: folds.isOpen(n.key, n.startOpen),
           onToggle: (x: boolean) => folds.toggle(n.key, x),
           toggleLabel: n.toggleLabel,
-          ...(n.formula && {
-            formula: n.formula,
-            asFormula: folds.isFormula(n.key),
-            onFormula: (x: boolean) => folds.setFormula(n.key, x),
-            displayLabel: n.displayLabel,
-          }),
         })}
+      {...(n.formula && {
+        formula: n.formula,
+        asFormula: folds.isFormula(n.key),
+        onFormula: (x: boolean) => folds.setFormula(n.key, x),
+        displayLabel: n.displayLabel,
+      })}
     />
   )
   const drawn = inputs ? (
