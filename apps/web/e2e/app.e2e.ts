@@ -354,3 +354,37 @@ test('the scenario, with an edited value and a switch off, can be copied and dow
   expect(file.suggestedFilename()).toBe('palme-scenario-custom-1.json')
   expect(readFileSync(await file.path(), 'utf8')).toBe(text.replace(/\r\n/g, '\n'))
 })
+
+test('a saved scenario from before the model changed is marked, cannot be picked, and can be deleted', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const before = await agreed(page)
+  // One that fits, made here, and one that names a parameter the model does not have.
+  await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
+  await expect(page.getByRole('combobox').first()).toContainText('Custom 1')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('palme-bayes', 1)
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('scenarios', 'readwrite')
+          tx.objectStore('scenarios').put({ id: 'custom-old', n: 2, values: { a_parameter_since_removed: 1 }, off: [] })
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+  )
+  await ready(page)
+  const picker = page.getByRole('combobox').first()
+  await picker.click()
+  const warning = page.getByText('The model has changed; cannot be loaded')
+  await expect(warning).toHaveCount(1)
+  await page.getByRole('option', { name: /Custom 2/ }).click()
+  await expect(picker).toContainText('Realistic')
+  expect(await agreed(page)).toEqual(before)
+  await picker.click()
+  await page.getByRole('button', { name: 'Delete Custom 2' }).click()
+  await expect(warning).toHaveCount(0)
+  expect(errs).toEqual([])
+})

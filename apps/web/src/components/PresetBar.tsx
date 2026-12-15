@@ -8,6 +8,8 @@ import { useI18n } from '../i18n'
 interface Props {
   builtIn: Preset[]
   custom: CustomScenario[]
+  /** Whether a custom scenario still fits the model; one that does not is marked, and cannot be picked. */
+  fits: (c: CustomScenario) => boolean
   current: string
   onSelect: (id: string) => void
   onDelete: (id: string) => void
@@ -78,7 +80,7 @@ function SaveJson({ name, values, off }: { name: string; values: Values; off: Re
  * Pick a scenario. Changing an input makes a custom one by itself (see useScenarios), so there is no save
  * button; a custom one can be deleted with the cross beside it. The built-in ones cannot be changed or deleted.
  */
-export default function PresetBar({ builtIn, custom, current, onSelect, onDelete, values, off }: Props) {
+export default function PresetBar({ builtIn, custom, fits, current, onSelect, onDelete, values, off }: Props) {
   const { t, ui } = useI18n()
   const name = (c: CustomScenario) => `${ui.custom} ${c.n}`
   const b = builtIn.find((p) => p.id === current)
@@ -112,7 +114,18 @@ export default function PresetBar({ builtIn, custom, current, onSelect, onDelete
         ))}
         {custom.map((c) => (
           <MenuItem key={c.id} value={c.id} sx={{ pr: 0.5 }}>
-            <ListItemText>{name(c)}</ListItemText>
+            {fits(c) ? (
+              <ListItemText>{name(c)}</ListItemText>
+            ) : (
+              <>
+                <ListItemIcon>
+                  <SvgIcon fontSize="small" color="warning">
+                    <path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z" />
+                  </SvgIcon>
+                </ListItemIcon>
+                <ListItemText primary={name(c)} secondary={ui.outdated} />
+              </>
+            )}
             <IconButton
               size="small"
               aria-label={`${ui.delete} ${name(c)}`}

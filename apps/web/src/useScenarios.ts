@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { deleteScenario, loadScenarios, mergeLoaded, saveScenario, type CustomScenario } from './model/scenarioStore'
+import { deleteScenario, fitsModel, loadScenarios, mergeLoaded, saveScenario, type CustomScenario } from './model/scenarioStore'
 import type { Preset, Values } from './model/types'
 
 const NONE: ReadonlySet<string> = new Set()
@@ -7,9 +7,10 @@ const NONE: ReadonlySet<string> = new Set()
 /**
  * The parameters' values and which evidence is switched off, as a scenario. A built-in scenario is never changed:
  * changing a value or a switch while one is picked starts a new custom scenario from it, which is picked and saved;
- * later changes update that one.
+ * later changes update that one. A saved one that no longer fits the model (see fitsModel) stays in the list, but
+ * cannot be picked. `switches`: the ids of all that can be switched off.
  */
-export function useScenarios(builtIn: Preset[], defaults: Values) {
+export function useScenarios(builtIn: Preset[], defaults: Values, switches: ReadonlySet<string>) {
   const full = (v: Partial<Values>): Values => ({ ...defaults, ...v }) as Values
   const [custom, setCustom] = useState<CustomScenario[]>([])
   const [current, setCurrent] = useState(builtIn[0].id)
@@ -37,10 +38,12 @@ export function useScenarios(builtIn: Preset[], defaults: Values) {
       .catch(() => undefined)
   }, [])
 
+  const fits = (c: CustomScenario) => fitsModel(c, defaults, switches)
+
   const select = (id: string) => {
     const b = builtIn.find((p) => p.id === id)
     const c = state.current.custom.find((x) => x.id === id)
-    if (!b && !c) return
+    if (!b && !(c && fits(c))) return
     const v = full((b ?? c)!.values)
     const o: ReadonlySet<string> = c?.off ? new Set(c.off) : NONE
     setCurrent(id)
@@ -87,5 +90,5 @@ export function useScenarios(builtIn: Preset[], defaults: Values) {
     deleteScenario(id).catch(() => undefined)
   }
 
-  return { values, setValue, off, toggle, switchOff, custom, current, select, remove }
+  return { values, setValue, off, toggle, switchOff, custom, fits, current, select, remove }
 }

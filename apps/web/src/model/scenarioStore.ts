@@ -11,6 +11,18 @@ export interface CustomScenario {
   off?: string[]
 }
 
+/**
+ * Whether a saved scenario still fits the model: every parameter it sets and everything it switches off must still
+ * exist. The model may have changed since it was saved; part of a scenario would be another scenario, so one that
+ * does not fit is not loaded. A parameter added since is no obstacle: it has its default. A value outside its range
+ * is none either: the page marks it, as when it is typed.
+ */
+export function fitsModel(s: CustomScenario, defaults: Values, switches: ReadonlySet<string>): boolean {
+  if (!s.values || typeof s.values !== 'object') return false
+  if (s.off !== undefined && !Array.isArray(s.off)) return false
+  return Object.entries(s.values).every(([id, x]) => Object.hasOwn(defaults, id) && typeof x === 'number') && (s.off ?? []).every((id) => switches.has(id))
+}
+
 const DB = 'palme-bayes'
 const STORE = 'scenarios'
 /** Where scenarios saved with the old "Save as…" button were kept. */

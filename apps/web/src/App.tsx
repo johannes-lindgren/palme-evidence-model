@@ -74,6 +74,8 @@ const hypOf = (tab: string) => `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
 const inTree = (i: EvidenceItem) => !!i.counted
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
+/** All that can be switched off: evidence, and calculations where their operator has an identity. */
+const SWITCHES: ReadonlySet<string> = new Set([...model.items.map((i) => i.id), ...switchableOf(model)])
 
 type View = 'model' | 'calculations' | 'how'
 const VIEWS: View[] = ['calculations', 'how']
@@ -81,7 +83,7 @@ const VIEWS: View[] = ['calculations', 'how']
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
-  const scenarios = useScenarios(model.presets, defaults)
+  const scenarios = useScenarios(model.presets, defaults, SWITCHES)
   const { values, off } = scenarios
   // Evidence switched off counts as ×1; which is off belongs to the scenario.
   const enabled = useMemo(() => new Set([...ALL_A].filter((id) => !off.has(id))), [off])
@@ -159,7 +161,7 @@ export default function App() {
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
   const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
-  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} values={scenarios.values} off={scenarios.off} />
+  const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} fits={scenarios.fits} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} values={scenarios.values} off={scenarios.off} />
 
   return (
     <OpenRefContext value={library.open}>
