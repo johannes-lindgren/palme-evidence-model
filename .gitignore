@@ -29,3 +29,7 @@ docs/research/police-material/*/pdf/
 
 # Test coverage reports
 coverage
+
+# Playwright results
+test-results
+playwright-report
