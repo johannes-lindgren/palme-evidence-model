@@ -1,3 +1,4 @@
+import { createTheme } from '@mui/material'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
@@ -90,6 +91,8 @@ describe('CalcTreeView', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
     // One box, nothing coming in; two titled branches into the sum; another calculation into the box that uses it.
     expect(heads(html('people'))).toBe(0)
+    // Nothing comes in, so no chip: the box's parameters are in it, and its formula shows the operation.
+    expect(html('people')).not.toContain('data-op-chip')
     expect(heads(html('guns'))).toBe(2)
     expect(heads(html('one'))).toBe(1)
   })
@@ -174,6 +177,11 @@ describe('formula display', () => {
     const s = draw('mixed', ['mixed/mixed.1'])
     // The used tree is named in the formula by its symbol, and listed under it with a link to where it is worked out.
     expect(s).toContain('H \\cdot 0.5')
+    // Only the symbol links to where it is worked out; its words are plain text.
+    const links = [...s.matchAll(/role="button"[^>]*>(.*?)<\/span><\/span><\/span>/g)].map((m) => m[1])
+    expect(links.length).toBeGreaterThan(0)
+    for (const l of links) expect(l).not.toContain('Handguns')
+    expect(s).toMatch(/Handguns: <b>/)
     expect(s).toContain('Handguns')
     expect(draw('h', ['h'])).toContain('data-calc-def="h"')
     expect(s).toContain('As boxes')
@@ -350,6 +358,13 @@ describe('a reused calculation', () => {
     expect(draw(a, { folded: ['nearby'] })).not.toContain('Listed guns')
   })
 
+  it('shows an operator’s chip only where arrows come into it: folded, the box has none; open, it has its own', () => {
+    const chips = (s: string) => s.split('data-op-chip').length - 1
+    // Folded: only the outer product, whose two inputs are drawn.
+    expect(chips(draw(b))).toBe(1)
+    expect(chips(draw(b, { open: ['nearby'] }))).toBe(2)
+  })
+
   it('has no link line in any box: the calculation itself is drawn', () => {
     const s = draw(b, { open: ['nearby'] })
     expect(s).not.toContain('role="button"')
@@ -380,7 +395,13 @@ describe('two buttons, each on its own', () => {
 
 describe('evidence on/off button', () => {
   const draw = (on: boolean) => renderToStaticMarkup(<OnOffToggle on={on} onChange={() => {}} labels={{ on: 'Count it', off: 'Dismiss it' }} />)
-  it('is one button, pressed and coloured when on, muted when off, labelled with what a click does', () => {
+  it('is green when on and red when off', () => {
+    const { palette } = createTheme()
+    expect(draw(true)).toContain(`color:${palette.success.main};`)
+    expect(draw(false)).toContain(`color:${palette.error.main};`)
+  })
+
+  it('is one button, pressed when on, labelled with what a click does', () => {
     expect(draw(true).match(/<button/g)?.length).toBe(1)
     expect(draw(true)).toMatch(/aria-pressed="true" aria-label="Dismiss it"/)
     expect(draw(false)).toMatch(/aria-pressed="false" aria-label="Count it"/)

@@ -1,0 +1,229 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * The app in a real browser. Every view that shows a suspect's probability must show the same number, and an edit
+ * anywhere (a parameter, an evidence switch) must reach every one of them. These tests do not know the model's
+ * numbers beyond today's headline: they check that the views agree and follow each change.
+ */
+
+const SUSPECTS = ['Andersson', 'Engström', 'Pettersson']
+
+/** A probability as written in either language ("99.58%", "99,58 %", "1 in 37,760,000", "1 på 37 760 000") as a number. */
+function prob(s: string): number {
+  const t = s.replace(/[\s  ]/g, '')
+  const oneIn = t.match(/^1(?:in|på)([\d.,]+)$/)
+  // A comma before three digits groups thousands (English); any other comma is the decimal sign (Swedish).
+  const num = (x: string) => Number(/,\d{3}(?!\d)/.test(x) ? x.replace(/,/g, '') : x.replace(',', '.'))
+  if (oneIn) return 1 / num(oneIn[1])
+  const pct = t.match(/^([\d.,]+)%$/)
+  if (pct) return num(pct[1]) / 100
+  throw new Error(`Not a probability: "${s}"`)
+}
+
+/** The headline chart: each suspect's probability, the text right after his name. */
+const headline = (page: Page) =>
+  page.evaluate((names) => {
+    const texts = [...document.querySelectorAll('svg text')].map((t) => t.textContent ?? '')
+    return Object.fromEntries(names.map((n) => [n, texts[texts.lastIndexOf(n) + 1]]))
+  }, SUSPECTS)
+
+/** The conviction table: each suspect's probability, written under his name in the row's heading. */
+const table = (page: Page) =>
+  page.evaluate((names) => {
+    const heads = [...document.querySelectorAll('table tr > th')].map((c) => (c as HTMLElement).innerText.replace(/\s+/g, ' ').trim())
+    return Object.fromEntries(names.map((n) => [n, heads.find((h) => h.startsWith(n + ' '))?.slice(n.length + 1) ?? '']))
+  }, SUSPECTS)
+
+/** The open tab's tree: the probability in its last box. */
+const treeResult = async (page: Page) => (await page.locator('[data-node="result"]').innerText()).split('\n').map((l) => l.trim()).find((l) => /%|^1 (in|på) /.test(l)) ?? ''
+
+/** Every view's number for every suspect, as numbers: the chart, the table and each suspect's own tab. */
+async function everywhere(page: Page) {
+  const h = await headline(page)
+  const t = await table(page)
+  const tree: Record<string, string> = {}
+  for (const s of SUSPECTS) {
+    await page.getByRole('tab', { name: s, exact: true }).click()
+    await expect(page.locator('[data-node="result"]')).toContainText(s)
+    tree[s] = await treeResult(page)
+  }
+  await page.getByRole('tab', { name: SUSPECTS[0], exact: true }).click()
+  return Object.fromEntries(SUSPECTS.map((s) => [s, { chart: h[s], table: t[s], tree: tree[s] }]))
+}
+
+/** The same number written with any kind of space (the chart and the table may use different ones). */
+const same = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ')
+
+/** All views agree on every suspect; the probabilities, as numbers. headline: the chart and the table are checked too. */
+async function agreed(page: Page, headline = true): Promise<Record<string, number>> {
+  const all = await everywhere(page)
+  for (const s of SUSPECTS) {
+    expect(same(all[s].chart), `${s}: chart and table`).toBe(same(all[s].table))
+    if (headline) expect(same(all[s].chart), `${s}: chart and his tree`).toBe(same(all[s].tree))
+  }
+  return Object.fromEntries(SUSPECTS.map((s) => [s, prob(all[s].tree)]))
+}
+
+/** Console errors and uncaught exceptions, collected for the whole test. */
+function errors(page: Page) {
+  const found: string[] = []
+  page.on('console', (m) => m.type() === 'error' && found.push(m.text()))
+  page.on('pageerror', (e) => found.push(e.message))
+  return found
+}
+
+const ready = async (page: Page, url = '/?lang=en') => {
+  await page.goto(url)
+  await expect(page.locator('[data-node="result"]')).toBeVisible()
+}
+
+test('every view shows the same probability for every suspect, and today’s headline', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const p = await agreed(page)
+  expect(p.Andersson).toBeCloseTo(0.9958, 4)
+  expect(p.Andersson + p.Engström + p.Pettersson).toBeLessThanOrEqual(1)
+  expect(errs).toEqual([])
+})
+
+test('a parameter edited in the tree reaches every view, the shared calculations and a reload', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const before = await agreed(page)
+  // What the shared calculations page shows (its count of people among it).
+  const sharedPeople = async () => {
+    await page.getByRole('button', { name: 'Shared calculations' }).click()
+    const box = page.locator('[data-node="people"]').first()
+    await expect(box).toBeVisible()
+    // The whole page's text and the values in its fields: every number the page shows.
+    const text = await page.evaluate(() => document.body.innerText + [...document.querySelectorAll('input')].map((i) => i.value).join(' '))
+    await page.getByRole('button', { name: /Palme/ }).first().click()
+    await expect(page.locator('[data-node="result"]')).toBeVisible()
+    return text
+  }
+  const peopleBefore = await sharedPeople()
+
+  // Twice as many people within reach: the starting probabilities that count people move, and with them every result.
+  const reach = page.getByRole('textbox', { name: 'People within reach' }).first()
+  await reach.fill('200000')
+  await reach.press('Enter')
+  await expect(page.locator('[data-node="result"]')).not.toContainText('99.58%')
+  const after = await agreed(page)
+  expect(after.Andersson).not.toBe(before.Andersson)
+  expect(after.Engström).not.toBe(before.Engström)
+  // The same count on the shared calculations page, worked out again from the same edit.
+  const peopleAfter = await sharedPeople()
+  expect(peopleAfter).not.toBe(peopleBefore)
+  expect(peopleAfter).toContain('200,000')
+
+  // The edit is a custom scenario, kept in this browser: after a reload the page starts on the built-in scenario,
+  // and picking the custom one shows the edit again, in every view.
+  await page.goto('/?lang=en')
+  await expect(page.locator('[data-node="result"]')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'People within reach' }).first()).not.toHaveValue(/200/)
+  await page.getByRole('combobox').first().click()
+  await page.getByRole('option', { name: /Custom 1/ }).click()
+  await expect(page.getByRole('textbox', { name: 'People within reach' }).first()).toHaveValue(/^200,?000$/)
+  expect(await agreed(page)).toEqual(after)
+  expect(errs).toEqual([])
+})
+
+test('an evidence switch reaches every view, and every switch for that evidence; switched back, nothing has changed', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const before = await agreed(page)
+
+  const gun = page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]')
+  await expect(gun).toHaveAttribute('aria-pressed', 'true')
+  await gun.click()
+  await expect(gun).toHaveAttribute('aria-pressed', 'false')
+  // The trees follow the switch. (The headline chart and table do not: see the test below.)
+  const off = await agreed(page, false)
+  expect(off.Andersson).toBeLessThan(before.Andersson)
+
+  // The pieces of gun evidence show as off wherever they are drawn: in the evidence list and the shared calculations.
+  await page.getByRole('tab', { name: /^Counted/ }).click()
+  const listed = page.locator('[data-button="evidence"]')
+  expect(await listed.evaluateAll((bs) => bs.filter((b) => b.getAttribute('aria-pressed') === 'false').length)).toBeGreaterThan(0)
+  await page.getByRole('button', { name: 'Shared calculations' }).click()
+  await expect(page.locator('[data-node="result"]')).toHaveCount(0)
+  const pressed = await page.locator('[data-button="evidence"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-pressed')))
+  expect(pressed).toContain('false')
+
+  // Back on, from the model page: every view as it was.
+  await page.getByRole('button', { name: /Palme/ }).first().click()
+  await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
+  expect(await agreed(page)).toEqual(before)
+  expect(errs).toEqual([])
+})
+
+// Found by these tests: the headline chart and the conviction table are worked out with every piece of evidence on,
+// whatever is switched off. Marked as failing until it is decided whether they should follow the switches.
+test('the headline follows the evidence switches', async ({ page }) => {
+  test.fail()
+  await ready(page)
+  await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
+  await agreed(page)
+})
+
+test('Swedish shows the same numbers as English, with every text filled in', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page, '/?lang=en')
+  const en = await agreed(page)
+  await ready(page, '/?lang=sv')
+  await expect(page.getByRole('button', { name: 'Gemensamma beräkningar' })).toBeVisible()
+  const sv = await agreed(page)
+  expect(sv).toEqual(en)
+  for (const lang of ['sv', 'en']) {
+    for (const view of ['', '&view=calculations', '&view=how']) {
+      await page.goto(`/?lang=${lang}${view}`)
+      await page.waitForLoadState('networkidle')
+      const text = await page.locator('body').innerText()
+      expect(text.length, `${lang}${view}`).toBeGreaterThan(500)
+      // No placeholder left unfilled, no missing text, no number that failed.
+      expect(text, `${lang}${view}`).not.toMatch(/\{\{|\}\}|undefined|\[object |NaN|Infinity/)
+    }
+  }
+  expect(errs).toEqual([])
+})
+
+test('a link to a suspect’s tab opens his tree, with the same number as the chart', async ({ page }) => {
+  await ready(page, '/?lang=en#engstrom')
+  await expect(page.locator('[data-node="result"]')).toContainText('Engström')
+  const h = await headline(page)
+  expect(await treeResult(page)).toBe(h.Engström)
+})
+
+/** Every card's buttons: how far they sit from the card's top and from its side (right for the switches, left for the power button). */
+const insets = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-calc-node] .node-actions:not(.node-row)')].flatMap((b) => {
+      const card = b.closest('[data-calc-node]')!
+      const r = b.getBoundingClientRect()
+      const c = card.getBoundingClientRect()
+      if (r.width === 0) return []
+      const right = b.classList.contains('node-switches')
+      return [{ node: card.getAttribute('data-node'), chip: !!card.querySelector(':scope > [data-op-chip]'), top: Math.round(r.top - c.top), side: Math.round(right ? c.right - r.right : r.left - c.left) }]
+    }),
+  )
+
+for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
+  test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    // Open the first row of boxes too, so cards with and without a chip, wide and narrow, are all measured.
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click().catch(() => undefined)
+    const all = await insets(page)
+    expect(all.length).toBeGreaterThan(5)
+    expect(all.some((x) => x.chip)).toBe(true)
+    expect(all.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
+    // And the left and right groups never run into each other.
+    const overlaps = await page.evaluate(() =>
+      [...document.querySelectorAll('.node-row')].filter((row) => {
+        const [a, b] = [...row.children].map((c) => c.getBoundingClientRect())
+        return a && b && a.width > 0 && b.width > 0 && a.right > b.left
+      }).length,
+    )
+    expect(overlaps).toBe(0)
+  })
+}

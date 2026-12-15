@@ -87,10 +87,8 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             ),
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-                <RefLink id={id} ctx={ctx}>
-                  {b?.title ?? id}
-                </RefLink>
-                : <b>{ctx.format(b?.value ?? v?.value ?? NaN, b?.unit ?? '')}</b>
+                {/* The symbol is the link; the words say what it is. */}
+                {b?.title ?? id}: <b>{ctx.format(b?.value ?? v?.value ?? NaN, b?.unit ?? '')}</b>
               </Typography>
             ),
           }

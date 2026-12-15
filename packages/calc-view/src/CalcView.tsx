@@ -119,6 +119,7 @@ export function treeNode<L>(result: TreeResult<L>, ctx: ViewContext<L>, { startC
     ),
     startOpen: !startCollapsed && !startsFolded(ctx.folds, tree.id, false),
     def: tree.id,
+    ...(corner !== undefined && { arrowIn: true }),
   }
 }
 

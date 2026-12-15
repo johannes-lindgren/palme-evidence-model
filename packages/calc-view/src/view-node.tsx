@@ -33,6 +33,8 @@ export interface ViewNode {
   /** The words on its switch. */
   toggleLabel?: (open: boolean) => string
   displayLabel?: (formula: boolean) => string
+  /** An arrow comes into it from outside the drawing (a calculation drawn as an operation on the value above it). */
+  arrowIn?: boolean
 }
 
 /** The shared box's props that a node sets; fold and formula are NodeView's. */
@@ -109,9 +111,13 @@ export function NodeTree({ root, folds }: { root: ViewNode; folds?: GraphFolds }
 export function NodeView({ n }: { n: ViewNode }) {
   const folds = useContext(FoldsContext)!
   const inputs = showsInputs(n, folds)
+  // The operator's chip is where the arrows come in: with no arrow into the card, there is nothing for it to join.
+  // The formula still shows the operation.
+  const chip = inputs || n.arrowIn ? n.card.corner : undefined
   const card = (
     <TreeNode
       {...n.card}
+      corner={chip}
       nodeKey={n.key}
       arrowsBeside={!!n.card.arrowsBeside && inputs}
       {...(n.inputs.length > 0 &&

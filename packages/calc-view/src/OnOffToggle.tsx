@@ -3,7 +3,7 @@ import { Box, ButtonBase, Tooltip } from '@mui/material'
 
 /**
  * A small on/off button in a node's corner, like a checkbox with a power symbol (a circle open at the top, a short
- * line through the gap): green when the evidence is counted, muted grey when it is not (it then counts as ×1).
+ * line through the gap): green when the evidence is counted, red when it is switched off (it then counts as ×1).
  * Unlike the inputs and formula buttons, this one changes the calculation.
  */
 export function OnOffToggle({
@@ -31,8 +31,8 @@ export function OnOffToggle({
           width: 22,
           height: 22,
           borderRadius: 1,
-          color: on ? 'success.main' : 'text.disabled',
-          '&:hover': { bgcolor: 'action.hover', color: on ? 'success.dark' : 'text.secondary' },
+          color: on ? 'success.main' : 'error.main',
+          '&:hover': { bgcolor: 'action.hover', color: on ? 'success.dark' : 'error.dark' },
         }}
       >
         <Box component="svg" viewBox="0 0 16 16" sx={{ width: 15, height: 15, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }}>
