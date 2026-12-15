@@ -39,6 +39,7 @@ const TREE: TreeMember[] = [
     ),
     members: [PRIOR_STEPS],
   },
+  'no_alibi',
   {
     id: 'description',
     title: tx('How well the witness description fits him', 'Hur väl vittnenas signalement stämmer på honom'),
@@ -76,11 +77,11 @@ const ownItems = (s: string) =>
 /** Shared counted evidence outside the witness description (the weapon type). */
 const sharedRest = () =>
   countedItems()
-    .filter((i) => i.appliesTo === 'shared' && !flattenTree([TREE[1]]).includes(i.id))
+    .filter((i) => i.appliesTo === 'shared' && !flattenTree([TREE[1], TREE[2]]).includes(i.id))
     .map((i) => i.id)
 
 /** How a suspect's own evidence is laid out in his tab. Missing: the shared rest, then his own items, as plain boxes. */
-const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[2], TREE[3]] }
+const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[3], TREE[4]] }
 
 /**
  * The evidence about the other suspects, in one node: a node per other suspect with counted evidence
@@ -157,11 +158,12 @@ function treeFor(hypId: string): TreeMember[] {
   if (hypId === 'andersson_hired') return [HIRED_START, ...treeFor('andersson_alone').slice(1)]
   const s = hypotheses.find((h) => h.id === hypId)?.suspect
   if (!s) return TREE
-  return [POOL_OF[s] ?? TREE[0], TREE[1], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
+  return [POOL_OF[s] ?? TREE[0], TREE[1], TREE[2], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
 }
 
 /** Box titles in the tree: each says what the box's number is (how well that evidence fits him). */
 const TREE_TITLES: Record<string, Text> = {
+  no_alibi: tx('How well having no alibi fits him', 'Hur väl att han saknar alibi stämmer på honom'),
   age: tx('How well his age fits', 'Hur väl hans ålder stämmer'),
   height: tx('How well his height fits', 'Hur väl hans längd stämmer'),
   clothing: tx('How well his clothing fits', 'Hur väl hans klädsel stämmer'),
@@ -174,6 +176,7 @@ const TREE_TITLES: Record<string, Text> = {
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
 const LIKELIHOOD_TITLES: Record<string, Text> = {
+  no_alibi: tx('Likelihood of no alibi at 23:21, if he did it', 'Rimlighet för inget alibi kl. 23.21, om han gjorde det'),
   age: tx('Likelihood of the described age, if he did it', 'Rimlighet för den beskrivna åldern, om han gjorde det'),
   height: tx('Likelihood of the described height, if he did it', 'Rimlighet för den beskrivna längden, om han gjorde det'),
   clothing: tx('Likelihood of the described clothing, if he did it', 'Rimlighet för den beskrivna klädseln, om han gjorde det'),
@@ -228,13 +231,12 @@ const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
-const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
+const POOL_INPUTS = ['people_within_reach', 'share_men']
 
 /** Set-A items with no formula of their own, and where they are counted instead. */
 const COUNTED_IN: Record<string, string> = {
   pool: 'prior',
   plot_base_rate: 'prior',
-  no_alibi: 'prior',
   a_lived_nearby: 'prior',
   e_presence: 'prior',
   p_presence: 'prior',

@@ -44,9 +44,9 @@ function Pencil({ ids, seen }: { ids: string[]; seen: (v: Values) => void }) {
 }
 
 describe('the pencil of a box', () => {
-  it('opens exactly the parameters reachable from the box: the people count reads reach, men and living alone', async () => {
+  it('opens exactly the parameters reachable from the box: the people count reads reach and men', async () => {
     const ids = paramsOf(resolve(results.people, label), 'people')
-    expect(ids.sort()).toEqual(['people_within_reach', 'share_living_alone', 'share_men'].sort())
+    expect(ids.sort()).toEqual(['people_within_reach', 'share_men'].sort())
     render(<Pencil ids={ids} seen={() => {}} />)
     expect(screen.queryByRole('dialog')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Edit its parameters' }))

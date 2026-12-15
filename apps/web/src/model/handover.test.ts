@@ -34,14 +34,14 @@ describe('handover model', () => {
       for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot', 'andersson_hired']) expect(start(h, vals).value).toBeCloseTo(prior(vals)[h], 12)
   })
 
-  it('counts people: 100,000 within reach, 50,000 men, 14,000 with no alibi; 750 men out near the scene, alone', () => {
+  it('counts people: 100,000 within reach, 50,000 men; 750 men out near the scene, alone', () => {
     const r = facts(v)
-    expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000, 14000])
+    expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000])
     expect(r.street.value).toBeCloseTo(5000 * 0.5 * 0.3, 9)
     // The people first, then the suspect is the one among them.
-    expect(start('andersson_alone', v).steps[0].operand).toBeCloseTo(14000, 9)
+    expect(start('andersson_alone', v).steps[0].operand).toBeCloseTo(50000, 9)
     expect(start('engstrom_alone', v).steps[0].operand).toBeCloseTo(750, 9)
-    expect(m.start!('andersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['a_lived_nearby', 'no_alibi'])
+    expect(m.start!('andersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['a_lived_nearby'])
   })
 
   it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {
@@ -95,9 +95,9 @@ describe('handover model', () => {
     for (const i of m.items) for (const id of i.inputs) expect(ids.has(id)).toBe(true)
   })
 
-  it('priors sum to 1, and the pool (not filtered by age) is about 14,000', () => {
+  it('priors sum to 1, and the pool (not filtered by age) is 50,000 men', () => {
     expect(sum(prior())).toBeCloseTo(1, 12)
-    expect(1 / prior({ ...v, leader_attacks_plots: 0 }).andersson_alone).toBeCloseTo(14000, 6)
+    expect(1 / prior({ ...v, leader_attacks_plots: 0 }).andersson_alone).toBeCloseTo(50000, 6)
   })
 
   it('the age tree works out the same likelihood as the model, with no number handed to it', () => {
@@ -196,7 +196,7 @@ describe('handover model', () => {
   it('the gun in plain counts is the model’s own maths: Andersson against an illegal .357, from the weapon type and the untested gun', () => {
     const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
     const share = (items: string[]) => {
-      const p = evaluate(m, v, new Set(items)).posterior
+      const p = evaluate(m, v, new Set(['no_alibi', ...items])).posterior
       return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
     }
     expect(facts.competing_guns.value).toBeCloseTo(1, 1)

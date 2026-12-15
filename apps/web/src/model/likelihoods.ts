@@ -108,6 +108,14 @@ const suicide = (year: string, door: string, title: Text): ItemCalc => ({
 
 /** Each counted item's likelihood for one case (by hypothesis id). */
 export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
+  // No alibi at 23:21: if Andersson or Pettersson shot him, he had none, and neither did (Andersson's was false).
+  // Anyone else, the plots included, as a given male: the share of men with no alibi on a Friday night, estimated
+  // by the share living alone.
+  no_alibi: (h) =>
+    h === 'andersson_alone' || h === 'pettersson_alone'
+      ? fixed(tx('He had no alibi', 'Han hade inget alibi'), 1, 'probability')
+      : { parts: [], chain: chain(from(tx('A given male with no alibi at 23:21: the share living alone', 'En given man utan alibi kl. 23.21: andelen ensamboende'), input('share_living_alone'))) },
+
   // Age is counted here only, not in the pool: each witness's range as a curve, multiplied together (age.ts).
   age: (h) => (SUSPECT_OF[h] ? ageCalc(SUSPECT_OF[h]) : fixed(GIVEN_MALE, 1)),
 

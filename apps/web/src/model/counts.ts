@@ -63,12 +63,12 @@ const people: CalcTree<Text> = {
   id: 'people',
   title: tx('People who could have planned it within a couple of hours', 'Personer som kan ha planerat det inom ett par timmar'),
   description: tx(
-    'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Anyone within walking distance with no alibi could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening and has no alibi is in the pool.',
-    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Alla inom gångavstånd utan alibi kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen och saknar alibi ingår i urvalet.',
+    'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Any man within walking distance could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening is in the pool. Whether he had an alibi is counted as evidence of its own.',
+    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Vilken man som helst inom gångavstånd kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen ingår i urvalet. Om han hade alibi räknas som ett eget bevis.',
   ),
   // Symbols for when it is shown as a formula.
   symbol: 'N',
-  symbols: { people_within_reach: 'R', share_men: 'p_{\\text{m}}', share_living_alone: 'p_{\\text{alone}}' },
+  symbols: { people_within_reach: 'R', share_men: 'p_{\\text{m}}' },
   steps: [
     {
       op: 'start',
@@ -78,12 +78,6 @@ const people: CalcTree<Text> = {
       unit: 'people',
     },
     { op: 'times', title: tx('Male', 'Manlig'), line: tx('Witnesses described a man.', 'Vittnena beskrev en man.'), by: { input: 'share_men' } },
-    {
-      op: 'times',
-      title: tx('No alibi', 'Inget alibi'),
-      line: tx('Men with no alibi at 23:21 on a Friday, estimated by the share living alone.', 'Män utan alibi kl. 23.21 en fredag, uppskattat med andelen ensamboende.'),
-      by: { input: 'share_living_alone' },
-    },
   ],
 }
 
@@ -304,6 +298,7 @@ export const competingGuns: CalcTree<Text> = {
           steps: [
             { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), value: { ref: people.id }, unit: 'people' },
             { op: 'divide', title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'), by: { input: 'men_stockholm' }, unit: 'probability' },
+            { op: 'times', title: tx('With no alibi', 'Utan alibi'), by: { input: 'share_living_alone' } },
           ],
         },
         { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
@@ -387,13 +382,12 @@ const LONE_NAMED = ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'ot
 
 /**
  * The other licensed .357 owners nearby, as a share of the people who could have planned it: the licensed .357s
- * in Stockholm, times the local share and the share living alone, less Andersson's own, over that count.
+ * in Stockholm, times the local share, less Andersson's own, over that count.
  */
 export const OTHER_LOCAL_OWNERS: Chain<Text> = {
   steps: [
     { op: 'start', title: tx('Licensed .357s in Stockholm', 'Licensierade .357:or i Stockholm'), value: { input: 'licensed_357_stockholm' }, unit: 'guns' },
     { op: 'times', title: tx('Local share', 'Lokal andel'), by: { input: 'local_share_of_county' } },
-    { op: 'times', title: tx('Living alone', 'Ensamboende'), by: { input: 'share_living_alone' } },
     { op: 'minus', title: tx('Less Andersson’s own', 'Minus Anderssons eget'), by: 1 },
     { op: 'max', title: tx('None below zero', 'Inte under noll'), by: 0 },
     { op: 'divide', title: people.title, by: { ref: people.id }, unit: 'probability' },
@@ -440,8 +434,8 @@ export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
       ],
     }
   const who: Record<string, { suspect: string; count: 'people' | 'street'; items: string[] }> = {
-    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby', 'no_alibi'] },
-    pettersson_alone: { suspect: 'pettersson', count: 'people', items: ['p_presence', 'no_alibi'] },
+    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby'] },
+    pettersson_alone: { suspect: 'pettersson', count: 'people', items: ['p_presence'] },
     engstrom_alone: { suspect: 'engstrom', count: 'street', items: ['e_presence'] },
   }
   const w = who[hypId]

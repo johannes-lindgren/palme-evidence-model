@@ -50,18 +50,14 @@ describe('person graph', () => {
     }
   })
 
-  it('counts shared evidence once: Andersson alone and hired add their starts, then one evidence', () => {
+  it('works out Andersson alone and hired each on their own once their evidence differs (no alibi), and adds them up', () => {
     const g = personGraph(m, 'andersson_alone', words)
-    expect(g.op).toBe('share')
-    // His weight first: his starts added up, times his evidence, each its own box.
-    const weight = g.inputs![0]
-    expect(weight.op).toBe('product')
-    expect(weight.inputs?.[0].op).toBe('sum')
-    expect(weight.inputs?.[0].inputs?.map((x) => x.id)).toEqual(['start:andersson_alone', 'start:andersson_hired'])
-    for (const r of result.items) expect(r.likelihood.andersson_hired).toBe(r.likelihood.andersson_alone)
+    expect(g.op).toBe('sum')
+    expect(g.inputs?.map((x) => x.op)).toEqual(['share', 'share'])
+    const differs = result.items.filter((r) => r.likelihood.andersson_hired !== r.likelihood.andersson_alone).map((r) => r.id)
+    expect(differs).toEqual(['no_alibi'])
   })
 })
-
 describe('one number, one source', () => {
   it('every factor the app shows is the graph’s: start × evidence against the same reference', () => {
     for (const r of result.items) for (const h of m.hypotheses) expect(r.lr[h.id]).toBeCloseTo(r.likelihood[h.id] / r.likelihood[m.reference!], 12)

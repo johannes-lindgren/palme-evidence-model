@@ -157,7 +157,9 @@ export function personGraph(model: Model, hypId: string, w: GraphWords, off: Rea
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
   if (cases.length === 1) return shareOf(cases, personName, w.bayes)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
-  const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id))
+  // Read off the calculations: every piece of evidence worked out the same way in each of his cases.
+  const steps = (item: string, h: string) => JSON.stringify(model.trees.find((t) => t.id === likelihoodId(item, h))?.steps)
+  const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id) && model.counted.every((item) => steps(item, x.id) === steps(item, cases[0].id)))
   if (same) return shareOf(cases, personName, w.bayes)
   return { id: `person:${shown.suspect}`, title: w.chanceItWas(personName), description: w.sumNote, unit: 'probability', op: 'sum', inputs: cases.map((x) => ({ ...shareOf([x], w.name(x)), fold: true })) }
 }
