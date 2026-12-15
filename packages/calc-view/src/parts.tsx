@@ -3,7 +3,7 @@ import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
 
-/** The colour of a line, an arrow or an outline: red where the value it carries is an error. */
+/** The colour of a line or an arrow: red where the value it carries is an error. */
 export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
 
 /** A badge's height, in pixels; it sits half over the bottom edge of the box its value comes from. */
@@ -30,9 +30,9 @@ export function ValueBadge({ label, between, error }: { label: ReactNode; betwee
         px: { xs: 0.75, sm: 1.25 },
         border: 1,
         borderColor: lineColor(error),
-        color: error ? 'error.main' : undefined,
         borderRadius: 1,
-        bgcolor: 'background.paper',
+        bgcolor: error ? 'error.main' : 'background.paper',
+        color: error ? 'error.contrastText' : undefined,
         fontWeight: 700,
         // The maths font, as in the formulas.
         fontFamily: 'KaTeX_Main, Times New Roman, serif',
@@ -61,7 +61,7 @@ export function ArrowHead({ error }: { error?: boolean }) {
  * badge sits on the line instead, clear of the box. Without a head it ends at the badge: a result that
  * goes nowhere further.
  */
-export function Connector({ label, head = true, between, error }: { label?: ReactNode; head?: boolean; between?: boolean; /** It carries an error, not a value: all of it red. */ error?: boolean }) {
+export function Connector({ label, head = true, between, error }: { label?: ReactNode; head?: boolean; between?: boolean; /** It carries an error, not a value: red. */ error?: boolean }) {
   const bgcolor = lineColor(error)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

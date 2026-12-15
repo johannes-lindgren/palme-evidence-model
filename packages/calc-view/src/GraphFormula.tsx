@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material'
-import { failed, graphExpr, graphSymbols, toLatex, type GraphResult } from '@repo/calc'
+import { graphExpr, graphSymbols, toLatex, type GraphResult } from '@repo/calc'
 import type { GraphViewContext } from './GraphView'
-import { FormulaBody, Tex, ValueText } from './Formula'
+import { FormulaBody, Tex } from './Formula'
 
 /**
  * A graph node as one formula instead of its boxes: its operation over its inputs from the formula AST (graphExpr),
@@ -18,7 +18,7 @@ export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewC
         symbol: <Tex latex={symbol} />,
         meaning: (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <ValueText error={failed(x)}>{ctx.format(x, into)}</ValueText>
+            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{ctx.format(x, into)}</b>
           </Typography>
         ),
       }))}

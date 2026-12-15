@@ -20,7 +20,7 @@ export interface ViewNode {
   inputs: ViewNode[]
   /** Its value, on the arrow out of it into the node it goes into. */
   out?: ReactNode
-  /** It has no value but an error: its card and the arrow out of it are red. */
+  /** It has no value but an error: its badge and the arrow out of it are red. */
   error?: boolean
   /** The value is worked out (an operation): its badge sits on the arrow, clear of the card. */
   between?: boolean
@@ -121,7 +121,6 @@ export function NodeView({ n }: { n: ViewNode }) {
       {...n.card}
       corner={chip}
       nodeKey={n.key}
-      error={n.error}
       arrowsBeside={!!n.card.arrowsBeside && inputs}
       {...(n.inputs.length > 0 &&
         n.folds && {

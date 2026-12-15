@@ -181,7 +181,7 @@ describe('formula display', () => {
     const links = [...s.matchAll(/role="button"[^>]*>(.*?)<\/span><\/span><\/span>/g)].map((m) => m[1])
     expect(links.length).toBeGreaterThan(0)
     for (const l of links) expect(l).not.toContain('Handguns')
-    expect(s).toMatch(/Handguns: <b[ >]/)
+    expect(s).toMatch(/Handguns: <b>/)
     expect(s).toContain('Handguns')
     expect(draw('h', ['h'])).toContain('data-calc-def="h"')
     expect(s).toContain('As boxes')
@@ -415,10 +415,9 @@ describe('evidence on/off button', () => {
 describe('an error', () => {
   const marks = (s: string) => (s.match(/data-error="true"/g) ?? []).length
   const draw = (v: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees(trees, v, { illegal: { min: 0 } }).guns} ctx={ctx} />)
-  it('marks the box it is in, what it goes into, and the values between them; the other branch is not marked', () => {
+  it('marks the value of the box it is in and of what that goes into; the other branch is not marked', () => {
     expect(marks(draw(values))).toBe(0)
-    // The branch's box and its value; the sum's box and its value.
-    expect(marks(draw({ ...values, illegal: -1 }))).toBe(4)
+    expect(marks(draw({ ...values, illegal: -1 }))).toBe(2)
   })
   it('a value that is only missing is a gap, not marked as an error', () => {
     expect(marks(draw({ ...values, illegal: NaN }))).toBe(0)
