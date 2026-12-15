@@ -3,7 +3,7 @@ import type { Folds } from '@repo/calc-view'
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
  */
-import { evaluateTrees, type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
+import { evaluateChain, evaluateTrees, refsFrom, type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
 import type { EvidenceItem, ItemCalc, Values } from './types'
@@ -427,3 +427,31 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
     ],
   }
 }
+
+/** The shared calculations' results, as a chain's references read them. */
+const factRefs = (v: Values) => refsFrom(evaluateTrees(FACTS.flatMap((x) => x.trees), v))
+
+/**
+ * A lone suspect's share of his count, 1 in that many: his starting chain up to "the one among them", before
+ * "Acted alone" (the prior multiplies that in once for every lone case).
+ */
+export function oneOfCount(hypId: string, v: Values, items: EvidenceItem[]): number {
+  const chain = startChain(hypId, v, items)!
+  return evaluateChain({ steps: chain.steps.slice(0, 2) }, v, factRefs(v)).value
+}
+
+/**
+ * The other licensed .357 owners nearby, as a share of the people who could have planned it: the licensed .357s
+ * in Stockholm, times the local share and the share living alone, less Andersson's own, over that count.
+ */
+export const OTHER_LOCAL_OWNERS: Chain<Text> = {
+  steps: [
+    { op: 'start', title: tx('Licensed .357s in Stockholm', 'Licensierade .357:or i Stockholm'), value: { input: 'licensed_357_stockholm' }, unit: 'guns' },
+    { op: 'times', title: tx('Local share', 'Lokal andel'), by: { input: 'local_share_of_county' } },
+    { op: 'times', title: tx('Living alone', 'Ensamboende'), by: { input: 'share_living_alone' } },
+    { op: 'minus', title: tx('Less Andersson’s own', 'Minus Anderssons eget'), by: 1 },
+    { op: 'max', title: tx('None below zero', 'Inte under noll'), by: 0 },
+    { op: 'divide', title: people.title, by: { ref: people.id }, unit: 'probability' },
+  ],
+}
+export const otherLocalOwners = (v: Values) => evaluateChain(OTHER_LOCAL_OWNERS, v, factRefs(v)).value

@@ -9,7 +9,7 @@ import { PARAM_INFO } from '../data/info'
 import { ageCalc, ageLikelihood, comparedAge } from './age'
 import { tx, type Text } from '../i18n'
 import { evaluateTrees, refsFrom, totalOf } from '@repo/calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
+import { FACTS, illegal357 as ILLEGAL_TREE, oneOfCount, otherLocalOwners, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
 import { ammoCalc, ammoFactor } from './ammo'
 import { holdoutCalc, holdoutShare } from './holdout'
 import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
@@ -247,20 +247,19 @@ const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_reg
 const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
 
 function prior(v: Values): PerHypothesisTerm {
-  const pool = v.people_within_reach * v.share_men * v.share_living_alone
-  const localOwners = v.licensed_357_stockholm * v.local_share_of_county * v.share_living_alone
+  // Every number from a calculation (the start chains and counts.ts), none worked out here.
   const plot = leaf('P(plot)', pPlot(v), { input: PLOT_INPUTS })
   const lone = rest(tx('Lone gunman: 1 − P(plot)', 'Ensam gärningsman: 1 − P(konspiration)'), [plot])
   const oneOfPool = tx('One male in the pool: 1 / pool', 'En man i urvalet: 1 / urval')
 
-  const a = leaf(oneOfPool, 1 / pool, { input: POOL_INPUTS })
-  const p = leaf(oneOfPool, 1 / pool, { input: POOL_INPUTS })
-  const e = leaf(tx('One of the men out near the corner: 1 / street pool', 'En av männen ute nära hörnet: 1 / gaturval'), 1 / v.street_pool_men, {
+  const a = leaf(oneOfPool, oneOfCount('andersson_alone', v, items), { input: POOL_INPUTS })
+  const p = leaf(oneOfPool, oneOfCount('pettersson_alone', v, items), { input: POOL_INPUTS })
+  const e = leaf(tx('One of the men out near the corner: 1 / street pool', 'En av männen ute nära hörnet: 1 / gaturval'), oneOfCount('engstrom_alone', v, items), {
     input: STREET_INPUTS,
   })
   const owners = leaf(
     tx('Other local licensed owners: (N × local share × living alone − 1) / pool', 'Andra lokala licensägare: (N × lokal andel × ensamboende − 1) / urval'),
-    Math.max(localOwners - 1, 0) / pool,
+    otherLocalOwners(v),
     { input: ['licensed_357_stockholm', 'local_share_of_county', 'share_living_alone', ...POOL_INPUTS] },
   )
   const illegal = illegalPerMan(v)
