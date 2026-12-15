@@ -57,7 +57,7 @@ const strength = (r: ItemResult | undefined, hyps: string[]) =>
 
 function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: string[] }) {
   const { t, ui, f } = useI18n()
-  const written = (x: Value, how: (x: number) => string) => (x.ok ? how(x.value) : ui.errors[x.error.kind])
+  const written = (x: Value, how: (x: number) => string) => (x.ok ? how(x.value) : ui.passedOn[x.error.kind])
   // If it was the reference case: his own likelihood over his factor.
   const reference = (h: string) => andThen(r.likelihood[h], (l) => andThen(r.lr[h], (x) => divide(l, x)))
   return (

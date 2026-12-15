@@ -3,7 +3,7 @@ import { Box } from '@mui/material'
 import { COMBINE_OPS, failed, OPERATORS, operatorOf, VECTOR_OPS, resolve, type CalcError, type GraphOp, type Result, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { Connector } from './parts'
 import { Tex } from './Formula'
-import { NodeTree, type ViewNode } from './view-node'
+import { NodeTree, passedOn, type ViewNode } from './view-node'
 import { boxNode } from './BoxView'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
@@ -28,6 +28,8 @@ export interface ViewContext<L> {
   format: (value: number, unit: Unit) => string
   /** Why a value could not be worked out, in a few words: written where the value would be. Defaults to "–". */
   error?: (e: CalcError) => string
+  /** Written instead of the reason where the error came in from another box: the reason is only true of the box it arose in. Defaults to the reason. */
+  passedOn?: (e: CalcError) => string
   /** The inputs of a box, e.g. "Share of men: 0.5". */
   inputs?: (ids: string[], prefix?: string) => ReactNode
   onOpen?: (link: string) => void
@@ -63,9 +65,12 @@ export interface ViewContext<L> {
   editValue?: (id: string) => ReactNode
 }
 
-/** A value as written on an arrow or in a list, or in its place why there is none. */
-export const written = <L,>(ctx: Pick<ViewContext<L>, 'format' | 'error'>, r: Result | undefined, unit: Unit): string =>
-  r?.ok ? ctx.format(r.value, unit) : r && ctx.error ? ctx.error(r.error) : '–'
+/** A value as written on an arrow or in a list, or in its place why there is none. `passed`: an error in it came from another box. */
+export const written = <L,>(ctx: Pick<ViewContext<L>, 'format' | 'error' | 'passedOn'>, r: Result | undefined, unit: Unit, passed?: boolean): string => {
+  if (r?.ok) return ctx.format(r.value, unit)
+  const say = (passed && ctx.passedOn) || ctx.error
+  return r && say ? say(r.error) : '–'
+}
 
 /** Some step of the chain, or of a branch inside it, is evidence that is switched off. */
 const anyOff = <L,>(c: ChainResult<L>): boolean => c.steps.some((s) => s.off || (s.branches ?? []).some(anyOff))
@@ -153,13 +158,14 @@ export function CalcTreeView<L>({
   /** On the card's top edge, when it should say what the tree does to the value before it (e.g. "÷ 14,000 people") rather than being a value. */
   corner?: string
 }) {
+  const root = treeNode(result, ctx, { startCollapsed, corner })
   return (
     <Box sx={{ width: '100%' }}>
-      <NodeTree root={treeNode(result, ctx, { startCollapsed, corner })} />
+      <NodeTree root={root} />
       {/* The tree's value: on the line out of its card, with no arrow into nothing. */}
       {!hideResult && (
         <Box sx={column}>
-          <Connector label={written(ctx, result, result.unit)} head={false} between={!!corner} error={failed(result)} />
+          <Connector label={written(ctx, result, result.unit, passedOn(root))} head={false} between={!!corner} error={failed(result)} />
         </Box>
       )}
     </Box>

@@ -292,10 +292,10 @@ test('a value a parameter cannot have: its field is marked, what depends on it s
   await expect(dialog).toBeVisible()
   await expect(field).toHaveAttribute('aria-invalid', 'true')
   await expect(dialog).toContainText('From 0 to 120')
-  await expect(page.locator('[data-node="result"]')).toContainText('Out of range')
+  await expect(page.locator('[data-node="result"]')).toContainText('Error')
   // The badges it passes through are red: everyone else's, and Bayes' rule's.
   await expect(page.locator('[data-error]')).toHaveCount(2)
-  await expect(page.locator('[data-error]').first()).toHaveText('Out of range')
+  await expect(page.locator('[data-error]').first()).toHaveText('Error')
   // The starting probability does not depend on his age.
   expect(await start.innerText()).toBe(startText)
   await field.fill(was)

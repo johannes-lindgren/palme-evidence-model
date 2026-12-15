@@ -73,7 +73,7 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
   const rank = (s: Person) => (s.p.ok ? s.p.value : -1)
   const people = [...given].sort((a, b) => rank(b) - rank(a))
   const onScale = people.flatMap(place)
-  const written = (s: Person) => (s.p.ok ? f.chance(s.p.value) : ui.errors[s.p.error.kind])
+  const written = (s: Person) => (s.p.ok ? f.chance(s.p.value) : ui.passedOn[s.p.error.kind])
 
   // One continuous scale, the same length per step on both sides of 50%. Above it, from 50% to at least 1 in 10,000
   // doubt; below it, down to whole steps past the least likely suspect. Each widened if a suspect is further out.

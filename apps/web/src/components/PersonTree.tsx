@@ -44,8 +44,8 @@ interface Props {
  */
 export default function PersonTree({ model, result, full, off, hypId, values, onChange, onOpen, scenario }: Props) {
   const { t, ui, f } = useI18n()
-  /** A probability as written, or why there is none. */
-  const chance = (x: Value) => (x.ok ? f.chance(x.value) : ui.errors[x.error.kind])
+  /** A probability as written, or that there is none: the reason stands on the box where it went wrong. */
+  const chance = (x: Value) => (x.ok ? f.chance(x.value) : ui.passedOn[x.error.kind])
   // Every card that unfolds into a calculation offers it as boxes or as one formula.
   // This suspect's exceptions to which boxes start folded, for this tree's own boxes and every card inside it.
   const startFolds = useMemo(() => model.foldsFor?.(hypId) ?? {}, [model, hypId])
@@ -281,6 +281,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           return f.chance(x)
       }
     },
+    passedOn: ctx.passedOn,
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],

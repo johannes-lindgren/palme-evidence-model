@@ -63,14 +63,14 @@ describe.each([['wide', 1400], ['phone', 390]] as const)('the headline chart (%s
 })
 
 describe('the conviction table', () => {
-  it('most likely first, those with no value last, with the reason and no verdict', () => {
+  it('most likely first, those with no value last, with no verdict', () => {
     screenOf(1400)
     draw([person('Broken', err({ kind: 'divideByZero' })), person('Impossible', ok(0)), person('Certain', ok(1))])
     const rows = [...document.querySelectorAll('tbody tr')].map((r) => (r as HTMLElement).textContent!)
     expect(rows.map((r) => r.match(/^[A-Z][a-z]+/)![0])).toEqual(['Certain', 'Impossible', 'Broken'])
     expect(rows[0]).not.toMatch(/[✗≈–]/)
     expect(rows[1]).not.toMatch(/[✓≈–]/)
-    expect(rows[2]).toContain('Division by 0')
+    expect(rows[2]).toContain('Error')
     expect(rows[2]).not.toMatch(/[✓✗≈]/)
   })
 })

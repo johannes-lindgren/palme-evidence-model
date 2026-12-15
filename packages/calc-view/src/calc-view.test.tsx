@@ -419,6 +419,13 @@ describe('an error', () => {
     expect(marks(draw(values))).toBe(0)
     expect(marks(draw({ ...values, illegal: -1 }))).toBe(2)
   })
+  it('says why on the box where it went wrong, and only that there is an error in what that goes into', () => {
+    const r = evaluateTrees(trees, { ...values, illegal: -1 }, { illegal: { min: 0 } }).guns
+    const s = renderToStaticMarkup(<CalcTreeView result={r} ctx={{ ...ctx, error: (e) => `why:${e.kind}`, passedOn: () => 'passed on' }} />)
+    expect(s.match(/why:outOfRange/g)).toHaveLength(1)
+    expect(s.match(/passed on/g)).toHaveLength(1)
+    expect(s.indexOf('why:outOfRange')).toBeLessThan(s.indexOf('passed on'))
+  })
   it('a value that is only missing is a gap, not marked as an error', () => {
     expect(marks(draw({ ...values, illegal: NaN }))).toBe(0)
   })

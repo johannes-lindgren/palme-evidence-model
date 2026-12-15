@@ -4,7 +4,7 @@ import { FormulaBody, Tex } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
 import { VectorInfo } from './VectorInfo'
-import type { ViewNode } from './view-node'
+import { passedOn, type ViewNode } from './view-node'
 import { GraphOpChip, offStyle, startsFolded, written, type ViewContext } from './CalcView'
 import { makeFormat } from '@repo/format'
 
@@ -88,7 +88,7 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
                 {/* The symbol is the link; the words say what it is. */}
-                {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '')}</b>
+                {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '', true)}</b>
               </Typography>
             ),
           }
@@ -130,7 +130,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     const rid = refId(k)
     if (!rid || !res.boxes[rid]) return []
     const child = boxNode(res, rid, ctx, `${key}/${rid}`)
-    return [{ ...child, out: written(ctx, res.boxes[rid].value, res.boxes[rid].unit) }]
+    return [{ ...child, out: written(ctx, res.boxes[rid].value, res.boxes[rid].unit, passedOn(child)) }]
   })
   const params = box.inputs.filter((k) => k.startsWith('input:')).map((k) => k.slice(6))
   // A parameter with a meaning of its own here (x and n of a count): its symbol, what it counts and its value, editable.
@@ -166,7 +166,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       ...card,
     },
     inputs: children,
-    out: written(ctx, box.value, box.unit),
+    out: written(ctx, box.value, box.unit, passedOn({ inputs: children })),
     error: failed(box.value),
     folds: joins,
     startOpen: !folded(ctx, box),

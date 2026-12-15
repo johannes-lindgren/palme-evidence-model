@@ -39,6 +39,9 @@ export interface ViewNode {
   arrowIn?: boolean
 }
 
+/** Its error came from a box above it, rather than arising in it. */
+export const passedOn = (n: Pick<ViewNode, 'inputs'>): boolean => n.inputs.some((x) => x.error)
+
 /** The shared box's props that a node sets; fold and formula are NodeView's. */
 export interface CardProps {
   title?: ReactNode

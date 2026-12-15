@@ -67,6 +67,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     folds,
     format,
     error: (e) => ui.errors[e.kind],
+    passedOn: (e) => ui.passedOn[e.kind],
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,

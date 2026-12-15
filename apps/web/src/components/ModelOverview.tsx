@@ -65,6 +65,7 @@ export default function ModelOverview() {
       if (unit === 'count' || unit === 'weight') return f.count(r.value)
       return f.chance(r.value)
     },
+    passedOn: (e) => ui.passedOn[e.kind],
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
