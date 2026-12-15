@@ -94,7 +94,7 @@ export default function PresetBar({ builtIn, custom, fits, current, onSelect, on
         label={ui.preset}
         value={current}
         onChange={(e) => onSelect(e.target.value)}
-        sx={{ minWidth: 170 }}
+        sx={{ minWidth: { xs: 150, sm: 170 } }}
         slotProps={{
           select: {
             renderValue: (id) => {

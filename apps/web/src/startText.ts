@@ -1,6 +1,6 @@
 /**
  * The start page's text up to the suspects, in Johannes's own words (English), section by section. A paragraph may
- * hold [label](key) links, the keys looked up by the page (repo). A slot is where the page draws something that is not
+ * hold [label](key) links, the keys looked up by the page (repo, evidence). A slot is where the page draws something that is not
  * text: the three simple boxes, the interactive demo, the reasonable-doubt chart and table.
  */
 export type Block = { h: string } | { p: string } | { ul: string[] } | { ol: string[] } | { slot: 'simple' | 'demo' | 'doubt' }
@@ -75,6 +75,7 @@ export const START_EN: StartSection[] = [
       { p: 'To get a sense for it, the interactive demo below shows a simplified example with two made-up suspects, A and B.' },
       { slot: 'demo' },
       { p: 'This research is presented in a format that lets you change the numbers in the calculation. For example, you may want to make a more pessimistic estimation, or you may want to discount evidence that you disagree with.' },
+      { p: '[See all the evidence](evidence)' },
     ],
   },
   {
@@ -163,6 +164,7 @@ export const START_SV: StartSection[] = [
       { p: 'För att få en känsla för det visar det interaktiva demot nedan ett förenklat exempel med två påhittade misstänkta, A och B.' },
       { slot: 'demo' },
       { p: 'Forskningen presenteras i ett format där du kan ändra siffrorna i beräkningen. Du kanske till exempel vill göra en mer pessimistisk uppskattning, eller bortse från bevis som du inte håller med om.' },
+      { p: '[Se alla bevis](evidence)' },
     ],
   },
   {

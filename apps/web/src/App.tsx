@@ -19,6 +19,8 @@ import {
   ToggleButtonGroup,
   Toolbar,
   Typography,
+  useMediaQuery,
+  type Theme,
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
@@ -32,6 +34,7 @@ import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
 import { useScenarios } from './useScenarios'
 import ModelOverview, { SimpleModel } from './components/ModelOverview'
+import NavMenu, { type NavLink } from './components/NavMenu'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
@@ -181,6 +184,7 @@ export default function App() {
           <Section title={sec.title} article>
             <ArticleBlocks
               blocks={sec.blocks}
+              pages={{ evidence: { href: '?view=evidence', open: () => setView('evidence') } }}
               slots={{
                 simple: <SimpleModel />,
                 demo: <ModelOverview />,
@@ -191,35 +195,46 @@ export default function App() {
         </Box>
       ))
 
+  // The top bar's links: side by side, or in a menu where they do not fit.
+  const narrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
+  const links: NavLink[] = [
+    { label: ui.overview.title, current: view === 'how', onClick: () => setView('how') },
+    { label: ui.factsTitle, current: view === 'calculations', onClick: () => setView('calculations') },
+    { label: ui.library, onClick: () => library.open('all') },
+  ]
+
   return (
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
       <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
-            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
-              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
+          <Toolbar sx={{ columnGap: 2, rowGap: 1.5, flexWrap: 'wrap', py: 1 }}>
+            {/* On a phone the title and the menu button fill the first row, and the controls the second. */}
+            <Typography variant="h5" component="div" sx={{ flex: { xs: '1 1 calc(100% - 64px)', sm: 1 } }}>
+              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline', textAlign: 'left' }}>
                 {ui.appTitle}
               </Link>
             </Typography>
-            <Button size="small" variant={view === 'how' ? 'outlined' : 'text'} onClick={() => setView('how')}>
-              {ui.overview.title}
-            </Button>
-            <Button size="small" variant={view === 'calculations' ? 'outlined' : 'text'} onClick={() => setView('calculations')}>
-              {ui.factsTitle}
-            </Button>
-            <Button size="small" onClick={() => library.open('all')}>
-              {ui.library}
-            </Button>
-            {scenario}
-            <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
-              {LANGS.map((l) => (
-                <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
-                  {l.toUpperCase()}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
+            {narrow ? (
+              <NavMenu links={links} />
+            ) : (
+              links.map((l) => (
+                <Button key={l.label} size="small" variant={l.current ? 'outlined' : 'text'} onClick={l.onClick}>
+                  {l.label}
+                </Button>
+              ))
+            )}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', columnGap: { xs: 1, sm: 2 }, width: { xs: '100%', sm: 'auto' } }}>
+              {scenario}
+              <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
+                {LANGS.map((l) => (
+                  <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
+                    {l.toUpperCase()}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </Box>
           </Toolbar>
         </AppBar>
 
