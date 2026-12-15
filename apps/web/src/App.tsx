@@ -41,7 +41,7 @@ import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
-import { ISSUES_URL } from './links'
+import { ISSUES_URL, REPO_URL } from './links'
 import { TEXT_COLUMN } from './layout'
 import ArticleBlocks from './components/ArticleBlocks'
 import type { StartSectionId } from './startText'
@@ -340,7 +340,10 @@ export default function App() {
 
         <Container component="footer" maxWidth="xl" sx={{ pb: 3 }}>
           <Typography variant="body2" color="text.secondary" align="center">
-            {ui.footer}
+            {ui.footer} ·{' '}
+            <Link href={REPO_URL} target="_blank" rel="noreferrer">
+              {ui.footerCode}
+            </Link>
           </Typography>
         </Container>
 
