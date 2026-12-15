@@ -204,6 +204,10 @@ export function inlined<L>(b: ChainResult<L>): ChainResult<L> {
 export function evaluateTrees<L>(trees: CalcTree<L>[], values: Values): Record<string, TreeResult<L>> {
   const byId = new Map(trees.map((t) => [t.id, t]))
   const stepOwner = new Map(trees.flatMap((t) => stepIds(t).map((s) => [s, t.id] as const)))
+  // Every name means one thing: a second tree or named step with the same id would quietly hide the first.
+  const names = [...trees.map((t) => t.id), ...trees.flatMap(stepIds)]
+  const twice = names.filter((id, n) => names.indexOf(id) !== n)
+  if (twice.length > 0) throw new Error(`Named twice: ${[...new Set(twice)].join(', ')}`)
   const done: Record<string, TreeResult<L>> = {}
   const busy = new Set<string>()
   const run = (id: string): TreeResult<L> => {

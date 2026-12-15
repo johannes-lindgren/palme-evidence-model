@@ -332,13 +332,13 @@ describe('evaluateTrees behaviour', () => {
     expect(() => evaluateTrees([a, b], {})).toThrow(/loop/)
   })
 
-  it('takes a tree’s own id over a step with the same name', () => {
-    const trees: CalcTree<string>[] = [
-      { id: 'a', title: '', steps: [start(2)] },
-      { id: 'b', title: '', steps: [start(10, 'a'), { op: 'plus', title: '', by: 1 }] },
-      { id: 'c', title: '', steps: [start({ ref: 'a' })] },
-    ]
-    expect(evaluateTrees(trees, {}).c.value).toBe(2)
+  it('refuses a name defined twice: a tree and a step, two trees or two steps with one id', () => {
+    const a = { id: 'a', title: '', steps: [start(2)] }
+    const stepA: CalcTree<string> = { id: 'b', title: '', steps: [start(10, 'a'), { op: 'plus', title: '', by: 1 }] }
+    expect(() => evaluateTrees([a, stepA], {})).toThrow(/Named twice: a/)
+    expect(() => evaluateTrees([a, { ...a }], {})).toThrow(/Named twice: a/)
+    const twoSteps: CalcTree<string> = { id: 'c', title: '', steps: [{ op: 'sum', title: '', branches: [{ steps: [start(1, 'x')] }, { steps: [start(2, 'x')] }] }] }
+    expect(() => evaluateTrees([twoSteps], {})).toThrow(/Named twice: x/)
   })
 
   it('uses an earlier named step of the same chain, with the chain’s symbol for it', () => {
