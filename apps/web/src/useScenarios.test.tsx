@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CustomScenario } from './model/scenarioStore'
-import { mergeLoaded } from './model/scenarioStore'
+import { fitsModel, mergeLoaded } from './model/scenarioStore'
 import { useScenarios } from './useScenarios'
 
 /** The saved scenarios, in memory, with a load that finishes when the test lets it. */
@@ -27,7 +27,7 @@ vi.mock('./model/scenarioStore', async (original) => ({
 const builtIn = [{ id: 'realistic', name: 'Realistic', note: '', values: {} }]
 const defaults = { share: 0.5, people: 100 }
 const old: CustomScenario = { id: 'custom-old', n: 1, values: { people: 7 }, off: ['gun'] }
-const start = () => renderHook(() => useScenarios(builtIn, defaults))
+const start = () => renderHook(() => useScenarios(builtIn, defaults, new Set(['gun'])))
 const settle = () => act(async () => {})
 
 beforeEach(() => {
@@ -63,6 +63,19 @@ describe('scenarios', () => {
     act(() => result.current.select('realistic'))
     expect(result.current.values).toEqual(defaults)
     expect(result.current.off.size).toBe(0)
+  })
+
+  it('one that no longer fits the model stays in the list, is not loaded, and can be deleted', async () => {
+    store.saved.set(old.id, { ...old, values: { people: 7, gone: 1 } })
+    const { result } = start()
+    await waitFor(() => expect(result.current.custom).toHaveLength(1))
+    expect(result.current.fits(result.current.custom[0])).toBe(false)
+    act(() => result.current.select(old.id))
+    expect(result.current.current).toBe('realistic')
+    expect(result.current.values).toEqual(defaults)
+    expect(store.saved.size).toBe(1)
+    act(() => result.current.remove(old.id))
+    expect(store.saved.size).toBe(0)
   })
 
   it('deleted while picked, the built-in one is picked instead, and it is gone from the store', async () => {
@@ -104,6 +117,21 @@ describe('scenarios', () => {
     act(() => again.result.current.remove(id))
     await act(async () => store.finish!())
     expect(again.result.current.custom).toEqual([])
+  })
+})
+
+describe('fitsModel', () => {
+  const fits = (x: object) => fitsModel({ id: 'a', n: 1, values: {}, ...x } as CustomScenario, defaults, new Set(['gun']))
+  it('needs every parameter and switch it names to exist; a parameter it does not name is no obstacle', () => {
+    expect(fits({})).toBe(true)
+    expect(fits({ values: { share: 0.2 }, off: ['gun'] })).toBe(true)
+    expect(fits({ values: { share: NaN } })).toBe(true)
+    expect(fits({ values: { gone: 1 } })).toBe(false)
+    expect(fits({ values: { toString: 1 } })).toBe(false)
+    expect(fits({ off: ['gone'] })).toBe(false)
+  })
+  it('is false for data of another shape, without stopping the page', () => {
+    for (const x of [{ values: undefined }, { values: null }, { values: { share: '0.2' } }, { off: 'gun' }]) expect(fits(x)).toBe(false)
   })
 })
 
