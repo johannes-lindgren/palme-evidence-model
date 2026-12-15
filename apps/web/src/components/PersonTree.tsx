@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Tooltip, Typography } from '@mui/material'
-import { canSwitch, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
+import { canSwitch, failed, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
 import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import { chainOf, treesOf, type Result } from '../model/bayes'
@@ -46,6 +46,12 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const { t, ui, f } = useI18n()
   /** A probability as written, or that there is none: the reason stands on the box where it went wrong. */
   const chance = (x: Value) => (x.ok ? f.chance(x.value) : ui.passedOn[x.error.kind])
+  /** A probability in the answer: red when there is none because of an error. */
+  const answer = (x: Value) => (
+    <Box component="span" sx={failed(x) ? { color: 'error.main' } : undefined}>
+      <Rolling>{chance(x)}</Rolling>
+    </Box>
+  )
   // Every card that unfolds into a calculation offers it as boxes or as one formula.
   // This suspect's exceptions to which boxes start folded, for this tree's own boxes and every card inside it.
   const startFolds = useMemo(() => model.foldsFor?.(hypId) ?? {}, [model, hypId])
@@ -371,10 +377,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               body: (
                 <Stack sx={{ alignItems: 'center' }}>
                   <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
-                    <Rolling>{chance(graph)}</Rolling>
+                    {answer(graph)}
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    {ui.chanceItWasNot(personName)}: <b><Rolling>{chance(doubt)}</Rolling></b>
+                    {ui.chanceItWasNot(personName)}: <b>{answer(doubt)}</b>
                   </Typography>
                   {split && (
                     <Typography variant="body2" color="text.secondary">

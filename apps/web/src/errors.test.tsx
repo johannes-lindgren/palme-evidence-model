@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { createTheme } from '@mui/material'
 import { ERROR_KINDS } from '@repo/calc'
 import { ExpandAllContext } from '@repo/calc-view'
 import { I18nContext, makeI18n, UI, type Lang } from './i18n'
@@ -78,6 +79,21 @@ describe('a suspect’s tree', () => {
     expect(texts.length).toBeGreaterThan(4)
     expect(answer()).toContain(UI[lang].passedOn.outOfRange)
     expect(answer()).not.toContain(UI[lang].errors.outOfRange)
+  })
+
+  it('the answer is red when it is an error: how likely it was him, and how likely it was not', () => {
+    const main = createTheme().palette.error.main
+    const RED = `rgb(${[1, 3, 5].map((n) => parseInt(main.slice(n, n + 2), 16)).join(', ')})`
+    const isRed = (e: Element) => getComputedStyle(e).color === RED
+    /** The words in the answer that turn red. Mounted, so that its styles are there. */
+    const red = (values: Values) => {
+      cleanup()
+      const r = evaluate(model, values, counted)
+      render(<I18nContext value={makeI18n('en', noop)}><PersonTree model={model} result={r} full={r} off={new Set()} hypId="engstrom_alone" values={values} onChange={noop} /></I18nContext>)
+      return [...document.querySelectorAll('[data-node="result"] span')].filter((e) => isRed(e) && !isRed(e.parentElement!)).map((e) => e.textContent)
+    }
+    expect(red({ ...v, engstrom_age: -5 })).toEqual(['No result', 'No result'])
+    expect(red(v)).toEqual([])
   })
 
   it('with the evidence that has the error switched off, his answer is a number again', () => {
