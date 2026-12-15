@@ -463,7 +463,7 @@ export const EXTRA_PARAMS: {
 ]
 
 export const HYPOTHESIS_NAME: Record<string, Text> = {
-  andersson_alone: tx('Andersson alone', 'Andersson ensam'),
+  andersson_alone: tx('Andersson shot him', 'Andersson sköt honom'),
   pettersson_alone: tx('Pettersson alone', 'Pettersson ensam'),
   engstrom_alone: tx('Engström alone', 'Engström ensam'),
   other_local_owner: tx('Another licensed .357 owner', 'Annan licensierad .357-ägare'),

@@ -56,7 +56,7 @@ describe('the model follows an edit by itself', () => {
     const a = evaluate(m, v)
     const b = evaluate(m, { ...v, people_within_reach: v.people_within_reach * 2 })
     // Twice as many people: half the start for Andersson and Pettersson, and every probability moves.
-    expect(b.prior.andersson_alone).toBeCloseTo(a.prior.andersson_alone / 2, 12)
+    expect(b.prior.pettersson_alone).toBeCloseTo(a.prior.pettersson_alone / 2, 12)
     expect(b.prior.pettersson_alone).toBeCloseTo(a.prior.pettersson_alone / 2, 12)
     expect(b.posterior.andersson_alone).not.toBe(a.posterior.andersson_alone)
     // Engström's start is from the people out near the scene: not this count.

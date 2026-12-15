@@ -81,7 +81,7 @@ test('every view shows the same probability for every suspect, and today’s hea
   const errs = errors(page)
   await ready(page)
   const p = await agreed(page)
-  expect(p.Andersson).toBeCloseTo(0.9958, 4)
+  expect(p.Andersson).toBeCloseTo(0.9972, 4)
   expect(p.Andersson + p.Engström + p.Pettersson).toBeLessThanOrEqual(1)
   expect(errs).toEqual([])
 })
@@ -209,10 +209,11 @@ const insets = (page: Page) =>
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
+    test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
     await ready(page)
     // Open the first row of boxes too, so cards with and without a chip, wide and narrow, are all measured.
-    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click().catch(() => undefined)
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
     const all = await insets(page)
     expect(all.length).toBeGreaterThan(5)
     expect(all.some((x) => x.chip)).toBe(true)
@@ -244,24 +245,24 @@ test('every box with parameters has a pencil that opens only those; the Paramete
   }
   const all = await rowsIn(page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]'))
   // The starting probability's pencil: fewer, all among his.
-  const start = await rowsIn(page.locator('[data-node^="starts:"] button[aria-label="Edit its parameters"]').first())
+  const start = await rowsIn(page.locator('[data-node^="start:"] button[aria-label="Edit its parameters"]').first())
   expect(start).toBeGreaterThan(0)
   expect(start).toBeLessThan(all)
   expect(errs).toEqual([])
 })
 
-test('a box that is not evidence can be switched off where its operator has an identity: his hired case out of the sum of his starts', async ({ page }) => {
+test('a box that is not evidence can be switched off where its operator has an identity: all his evidence, as 1 in his weight', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
   const before = await treeResult(page)
-  const hired = page.locator('[data-node="start:andersson_hired"] [data-button="evidence"]').first()
-  await expect(hired).toHaveAttribute('aria-label', 'Switch off')
-  await hired.click()
-  await expect(hired).toHaveAttribute('aria-pressed', 'false')
-  // Counted as 0 in the sum: only Andersson alone is left of his cases.
-  await expect(page.locator('[data-node="result"]')).toContainText('Andersson, hired (plot): 0%')
-  expect(await treeResult(page)).not.toBe(before)
-  await hired.click()
+  const all = page.locator('[data-node="evidence:andersson_alone"] [data-button="evidence"]').first()
+  await expect(all).toHaveAttribute('aria-label', 'Switch off')
+  await all.click()
+  await expect(all).toHaveAttribute('aria-pressed', 'false')
+  // His weight is then his start alone: far below what the evidence gives.
+  const off = await treeResult(page)
+  expect(off).not.toBe(before)
+  await all.click()
   expect(await treeResult(page)).toBe(before)
   // Boxes that go into a share (Bayes' rule) get no switch.
   await expect(page.locator('[data-node^="weight-of:"] > * [data-button="evidence"]')).toHaveCount(0)

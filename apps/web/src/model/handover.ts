@@ -129,7 +129,20 @@ const STREET_POOL: TreeMember = {
   ),
   members: [PRIOR_STEPS],
 }
-const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL }
+/**
+ * Andersson's starting probability: that he shot him, alone (out of the people who could have planned it) or in a
+ * plot that used his gun. One case until something says he was a hired gunman; then the plot becomes a case again.
+ */
+const ANDERSSON_START: TreeMember = {
+  id: 'pool',
+  title: tx('Probability it was Andersson, before any evidence', 'Sannolikhet att det var Andersson, före all bevisning'),
+  description: tx(
+    'Alone, as one of the people who could have planned it within a couple of hours, or in a plot that used his gun, with him as the shooter.',
+    'Ensam, som en av dem som kan ha planerat det inom ett par timmar, eller i en konspiration som använde hans vapen, med honom som skytt.',
+  ),
+  members: [PRIOR_STEPS],
+}
+const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL, andersson: ANDERSSON_START }
 
 /** The unknown assassin's starting probability: that it was a plot, with someone other than Andersson as the shooter. */
 const PLOT_START: TreeMember = {
@@ -142,20 +155,8 @@ const PLOT_START: TreeMember = {
   members: [PRIOR_STEPS],
 }
 
-/** Andersson as a hired gunman: a plot that used his gun. */
-const HIRED_START: TreeMember = {
-  id: 'pool',
-  title: tx('Probability it was a plot, with Andersson’s gun', 'Sannolikhet att det var en konspiration, med Anderssons vapen'),
-  description: tx(
-    'Before any evidence: how often attacks on well-known leaders were plots, and that the plot used his gun (he shot, or someone he gave it to).',
-    'Före all bevisning: hur ofta attacker mot välkända ledare var konspirationer, och att konspirationen använde hans vapen (han sköt, eller någon han gav det till).',
-  ),
-  members: [PRIOR_STEPS],
-}
-
 function treeFor(hypId: string): TreeMember[] {
   if (hypId === 'other_plot') return [PLOT_START, ...TREE.slice(1)]
-  if (hypId === 'andersson_hired') return [HIRED_START, ...treeFor('andersson_alone').slice(1)]
   const s = hypotheses.find((h) => h.id === hypId)?.suspect
   if (!s) return TREE
   return [POOL_OF[s] ?? TREE[0], TREE[1], TREE[2], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
@@ -304,7 +305,7 @@ const branches = data.hypotheses
   .map((id) => ({ id, name: BRANCH_NAME[id] ?? id }))
 const counted = countedItems().map((i) => i.id)
 /** The cases whose start is drawn as its own calculation; the others show one box for it. */
-const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'andersson_hired', 'other_plot'])
+const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot'])
 
 export const handoverModel: Model = {
   reference: REFERENCE,

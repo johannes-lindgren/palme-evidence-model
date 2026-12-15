@@ -16,9 +16,9 @@ const prior = (vals: Record<string, number> = v) => evaluate(m, vals).prior
 const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0)
 
 describe('handover model', () => {
-  it('reads all 41 items, 8 hypotheses and every parameter from evidence.json', () => {
+  it('reads all 41 items, 7 hypotheses and every parameter from evidence.json', () => {
     expect(m.items).toHaveLength(41)
-    expect(m.hypotheses).toHaveLength(8)
+    expect(m.hypotheses).toHaveLength(7)
     expect(m.inputs.map((i) => i.id)).toContain('height_witness_mean_error')
   })
 
@@ -31,7 +31,7 @@ describe('handover model', () => {
 
   it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
     for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
-      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot', 'andersson_hired']) expect(start(h, vals).value).toBeCloseTo(prior(vals)[h], 12)
+      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(start(h, vals).value).toBeCloseTo(prior(vals)[h], 12)
   })
 
   it('counts people: 100,000 within reach, 50,000 men; 750 men out near the scene, alone', () => {
@@ -39,9 +39,9 @@ describe('handover model', () => {
     expect(r.people.steps.map((s) => Math.round(s.value))).toEqual([100000, 50000])
     expect(r.street.value).toBeCloseTo(5000 * 0.5 * 0.3, 9)
     // The people first, then the suspect is the one among them.
-    expect(start('andersson_alone', v).steps[0].operand).toBeCloseTo(50000, 9)
+    expect(start('pettersson_alone', v).steps[0].operand).toBeCloseTo(50000, 9)
     expect(start('engstrom_alone', v).steps[0].operand).toBeCloseTo(750, 9)
-    expect(m.start!('andersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['a_lived_nearby'])
+    expect(m.start!('pettersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['p_presence'])
   })
 
   it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {
@@ -51,7 +51,7 @@ describe('handover model', () => {
   })
 
   it('"Acted alone" uses the plot tree', () => {
-    expect(start('andersson_alone', v).steps[2].ref?.oneMinus).toBe(true)
+    expect(start('pettersson_alone', v).steps[2].ref?.oneMinus).toBe(true)
   })
 
   it('every suspect’s tree lists the starting steps first and every item once, in the order they are computed', () => {
@@ -75,7 +75,7 @@ describe('handover model', () => {
       expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_ammo', 'a_board_absence', 'a_suicide'])
     }
     // Engström and Pettersson have no counted evidence of their own yet, so Andersson's tab has no such node.
-    expect(m.treeFor!('andersson_alone')).toEqual(m.tree)
+    expect(m.treeFor!('andersson_alone').slice(1)).toEqual(m.tree!.slice(1))
   })
 
   it('suicide counts ×1 until all four probabilities are set, then guilty / not guilty', () => {
@@ -138,7 +138,7 @@ describe('handover model', () => {
 
   it('clothing: where we do not know what he wore (w = q_coat, Andersson), the suspect scores exactly 1', () => {
     const t = lik('clothing')
-    for (const h of ['andersson_alone', 'andersson_hired']) expect(t[h]).toBeCloseTo(1, 9)
+    expect(t.andersson_alone).toBeCloseTo(1, 9)
     // Engström wore a coat (w = 0.95), Pettersson probably a jacket (w = 0.4): (w·k + 1−w) / (q·k + 1−q), with k = 4.
     expect(t.engstrom_alone).toBeCloseTo((0.95 * 4 + 0.05) / (0.8 * 4 + 0.2), 9)
     expect(t.pettersson_alone).toBeCloseTo((0.4 * 4 + 0.6) / (0.8 * 4 + 0.2), 9)
@@ -156,7 +156,6 @@ describe('handover model', () => {
   it('height, like age: Andersson (185) ≈ 1.04, Engström (182) ≈ 1.33, Pettersson (not known) exactly 1, a given male 1', () => {
     const t = lik('height')
     expect(t.andersson_alone).toBeCloseTo(1.04, 2)
-    expect(t.andersson_hired).toBeCloseTo(1.04, 2)
     expect(t.engstrom_alone).toBeCloseTo(1.33, 2)
     expect(t.pettersson_alone).toBe(1)
     expect(t.someone_else_lone).toBe(1)
@@ -196,7 +195,8 @@ describe('handover model', () => {
   it('the gun in plain counts is the model’s own maths: Andersson against an illegal .357, from the weapon type and the untested gun', () => {
     const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
     const share = (items: string[]) => {
-      const p = evaluate(m, v, new Set(['no_alibi', ...items])).posterior
+      // No plots: Andersson's start is then his lone one only.
+      const p = evaluate(m, { ...v, leader_attacks_plots: 0 }, new Set(['no_alibi', ...items])).posterior
       return p.andersson_alone / (p.andersson_alone + p.illegal_357_holder)
     }
     expect(facts.competing_guns.value).toBeCloseTo(1, 1)

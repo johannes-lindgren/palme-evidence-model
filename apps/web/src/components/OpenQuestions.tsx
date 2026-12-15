@@ -8,7 +8,8 @@ import { entry } from '../library'
 
 /** Statuses that mean we would like a better number, most urgent first. */
 /** Plot cases named in appliesTo, and the hypothesis that names them. */
-const PLOT_HYP: Record<string, string> = { hired: 'andersson_hired', assassin: 'other_plot' }
+// A plot with Andersson's gun is part of his one case (he shot him) until something says he was hired.
+const PLOT_HYP: Record<string, string> = { hired: 'andersson_alone', assassin: 'other_plot' }
 
 const OPEN_STATUSES: Status[] = ['needed', 'check', 'guess']
 

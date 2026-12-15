@@ -14,7 +14,7 @@ import type { ItemCalc } from './types'
  */
 
 type Suspect = 'andersson' | 'engstrom' | 'pettersson'
-const SUSPECT_OF: Record<string, Suspect> = { andersson_alone: 'andersson', andersson_hired: 'andersson', engstrom_alone: 'engstrom', pettersson_alone: 'pettersson' }
+const SUSPECT_OF: Record<string, Suspect> = { andersson_alone: 'andersson', engstrom_alone: 'engstrom', pettersson_alone: 'pettersson' }
 const isAndersson = (h: string) => SUSPECT_OF[h] === 'andersson'
 
 /** A likelihood that is a fixed number, with what it means. */

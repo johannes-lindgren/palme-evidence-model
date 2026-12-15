@@ -50,14 +50,12 @@ describe('person graph', () => {
     }
   })
 
-  it('works out Andersson alone and hired each on their own once their evidence differs (no alibi), and adds them up', () => {
-    const g = personGraph(m, 'andersson_alone', words)
-    expect(g.op).toBe('sum')
-    expect(g.inputs?.map((x) => x.op)).toEqual(['share', 'share'])
-    const differs = result.items.filter((r) => r.likelihood.andersson_hired !== r.likelihood.andersson_alone).map((r) => r.id)
-    expect(differs).toEqual(['no_alibi'])
+  it('has one case for Andersson: he shot him, alone or in a plot with his gun', () => {
+    expect(m.hypotheses.filter((h) => h.suspect === 'andersson').map((h) => h.id)).toEqual(['andersson_alone'])
+    expect(personGraph(m, 'andersson_alone', words).op).toBe('share')
   })
 })
+
 describe('one number, one source', () => {
   it('every factor the app shows is the graph’s: start × evidence against the same reference', () => {
     for (const r of result.items) for (const h of m.hypotheses) expect(r.lr[h.id]).toBeCloseTo(r.likelihood[h.id] / r.likelihood[m.reference!], 12)
@@ -93,12 +91,12 @@ describe('switching a box of the graph off', () => {
 
   it('offers a switch on every input of a sum or a product, and the divisor of a ratio; none into a share', () => {
     const ids = switchable.map((x) => x.id)
-    expect(ids).toContain('start:andersson_hired')
+    expect(ids).toContain('start:andersson_alone')
     expect(ids).toContain('evidence:andersson_alone')
     expect(ids.some((id) => id.startsWith('others:') || id.startsWith('weight-of:'))).toBe(false)
   })
 
-  it.each(['start:andersson_hired', 'start:andersson_alone', 'evidence:andersson_alone'])('%s off: the graph is what the identity put in by hand gives', (id) => {
+  it.each(['start:andersson_alone', 'evidence:andersson_alone'])('%s off: the graph is what the identity put in by hand gives', (id) => {
     const off = personGraphResult(m, result, 'andersson_alone', words, new Set([id]))
     const op = switchable.find((x) => x.id === id)!.op
     const identity = op === 'sum' ? 0 : 1

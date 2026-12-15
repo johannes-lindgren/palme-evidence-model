@@ -402,7 +402,6 @@ export const OTHER_LOCAL_OWNERS: Chain<Text> = {
 export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
   // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
   const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
-  if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
   if (hypId === 'other_plot')
     return {
       steps: [
@@ -445,11 +444,26 @@ export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
     .filter((i) => !!i)
     .map((i) => ({ label: i.short, text: ITEM_ARGUMENT[i.id]?.[w.suspect] ?? i.description, link: i.id }))
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
-  return {
-    steps: [
-      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
-      { op: 'reciprocal', id: oneOfId(hypId), title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
-      actedAlone,
-    ],
-  }
+  const alone: Step<Text>[] = [
+    { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
+    { op: 'reciprocal', id: oneOfId(hypId), title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
+    actedAlone,
+  ]
+  // Andersson shot him: alone, or in a plot that used his gun, with him the shooter. Nothing yet says he was a hired
+  // gunman, so the plot is not a case of its own (with likelihoods of its own); it only adds to his start.
+  if (hypId === 'andersson_alone')
+    return {
+      steps: [
+        {
+          op: 'sum',
+          title: tx('Alone, or in a plot with his gun', 'Ensam, eller i en konspiration med hans vapen'),
+          unit: 'probability',
+          branches: [
+            { title: tx('Alone', 'Ensam'), steps: alone },
+            { id: 'andersson_plot_start', title: tx('In a plot, with his gun', 'I en konspiration, med hans vapen'), steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] },
+          ],
+        },
+      ],
+    }
+  return { steps: alone }
 }

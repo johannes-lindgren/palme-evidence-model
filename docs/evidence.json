@@ -35,12 +35,6 @@
       "note": "catch-all"
     },
     {
-      "id": "andersson_hired",
-      "branch": "plot",
-      "suspect": "Andersson",
-      "note": "small side branch; user considers South Africa link far-fetched"
-    },
-    {
       "id": "other_plot",
       "branch": "plot",
       "suspect": null,
