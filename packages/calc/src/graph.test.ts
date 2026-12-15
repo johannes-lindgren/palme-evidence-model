@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, canSwitch, evaluateGraph, findNode, graphNodes, type GraphNode } from './index'
+import { applyOp, canSwitch, evaluateGraph, findNode, graphNodes, opLatex, type GraphNode } from './index'
 
 const leaf = (id: string, value: number): GraphNode<string> => ({ id, value })
 
@@ -228,5 +228,47 @@ describe('random graphs', () => {
       // Scaling every weight alike changes nothing.
       expect(applyOp('share', [x * 3, w * 3])).toBeCloseTo(share, 12)
     }
+  })
+})
+
+describe('vectors: Bayes over every case at once', () => {
+  // Three cases' weights: a alone, the others side by side.
+  const w = (key: string, value: number): GraphNode<string> => ({ id: `w:${key}`, key, value })
+  const others: GraphNode<string> = { id: 'others', op: 'vector', inputs: [w('b', 3), w('c', 4)] }
+  const norm: GraphNode<string> = { id: 'norm', op: 'normalise', inputs: [w('a', 1), others] }
+  const pick = (keys: string[]): GraphNode<string> => ({ id: 'pick', op: 'select', pick: keys, inputs: [norm] })
+
+  it('vector puts its inputs side by side, a vector in place, its value their sum', () => {
+    const r = evaluateGraph(others)
+    expect(r.entries).toEqual([{ key: 'b', value: 3 }, { key: 'c', value: 4 }])
+    expect(r.value).toBe(7)
+  })
+
+  it('normalise divides every entry by their sum, so they add up to 1', () => {
+    const r = evaluateGraph(norm)
+    expect(r.entries!.map((x) => x.key)).toEqual(['a', 'b', 'c'])
+    expect(r.entries!.map((x) => x.value)).toEqual([1 / 8, 3 / 8, 4 / 8])
+    expect(r.value).toBe(1)
+  })
+
+  it('select picks entries by name, and adds up several; the same as a share of the weights', () => {
+    expect(evaluateGraph(pick(['a'])).value).toBe(applyOp('share', [1, 3, 4]))
+    expect(evaluateGraph(pick(['b', 'c'])).value).toBeCloseTo(7 / 8, 15)
+    expect(evaluateGraph(pick(['a'])).entries).toBeUndefined()
+  })
+
+  it('refuses a name not in the vector, and a select from a number', () => {
+    expect(() => evaluateGraph(pick(['d']))).toThrow(/d not in the vector/)
+    expect(() => evaluateGraph({ id: 's', op: 'select', pick: ['a'], inputs: [w('a', 1)] })).toThrow(/needs a vector/)
+  })
+
+  it('none of them can be switched off: no input leaves them as they are', () => {
+    for (const op of ['vector', 'normalise', 'select'] as const) expect(canSwitch(op, 0)).toBe(false)
+  })
+
+  it('their formulas: side by side, normalised, picked', () => {
+    expect(opLatex('vector', ['a', 'W'])).toBe('\\left(a,\\ W\\right)')
+    expect(opLatex('normalise', ['a', 'W'])).toBe('\\frac{\\left(a,\\ W\\right)}{a + W}')
+    expect(opLatex('select', ['x'])).toBe('{x}_{i}')
   })
 })

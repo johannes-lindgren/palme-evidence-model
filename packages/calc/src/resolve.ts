@@ -117,6 +117,10 @@ function written(e: Expr, label: (l: unknown) => string): Expr {
         return { ...x, terms: x.terms.map((t) => ({ ...t, x: go(t.x) })) }
       case 'betaMean':
         return { ...x, x: go(x.x), n: go(x.n) }
+      case 'tuple':
+        return { ...x, items: x.items.map(go) }
+      case 'pick':
+        return { ...x, of: go(x.of) }
       default:
         return x
     }
@@ -135,6 +139,8 @@ function vectorsIn(e: Expr, into: Map<string, Vector<unknown>>) {
     else if (x.kind === 'frac') [...x.num, ...x.den].forEach(walk)
     else if (x.kind === 'sum') x.terms.forEach((t) => walk(t.x))
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
+    else if (x.kind === 'tuple') x.items.forEach(walk)
+    else if (x.kind === 'pick') walk(x.of)
   }
   walk(e)
 }

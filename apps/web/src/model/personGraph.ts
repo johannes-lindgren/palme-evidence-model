@@ -1,4 +1,4 @@
-import { applyOp, evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type ChainResult, type GraphNode, type GraphResult } from '@repo/calc'
+import { evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type ChainResult, type GraphNode, type GraphResult } from '@repo/calc'
 import type { Text } from '../i18n'
 import { modelResults, withEnabled, type Result } from './bayes'
 import { likelihoodId, posteriorId, priorId } from './ast'
@@ -133,59 +133,74 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
       .map((m) => factor(m, h, `evidence:${h}`)),
   })
   const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.name(h)), ref: priorId(h.id), unit: 'probability', view: 'start' })
-  /** A case's weight among all cases: its start × its evidence. */
-  const weight = (h: Hypothesis): GraphNode<string> => ({ id: `weight:${h.id}`, title: w.name(h), unit: 'weight', op: 'product', fold: true, inputs: [start(h), evidence(h.id, true)] })
+  /** A case's weight among all cases: its start × its evidence, its entry named by the case. */
+  const weight = (h: Hypothesis): GraphNode<string> => ({ id: `weight:${h.id}`, key: h.id, title: w.name(h), unit: 'weight', op: 'product', fold: true, inputs: [start(h), evidence(h.id, true)] })
+  /** Every other case's weight, side by side (a vector): one box, folded, one line per case. Its value is their sum. */
   const everyoneElse = (except: Hypothesis[]): GraphNode<string> => ({
     id: `others:${except.map((x) => x.id).join('+')}`,
     symbol: 'W',
     title: w.others,
     description: w.othersNote,
     unit: 'weight',
-    op: 'sum',
+    op: 'vector',
     fold: true,
     inputs: model.hypotheses.filter((x) => !except.includes(x)).map(weight),
   })
-  const shareOf = (group: Hypothesis[], name: string, title = w.chanceItWas(name)): GraphNode<string> => ({
-    id: `share:${group.map((x) => x.id).join('+')}`,
-    title,
-    description: w.shareNote,
-    unit: 'probability',
-    op: 'share',
+  /** His weight: his start times his evidence, its own Π, drawn as such. With several cases, their starts added up. */
+  const weightOf = (group: Hypothesis[], name: string): GraphNode<string> => ({
+    id: `weight-of:${group.map((x) => x.id).join('+')}`,
+    key: group.map((x) => x.id).join('+'),
+    title: w.weight(name),
+    description: w.weightNote,
+    unit: 'weight',
+    op: 'product',
     inputs: [
-      // His weight: his start times his evidence, its own Π, drawn as such.
-      {
-        id: `weight-of:${group.map((x) => x.id).join('+')}`,
-        title: w.weight(name),
-        description: w.weightNote,
-        unit: 'weight',
-        op: 'product',
-        inputs: [
-          { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
-          { ...evidence(group[0].id, false), symbol: 'F' },
-        ],
-      },
-      everyoneElse(group),
+      { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
+      { ...evidence(group[0].id, false), symbol: 'F' },
     ],
+  })
+  /**
+   * Bayes' rule over every case at once: his weight (or his cases' weights) and everyone else's side by side,
+   * normalised (each a part of them all, so all cases add up to 100%), then his entries picked out.
+   */
+  const bayes = (mine: GraphNode<string>[], group: Hypothesis[], name: string): GraphNode<string> => ({
+    id: `share:${group.map((x) => x.id).join('+')}`,
+    title: w.chanceItWas(name),
+    unit: 'probability',
+    op: 'select',
+    pick: mine.map((x) => x.key!),
+    inputs: [{ id: `bayes:${group.map((x) => x.id).join('+')}`, title: w.bayes, description: w.shareNote, unit: 'probabilities', op: 'normalise', inputs: [...mine, everyoneElse(group)] }],
   })
 
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
-  if (cases.length === 1) return shareOf(cases, personName, w.bayes)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
   // Read off the calculations: every piece of evidence worked out the same way in each of his cases.
   const steps = (item: string, h: string) => JSON.stringify(model.trees.find((t) => t.id === likelihoodId(item, h))?.steps)
   const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id) && model.counted.every((item) => steps(item, x.id) === steps(item, cases[0].id)))
-  if (same) return shareOf(cases, personName, w.bayes)
-  return { id: `person:${shown.suspect}`, title: w.chanceItWas(personName), description: w.sumNote, unit: 'probability', op: 'sum', inputs: cases.map((x) => ({ ...shareOf([x], w.name(x)), fold: true })) }
+  // Otherwise each case's weight is its own entry, and his probability adds up the entries picked.
+  return bayes(same ? [weightOf(cases, personName)] : cases.map((x) => weightOf([x], w.name(x))), cases, personName)
 }
 
 /**
- * The probability it was not him, from the graph: everyone else's weight over all of it, W / (p·F + W), so a tiny
+ * Every case's probability: every case's weight side by side, normalised. Each tab's Bayes' rule is this vector,
+ * with his weight drawn apart from everyone else's; a test checks they agree entry by entry.
+ */
+export function everyCase(model: Model, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
+  const first = model.hypotheses[0]
+  const tab = graphOf(model, first.id, w, off).inputs![0]
+  const mine = tab.inputs!.slice(0, -1)
+  const others = tab.inputs!.at(-1)!
+  return switchedOff({ ...tab, id: 'every-case', inputs: [{ id: 'every-weight', unit: 'weight', op: 'vector', inputs: [...mine, ...others.inputs!] }] }, off)
+}
+
+/**
+ * The probability it was not him, from the graph: the entries not picked, added up, W / (p·F + W), so a tiny
  * doubt keeps its digits (1 − 99.9999% would not).
  */
 export function doubtOf(r: GraphResult<string>): number {
-  if (r.node.op === 'share') {
-    const [mine, others] = r.inputs.map((x) => x.value)
-    return applyOp('share', [others, mine])
+  if (r.node.op === 'select') {
+    const picked = new Set(r.node.pick)
+    return r.inputs[0].entries!.filter((x) => !picked.has(x.key)).reduce((a, x) => a + x.value, 0)
   }
   return 1 - r.value
 }

@@ -31,6 +31,9 @@ function valueOf(e: Expr, each?: number): number {
       return Math[e.fn](go(e.a), go(e.b))
     case 'normal':
       return normal(go(e.x), go(e.centre), go(e.sd), e.density ? 'density' : 'fit')
+    case 'tuple':
+    case 'pick':
+      return NaN
     case 'avg': {
       const points = averagePoints(e.of.vector as Vector<unknown>)
       const total = points.reduce((s, p) => s + p.w, 0)

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Box, Stack, Typography } from '@mui/material'
+import { Box, Stack, Tooltip, Typography } from '@mui/material'
 import { canSwitch, evaluateChain, evaluateTrees, graphNodes, inputsUsed, refsFrom, refsIn, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
 import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
@@ -267,6 +267,9 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       switch (r.node.unit) {
         case 'factor':
           return x === 0 ? '0' : f.likelier(x)
+        case 'probabilities':
+          // Every case's probability: a list, which adds up to 100%.
+          return ui.casesInAll(r.entries?.length ?? 0)
         case 'weight':
           // Rounded for display only ("1/320"); the graph keeps the exact number.
           return f.frac(x)
@@ -304,13 +307,15 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       return undefined
     },
   }
-  const root = graphNode(graph, gctx)
+  // The tree up to Bayes' rule (every case's probability); its last step, his case picked out, is the result's card.
+  const bayesRule = graph.node.op === 'select' ? graph.inputs[0] : graph
+  const root = graphNode(bayesRule, gctx)
   const doubt = doubtOf(graph)
   // Every input his probability moves with, read off the model (see inputsUsed).
   const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
   const used = useMemo(() => personInputs(model, values, enabled, hypId), [model, values, enabled, hypId])
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
-  const mine = graph.node.op === 'share' ? graph.inputs[0] : undefined
+  const mine = bayesRule.node.op === 'normalise' && bayesRule.inputs.length === 2 ? bayesRule.inputs[0] : undefined
   const starts = mine?.inputs[0]?.node.op === 'sum' ? mine.inputs[0] : undefined
   const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
 
@@ -338,10 +343,22 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <NodeTree
           root={{
             key: 'result',
+            // An operation on the value above it (his case picked out): the chip sits on the arrow in.
+            arrowIn: graph.node.op === 'select',
             // Labelled by what it is, the end result; the answer large, how sure and his cases' split under it.
             card: {
               value: true,
               title: ui.chanceItWas(personName),
+              ...(graph.node.op === 'select' && {
+                description: ui.pickNote,
+                corner: (
+                  <Tooltip title={ui.opTitles.select} arrow>
+                    <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>
+                      <GraphOpChip op="select" />
+                    </Box>
+                  </Tooltip>
+                ),
+              }),
               body: (
                 <Stack sx={{ alignItems: 'center' }}>
                   <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>

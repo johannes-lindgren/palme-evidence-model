@@ -33,6 +33,10 @@ export type Expr =
   /** The mean of the Beta distribution of a share counted as x of n: Beta(x + 1, n − x + 1), whose mean is (x + 1) ÷ (n + 2). */
   | { kind: 'betaMean'; x: Expr; n: Expr; /** Its quantile at this probability, instead of its mean. */ quantile?: number }
   | { kind: 'sqrt'; x: Expr }
+  /** Values side by side: a vector, (a, b). */
+  | { kind: 'tuple'; items: Expr[] }
+  /** One entry picked out of a vector, xᵢ. */
+  | { kind: 'pick'; of: Expr }
 
 /** A variable of a formula: an input, or another tree's result. */
 export type Var = Extract<Expr, { kind: 'var' }>
@@ -162,6 +166,8 @@ function tidy(e: Expr): Expr {
   if (e.kind === 'avg') return { ...e, body: e.body && tidy(e.body) }
   if (e.kind === 'normal') return { ...e, x: tidy(e.x), centre: tidy(e.centre), sd: tidy(e.sd) }
   if (e.kind === 'minmax') return { ...e, a: tidy(e.a), b: tidy(e.b) }
+  if (e.kind === 'tuple') return { ...e, items: e.items.map(tidy) }
+  if (e.kind === 'pick') return { ...e, of: tidy(e.of) }
   return e
 }
 
@@ -185,6 +191,8 @@ export function variablesOf(e: Expr): Var[] {
     } else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
+    else if (x.kind === 'tuple') x.items.forEach(walk)
+    else if (x.kind === 'pick') walk(x.of)
   }
   walk(e)
   return out
@@ -258,6 +266,10 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
       }
       case 'minmax':
         return `\\${x.fn}\\left(${go(x.a)},\\ ${go(x.b)}\\right)`
+      case 'tuple':
+        return paren(x.items.map(go).join(',\\ '))
+      case 'pick':
+        return `{${power(x.of)}}_{i}`
     }
   }
   /** A negative number: needs brackets after a sign or a dot (a + (−2), a · (−2)). */

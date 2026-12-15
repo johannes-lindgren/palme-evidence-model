@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
-import { inputsUsed, personGraph, personGraphResult, personResult, plainWords } from './personGraph'
+import { doubtOf, everyCase, inputsUsed, personGraph, personGraphResult, personResult, plainWords } from './personGraph'
 
 const result = evaluate(m, valuesOf(m))
 const words = plainWords(m)
@@ -52,7 +52,27 @@ describe('person graph', () => {
 
   it('has one case for Andersson: he shot him, alone or in a plot with his gun', () => {
     expect(m.hypotheses.filter((h) => h.suspect === 'andersson').map((h) => h.id)).toEqual(['andersson_alone'])
-    expect(personGraph(m, 'andersson_alone', words).op).toBe('share')
+    expect(personGraph(m, 'andersson_alone', words).op).toBe('select')
+  })
+
+  it('Bayes as a vector: every tab picks its case out of the same normalised weights, which match the model and add up to 1', () => {
+    const r = evaluate(m, valuesOf(m))
+    const all = evaluateGraph(everyCase(m, words), refsFrom(r.trees))
+    expect(all.node.op).toBe('normalise')
+    const shares = Object.fromEntries(all.entries!.map((x) => [x.key, x.value]))
+    expect(Object.keys(shares).sort()).toEqual(m.hypotheses.map((h) => h.id).sort())
+    expect(all.value).toBeCloseTo(1, 12)
+    for (const h of m.hypotheses) {
+      // The same as the model's own Bayes' rule (the posterior calculations), to the last digits.
+      expect(shares[h.id]).toBeCloseTo(r.posterior[h.id], 14)
+      const g = personGraphResult(m, r, h.id, words)
+      expect(g.node.op).toBe('select')
+      expect(g.inputs[0].node.op).toBe('normalise')
+      // The tab's vector, his weight drawn apart: entry for entry the shared one.
+      for (const e of g.inputs[0].entries!) expect(e.value).toBeCloseTo(shares[e.key], 14)
+      expect(g.value).toBeCloseTo(r.posterior[h.id], 14)
+      expect(doubtOf(g)).toBeCloseTo(1 - r.posterior[h.id], 12)
+    }
   })
 })
 

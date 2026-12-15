@@ -1,5 +1,5 @@
 import { toLatex, type Expr } from './formula'
-import { OPERATORS, type Combine } from './operators'
+import { OPERATORS, VECTOR_OPERATORS, type Combine, type Entry, type VectorOp } from './operators'
 import type { RefLookup } from './types'
 
 /**
@@ -12,7 +12,12 @@ import type { RefLookup } from './types'
  *
  * L is the label type; this package never reads it.
  */
-export type GraphOp = Combine
+export type GraphOp = Combine | VectorOp
+
+const isVector = (op: GraphOp): op is VectorOp => op in VECTOR_OPERATORS
+
+/** An operator's one definition, whichever table it is in: how many inputs it takes, its sign, its identity. */
+export const operatorOf = (op: GraphOp) => (isVector(op) ? VECTOR_OPERATORS[op] : OPERATORS[op])
 
 export interface GraphNode<L> {
   id: string
@@ -36,6 +41,10 @@ export interface GraphNode<L> {
    * whatever it gives. It is still worked out, with its own value, so it can still be shown and opened.
    */
   off?: boolean
+  /** In a vector, the name of its entry (its case); else its id. */
+  key?: string
+  /** select: the entries it picks out, by name; more than one are added up. */
+  pick?: string[]
   /** Its symbol in a formula of the node it goes into (p, F, W); else a, b, c, … by its place. */
   symbol?: string
 }
@@ -44,10 +53,12 @@ export interface GraphResult<L> {
   node: GraphNode<L>
   value: number
   inputs: GraphResult<L>[]
+  /** A vector's entries, each named by its case (vector and normalise); its value is their sum. */
+  entries?: Entry[]
 }
 
 /** Applies an operator to its inputs' values: the one definition in operators.ts. */
-export function applyOp(op: GraphOp, xs: number[]): number {
+export function applyOp(op: Combine, xs: number[]): number {
   return OPERATORS[op].apply(xs)
 }
 
@@ -68,12 +79,20 @@ export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup, identity?
   }
   if (node.value !== undefined || node.ref !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
   const op = node.op
-  const inputs = (node.inputs ?? []).map((x, n) => evaluateGraph(x, refs, OPERATORS[op].identity(n)))
-  if (!OPERATORS[op].takes(inputs.length)) throw new Error(`Node "${node.id}": ${op} cannot take ${inputs.length} inputs`)
+  const inputs = (node.inputs ?? []).map((x, n) => evaluateGraph(x, refs, operatorOf(op).identity(n)))
+  if (!operatorOf(op).takes(inputs.length)) throw new Error(`Node "${node.id}": ${op} cannot take ${inputs.length} inputs`)
+  if (isVector(op)) {
+    if (op === 'select' && !inputs[0].entries) throw new Error(`Node "${node.id}": select needs a vector`)
+    // A number goes in as one entry, named by its case.
+    const xs: Entry[][] = inputs.map((x) => x.entries ?? [{ key: x.node.key ?? x.node.id, value: x.value }])
+    const entries = VECTOR_OPERATORS[op].apply(xs, node.pick)
+    const value = entries.reduce((a, x) => a + x.value, 0)
+    return { node, value: node.off ? identity! : value, inputs, ...(op !== 'select' && { entries }) }
+  }
   return { node, value: node.off ? identity! : applyOp(op, inputs.map((x) => x.value)), inputs }
 }
 /** Whether the input at a place of a node can be switched off: the node's operator has an identity there. */
-export const canSwitch = (op: GraphOp | undefined, place: number) => op !== undefined && OPERATORS[op].identity(place) !== undefined
+export const canSwitch = (op: GraphOp | undefined, place: number) => op !== undefined && operatorOf(op).identity(place) !== undefined
 
 /** Every node of an evaluated graph, the root first. */
 export function graphNodes<L>(r: GraphResult<L>): GraphResult<L>[] {
@@ -87,7 +106,7 @@ export function findNode<L>(r: GraphResult<L>, id: string): GraphResult<L> | und
 
 /** An operator over its inputs as an expression of the formula AST: the one definition in operators.ts. */
 export function opExpr(op: GraphOp, xs: Expr[]): Expr {
-  return OPERATORS[op].expr(xs)
+  return isVector(op) ? VECTOR_OPERATORS[op].expr(xs) : OPERATORS[op].expr(xs)
 }
 
 /**

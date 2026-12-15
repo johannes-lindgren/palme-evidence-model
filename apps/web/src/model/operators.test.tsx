@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { COMBINE_OPS, evaluateGraph, evaluateTrees, graphNodes, OPERATORS, type ChainResult, type Combine, type GraphResult } from '@repo/calc'
+import { COMBINE_OPS, evaluateGraph, evaluateTrees, graphNodes, OPERATORS, operatorOf, VECTOR_OPERATORS, VECTOR_OPS, type ChainResult, type Combine, type GraphResult } from '@repo/calc'
 import { GraphOpChip, Tex } from '@repo/calc-view'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
@@ -15,11 +15,19 @@ import { DEMO_CASES, demoGraph, type DemoWords } from './demo'
 const isCombine = (op: unknown): op is Combine => typeof op === 'string' && (COMBINE_OPS as string[]).includes(op)
 const close = (a: number, b: number) => Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b))
 
+/** An operation's value from its operator over its inputs: a vector's, the sum of the entries it gives. */
+function valueOf(x: GraphResult<unknown>): number {
+  const op = x.node.op!
+  if (isCombine(op)) return OPERATORS[op].apply(x.inputs.map((i) => i.value))
+  const xs = x.inputs.map((i) => i.entries ?? [{ key: i.node.key ?? i.node.id, value: i.value }])
+  return VECTOR_OPERATORS[op].apply(xs, x.node.pick).reduce((a, e) => a + e.value, 0)
+}
+
 /** The operations in a graph whose value is not their operator's over their inputs. */
 function graphMismatches(name: string, r: GraphResult<unknown>): string[] {
   return graphNodes(r)
     .filter((x) => x.node.op && !x.node.off)
-    .filter((x) => !close(x.value, OPERATORS[x.node.op!].apply(x.inputs.map((i) => i.value))))
+    .filter((x) => !close(x.value, valueOf(x)))
     .map((x) => `${name}: ${x.node.id} (${x.node.op}) is ${x.value}`)
 }
 
@@ -59,7 +67,7 @@ describe('every operation', () => {
     const graphs = cases.map((h) => [h, personGraphResult(m, result, h, words)] as const)
     // Something to check: the graphs multiply evidence and share it out by Bayes' rule.
     const ops = new Set(graphs.flatMap(([, g]) => graphNodes(g).map((x) => x.node.op)))
-    expect(ops.has('product') && ops.has('share')).toBe(true)
+    expect(['product', 'vector', 'normalise', 'select'].every((op) => ops.has(op as never))).toBe(true)
     expect(graphs.flatMap(([h, g]) => graphMismatches(h, g))).toEqual([])
   })
 
@@ -73,7 +81,7 @@ describe('every operation', () => {
     expect(Object.entries(trees).flatMap(([id, t]) => chainMismatches(id, t as ChainResult<unknown>))).toEqual([])
   })
 
-  it.each(COMBINE_OPS)('%s: its chip shows its sign from the one definition', (op) => {
-    expect(renderToStaticMarkup(<GraphOpChip op={op} />)).toContain(renderToStaticMarkup(<Tex latex={OPERATORS[op].sign} />))
+  it.each([...COMBINE_OPS, ...VECTOR_OPS])('%s: its chip shows its sign from the one definition', (op) => {
+    expect(renderToStaticMarkup(<GraphOpChip op={op} />)).toContain(renderToStaticMarkup(<Tex latex={operatorOf(op).sign} />))
   })
 })

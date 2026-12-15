@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Box } from '@mui/material'
-import { COMBINE_OPS, OPERATORS, resolve, type GraphOp, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { COMBINE_OPS, OPERATORS, operatorOf, VECTOR_OPS, resolve, type GraphOp, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { Connector } from './parts'
 import { Tex } from './Formula'
 import { NodeTree, type ViewNode } from './view-node'
@@ -75,13 +75,13 @@ export const ShareChip = () => (
 )
 
 /** Each graph operation's sign, as its chip and the legend show it (maths between dollar signs). */
-export const GRAPH_OP_SIGN = Object.fromEntries(COMBINE_OPS.map((op) => [op, `$${OPERATORS[op].sign}$`])) as Record<GraphOp, string>
+export const GRAPH_OP_SIGN = Object.fromEntries([...COMBINE_OPS, ...VECTOR_OPS].map((op) => [op, `$${operatorOf(op).sign}$`])) as Record<GraphOp, string>
 
 /** An operator's chip: its sign from the one definition of the operator (operators.ts), in chains and graphs alike. */
 export function GraphOpChip({ op }: { op: GraphOp }) {
   return (
     <Box component="span" sx={{ fontSize: op === 'sum' || op === 'product' ? '1.25rem' : '1.1rem', lineHeight: 1 }}>
-      <Tex latex={OPERATORS[op].sign} />
+      <Tex latex={operatorOf(op).sign} />
     </Box>
   )
 }

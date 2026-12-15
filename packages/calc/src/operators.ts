@@ -68,6 +68,71 @@ export const OPERATORS: Record<Combine, Operator> = {
 export const COMBINE_OPS = Object.keys(OPERATORS) as Combine[]
 
 /**
+ * The operators on a vector: a list of numbers, one entry per case, each named by its case. A graph uses them for
+ * Bayes' rule over every case at once: the weights side by side, normalised, then one case picked out.
+ *
+ * - vector: its inputs side by side; an input that is a vector puts its entries in place. Its value is their sum.
+ * - normalise: each entry's part of them all, x / ‖x‖₁, where ‖x‖₁ is their sum. Its value is that sum, 1.
+ * - select: the entries a node names (its `pick`) out of one vector, added up.
+ */
+export type VectorOp = 'vector' | 'normalise' | 'select'
+
+export interface VectorOperator {
+  takes: (n: number) => boolean
+  /** Its entries from its inputs' (each a number or a vector), and the names picked (select only). */
+  apply: (xs: Entry[][], pick?: string[]) => Entry[]
+  /** Its formula over its inputs' formulas. */
+  expr: (xs: Expr[]) => Expr
+  sign: string
+  /** As for Operator: none of them has an input that leaves the result as it is. */
+  identity: (place: number) => number | undefined
+}
+
+/** One entry of a vector: a case's name and its number. */
+export interface Entry {
+  key: string
+  value: number
+}
+
+const tuple = (xs: Expr[]): Expr => (xs.length === 1 ? xs[0] : { kind: 'tuple', items: xs })
+
+export const VECTOR_OPERATORS: Record<VectorOp, VectorOperator> = {
+  vector: {
+    takes: (n) => n >= 1,
+    apply: (xs) => xs.flat(),
+    expr: tuple,
+    sign: '\\left( \\cdot \\right)',
+    identity: () => undefined,
+  },
+  normalise: {
+    takes: (n) => n >= 1,
+    apply: (xs) => {
+      const all = xs.flat()
+      const total = all.reduce((a, x) => a + x.value, 0)
+      return all.map((x) => ({ key: x.key, value: x.value === 0 ? 0 : x.value / total }))
+    },
+    // A vector input's value is the sum of its entries, so the sum of the inputs is ‖x‖₁.
+    expr: (xs) => ({ kind: 'frac', num: [tuple(xs)], den: [{ kind: 'sum', terms: xs.map((x) => ({ x })) }] }),
+    sign: 'x / \\lVert x \\rVert_1',
+    identity: () => undefined,
+  },
+  select: {
+    takes: (n) => n === 1,
+    apply: (xs, pick) => {
+      const wanted = new Set(pick)
+      const found = xs[0].filter((x) => wanted.has(x.key))
+      if (found.length !== wanted.size) throw new Error(`select: ${[...wanted].filter((k) => !found.some((x) => x.key === k)).join(', ')} not in the vector`)
+      return found
+    },
+    expr: (xs) => ({ kind: 'pick', of: xs[0] }),
+    sign: 'x_i',
+    identity: () => undefined,
+  },
+}
+
+export const VECTOR_OPS = Object.keys(VECTOR_OPERATORS) as VectorOp[]
+
+/**
  * A chain's steps that work the running value with one more number (the step's operand): the operand that leaves
  * the running value as it is (the identity element). An operand switched off becomes this, so the step changes nothing.
  */
