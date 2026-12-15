@@ -1,10 +1,12 @@
-import { createContext, useContext } from 'react'
-import { Box } from '@mui/material'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack } from '@mui/material'
+import { totalOf } from '@repo/calc'
 import { offKey } from '@repo/calc'
 import { OnOffToggle } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import EditButton from './EditButton'
-import type { Values } from '../model/types'
+import type { Input, Values } from '../model/types'
+import { ParamRow } from './ParamField'
 
 /** Which evidence is switched off, and how to switch it: the scenario's, the same for every view. */
 export const EvidenceSwitchContext = createContext<{ off: ReadonlySet<string>; switchOff: (ids: string[], off: boolean) => void; open?: (id: string) => void } | undefined>(undefined)
@@ -39,6 +41,49 @@ export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undef
     <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
       {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
       {ids.length > 0 && <EvidenceSwitch ids={ids} />}
+    </Box>
+  )
+}
+
+/** The parameters, their values and how to change one: the scenario's, for every pencil that opens parameters. */
+export const ParamsEditContext = createContext<{ inputs: Input[]; values: Values; onChange: (id: string, x: number) => void; scenario?: ReactNode } | undefined>(undefined)
+
+/**
+ * The pencil of a box that is not evidence: it opens the parameters the box depends on (found by walking its
+ * calculation, through every calculation it uses), and only those, to edit. With `scenario`, the scenario picker
+ * comes first: it sets every value below.
+ */
+export function EditParams({ ids, title, scenario }: { ids: string[]; title: string; scenario?: ReactNode }) {
+  const { ui } = useI18n()
+  const p = useContext(ParamsEditContext)
+  const [open, setOpen] = useState(false)
+  if (!p) return null
+  // The n of a share counted as x of n is edited with its share.
+  const wanted = new Set(ids)
+  const inputs = p.inputs.filter((i) => wanted.has(i.id) || (i.total !== undefined && wanted.has(totalOf(i.id))))
+  if (inputs.length === 0) return null
+  return (
+    <Box className="node-actions" sx={{ display: 'flex' }}>
+      <EditButton label={ui.editParams} onClick={() => setOpen(true)} />
+      <Dialog open={open} onClose={() => setOpen(false)} onClick={(e) => e.stopPropagation()} maxWidth="md" fullWidth scroll="paper">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogContent dividers>
+          {scenario && (
+            <>
+              <Box sx={{ display: 'flex', justifyContent: 'center', pb: 0.5 }}>{scenario}</Box>
+              <Divider sx={{ my: 1.5 }} />
+            </>
+          )}
+          <Stack spacing={0.75} data-params-list>
+            {inputs.map((i) => (
+              <ParamRow key={i.id} input={i} value={p.values[i.id]} onChange={(x) => p.onChange(i.id, x)} values={p.values} onSet={p.onChange} />
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>{ui.close}</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }

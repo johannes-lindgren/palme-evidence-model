@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material'
-import { chipLatex, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
+import { chipLatex, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
 import { FormulaBody, Tex } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
@@ -119,6 +119,7 @@ const folded = <L,>(ctx: ViewContext<L>, box: ResolvedBox) => startsFolded(ctx.f
  */
 export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, key: string, card: Partial<ViewNode['card']> = {}, symbol?: string): ViewNode {
   const box = res.boxes[id]
+  const dependsOn = paramsOf(res, id)
   // A box that is only another named value passes nothing of its own on: it is that value's box, under its own name.
   const only = box.chip.kind === 'value' && box.inputs.length === 1 ? refId(box.inputs[0]) : undefined
   if (only && res.boxes[only]) {
@@ -159,7 +160,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
           {plain.length > 0 && ctx.inputs?.(plain)}
         </>
       ),
-      leading: box.evidence && ctx.evidenceControls?.([box.evidence]),
+      // Evidence: its pencil (it opens the evidence) and switch. Any other box: a pencil for the parameters it depends on.
+      leading: box.evidence ? ctx.evidenceControls?.([box.evidence]) : dependsOn.length > 0 ? ctx.editParams?.(dependsOn, box.title ?? '') : undefined,
       sx: box.off ? offStyle : undefined,
       ...card,
     },

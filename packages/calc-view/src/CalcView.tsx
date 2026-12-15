@@ -52,6 +52,8 @@ export interface ViewContext<L> {
    * the suspect's tree and any calculation with a step that is evidence (step.evidence).
    */
   evidenceControls?: (ids: string[]) => ReactNode
+  /** The pencil of a box that is not evidence: it opens the parameters the box depends on (ids), to edit them. */
+  editParams?: (ids: string[], title: string) => ReactNode
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
 }

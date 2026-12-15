@@ -1,33 +1,11 @@
-import { useState, type ReactNode } from 'react'
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider } from '@mui/material'
+import type { ReactNode } from 'react'
 import { NodeTree } from '@repo/calc-view'
-import { useI18n } from '../i18n'
+import { EditParams } from './evidenceSwitch'
 
 /**
- * The Parameters card: its title and description in the tree; clicked, it opens a dialog with the scenario on
- * top (it sets every value below), a divider, then the parameters.
+ * The Parameters card: its title and description in the tree, and the pencil every box has, which opens the
+ * parameters (here all that the suspect's probability depends on) with the scenario picker on top.
  */
-export default function ParamsCard({ title, description, scenario, children }: { title: string; description: string; scenario?: ReactNode; children: ReactNode }) {
-  const { ui } = useI18n()
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <NodeTree root={{ key: 'parameters', card: { value: true, title, description, onClick: () => setOpen(true) }, inputs: [], folds: false, startOpen: true }} />
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth scroll="paper">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogContent dividers>
-          {scenario && (
-            <>
-              <Box sx={{ display: 'flex', justifyContent: 'center', pb: 0.5 }}>{scenario}</Box>
-              <Divider sx={{ my: 1.5 }} />
-            </>
-          )}
-          {children}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpen(false)}>{ui.close}</Button>
-        </DialogActions>
-      </Dialog>
-    </>
-  )
+export default function ParamsCard({ title, description, ids, scenario }: { title: string; description: string; ids: string[]; scenario?: ReactNode }) {
+  return <NodeTree root={{ key: 'parameters', card: { value: true, title, description, leading: <EditParams ids={ids} title={title} scenario={scenario} /> }, inputs: [], folds: false, startOpen: true }} />
 }

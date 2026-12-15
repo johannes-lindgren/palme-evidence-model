@@ -24,7 +24,7 @@ import {
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
-import { EvidenceSwitchContext, withOff } from './components/evidenceSwitch'
+import { EvidenceSwitchContext, ParamsEditContext, withOff } from './components/evidenceSwitch'
 import { RefJumpContext } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
@@ -169,6 +169,7 @@ export default function App() {
   return (
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
+      <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
@@ -348,6 +349,7 @@ export default function App() {
           })()}
         {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
       </RefJumpContext>
+      </ParamsEditContext>
       </EvidenceSwitchContext>
     </OpenRefContext>
   )

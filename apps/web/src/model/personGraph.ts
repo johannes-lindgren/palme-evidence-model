@@ -1,4 +1,4 @@
-import { applyOp, evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type GraphNode, type GraphResult } from '@repo/calc'
+import { applyOp, evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type ChainResult, type GraphNode, type GraphResult } from '@repo/calc'
 import type { Text } from '../i18n'
 import { modelResults, withEnabled, type Result } from './bayes'
 import { likelihoodId, posteriorId, priorId } from './ast'
@@ -230,4 +230,12 @@ export function inputsUsed(model: Model, values: Values, enabled: Set<string>, h
   const used = new Set<string>()
   for (const h of cases) readsInputs(trees[posteriorId(h.id)], used)
   return model.inputs.filter((i) => used.has(i.id) && Number.isFinite(values[i.id]))
+}
+
+/** Every parameter a node of the graph depends on: the AST walked from each calculation it and its inputs refer to. */
+export function graphInputs(r: GraphResult<unknown>, trees: Record<string, ChainResult<unknown>>, into = new Set<string>()): string[] {
+  const ref = r.node.ref
+  if (ref && trees[ref]) readsInputs(trees[ref], into)
+  for (const x of r.inputs) graphInputs(x, trees, into)
+  return [...into]
 }

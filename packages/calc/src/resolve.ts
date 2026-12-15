@@ -220,3 +220,18 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
   visit(rootId, r as ChainResult<unknown>)
   return { root: rootId, boxes, vectors: Object.fromEntries(vectors) as Record<string, Vector<L>> }
 }
+
+/**
+ * Every parameter a box depends on: its own, and those of every box it takes in, all the way up (through the
+ * calculations it uses). In the order they are first met.
+ */
+export function paramsOf(res: Resolved<unknown>, id: string, seen = new Set<string>(), into = new Set<string>()): string[] {
+  const box = res.boxes[id]
+  if (!box || seen.has(id)) return [...into]
+  seen.add(id)
+  for (const k of box.inputs) {
+    if (k.startsWith('input:')) into.add(k.slice(6))
+    else if (k.startsWith('ref:')) paramsOf(res, k.slice(4), seen, into)
+  }
+  return [...into]
+}

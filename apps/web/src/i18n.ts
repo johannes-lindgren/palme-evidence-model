@@ -139,8 +139,7 @@ const en = {
   },
   frame: {
     inputs: 'Parameters',
-    inputsText: (n: number, all: number, who: string) =>
-      `The ${n} of the ${all} parameters that ${who}’s probability depends on (most of them through “everyone else”). Change one here or where it is used.`,
+    inputsText: (who: string) => `The parameters that ${who}’s probability depends on, most of them through “everyone else”. Change one with the pencil, or where it is used.`,
   },
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Probability' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
@@ -246,6 +245,7 @@ const en = {
   numbersYouCanChange: 'Numbers you can change',
   countOf: 'of',
   editEvidence: 'Edit',
+  editParams: 'Edit its parameters',
   totalOfShare: (share: string) => `${share}: all of them`,
   shareRange: (mean: string, lo: string, hi: string) => `about ${mean}, likely between ${lo} and ${hi}`,
   info: 'Information',
@@ -400,8 +400,7 @@ const sv: Ui = {
   },
   frame: {
     inputs: 'Parametrar',
-    inputsText: (n: number, all: number, who: string) =>
-      `De ${n} av ${all} parametrar som sannolikheten för ${who} beror på (de flesta genom ”alla andra”). Ändra dem här eller där de används.`,
+    inputsText: (who: string) => `Parametrarna som sannolikheten för ${who} beror på, de flesta genom ”alla andra”. Ändra en med pennan, eller där den används.`,
   },
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
   sumNote: 'Hans fall ihop: det var han, ensam eller i en konspiration.',
@@ -496,6 +495,7 @@ const sv: Ui = {
   numbersYouCanChange: 'Siffror du kan ändra',
   countOf: 'av',
   editEvidence: 'Redigera',
+  editParams: 'Redigera dess parametrar',
   totalOfShare: (share: string) => `${share}: alla`,
   shareRange: (mean: string, lo: string, hi: string) => `omkring ${mean}, troligen mellan ${lo} och ${hi}`,
   info: 'Information',

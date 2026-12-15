@@ -227,3 +227,25 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
     expect(overlaps).toBe(0)
   })
 }
+
+test('every box with parameters has a pencil that opens only those; the Parameters card’s opens them all', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  const pencils = page.locator('[data-calc-node] button[aria-label="Edit its parameters"]')
+  expect(await pencils.count()).toBeGreaterThan(3)
+  const rowsIn = async (pencil: ReturnType<typeof page.locator>) => {
+    await pencil.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const n = await dialog.locator('[data-params-list] > *').count()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toHaveCount(0)
+    return n
+  }
+  const all = await rowsIn(page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]'))
+  // The starting probability's pencil: fewer, all among his.
+  const start = await rowsIn(page.locator('[data-node^="starts:"] button[aria-label="Edit its parameters"]').first())
+  expect(start).toBeGreaterThan(0)
+  expect(start).toBeLessThan(all)
+  expect(errs).toEqual([])
+})

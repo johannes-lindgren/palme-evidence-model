@@ -5,15 +5,15 @@ import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot,
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
-import { doubtOf, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
+import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
 import { inputsFor, who } from './explain'
-import { ParamRow, ParamSummary } from './ParamField'
+import { ParamSummary } from './ParamField'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { FoldsContext, useCalcContext } from './calcContext'
-import { EvidenceControls } from './evidenceSwitch'
+import { EditParams, EvidenceControls, ParamsEditContext } from './evidenceSwitch'
 import { sharedResults } from './sharedCalcs'
 import { sharedInputs } from './sharedCalcs'
 
@@ -282,7 +282,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     controls: (r) => {
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
-      return open || switchable(r).length > 0 ? <EvidenceControls ids={switchable(r)} open={open} /> : undefined
+      if (open || switchable(r).length > 0) return <EvidenceControls ids={switchable(r)} open={open} />
+      // Any other box: the pencil for the parameters it depends on, found by walking the calculations it uses.
+      const ids = graphInputs(r, full.trees)
+      return ids.length > 0 ? <EditParams ids={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
     // The same switch as every other box that stands for evidence.
@@ -308,19 +311,15 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const split = starts ? starts.inputs.map((s, n) => `${t(cases[n].name)}: ${f.chance((s.value / starts.value) * graph.value)}`).join(' · ') : undefined
 
   return (
+    // Every pencil in his tree opens these values, and changes them as an edit anywhere does.
+    <ParamsEditContext value={{ inputs: model.inputs, values, onChange }}>
     <FoldsContext.Provider value={startFolds}>
     <NestRoot>
       <Stack sx={{ alignItems: 'center' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
         <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
         {/* One box holding every input his probability depends on, with one arrow into the tree. */}
-        <ParamsCard title={ui.frame.inputs} description={ui.frame.inputsText(used.length, model.inputs.length, personName)} scenario={scenario}>
-          <Stack spacing={0.75}>
-            {used.map((input) => (
-              <ParamRow key={input.id} input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} values={values} onSet={onChange} />
-            ))}
-          </Stack>
-        </ParamsCard>
+        <ParamsCard title={ui.frame.inputs} description={ui.frame.inputsText(personName)} ids={used.map((i) => i.id)} scenario={scenario} />
         <Connector />
         <NodeTree root={root} folds={folds} />
         {/* The result on the arrow after the last operation, into the output. */}
@@ -363,5 +362,6 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       </Stack>
     </NestRoot>
     </FoldsContext.Provider>
+    </ParamsEditContext>
   )
 }

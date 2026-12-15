@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector } from './index'
+import { evaluateTrees, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector } from './index'
 
 const label = (l: string) => l.toUpperCase()
 /** A branch that is one parameter, with no title of its own (titled, it would be named). */
@@ -163,5 +163,18 @@ describe('chips', () => {
       steps: [{ op: 'average', title: 'mean fit', over, unit: '', of: { steps: [{ op: 'start', title: 'x', value: { each: true }, unit: '' }, { op: 'normal', title: 'fit', centre: { input: 'c' }, sd: { input: 'd' } }] } }],
     }
     expect(run([fitted], 'f').boxes.f.chip).toEqual({ kind: 'op', op: 'average' })
+  })
+})
+
+describe('the parameters a box depends on', () => {
+  it('are its own and those of every box it takes in, through other calculations', () => {
+    const r = run([abc(true)], 'top')
+    expect(paramsOf(r, 'x')).toEqual(['a', 'b'])
+    expect(paramsOf(r, 'top')).toEqual(['a', 'b', 'c'])
+    // Through a calculation it uses by reference.
+    const used: CalcTree<string> = { id: 'u', title: 'u', steps: [{ op: 'start', title: 'x', value: { ref: 'x' }, unit: '' }, { op: 'times', title: 'd', by: { input: 'd' } }] }
+    const r2 = run([abc(true), used], 'u')
+    expect(paramsOf(r2, 'u')).toEqual(['a', 'b', 'd'])
+    expect(paramsOf(r2, 'nope')).toEqual([])
   })
 })
