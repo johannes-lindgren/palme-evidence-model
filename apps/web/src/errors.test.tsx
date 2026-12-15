@@ -43,7 +43,7 @@ const tree = (values: Values, hypId: string, lang?: Lang, off: string[] = []) =>
 }
 const badges = () => [...document.querySelectorAll<HTMLElement>('[data-error]')]
 const answer = () => document.querySelector('[data-node="result"]')!.textContent!
-/** The reasons, as opposed to "Error" in what depends on them. */
+/** The reasons, as opposed to "No result" in what depends on them. */
 const reasons = (lang: Lang) => ERROR_KINDS.filter((k) => k !== 'missing').map((k) => UI[lang].errors[k])
 
 describe('the words for an error', () => {
@@ -70,7 +70,7 @@ describe('a suspect’s tree', () => {
     expect(document.body.textContent).not.toContain(UI.en.passedOn.outOfRange)
   })
 
-  it.each(['en', 'sv'] as const)('%s: the reason once in his own tree, at his age; "Error" on the way down and in the answer', (lang) => {
+  it.each(['en', 'sv'] as const)('%s: the reason once in his own tree, at his age; "No result" on the way down and in the answer', (lang) => {
     tree({ ...v, engstrom_age: -5 }, 'engstrom_alone', lang)
     const texts = badges().map((b) => b.textContent)
     expect(texts.filter((t) => t === UI[lang].errors.outOfRange)).toHaveLength(1)
@@ -88,7 +88,7 @@ describe('a suspect’s tree', () => {
 
   // One parameter from each part of the calculation, just below what it can be (ranges.test.ts tries every parameter's value).
   const outside = ['share_men', 'share_living_alone', 'men_stockholm', 'coat_prob', 'height_sd_cm', 'age_witness_mean_error', 'innocent_holdouts', 'mp_share', 'leader_attacks', 'suicide_if_innocent'].map((id): [string, number] => [id, ranges[id].min! - 1])
-  it.each(outside)('%s = %d: every box after an error says "Error", every other error says why', (id, x) => {
+  it.each(outside)('%s = %d: every box after an error says "No result", every other error says why', (id, x) => {
     const { p } = tree({ ...v, [id]: x }, 'andersson_alone')
     expect(answer().includes(UI.en.passedOn.outOfRange)).toBe(!p.ok)
     expect(document.body.textContent).not.toMatch(/NaN|Infinity|undefined/)
@@ -114,9 +114,9 @@ describe('the evidence’s numbers', () => {
     const table = [...document.querySelectorAll('table')].find((t) => t.textContent!.includes(UI.en.factorHead))!
     return [...table.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent))
   }
-  it('"Error" in the row it is in, numbers in the others', () => {
+  it('"No result" in the row it is in, numbers in the others', () => {
     const rows = numbers({ ...v, engstrom_age: -5 })
-    expect(rows.map((r) => r.includes('Error'))).toEqual([false, true, false])
-    expect(numbers(v).flat()).not.toContain('Error')
+    expect(rows.map((r) => r.includes('No result'))).toEqual([false, true, false])
+    expect(numbers(v).flat()).not.toContain('No result')
   })
 })

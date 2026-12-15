@@ -70,7 +70,7 @@ describe('the conviction table', () => {
     expect(rows.map((r) => r.match(/^[A-Z][a-z]+/)![0])).toEqual(['Certain', 'Impossible', 'Broken'])
     expect(rows[0]).not.toMatch(/[✗≈–]/)
     expect(rows[1]).not.toMatch(/[✓≈–]/)
-    expect(rows[2]).toContain('Error')
+    expect(rows[2]).toContain('No result')
     expect(rows[2]).not.toMatch(/[✓✗≈]/)
   })
 })

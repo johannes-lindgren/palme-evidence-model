@@ -40,7 +40,7 @@ const en = {
     tooLarge: 'Too large',
   } as Record<CalcError['kind'], string>,
   /** In what depends on it: the reason is only true where it went wrong. */
-  passedOn: { missing: '–', outOfRange: 'Error', divideByZero: 'Error', notAProbability: 'Error', rootOfNegative: 'Error', tooLarge: 'Error' } as Record<CalcError['kind'], string>,
+  passedOn: { missing: '–', outOfRange: 'No result', divideByZero: 'No result', notAProbability: 'No result', rootOfNegative: 'No result', tooLarge: 'No result' } as Record<CalcError['kind'], string>,
   /** Under a field whose value is outside what it can be. */
   mustBe: (min: string | undefined, max: string | undefined) => (min === undefined ? `At most ${max}` : max === undefined ? `At least ${min}` : `From ${min} to ${max}`),
   whoShot: 'Who shot Olof Palme?',
@@ -317,7 +317,7 @@ const sv: Ui = {
     rootOfNegative: 'Roten ur ett negativt tal',
     tooLarge: 'För stort',
   },
-  passedOn: { missing: '–', outOfRange: 'Fel', divideByZero: 'Fel', notAProbability: 'Fel', rootOfNegative: 'Fel', tooLarge: 'Fel' },
+  passedOn: { missing: '–', outOfRange: 'Inget resultat', divideByZero: 'Inget resultat', notAProbability: 'Inget resultat', rootOfNegative: 'Inget resultat', tooLarge: 'Inget resultat' },
   mustBe: (min: string | undefined, max: string | undefined) => (min === undefined ? `Högst ${max}` : max === undefined ? `Minst ${min}` : `Från ${min} till ${max}`),
   whoShot: 'Vem sköt Olof Palme?',
   intro:
