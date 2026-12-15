@@ -210,11 +210,16 @@ export default function App() {
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ columnGap: { xs: 1, sm: 2 }, rowGap: 1, flexWrap: 'wrap', py: 1 }}>
-            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
-              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline', textAlign: 'left' }}>
-                {phone ? ui.appTitleShort : ui.appTitle}
+            <Box sx={{ flex: 1 }}>
+              <Link component="button" color="inherit" underline="none" onClick={() => setView('model')} sx={{ display: 'block', textAlign: 'left' }}>
+                <Typography variant="h5" component="span" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  {ui.appName}
+                </Typography>
+                <Typography variant="body2" component="span" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+                  {ui.appSubtitle}
+                </Typography>
               </Link>
-            </Typography>
+            </Box>
             {!narrow &&
               links.map((l) => (
                 <Button key={l.label} size="small" variant={l.current ? 'outlined' : 'text'} onClick={l.onClick}>

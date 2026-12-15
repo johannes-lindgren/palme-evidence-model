@@ -29,9 +29,11 @@ export function translate(text: Text | undefined, lang: Lang): string {
 }
 
 const en = {
+  /** The browser tab's title. */
   appTitle: 'Palme murder: Bayesian model',
-  /** The title in the top bar on a phone. */
-  appTitleShort: 'Palme murder',
+  /** The same in the top bar, on two lines. */
+  appName: 'Palme murder',
+  appSubtitle: 'Bayesian model',
   tree: 'Tree',
   /** Where a value could not be worked out: why, in its place. */
   errors: {
@@ -327,7 +329,8 @@ export type Ui = typeof en
 
 const sv: Ui = {
   appTitle: 'Palmemordet: bayesiansk modell',
-  appTitleShort: 'Palmemordet',
+  appName: 'Palmemordet',
+  appSubtitle: 'Bayesiansk modell',
   tree: 'Träd',
   errors: {
     missing: '–',
