@@ -1,59 +1,13 @@
 import { tx, type Text } from '../i18n'
 import { witnessSaid, witnessUnsure } from './witnessFit'
 import type { CalcTree, Chain } from '@repo/calc'
-import { WITNESS_HEIGHT_VECTOR, WITNESS_HEIGHTS, heightCentre } from '../data/witnessHeights'
-import { combineShared, fit, fromPoint, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@repo/math'
+import { WITNESS_HEIGHT_VECTOR, WITNESS_HEIGHTS } from '../data/witnessHeights'
 import type { ItemCalc, Values } from './types'
 
 export type HeightSuspect = 'andersson' | 'engstrom' | 'pettersson'
 
 /** A suspect's height in cm; NaN when it is not known. */
 export const suspectHeight = (v: Values, suspect: HeightSuspect): number => v[`${suspect}_height_cm`]
-
-/** How far off a witness is about height, as an SD: the average miss (input) × √(π/2). */
-export const heightErrorSd = (v: Values) => sdFromMeanAbsoluteError(v.height_witness_mean_error)
-
-/**
- * One witness's error split in two, as for age: their own part, measured from how much they disagree
- * (input), and the part they share (the same dark street, the same running man), which does not average out.
- */
-export function heightErrorParts(v: Values): { total: number; own: number; shared: number } {
-  const total = heightErrorSd(v)
-  const own = Math.min(v.height_witness_disagreement_sd, total)
-  return { total, own, shared: sharedSd(total, own) }
-}
-
-/** The witnesses together as one curve: centred on what they said, as wide as their shared error plus what is left of their own. */
-export function heightWitnessesCombined(v: Values): Estimate {
-  const { own, shared } = heightErrorParts(v)
-  return combineShared(
-    WITNESS_HEIGHTS.map((w) => fromPoint(heightCentre(w), own)),
-    shared,
-  )
-}
-
-/** How well height x fits the witnesses together, 1 at the centre. */
-export const heightFit = (x: number, v: Values) => fit(heightWitnessesCombined(v), x)
-
-/** The spread of a given male's fit: the witnesses' SD and men's height SD together, √(σ² + s²). */
-const together = (v: Values) => Math.hypot(heightWitnessesCombined(v).sd, v.height_sd_cm)
-
-/**
- * How well a given male fits, on average. Men's heights are a bell curve N(m, s), so the average of the
- * witnesses' curve over them is exact: σ/√(σ²+s²) × exp(−(μ − m)² / (2(σ² + s²))).
- */
-export function menHeightFitAverage(v: Values): number {
-  const w = heightWitnessesCombined(v)
-  const t = together(v)
-  return (w.sd / t) * Math.exp(-((w.centre - v.height_mean_cm) ** 2) / (2 * t * t))
-}
-
-/** The likelihood of the described height for a suspect, compared with a given male. Not known: 1 (counted as a given male). */
-export function heightLikelihood(v: Values, suspect: HeightSuspect): number {
-  const h = suspectHeight(v, suspect)
-  if (!Number.isFinite(h)) return 1
-  return heightFit(h, v) / menHeightFitAverage(v)
-}
 
 /**
  * The height evidence for one suspect with a known height, drawn inside its node: what the witnesses said

@@ -99,7 +99,7 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
       </Stack>
       <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
         <Typography variant="body2">{t(item.description)}</Typography>
-        {item.id === 'age' && <AgeChart values={values} />}
+        {item.id === 'age' && <AgeChart model={model} values={values} />}
         <RefLinks ids={refs.filter((id) => entry(id)?.kind === 'writeup')} label={ui.readMore} />
 
         {r && counts && (

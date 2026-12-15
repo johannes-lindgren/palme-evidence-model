@@ -1,8 +1,10 @@
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useTheme } from '@mui/material'
 import { useI18n } from '../i18n'
-import { comparedAge, witnessErrorSd, witnessEstimate, witnessesCombined } from '../model/age'
-import { density } from '@repo/math'
-import type { Values } from '../model/types'
+import { density, fromPoint, fromRange } from '@repo/math'
+import { refsFrom } from '@repo/calc'
+import { partId } from '../model/ast'
+import { modelResults } from '../model/bayes'
+import type { Model, Values } from '../model/types'
 import { WITNESS_AGES } from '../data/witnessAges'
 
 const W = 640
@@ -15,18 +17,21 @@ const TO = 60
  * The witnesses' description of the gunman's age as a normal curve (mean and standard deviation),
  * with each witness's estimate as a dot and each suspect's age as a line. Under it, the witnesses.
  */
-export default function AgeChart({ values }: { values: Values }) {
+export default function AgeChart({ model, values }: { model: Model; values: Values }) {
   const { t, ui, f } = useI18n()
   const theme = useTheme()
-  const sd = witnessErrorSd(values)
+  // Every number from the model's age calculation: one witness's error, the witnesses together, each suspect's apparent age.
+  const node = refsFrom(modelResults(model, values))
+  const age = (scope: string, id: string) => node(partId('age', scope, id)).value
+  const sd = age('andersson', 'witness_error_sd')
   if (!(sd > 0)) return null
 
   const x = (age: number) => PAD.left + ((age - FROM) / (TO - FROM)) * (W - PAD.left - PAD.right)
   const base = H - PAD.bottom
   const ages = Array.from({ length: 401 }, (_, i) => FROM + (i * (TO - FROM)) / 400)
   // Each witness's bell, area 1; all of them together, also area 1.
-  const ests = WITNESS_AGES.map((w) => ({ w, e: witnessEstimate(w, values) }))
-  const together = witnessesCombined(values)
+  const ests = WITNESS_AGES.map((w) => ({ w, e: w.about !== undefined ? fromPoint(w.about, sd) : fromRange(w.from!, w.to!, sd) }))
+  const together = { centre: age('andersson', 'witness_centre'), sd: age('andersson', 'witness_sd') }
   const peakAt = together.centre
   const top = density(together, together.centre)
   const y = (d: number) => base - (d / top) * (base - PAD.top)
@@ -37,9 +42,9 @@ export default function AgeChart({ values }: { values: Values }) {
   // Witness ranges under the axis, one row each.
   const bars = WITNESS_AGES.map((w, i) => ({ w, a: w.about ?? w.from!, b: w.about ?? w.to!, cy: base + 26 + i * 7 }))
   const suspects = [
-    { name: 'Andersson', age: comparedAge(values, 'andersson') },
-    { name: 'Pettersson', age: comparedAge(values, 'pettersson') },
-    { name: 'Engström', age: comparedAge(values, 'engstrom') },
+    { name: 'Andersson', age: age('andersson', 'apparent_age') },
+    { name: 'Pettersson', age: age('pettersson', 'apparent_age') },
+    { name: 'Engström', age: age('engstrom', 'apparent_age') },
   ]
     .filter((s) => Number.isFinite(s.age))
     .sort((a, b) => a.age - b.age)

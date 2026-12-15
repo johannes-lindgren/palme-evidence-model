@@ -3,10 +3,11 @@ import { evaluate, modelResults, valuesOf } from './bayes'
 import { handoverModel as m, leavesOf } from './handover'
 import { likelihoodId } from './ast'
 import { flattenTree, PRIOR_STEPS } from './types'
-import { ageCalc, ageLikelihood, witnessesCombined, witnessesFit } from './age'
+import { ageCalc } from './age'
+import { ageLikelihood, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage, witnessesCombined, witnessesFit } from './oracle.test-helpers'
 import { evaluateChain, evaluateTrees, offKey, refsFrom } from '@repo/calc'
 import { normalPdf } from '@repo/math'
-import { heightCalc, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage } from './height'
+import { heightCalc } from './height'
 
 const v = valuesOf(m)
 /** An item's likelihood for every case, from the model's calculations. */

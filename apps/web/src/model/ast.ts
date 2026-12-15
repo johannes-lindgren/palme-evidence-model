@@ -15,6 +15,8 @@ export const weightId = (h: string) => `weight:${h}`
 export const posteriorId = (h: string) => `posterior:${h}`
 export const TOTAL_ID = 'total'
 export const branchId = (b: string) => `branch:${b}`
+/** A part of an item's likelihood, for one scope (a suspect): its own calculations are named under both. */
+export const partId = (item: string, scope: string, id: string) => `${item}:${scope}:${id}`
 
 interface Parts {
   hypotheses: Hypothesis[]
@@ -49,7 +51,7 @@ export function modelTrees({ hypotheses, branches, items, counted, reference, sh
   for (const item of counted)
     for (const h of hypotheses) {
       const own = likelihood(item, h.id)
-      const c = scoped(`${item}:${scope(h.id)}:`, own.parts, own.chain)
+      const c = scoped(partId(item, scope(h.id), ''), own.parts, own.chain)
       for (const p of c.parts)
         if (!parts.has(p.id)) {
           parts.add(p.id)
