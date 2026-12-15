@@ -6,6 +6,6 @@ import { EditParams } from './evidenceSwitch'
  * The Parameters card: its title and description in the tree, and the pencil every box has, which opens the
  * parameters (here all that the suspect's probability depends on) with the scenario picker on top.
  */
-export default function ParamsCard({ title, description, ids, scenario }: { title: string; description: string; ids: string[]; scenario?: ReactNode }) {
-  return <NodeTree root={{ key: 'parameters', card: { value: true, title, description, leading: <EditParams ids={ids} title={title} scenario={scenario} /> }, inputs: [], folds: false, startOpen: true }} />
+export default function ParamsCard({ title, description, ids, scenario, body }: { title: string; description: string; ids: string[]; scenario?: ReactNode; /** Shown on the card itself, under the description. */ body?: ReactNode }) {
+  return <NodeTree root={{ key: 'parameters', card: { value: true, title, description, body, leading: <EditParams ids={ids} title={title} scenario={scenario} /> }, inputs: [], folds: false, startOpen: true }} />
 }

@@ -7,10 +7,17 @@ import { bayesRule } from './personGraph'
  * of graph as a suspect's tree and drawn by the same boxes, so the page shows how the real model works.
  */
 
-/** The demo's two inputs. Everything else in it is worked out from these. */
-export const DEMO = { people: 1000, gunShare: 1 / 100 }
-
 export type DemoCase = 'a' | 'b' | 'others'
+
+/** The demo's two inputs, and the cases whose evidence is switched off (it then counts as ×1). */
+export interface Demo {
+  people: number
+  gunShare: number
+  off?: readonly DemoCase[]
+}
+
+/** The demo's two inputs. Everything else in it is worked out from these. */
+export const DEMO: Demo = { people: 1000, gunShare: 1 / 100 }
 export const DEMO_CASES: DemoCase[] = ['a', 'b', 'others']
 
 /** How likely the evidence is in each case: certain if it was A, who owns that kind of gun; otherwise as common as in everyone. */
@@ -55,6 +62,7 @@ function evidence(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string> {
     title: w.evidence(w.name[k]),
     unit: 'factor',
     op: 'ratio',
+    ...(d.off?.includes(k) && { off: true }),
     fold: true,
     inputs: [
       { id: `evidence/${k}/if`, title: w.evidenceIf(w.name[k]), value: evidenceIf(k, d), unit: 'probability' },

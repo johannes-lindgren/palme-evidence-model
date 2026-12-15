@@ -7,6 +7,7 @@ import type { Model } from '../model/types'
 import { DOUBT_LINKS, DOUBT_THRESHOLDS } from '../data/reasonableDoubt'
 import { personResult } from '../model/personGraph'
 import { brokenScale } from './scaleBreaks'
+import { TEXT_COLUMN } from '../layout'
 
 /**
  * The scale is symmetric around 50%: to the right each step is ten times less doubt that it was him, to the left ten
@@ -300,10 +301,10 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, maxWidth: 900 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1, ...TEXT_COLUMN }}>
         {ui.doubt.lead}
       </Typography>
-      {phone ? upright() : <Box sx={{ overflowX: 'auto' }}>
+      {phone ? upright() : <Box sx={{ overflowX: 'auto', '& > *': { mx: 'auto' } }}>
         <Box component="svg" viewBox={`0 0 ${W} ${H}`} sx={{ width: '100%', minWidth: 720, display: 'block', fontFamily: theme.typography.fontFamily }} role="img" aria-label={ui.doubt.title}>
           {/* The bars to clear: dashed, from their label down to the scale. */}
           {DOUBT_THRESHOLDS.map((th, i) => {
@@ -396,15 +397,15 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
         </Box>
       </Box>}
       {/* Every suspect against every bar. */}
-      <Typography variant="h4" component="h3" sx={{ mt: 3 }}>
+      <Typography variant="h4" component="h3" sx={{ mt: 3, ...TEXT_COLUMN }}>
         {ui.doubt.tableTitle}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 900 }}>
+      <Typography variant="body2" color="text.secondary" sx={TEXT_COLUMN}>
         {ui.doubt.tableLead}
       </Typography>
       <Box sx={{ overflowX: 'auto', mt: 1 }}>
         {narrow ? (
-          <Table size="small" sx={{ width: 'auto', '& td, & th': { px: 0.5 }, '& th': { fontSize: '0.8rem' } }}>
+          <Table size="small" sx={{ width: 'auto', mx: 'auto', '& td, & th': { px: 0.5 }, '& th': { fontSize: '0.8rem' } }}>
             <TableHead>
               <TableRow>
                 <TableCell />
@@ -427,7 +428,7 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
             </TableBody>
           </Table>
         ) : (
-          <Table size="small" sx={{ width: 'auto', '& td, & th': { px: 1.25 } }}>
+          <Table size="small" sx={{ width: 'auto', mx: 'auto', '& td, & th': { px: 1.25 } }}>
             <TableHead>
               <TableRow>
                 <TableCell />
@@ -452,12 +453,12 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
           </Table>
         )}
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1, maxWidth: 900 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1, ...TEXT_COLUMN }}>
         {ui.doubt.onlyOne}
       </Typography>
 
       {/* What the standards are and where they come from: one short line each, links where they are named. */}
-      <Box component="ul" sx={{ mt: 2, mb: 0, pl: 2.5, maxWidth: 1000, color: 'text.secondary', '& li': { typography: 'caption', lineHeight: 1.6 } }}>
+      <Box component="ul" sx={{ mt: 2, mb: 0, pl: 2.5, ...TEXT_COLUMN, color: 'text.secondary', '& li': { typography: 'caption', lineHeight: 1.6 } }}>
         {ui.doubt.notes.map((n, i) => (
           <li key={i}>
             <Linked text={n} />
