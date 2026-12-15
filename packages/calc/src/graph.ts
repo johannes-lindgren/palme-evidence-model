@@ -32,8 +32,8 @@ export interface GraphNode<L> {
   /** The app's own card for this node (e.g. a piece of evidence with its sources). */
   view?: string
   /**
-   * Switched off: the node becomes the identity of the product it goes into, its value 1, whatever its own
-   * inputs give. They are still worked out, so the switched-off node can still be shown and opened.
+   * Switched off: the node counts as the identity of the operator it goes into (1 in a product, 0 in a sum),
+   * whatever it gives. It is still worked out, with its own value, so it can still be shown and opened.
    */
   off?: boolean
   /** Its symbol in a formula of the node it goes into (p, F, W); else a, b, c, … by its place. */
@@ -51,31 +51,29 @@ export function applyOp(op: GraphOp, xs: number[]): number {
   return OPERATORS[op].apply(xs)
 }
 
-/** Works out every node from its inputs. A leaf must have a value; an operation must have inputs it can take. */
-export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup): GraphResult<L> {
+/**
+ * Works out every node from its inputs. A leaf must have a value; an operation must have inputs it can take.
+ * A switched-off node gives the identity of the operator it goes into, at its place (`identity`, from its parent):
+ * its own inputs are still worked out, so it can still be shown and opened.
+ */
+export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup, identity?: number): GraphResult<L> {
+  if (node.off && identity === undefined) throw new Error(`Node "${node.id}" is switched off, but what it goes into has no identity at its place`)
   if (!node.op) {
     if (node.inputs?.length) throw new Error(`Node "${node.id}" has inputs but no operation`)
     if (node.ref !== undefined && node.value !== undefined) throw new Error(`Leaf "${node.id}" has both a value and a reference`)
     if (node.ref !== undefined && !refs) throw new Error(`Leaf "${node.id}" refers to "${node.ref}", but no calculations were given`)
     const value = node.ref !== undefined ? refs!(node.ref).value : node.value
     if (value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
-    return { node, value: node.off ? 1 : value, inputs: [] }
+    return { node, value: node.off ? identity! : value, inputs: [] }
   }
   if (node.value !== undefined || node.ref !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
-  const inputs = (node.inputs ?? []).map((x) => evaluateGraph(x, refs))
-  if (!OPERATORS[node.op].takes(inputs.length)) throw new Error(`Node "${node.id}": ${node.op} cannot take ${inputs.length} inputs`)
-  for (const x of inputs) if (x.node.off && node.op !== 'product') throw new Error(`Node "${x.node.id}" is switched off, but goes into ${node.op}, not a product`)
-  return {
-    node,
-    value: node.off
-      ? 1
-      : applyOp(
-          node.op,
-          inputs.map((x) => x.value),
-        ),
-    inputs,
-  }
+  const op = node.op
+  const inputs = (node.inputs ?? []).map((x, n) => evaluateGraph(x, refs, OPERATORS[op].identity(n)))
+  if (!OPERATORS[op].takes(inputs.length)) throw new Error(`Node "${node.id}": ${op} cannot take ${inputs.length} inputs`)
+  return { node, value: node.off ? identity! : applyOp(op, inputs.map((x) => x.value)), inputs }
 }
+/** Whether the input at a place of a node can be switched off: the node's operator has an identity there. */
+export const canSwitch = (op: GraphOp | undefined, place: number) => op !== undefined && OPERATORS[op].identity(place) !== undefined
 
 /** Every node of an evaluated graph, the root first. */
 export function graphNodes<L>(r: GraphResult<L>): GraphResult<L>[] {

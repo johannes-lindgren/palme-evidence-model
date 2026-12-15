@@ -25,7 +25,7 @@ import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
 import { EvidenceSwitchContext, ParamsEditContext, withOff } from './components/evidenceSwitch'
-import { RefJumpContext } from './components/calcContext'
+import { RefJumpContext, switchableOf } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
@@ -86,6 +86,8 @@ export default function App() {
   const { values, off } = scenarios
   // Evidence switched off counts as ×1; which is off belongs to the scenario.
   const enabled = useMemo(() => new Set([...ALL_A].filter((id) => !off.has(id))), [off])
+  // Calculations switched off where they are used (an operator with an identity): the values say so, for every view.
+  const calcValues = useMemo(() => withOff(values, new Set([...off].filter((id) => switchableOf(model).has(id)))), [values, off])
   // Evidence item opened from a tree box (its math and sources).
   const [open, setOpen] = useState<string | null>(null)
   // Write-ups and sources, in a dialog on top of everything (also on top of an opened piece of evidence).
@@ -151,8 +153,8 @@ export default function App() {
   let full: Result | null = null
   let error: string | null = null
   try {
-    result = evaluate(model, values, enabled)
-    full = evaluate(model, values, ALL_A)
+    result = evaluate(model, calcValues, enabled)
+    full = evaluate(model, calcValues, ALL_A)
   } catch (e) {
     error = e instanceof Error ? e.message : String(e)
   }
@@ -304,7 +306,7 @@ export default function App() {
                           full={full}
                           off={off}
                           hypId={hypOf(tab)}
-                          values={values}
+                          values={calcValues}
                           onChange={setValue}
                           onOpen={setOpen}
                           scenario={scenario}

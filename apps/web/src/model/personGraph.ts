@@ -60,6 +60,20 @@ export const nodeId = {
  * equals the result with them left out.
  */
 export function personGraph(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
+  return switchedOff(graphOf(model, hypId, w, off), off)
+}
+
+/**
+ * Any other node switched off by its own id: one whose operator has an identity at its place (a start in a sum of
+ * starts, a case's weight among everyone else's, all the evidence in a weight). It then counts as that identity.
+ */
+const switchedOff = (n: GraphNode<string>, off: ReadonlySet<string>): GraphNode<string> => ({
+  ...n,
+  ...(off.has(n.id) && { off: true }),
+  ...(n.inputs && { inputs: n.inputs.map((x) => switchedOff(x, off)) }),
+})
+
+function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<string>): GraphNode<string> {
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
   const enabled = new Set(model.counted)

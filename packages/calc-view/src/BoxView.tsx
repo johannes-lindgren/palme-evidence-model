@@ -161,7 +161,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
         </>
       ),
       // Evidence: its pencil (it opens the evidence) and switch. Any other box: a pencil for the parameters it depends on.
-      leading: box.evidence ? ctx.evidenceControls?.([box.evidence]) : dependsOn.length > 0 ? ctx.editParams?.(dependsOn, box.title ?? '') : undefined,
+      leading: box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? ''),
       sx: box.off ? offStyle : undefined,
       ...card,
     },

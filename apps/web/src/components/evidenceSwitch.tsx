@@ -15,14 +15,14 @@ export const EvidenceSwitchContext = createContext<{ off: ReadonlySet<string>; s
  * The on/off switch of one or more pieces of evidence. Every box that stands for evidence gets this one, in a
  * suspect's tree and in a calculation alike, so they all switch the same setting. Off, it stays in sight.
  */
-export function EvidenceSwitch({ ids }: { ids: string[] }) {
+export function EvidenceSwitch({ ids, plain }: { ids: string[]; plain?: boolean }) {
   const { ui } = useI18n()
   const s = useContext(EvidenceSwitchContext)
   if (!s || ids.length === 0) return null
   const off = ids.every((id) => s.off.has(id))
   return (
     <Box className={off ? 'stays' : undefined} sx={{ display: 'flex' }}>
-      <OnOffToggle on={!off} onChange={(on) => s.switchOff(ids, !on)} labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />
+      <OnOffToggle on={!off} onChange={(on) => s.switchOff(ids, !on)} labels={plain ? { on: ui.switchOn, off: ui.switchOff } : { on: ui.evidenceOn, off: ui.evidenceOff }} />
     </Box>
   )
 }
@@ -41,6 +41,20 @@ export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undef
     <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
       {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
       {ids.length > 0 && <EvidenceSwitch ids={ids} />}
+    </Box>
+  )
+}
+
+/**
+ * The controls of a box that is not evidence: the pencil for the parameters it depends on, and its switch when the
+ * operator it goes into has an identity (switchId: what switches it off). Either may be missing.
+ */
+export function BoxControls({ switchId, params, title }: { switchId?: string; params: string[]; title: string }) {
+  if (!switchId && params.length === 0) return null
+  return (
+    <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      {params.length > 0 && <EditParams ids={params} title={title} />}
+      {switchId && <EvidenceSwitch ids={[switchId]} plain />}
     </Box>
   )
 }
