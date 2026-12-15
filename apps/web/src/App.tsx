@@ -338,6 +338,12 @@ export default function App() {
           </>
         )}
 
+        <Container component="footer" maxWidth="xl" sx={{ pb: 3 }}>
+          <Typography variant="body2" color="text.secondary" align="center">
+            {ui.footer}
+          </Typography>
+        </Container>
+
         {open &&
           (() => {
             const item = model.items.find((i) => i.id === open)!
