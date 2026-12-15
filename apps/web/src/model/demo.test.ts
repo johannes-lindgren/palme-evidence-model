@@ -35,7 +35,8 @@ describe('demo model', () => {
     expect(more).toBeLessThan(demoProbabilities(w).a)
   })
   it('names p, F and W in Bayes’ rule', () => {
-    const [weight, others] = demoGraph('a', w).inputs!
+    // Select picks A out of Bayes' rule, which normalises A's weight and everyone else's.
+    const [weight, others] = demoGraph('a', w).inputs![0].inputs!
     expect(weight.inputs!.map((x) => x.symbol)).toEqual(['p', 'F'])
     expect(others.symbol).toBe('W')
   })

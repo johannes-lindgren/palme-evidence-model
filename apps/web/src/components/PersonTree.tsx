@@ -350,6 +350,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               value: true,
               title: ui.chanceItWas(personName),
               ...(graph.node.op === 'select' && {
+                // An operation, its chip on the arrow in (as a chain's step), not a value.
+                value: false,
                 description: ui.pickNote,
                 corner: (
                   <Tooltip title={ui.opTitles.select} arrow>

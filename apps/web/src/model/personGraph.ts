@@ -163,14 +163,8 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
    * Bayes' rule over every case at once: his weight (or his cases' weights) and everyone else's side by side,
    * normalised (each a part of them all, so all cases add up to 100%), then his entries picked out.
    */
-  const bayes = (mine: GraphNode<string>[], group: Hypothesis[], name: string): GraphNode<string> => ({
-    id: `share:${group.map((x) => x.id).join('+')}`,
-    title: w.chanceItWas(name),
-    unit: 'probability',
-    op: 'select',
-    pick: mine.map((x) => x.key!),
-    inputs: [{ id: `bayes:${group.map((x) => x.id).join('+')}`, title: w.bayes, description: w.shareNote, unit: 'probabilities', op: 'normalise', inputs: [...mine, everyoneElse(group)] }],
-  })
+  const bayes = (mine: GraphNode<string>[], group: Hypothesis[], name: string): GraphNode<string> =>
+    bayesRule(group.map((x) => x.id).join('+'), { title: w.chanceItWas(name), bayes: w.bayes, bayesNote: w.shareNote }, mine, everyoneElse(group))
 
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
@@ -179,6 +173,22 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
   const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id) && model.counted.every((item) => steps(item, x.id) === steps(item, cases[0].id)))
   // Otherwise each case's weight is its own entry, and his probability adds up the entries picked.
   return bayes(same ? [weightOf(cases, personName)] : cases.map((x) => weightOf([x], w.name(x))), cases, personName)
+}
+
+/**
+ * Bayes' rule over every case at once, as every view draws it (a suspect's tab, the demo): his weights and everyone
+ * else's (a vector) side by side, normalised (each a part of them all, so all cases add up to 100%), then his
+ * entries picked out by name. The one definition of the tail of every graph.
+ */
+export function bayesRule(id: string, words: { title: string; bayes: string; bayesNote?: string }, mine: GraphNode<string>[], others: GraphNode<string>): GraphNode<string> {
+  return {
+    id: `share:${id}`,
+    title: words.title,
+    unit: 'probability',
+    op: 'select',
+    pick: mine.map((x) => x.key ?? x.id),
+    inputs: [{ id: `bayes:${id}`, title: words.bayes, description: words.bayesNote, unit: 'probabilities', op: 'normalise', inputs: [...mine, others] }],
+  }
 }
 
 /**
