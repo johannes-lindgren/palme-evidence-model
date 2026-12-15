@@ -38,19 +38,27 @@ import { LANGS, useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
+import { ISSUES_URL, REPO_URL } from './links'
+import { TEXT_COLUMN } from './layout'
+import TrustResults from './components/TrustResults'
+import EvidenceSection from './components/EvidenceSection'
 
-/** A section of the page: its title, and under it, smaller and muted, an optional subtitle. */
-function Section({ title, subtitle, level = 2, children }: { title?: string; subtitle?: string; level?: 2 | 3; children: ReactNode }) {
+/**
+ * A section of the page: its title, and under it, smaller and muted, an optional subtitle. An article (the text
+ * sections at the top of the page) has its title in the centred text column, in line with its text.
+ */
+function Section({ title, subtitle, level = 2, article, children }: { title?: string; subtitle?: string; level?: 2 | 3; article?: boolean; children: ReactNode }) {
+  const column = article ? TEXT_COLUMN : {}
   return (
     <Card variant="outlined">
       <CardContent>
         {title && (
-          <Typography variant={`h${level}`} component={`h${level}`} sx={{ mb: subtitle ? 0.5 : 1.5 }}>
+          <Typography variant={`h${level}`} component={`h${level}`} sx={{ mb: subtitle ? 0.5 : 1.5, ...column }}>
             {title}
           </Typography>
         )}
         {subtitle && (
-          <Typography variant="subtitle1" component="p" color="text.secondary" sx={{ mb: 1.5 }}>
+          <Typography variant="subtitle1" component="p" color="text.secondary" sx={{ mb: 1.5, ...column }}>
             {subtitle}
           </Typography>
         )}
@@ -61,7 +69,6 @@ function Section({ title, subtitle, level = 2, children }: { title?: string; sub
 }
 
 /** Where people can challenge the numbers and suggest improvements. */
-const ISSUES_URL: string | undefined = 'https://github.com/johannes-lindgren/palme-evidence-model/issues'
 
 /**
  * One tab per named suspect, nothing else. A suspect with more than one case (Andersson alone, Andersson hired) has
@@ -77,8 +84,8 @@ const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 /** All that can be switched off: evidence, and calculations where their operator has an identity. */
 const SWITCHES: ReadonlySet<string> = new Set([...model.items.map((i) => i.id), ...switchableOf(model)])
 
-type View = 'model' | 'calculations' | 'how'
-const VIEWS: View[] = ['calculations', 'how']
+type View = 'model' | 'calculations' | 'how' | 'evidence'
+const VIEWS: View[] = ['calculations', 'how', 'evidence']
 
 export default function App() {
   const { t, ui, lang, setLang } = useI18n()
@@ -111,8 +118,8 @@ export default function App() {
     requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: 'smooth' }))
   }
 
-  // Three pages: the suspects, the shared calculations (?view=calculations) and how the model works (?view=how),
-  // the last two linked from the top bar.
+  // Four pages: the suspects, the shared calculations (?view=calculations) and how the model works (?view=how),
+  // linked from the top bar, and every piece of evidence (?view=evidence), linked from the start page.
   const viewFromUrl = (): View => {
     const v = new URLSearchParams(window.location.search).get('view')
     return VIEWS.find((x) => x === v) ?? 'model'
@@ -210,14 +217,26 @@ export default function App() {
           </Container>
         )}
 
+        {view === 'evidence' && (
+          <Container maxWidth="xl" sx={{ py: 3 }}>
+            <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
+              ← {ui.backToModel}
+            </Button>
+            {/* Every piece of evidence the model knows of, counted or listed, each opening the piece itself. */}
+            <Section title={ui.evidenceSection.title}>
+              <EvidenceSection model={model} onOpen={setOpen} />
+            </Section>
+          </Container>
+        )}
+
         {view === 'how' && (
           <Container maxWidth="xl" sx={{ py: 3 }}>
             <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
               ← {ui.backToModel}
             </Button>
             {/* How it works: one box of inputs, the model, the probability of each case. */}
-            <Section title={ui.overview.title}>
-              <ModelOverview />
+            <Section title={ui.overview.title} article>
+              <ModelOverview onAllEvidence={() => setView('evidence')} />
             </Section>
           </Container>
         )}
@@ -227,14 +246,19 @@ export default function App() {
             <Container maxWidth="xl" sx={{ pt: 3 }}>
               {/* What it is about, first: the murder and what the page does. Then straight to the suspects. */}
               <Box sx={{ mb: 3 }}>
-                <Section title={ui.aboutTitle}>
-                  <Stack spacing={1.5} sx={{ maxWidth: 900 }}>
+                <Section title={ui.aboutTitle} article>
+                  <Stack spacing={1.5} sx={TEXT_COLUMN}>
                     <Typography variant="body2">
                       {ui.about.murder} {ui.about.purpose}
                     </Typography>
                     <Typography variant="body2">{ui.about.interactive}</Typography>
+                    <Typography variant="body2">{ui.aboutText}</Typography>
                     <Typography variant="body2">
-                      {ui.aboutText}{' '}
+                      {ui.aboutCheck}{' '}
+                      <Link href={REPO_URL} target="_blank" rel="noreferrer">
+                        {ui.aboutCode}
+                      </Link>
+                      {ui.aboutSuggest}{' '}
                       {ISSUES_URL ? (
                         <Link href={ISSUES_URL} target="_blank" rel="noreferrer">
                           {ui.aboutIssues}
@@ -249,13 +273,19 @@ export default function App() {
               </Box>
               {/* How the model works, before its results. */}
               <Box sx={{ mb: 3 }}>
-                <Section title={ui.overview.title}>
-                  <ModelOverview />
+                <Section title={ui.overview.title} article>
+                  <ModelOverview onAllEvidence={() => setView('evidence')} />
+                </Section>
+              </Box>
+              {/* What the results are worth, in a section of its own before them. */}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.trust.title} article>
+                  <TrustResults />
                 </Section>
               </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
               <Box sx={{ mb: 3 }}>
-                <Section title={ui.doubt.section} subtitle={ui.doubt.title}>
+                <Section title={ui.doubt.section} subtitle={ui.doubt.title} article>
                   <ReasonableDoubt model={model} result={full} off={off} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
                 </Section>
               </Box>

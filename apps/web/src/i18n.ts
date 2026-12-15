@@ -123,7 +123,7 @@ const en = {
   overview: {
     title: 'How the model works',
     intro:
-      'The model is one calculation. Numbers go in at the top and the probability of every case comes out at the bottom. To show how, the boxes below hold a small demo with two made-up suspects, A and B. The demo numbers are not the model’s own; each suspect’s tab on the start page shows the real calculation, step by step.',
+      'The model is one calculation. Numbers go in at the top and the probability of every case comes out at the bottom.',
     inputs: 'Parameters',
     inputsText:
       'The input to the model: numbers, each with where it comes from (counts, rates and estimates). A scenario sets their values, and you can change any of them where it is used.',
@@ -132,6 +132,31 @@ const en = {
     result: 'Bayes’ rule',
     output: 'Probability of each case',
     outputText: 'Here, for the demo. The real results are on the start page.',
+    simple: [
+      ['Parameters', 'Facts about the world and the evidence: counts, shares and what the witnesses saw.'],
+      ['The model', 'A statistical model: the known relationships between the parameters, worked out step by step.'],
+      ['The result', 'How likely each hypothesis is: here, the probability that a suspect is guilty.'],
+    ] as [string, string][],
+    evidence: {
+      title: 'When a piece of evidence is counted',
+      text: 'A piece of evidence is counted when it can be given a defensible number: how much more likely it is if the suspect did it than if someone else did. That number rests on a source, or is marked as a guess so that it can be checked and improved. Each piece is counted once, so evidence that overlaps with something already counted, such as the starting probability, is not counted again. The same rules apply to every suspect, whether the evidence points towards them or away from them. Evidence that does not meet these yet is still listed, but has no effect on the result.',
+      seeAll: 'See all the evidence',
+    },
+    bayes: {
+      title: 'How the Bayesian model works',
+      text: 'The model starts with how likely each person is to have done it before any evidence is looked at: one person among everyone who could have done it. Each piece of evidence then makes a suspect more or less likely, by how much more likely that evidence is if the suspect did it than if someone else did. Last, the numbers are normalised, so that the probabilities of all the cases, everyone else included, add up to 100%. This is Bayes’ rule. The demo below shows it with two made-up suspects, A and B; its numbers are not the model’s own.',
+    },
+    use: {
+      title: 'Try it yourself',
+      text: 'The demo is interactive, just like the real model in each suspect’s tab.',
+    },
+    marksTitle: 'The controls',
+    marks: {
+      pencil: 'Opens the numbers a box depends on, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
+      switch: 'Leaves a piece of evidence out of the calculation, or takes it into account again.',
+      inputs: 'Shows or hides the numbers a box is worked out from.',
+      formula: 'Shows the same calculation as one formula.',
+    },
     demo: {
       label: 'Demo',
       people: 'People who could have done it',
@@ -155,6 +180,24 @@ const en = {
         bayes: 'Bayes’ rule: the weight as a part of all the weight.',
       },
     },
+  },
+  evidenceSection: {
+    title: 'The evidence',
+    intro:
+      'These are the pieces of evidence the model knows of, for every suspect. Click one to see what it is, how its number is worked out and where it comes from. In a suspect’s tab you can also switch each one off.',
+    counted: 'Counted',
+    countedNote: 'Each moves the probabilities: how much more likely it is if the suspect did it than if someone else did.',
+    notCounted: 'Listed, not counted yet',
+    notCountedNote: 'Evidence that cannot yet be given a defensible number. It is shown so that nothing is hidden, but it has no effect on the result.',
+    everyone: 'everyone',
+  },
+  trust: {
+    title: 'Can I trust the results?',
+    text: [
+      'Naturally, take the results of a model like this with a grain of salt. The results are probabilities, not verdicts: they say how likely each scenario is, not what happened. Even if the model and every parameter were exactly right, something improbable _can_ still happen.',
+      'Yet a court does much the same thing, only informally. The prosecutor builds up a story, and each juror weighs it in their head. You can think of the mind as a probability model of its own, built in layers, much like the one in this app. The difference is that the jurors’ models are not shared or written down, they may differ from one juror to the next, and there is no way to check that they were right.',
+      'A model that is written down, where anyone can check every number and every step, can therefore prove something. It cannot prove that a scenario happened; nothing can. But it can prove that a scenario is likely, given the evidence and the numbers put into it, and that can carry a lot of weight.',
+    ],
   },
   frame: {
     inputs: 'Parameters',
@@ -230,7 +273,11 @@ const en = {
   aboutTitle: 'About this work',
   suspectsTitle: 'The suspects',
   aboutText:
-    'The aim is to put numbers where there has been wild speculation, and to give some vindication to people wrongly pointed out as the murderer. Evidence that cannot yet be given a defensible number is listed under each suspect and left out of the calculation. Everything is done in good faith and published as open source, so anyone can check, challenge and improve it. Suggest improvements in the',
+    'The aim is to put numbers where there has been wild speculation, and to give some vindication to people wrongly pointed out as the murderer. Evidence that cannot yet be given a defensible number is listed under each suspect and left out of the calculation.',
+  aboutCheck:
+    'The model was built with help from AI, but with the author in control of the work at every step; it is not a quick answer from a chatbot. The numbers rest on sources chosen with care, yet some of them can still be improved, and better numbers would give a better answer. If you see a number differently, change it in the app and the probabilities are worked out again. Criticism is welcome, and anyone with a head for maths is invited to check the model. Everything is done in good faith, and the',
+  aboutCode: 'source code is open',
+  aboutSuggest: ', so anyone can check, challenge and improve it. Suggest improvements in the',
   aboutIssues: 'issues on GitHub',
   factsNote: 'These calculations are used in the probability calculation for each suspect.',
   backToModel: 'Back to the suspects',
@@ -400,7 +447,7 @@ const sv: Ui = {
   overview: {
     title: 'Så fungerar modellen',
     intro:
-      'Modellen är en enda beräkning. Siffror går in överst och sannolikheten för varje fall kommer ut nederst. För att visa hur innehåller rutorna nedan ett litet demo med två påhittade misstänkta, A och B. Demosiffrorna är inte modellens egna; varje misstänkts flik på startsidan visar den riktiga beräkningen, steg för steg.',
+      'Modellen är en enda beräkning. Siffror går in överst och sannolikheten för varje fall kommer ut nederst.',
     inputs: 'Parametrar',
     inputsText:
       'Indata till modellen: siffror, var och en med sin källa (antal, andelar och uppskattningar). Ett scenario sätter deras värden, och du kan ändra vilken som helst där den används.',
@@ -409,6 +456,31 @@ const sv: Ui = {
     result: 'Bayes sats',
     output: 'Sannolikheten för varje fall',
     outputText: 'Här för demot. De riktiga resultaten finns på startsidan.',
+    simple: [
+      ['Parametrar', 'Fakta om världen och bevisen: antal, andelar och vad vittnena såg.'],
+      ['Modellen', 'En statistisk modell: de kända sambanden mellan parametrarna, uträknade steg för steg.'],
+      ['Resultatet', 'Hur trolig varje hypotes är: här, sannolikheten att en misstänkt är skyldig.'],
+    ],
+    evidence: {
+      title: 'När ett bevis räknas',
+      text: 'Ett bevis räknas när det kan ges en försvarbar siffra: hur mycket troligare det är om den misstänkte gjorde det än om någon annan gjorde det. Siffran vilar på en källa, eller är markerad som en gissning så att den kan granskas och förbättras. Varje bevis räknas en gång, så bevis som överlappar något som redan räknats, till exempel sannolikheten före bevisen, räknas inte igen. Samma regler gäller för alla misstänkta, oavsett om beviset talar för eller emot dem. Bevis som ännu inte uppfyller dem listas ändå, men påverkar inte resultatet.',
+      seeAll: 'Se alla bevis',
+    },
+    bayes: {
+      title: 'Så fungerar den bayesianska modellen',
+      text: 'Modellen börjar med hur troligt det är att varje person gjorde det innan några bevis har vägts in: en person bland alla som kunde ha gjort det. Varje bevis gör sedan en misstänkt mer eller mindre trolig, med hur mycket troligare beviset är om den misstänkte gjorde det än om någon annan gjorde det. Sist normaliseras siffrorna, så att sannolikheterna för alla fall, alla andra inräknade, blir 100 % tillsammans. Det är Bayes sats. Demot nedan visar det med två påhittade misstänkta, A och B; siffrorna är inte modellens egna.',
+    },
+    use: {
+      title: 'Prova själv',
+      text: 'Demot är interaktivt, precis som den riktiga modellen i varje misstänkts flik.',
+    },
+    marksTitle: 'Kontrollerna',
+    marks: {
+      pencil: 'Öppnar siffrorna som en ruta beror på, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
+      switch: 'Lämnar ett bevis utanför beräkningen, eller räknar med det igen.',
+      inputs: 'Visar eller döljer siffrorna som en ruta räknas fram ur.',
+      formula: 'Visar samma beräkning som en formel.',
+    },
     demo: {
       label: 'Demo',
       people: 'Personer som kunde ha gjort det',
@@ -432,6 +504,24 @@ const sv: Ui = {
         bayes: 'Bayes sats: vikten som en del av all vikt.',
       },
     },
+  },
+  evidenceSection: {
+    title: 'Bevisen',
+    intro:
+      'Det här är bevisen som modellen känner till, för alla misstänkta. Klicka på ett för att se vad det är, hur dess siffra räknas fram och var den kommer ifrån. I en misstänkts flik kan du också slå av vart och ett.',
+    counted: 'Räknas',
+    countedNote: 'Vart och ett flyttar sannolikheterna: hur mycket troligare det är om den misstänkte gjorde det än om någon annan gjorde det.',
+    notCounted: 'Listas, räknas inte än',
+    notCountedNote: 'Bevis som ännu inte kan ges en försvarbar siffra. De visas så att inget döljs, men påverkar inte resultatet.',
+    everyone: 'alla',
+  },
+  trust: {
+    title: 'Kan jag lita på resultaten?',
+    text: [
+      'Naturligtvis ska resultaten från en sådan här modell tas med en nypa salt. Resultaten är sannolikheter, inte domar: de säger hur troligt varje händelseförlopp är, inte vad som hände. Även om modellen och varje parameter vore helt rätt _kan_ något osannolikt ändå hända.',
+      'Men en domstol gör ungefär samma sak, bara informellt. Åklagaren bygger upp ett händelseförlopp, och varje nämndeman eller domare väger det i huvudet. Man kan se tänkandet som en egen sannolikhetsmodell i flera lager, ungefär som den i den här appen. Skillnaden är att deras modeller inte delas eller skrivs ned, att de kan skilja sig mellan personerna, och att det inte går att kontrollera att de var rätt.',
+      'En modell som är nedskriven, där vem som helst kan granska varje siffra och varje steg, kan därför bevisa något. Den kan inte bevisa att ett händelseförlopp inträffade; det kan ingenting. Men den kan bevisa att ett händelseförlopp är troligt, givet bevisen och siffrorna som stoppats in, och det kan väga mycket tungt.',
+    ],
   },
   frame: {
     inputs: 'Parametrar',
@@ -555,7 +645,11 @@ const sv: Ui = {
   aboutTitle: 'Om arbetet',
   suspectsTitle: 'De misstänkta',
   aboutText:
-    'Syftet är att sätta siffror där det har spekulerats vilt, och att ge upprättelse åt dem som felaktigt pekats ut som mördaren. Bevis som ännu inte kan ges en försvarbar siffra listas under varje misstänkt och räknas inte in. Allt är gjort i god tro och publicerat som öppen källkod, så att vem som helst kan granska, ifrågasätta och förbättra det. Föreslå förbättringar i',
+    'Syftet är att sätta siffror där det har spekulerats vilt, och att ge upprättelse åt dem som felaktigt pekats ut som mördaren. Bevis som ännu inte kan ges en försvarbar siffra listas under varje misstänkt och räknas inte in.',
+  aboutCheck:
+    'Modellen är byggd med hjälp av AI, men med upphovspersonen i kontroll över arbetet i varje steg; det är inte ett snabbt svar från en chattbot. Siffrorna vilar på källor som valts med omsorg, men en del av dem kan fortfarande förbättras, och bättre siffror skulle ge ett bättre svar. Ser du en siffra annorlunda, ändra den i appen så räknas sannolikheterna ut på nytt. Kritik är välkommen, och den som kan matematik är välkommen att granska modellen. Allt är gjort i god tro, och',
+  aboutCode: 'källkoden är öppen',
+  aboutSuggest: ', så att vem som helst kan granska, ifrågasätta och förbättra den. Föreslå förbättringar i',
   aboutIssues: 'ärendena (issues) på GitHub',
   value: 'Värde',
   unit: 'Enhet',

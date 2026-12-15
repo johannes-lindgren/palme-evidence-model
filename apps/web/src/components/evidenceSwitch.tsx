@@ -101,3 +101,9 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
     </Box>
   )
 }
+
+/** The pencil as drawn on every box that stands for evidence, for the key to the controls (a picture: it does nothing). */
+export function PencilSample() {
+  const { ui } = useI18n()
+  return <EditButton label={ui.editEvidence} onClick={() => {}} />
+}
