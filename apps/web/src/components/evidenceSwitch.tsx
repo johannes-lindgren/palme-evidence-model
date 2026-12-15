@@ -31,7 +31,7 @@ export function EvidenceSwitch({ ids, plain }: { ids: string[]; plain?: boolean 
 export const withOff = (values: Values, off: ReadonlySet<string>): Values => ({ ...values, ...Object.fromEntries([...off].map((id) => [offKey(id), 1])) }) as Values
 
 /**
- * The controls of a box that stands for evidence: the pencil that opens it and its on/off switch. Every view gives
+ * The controls of a box that stands for evidence: its on/off switch, then the pencil that opens it. Every view gives
  * them to its box, which puts them in its top left corner. open: the piece the pencil opens (default: the only one).
  */
 export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undefined }: { ids: string[]; open?: string }) {
@@ -39,22 +39,22 @@ export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undef
   const s = useContext(EvidenceSwitchContext)
   return (
     <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
       {ids.length > 0 && <EvidenceSwitch ids={ids} />}
+      {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
     </Box>
   )
 }
 
 /**
- * The controls of a box that is not evidence: the pencil for the parameters it depends on, and its switch when the
- * operator it goes into has an identity (switchId: what switches it off). Either may be missing.
+ * The controls of a box that is not evidence: its switch, then the pencil for the parameters it depends on.
+ * It has a switch when the operator it goes into has an identity (switchId: what switches it off). Either may be missing.
  */
 export function BoxControls({ switchId, params, title }: { switchId?: string; params: string[]; title: string }) {
   if (!switchId && params.length === 0) return null
   return (
     <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      {params.length > 0 && <EditParams ids={params} title={title} />}
       {switchId && <EvidenceSwitch ids={[switchId]} plain />}
+      {params.length > 0 && <EditParams ids={params} title={title} />}
     </Box>
   )
 }

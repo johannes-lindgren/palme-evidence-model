@@ -198,6 +198,8 @@ test('a link to a suspect’s tab opens his tree, with the same number as the ch
 const insets = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('[data-calc-node] .node-actions:not(.node-row)')].flatMap((b) => {
+      // A group's corner is its outermost holder's: a button further in is not in the corner.
+      if (b.parentElement!.closest('.node-actions:not(.node-row)')) return []
       const card = b.closest('[data-calc-node]')!
       const r = b.getBoundingClientRect()
       const c = card.getBoundingClientRect()
@@ -257,6 +259,8 @@ test('a box that is not evidence can be switched off where its operator has an i
   const before = await treeResult(page)
   const all = page.locator('[data-node="evidence:andersson_alone"] [data-button="evidence"]').first()
   await expect(all).toHaveAttribute('aria-label', 'Switch off')
+  // The switch comes first, then the pencil.
+  expect(await page.locator('[data-node="evidence:andersson_alone"] .node-actions').first().getByRole('button').evaluateAll((bs) => bs.slice(0, 2).map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off', 'Edit its parameters'])
   await all.click()
   await expect(all).toHaveAttribute('aria-pressed', 'false')
   // His weight is then his start alone: far below what the evidence gives.
