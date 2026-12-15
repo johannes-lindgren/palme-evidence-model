@@ -169,7 +169,6 @@ export const plot: CalcTree<Text> = {
     'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
   ),
   // A ratio of two counts: a formula reads faster than two boxes.
-  display: 'formula',
   symbol: 'P_{\\text{plot}}',
   symbols: { leader_attacks_plots: 'n_{\\text{plot}}', leader_attacks: 'n' },
   steps: [
@@ -208,7 +207,6 @@ export const plotHandgun: CalcTree<Text> = {
     'Av vapenattackerna som liknar den mot Palme (samma lista som konspirationsandelen), hur många som skedde med ett handeldvapen på nära håll snarare än ett gevär eller hagelgevär.',
   ),
   // A plain ratio: one line of formula reads easier than two boxes.
-  display: 'formula',
   symbol: 'P_{\\text{hg}}',
   symbols: { leader_attacks_handgun: 'n_{\\text{hg}}', leader_attacks: 'n' },
   steps: [
@@ -232,7 +230,6 @@ export const stockholmHandguns: CalcTree<Text> = {
   title: tx('Licensed handguns in Stockholm', 'Licensierade handeldvapen i Stockholm'),
   description: tx('Sweden’s licensed handguns, in proportion to Stockholm’s share of Sweden.', 'Sveriges licensierade handeldvapen, i proportion till Stockholms andel av Sverige.'),
   // Plain arithmetic with no evidence in it: easier to read as one formula than as four boxes.
-  display: 'formula',
   symbol: 'H',
   symbols: { men_stockholm: 'M', share_men: 'p_{\\text{m}}', sweden_population: 'S', licensed_handguns_sweden: 'L' },
   steps: [
@@ -253,7 +250,6 @@ export const plotAnderssonGun: CalcTree<Text> = {
   title: tx('Probability a plot used Andersson’s gun', 'Sannolikhet att en konspiration använde Anderssons vapen'),
   description: tx('He shot, or someone he gave it to.', 'Han sköt, eller någon han gav det till.'),
   // Built from two other trees: as a formula, each is a symbol that links to where it is calculated.
-  display: 'formula',
   symbol: 'P_{\\text{A}}',
   symbols: { plot_uses_registered_gun: 'r' },
   steps: [

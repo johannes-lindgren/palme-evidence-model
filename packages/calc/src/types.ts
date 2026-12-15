@@ -114,11 +114,6 @@ export interface Chain<L> {
   /** A line under the title. */
   description?: L
   steps: Step<L>[]
-  /**
-   * How to draw the chain: as boxes joined by arrows (the default), or as one formula with its variables
-   * listed under it. Short, purely numeric chains read better as a formula; steps that carry evidence as boxes.
-   */
-  display?: 'boxes' | 'formula'
   /** Symbols for the formula, in LaTeX, by input id, ref id or vector id (e.g. { share_men: 'p_{m}' }). Others get x₁, x₂, … */
   symbols?: Record<string, string>
   /** As a branch of a sum: taken away rather than added. */

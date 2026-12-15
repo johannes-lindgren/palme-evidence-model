@@ -275,7 +275,6 @@ function chainCard<L>(b: ChainResult<L>, ctx: ViewContext<L>, key: string, reuse
     folds: joins,
     startOpen: !startsFolded(ctx.folds, b.chain.id, reused),
     formula: offered && joins ? <ChainFormula r={b} ctx={ctx} symbol={symbol} /> : undefined,
-    startFormula: offered && joins && b.chain.display === 'formula',
     ...labels(ctx),
   }
 }

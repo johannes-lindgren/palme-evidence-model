@@ -28,7 +28,6 @@ export interface ViewNode {
   startOpen: boolean
   /** It as one formula; with folds. */
   formula?: ReactNode
-  startFormula?: boolean
   /** Marks where a named calculation is defined, so others can link to it. */
   def?: string
   /** The words on its switch. */
@@ -89,10 +88,7 @@ const FoldsContext = createContext<GraphFolds | undefined>(undefined)
 
 /** Whether a node's inputs are drawn: it has some, and they are shown (whether its formula shows or not). */
 const showsInputs = (n: ViewNode, folds: GraphFolds) =>
-  n.inputs.length > 0 && (!n.folds || folds.isOpen(n.key, opensFirst(n)))
-
-/** Inputs shown at first: as the node says, except one that starts with its formula, which stands in for them. */
-const opensFirst = (n: ViewNode) => !!n.startOpen && !(n.formula && n.startFormula)
+  n.inputs.length > 0 && (!n.folds || folds.isOpen(n.key, n.startOpen))
 
 /** How many branch widths a node takes in a fork: a card one, a node drawn with its inputs the sum of theirs. */
 export function nodeWidth(n: ViewNode, folds: GraphFolds): number {
@@ -121,12 +117,12 @@ export function NodeView({ n }: { n: ViewNode }) {
       {...(n.inputs.length > 0 &&
         n.folds && {
           inputsAbove: true,
-          open: folds.isOpen(n.key, opensFirst(n)),
+          open: folds.isOpen(n.key, n.startOpen),
           onToggle: (x: boolean) => folds.toggle(n.key, x),
           toggleLabel: n.toggleLabel,
           ...(n.formula && {
             formula: n.formula,
-            asFormula: folds.isFormula(n.key, n.startFormula),
+            asFormula: folds.isFormula(n.key),
             onFormula: (x: boolean) => folds.setFormula(n.key, x),
             displayLabel: n.displayLabel,
           }),

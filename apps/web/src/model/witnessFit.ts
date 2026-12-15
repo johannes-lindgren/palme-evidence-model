@@ -51,7 +51,6 @@ export function witnessUnsure(o: {
       `Fler vittnen jämnar ut sina egna fel, men inte det de delar: ${o.shared.sv}. ${n} vittnen är alltså inte ${n} separata kontroller.`,
     ),
     // One witness's error as an SD, squared, minus the part of it that averages out: a formula reads faster than the boxes.
-    display: 'formula',
     symbol: '\\sigma',
     symbols: { [o.meanError]: o.symbols.meanError, [o.disagreement]: o.symbols.disagreement, [o.errorSdId]: o.symbols.errorSd },
     steps: [

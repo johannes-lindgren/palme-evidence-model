@@ -131,6 +131,8 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
       const kinds = own.filter((x) => has(x, 'aria-pressed')).map((x) => val(x, 'data-button'))
       const want = [...(val(e, 'data-fold') === '1' ? ['inputs'] : []), ...(val(e, 'data-switch') === '1' ? ['formula'] : [])]
       if (kinds.join() !== want.join()) found.push(`${name}: box whose buttons are not one for its inputs and one for its formula: "${nameOf(e)}"`)
+      // Every formula is off at first: a reader switches it on.
+      if (own.some((x) => val(x, 'data-button') === 'formula' && val(x, 'aria-pressed') === 'true')) found.push(`${name}: formula shown at first: "${nameOf(e)}"`)
       if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron: "${nameOf(e)}"`)
     }    // 4. Descriptions are words: no equations.
     if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)

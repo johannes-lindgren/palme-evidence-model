@@ -129,7 +129,6 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
       'The same curve, averaged over Stockholm’s men by age: what “someone else” scores.',
       'Samma kurva, i snitt över Stockholms män efter ålder: vad ”någon annan” får.',
     ),
-    display: 'formula',
     symbol: '\\bar{f}',
     steps: [
       {

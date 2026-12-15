@@ -81,7 +81,6 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
     id: 'height_men_spread',
     title: tx('Witnesses’ uncertainty and men’s heights together (SD)', 'Vittnenas osäkerhet och mäns längder tillsammans (SD)'),
     description: tx('The two spreads together: they add up as variances.', 'De två spridningarna tillsammans: de adderas som varianser.'),
-    display: 'formula',
     symbol: '\\tau',
     symbols: { height_sd_cm: 's' },
     steps: [
@@ -116,7 +115,6 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
       'The same curve, averaged over men’s heights, which follow a bell curve around the mean height. Two bell curves make this average exact, with no table of men needed: what someone else scores.',
       'Samma kurva, i snitt över mäns längder, som följer en klockkurva kring medellängden. Två klockkurvor gör snittet exakt, utan någon tabell över män: vad någon annan får.',
     ),
-    display: 'formula',
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },
     steps: [

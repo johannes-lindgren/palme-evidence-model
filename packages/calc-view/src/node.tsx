@@ -87,7 +87,6 @@ function CardNode({
   arrowsBeside,
   toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
-  startFormula,
   asFormula: asFormulaProp,
   onFormula,
   inputsAbove,
@@ -130,8 +129,6 @@ function CardNode({
    * chevron; both stay mounted, so switching back finds the boxes as they were left.
    */
   formula?: ReactNode
-  /** Show the formula first. */
-  startFormula?: boolean
   /** Boxes or formula, when the caller keeps it (e.g. a fork above the card that goes away for the formula); with onFormula. */
   asFormula?: boolean
   onFormula?: (formula: boolean) => void
@@ -159,7 +156,7 @@ function CardNode({
   const expandAll = useContext(ExpandAllContext)
   const [ownOpen, setOwnOpen] = useState(expandAll || !startCollapsed)
   const open = expandAll || (openProp ?? ownOpen)
-  const [ownFormula, setOwnFormula] = useState(!!startFormula)
+  const [ownFormula, setOwnFormula] = useState(false)
   const asFormula = asFormulaProp ?? ownFormula
   const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula

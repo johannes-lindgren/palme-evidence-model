@@ -184,7 +184,6 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           startOpen: false,
           folds: joins,
           formula: joins && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : undefined,
-          startFormula: false,
           ...labels,
         },
       )
@@ -215,7 +214,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       return named(
         chainNode(parts[part.id], ctx, `${r.node.id}.c`),
         { title: r.node.title, stacked: true, leading: gctx.controls?.(r), sx: { flex: 1 } },
-        { key: r.node.id, folds: true, startOpen: false, startFormula: true, formula: <ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />, ...labels },
+        { key: r.node.id, folds: true, startOpen: false, formula: <ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />, ...labels },
       )
     }
     return { start, likelihood, formulaCard }
