@@ -56,18 +56,22 @@ export default function ModelOverview() {
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     formulaWhere: ui.formulaWhere,
     format: (r) => {
+      if (!r.ok) return ui.errors[r.error.kind]
       const unit = r.node.unit
       if (unit === 'factor') return f.likelier(r.value)
+      // Every case's probability: a list, which adds up to 100%.
+      if (unit === 'probabilities') return ui.casesInAll(r.entries?.length ?? 0)
       // Counts and weights as decimals (0.999), so a weight just under 1 does not read as 1.
       if (unit === 'count' || unit === 'weight') return f.count(r.value)
       return f.chance(r.value)
     },
+    passedOn: (e) => ui.passedOn[e.kind],
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
   }
-  // The model: the demo graph, its last card the probability of each case.
-  const model = graphNode(graph, gctx)
+  // The model: the demo graph up to Bayes' rule, every case's probability; the output card lists them all.
+  const model = graphNode(graph.inputs[0], gctx)
 
   return (
     <Box>
@@ -99,7 +103,7 @@ export default function ModelOverview() {
           />
           <Connector />
           <NodeTree root={model} folds={folds} />
-          <Connector label={model.out} between />
+          <Connector label={model.out} between error={model.error} />
           <NodeTree
             root={{
               key: 'output',

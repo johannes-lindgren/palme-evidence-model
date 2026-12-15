@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Chain, type ChainResult, type Operand, type Step, type Var } from './index'
+import { evaluateChain, evaluateTrees, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type CalcTree, type Chain, type ChainResult, type Operand, type Step, type Var, must, ok } from './index'
 
 const values = { a: 2, b: 3, c: 4, d: 5, p: 0.25 }
 const latex = (c: Chain<string>, refs?: Parameters<typeof evaluateChain>[2]) => {
@@ -92,8 +92,8 @@ describe('formulaOf and toLatex', () => {
     const r = evaluateChain(c, values)
     const e = formulaOf(r)
     // The variable keeps the input (0.25), not the 1 − it the step used.
-    expect(toLatex(e, { variable: (v) => String(v.value) })).toBe('\\frac{2 \\cdot \\left(1 - 0.25\\right)}{4}')
-    expect(r.value).toBe((2 * (1 - 0.25)) / 4)
+    expect(toLatex(e, { variable: (v) => String(must(v.value!)) })).toBe('\\frac{2 \\cdot \\left(1 - 0.25\\right)}{4}')
+    expect(must(r)).toBe((2 * (1 - 0.25)) / 4)
   })
 })
 
@@ -123,7 +123,7 @@ describe('variables and symbols', () => {
     const r = evaluateTrees([shared, user], values)
     const vars = variablesOf(formulaOf(r.u))
     expect(vars.map(varKey)).toEqual(['input:a', 'input:c', 'ref:h'])
-    expect(vars[2]).toMatchObject({ value: 2 / 3, symbol: 'H' })
+    expect(vars[2]).toMatchObject({ value: ok(2 / 3), symbol: 'H' })
   })
 
   it('takes the chain’s symbol, then the other tree’s, then numbers the rest', () => {
@@ -136,7 +136,7 @@ describe('variables and symbols', () => {
 })
 
 const start = (value: Operand): Step<string> => ({ op: 'start', title: '', value, unit: '' })
-const ref = (value: number, symbol?: string) => () => ({ value, unit: 'x', title: 'Other', symbol })
+const ref = (value: number, symbol?: string) => () => ({ ...ok(value), unit: 'x', title: 'Other', symbol })
 
 describe('formula edge cases', () => {
   it('writes 1 − another tree’s result, keeping the variable’s own value', () => {
@@ -144,8 +144,8 @@ describe('formula edge cases', () => {
     expect(latex(c, ref(0.25))).toBe('a \\cdot \\left(1 - q\\right)')
     const e = formulaOf(evaluateChain(c, values, ref(0.25, 'Q')))
     expect(variablesOf(e)).toEqual([
-      { kind: 'var', source: 'input', id: 'a', value: 2 },
-      { kind: 'var', source: 'ref', id: 'q', value: 0.25, symbol: 'Q', title: 'Other', unit: 'x' },
+      { kind: 'var', source: 'input', id: 'a', value: ok(2) },
+      { kind: 'var', source: 'ref', id: 'q', value: ok(0.25), symbol: 'Q', title: 'Other', unit: 'x' },
     ])
   })
 
@@ -160,7 +160,7 @@ describe('formula edge cases', () => {
   it('writes a sum of one branch as that branch, but keeps the minus of a lone negated branch', () => {
     const one = (negate?: boolean): Chain<string> => ({ steps: [{ op: 'sum', title: '', branches: [{ negate, steps: [start({ input: 'a' })] }] }] })
     expect(latex(one())).toBe('a')
-    expect(formulaOf(evaluateChain(one(true), values))).toEqual({ kind: 'sum', terms: [{ x: { kind: 'var', source: 'input', id: 'a', value: 2 }, minus: true }] })
+    expect(formulaOf(evaluateChain(one(true), values))).toEqual({ kind: 'sum', terms: [{ x: { kind: 'var', source: 'input', id: 'a', value: ok(2) }, minus: true }] })
   })
 
   it('writes a product of ones as 1, and 1 over a value without a 1 on top', () => {
@@ -204,14 +204,14 @@ describe('formula edge cases', () => {
 
   it('uses the given number format', () => {
     const e = formulaOf(evaluateChain({ steps: [start(0.123456), { op: 'times', title: '', by: { input: 'a' } }] }, values))
-    expect(toLatex(e, { variable: (v) => v.id })).toBe('0.123 \\cdot a')
+    expect(toLatex(e, { variable: (v) => v.id })).toBe('0.1235 \\cdot a')
     expect(toLatex(e, { variable: (v) => v.id, number: (x) => x.toFixed(1) })).toBe('0.1 \\cdot a')
   })
 
   it('keeps distinct keys for an input and a ref of the same name', () => {
     const vars: Var[] = [
-      { kind: 'var', source: 'input', id: 'x', value: 1 },
-      { kind: 'var', source: 'ref', id: 'x', value: 2 },
+      { kind: 'var', source: 'input', id: 'x', value: ok(1) },
+      { kind: 'var', source: 'ref', id: 'x', value: ok(2) },
     ]
     expect(vars.map(varKey)).toEqual(['input:x', 'ref:x'])
     expect([...symbolsFor(vars).values()]).toEqual(['x_{1}', 'x_{2}'])
@@ -220,7 +220,7 @@ describe('formula edge cases', () => {
 
 describe('formulas of hand-made results', () => {
   // Results a renderer may build without evaluateChain: no ref details, no branches, an entry with no average around it.
-  it('falls back to NaN for a ref with no value and for an entry outside an average', () => {
+  it('leaves out the value of a ref with none and for an entry outside an average', () => {
     const r = {
       chain: { steps: [] },
       value: NaN,
@@ -232,7 +232,7 @@ describe('formulas of hand-made results', () => {
     } as unknown as ChainResult<string>
     const e = formulaOf(r)
     expect(e).toMatchObject({ kind: 'frac', num: [{ kind: 'var', source: 'ref', id: 'gone' }, { kind: 'num' }] })
-    expect(variablesOf(e)[0].value).toBeNaN()
+    expect(variablesOf(e)[0].value).toBeUndefined()
   })
 
   it('writes a sum with no branches as an empty sum', () => {
@@ -258,9 +258,9 @@ describe('negative numbers and number format', () => {
     expect(tex(start(-2), { op: 'divide', title: '', by: { input: 'a' } })).toBe('\\frac{-2}{a}')
   })
 
-  it('writes numbers to three significant figures by default', () => {
-    expect(tex(start(1234567))).toBe('1230000')
-    expect(tex(start(0.0000123456))).toBe('0.0000123')
+  it('writes numbers to the app’s four significant figures by default', () => {
+    expect(tex(start(1234567))).toBe('1235000')
+    expect(tex(start(0.0000123456))).toBe('0.00001235')
     expect(tex(start(2.5))).toBe('2.5')
   })
 

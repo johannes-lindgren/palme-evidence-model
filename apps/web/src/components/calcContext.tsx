@@ -1,12 +1,13 @@
-import { totalOf } from '@repo/calc'
+import { switchable, totalOf } from '@repo/calc'
 import { fillText } from '@repo/format'
 import { sharedResults } from './sharedCalcs'
+import { rangesOf } from '../model/bayes'
 import { createContext, useContext } from 'react'
 import type { Folds, ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
 import { ParamSummary, ValueEdit } from './ParamField'
-import { EvidenceControls } from './evidenceSwitch'
+import { BoxControls, EvidenceControls } from './evidenceSwitch'
 import VectorInfo from './VectorInfo'
 
 /**
@@ -14,6 +15,17 @@ import VectorInfo from './VectorInfo'
  * calculations have a page of their own). Unset: scroll to it on this page.
  */
 export const RefJumpContext = createContext<((id: string) => void) | undefined>(undefined)
+
+/** The calculations of a model that can be switched off: used only where an operator has an identity (see switchable). */
+const switchables = new WeakMap<Model, Set<string>>()
+export function switchableOf(model: Model): Set<string> {
+  let s = switchables.get(model)
+  if (!s) {
+    s = switchable(model.trees)
+    switchables.set(model, s)
+  }
+  return s
+}
 
 /** The view's exceptions to which boxes start folded (a suspect's tree sets them from the model); none elsewhere. */
 export const FoldsContext = createContext<Folds>({})
@@ -44,21 +56,24 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     const own = model.inputs.find((i) => i.id === id)
     if (own) return own
     const share = model.inputs.find((i) => i.total !== undefined && totalOf(i.id) === id)
-    return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source }
+    return share && { id, label: ui.totalOfShare(t(share.label)), value: share.total!, status: share.status, source: share.source, range: rangesOf(model)[id] }
   }
   // A value named in a text as {{id}} (an input) or {{tree_id}} (a shared calculation's result) is filled in from the
   // current values, so the text follows an edit.
   const nodes = sharedResults(model, values)
-  const fill = (s: string) => fillText(s, (id) => values[id] ?? nodes[id]?.value, f)
+  const fill = (s: string) => fillText(s, (id) => values[id] ?? (nodes[id] && (nodes[id].ok ? nodes[id].value : NaN)), f)
   return {
     label: (l) => fill(t(l)),
     folds,
     format,
+    error: (e) => ui.errors[e.kind],
+    passedOn: (e) => ui.passedOn[e.kind],
     // A list of numbers given as data (what each witness said, men by age), with its sources.
     vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
-    editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} />,
+    editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} range={rangesOf(model)[id]} />,
     evidenceControls: (ids) => <EvidenceControls ids={ids} />,
+    boxControls: (id, params, title) => <BoxControls switchId={switchableOf(model).has(id) ? id : undefined} params={params} title={title} />,
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

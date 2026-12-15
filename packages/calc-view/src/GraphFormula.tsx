@@ -1,5 +1,5 @@
 import { Typography } from '@mui/material'
-import { graphExpr, toLatex, type GraphResult } from '@repo/calc'
+import { graphExpr, graphSymbols, toLatex, type GraphResult } from '@repo/calc'
 import type { GraphViewContext } from './GraphView'
 import { FormulaBody, Tex } from './Formula'
 
@@ -9,17 +9,16 @@ import { FormulaBody, Tex } from './Formula'
  */
 export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewContext<L> }) {
   const expr = graphExpr(r)
-  const symbolOf = (n: number) => r.inputs[n].node.symbol ?? String.fromCharCode(97 + n)
   return (
     <FormulaBody
       latex={toLatex(expr, { variable: (v) => v.symbol! })}
       where={ctx.formulaWhere}
-      rows={r.inputs.map((x, n) => ({
+      rows={graphSymbols(r).map(({ symbol, input: x, into }) => ({
         key: x.node.id,
-        symbol: <Tex latex={symbolOf(n)} />,
+        symbol: <Tex latex={symbol} />,
         meaning: (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{ctx.format(x, r)}</b>
+            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{!x.ok && ctx.passedOn ? ctx.passedOn(x.error) : ctx.format(x, into)}</b>
           </Typography>
         ),
       }))}

@@ -1,15 +1,22 @@
 type Lang = 'sv' | 'en'
 
-function sig2(x: number): number {
-  if (x === 0 || !Number.isFinite(x)) return x
-  const p = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 1)
-  return Math.round(x / p) * p
+/** The app's one precision: every number a reader sees is written to this many significant figures. */
+export const SIGNIFICANT = 4
+
+/** A number rounded to the app's significant figures (484.3 → 484, 17,964 → 17,960). */
+export function significant(x: number): number {
+  return x === 0 || !Number.isFinite(x) ? x : Number(x.toPrecision(SIGNIFICANT))
+}
+
+/** A number as plain digits for a formula: significant figures, no grouping, a decimal point ("484", "0.002066"). */
+export function plainNumber(x: number): string {
+  return String(significant(x))
 }
 
 export interface Format {
   /** Probability as a percentage, with more digits for small values. */
   pct: (p: number) => string
-  /** Compact number, three digits; below 0.01 or from 10,000 in scientific notation ("3.14 × 10⁻³"). */
+  /** Compact number, to the app's significant figures; below 0.01 or from 10,000 in scientific notation ("3.14 × 10⁻³"). */
   num: (x: number) => string
   /** Probability as a fraction for small values ("1/3,600") and a decimal otherwise ("0.25", "1"). */
   frac: (p: number) => string
@@ -41,8 +48,13 @@ export function makeFormat(lang: Lang): Format {
   const dec = (s: string) => (lang === 'sv' ? s.replace('.', ',') : s)
   const group = (x: number) => Math.round(x).toLocaleString(lang === 'sv' ? 'sv-SE' : 'en')
   const percent = (s: string) => (lang === 'sv' ? `${s} %` : `${s}%`)
-  /** A factor's size: two decimals near 1, one below 10 (9.95 and up rounds to "10", not "10.0"), then two significant figures. */
-  const part = (y: number) => (y < 9.95 ? dec(y.toFixed(y < 1.1 ? 2 : 1)) : group(sig2(y)))
+  /** A number to the app's significant figures, trailing zeros dropped, large ones grouped ("4.412", "484", "17,960"). */
+  const sig = (y: number) => {
+    const r = significant(y)
+    return Math.abs(r) >= 1000 ? group(r) : dec(String(r))
+  }
+  /** A factor's size. */
+  const part = sig
 
   const pct = (p: number) => {
     if (p === 0) return percent('0')
@@ -53,12 +65,12 @@ export function makeFormat(lang: Lang): Format {
     if (!Number.isFinite(x)) return '–'
     if (x === 0) return '0'
     // Checked after rounding, so 9,999.9 is "1 × 10⁴", not "10000".
-    const r = Number(x.toPrecision(3))
+    const r = significant(x)
     if (Math.abs(r) >= 0.01 && Math.abs(r) < 10000) return dec(String(r))
     const a = Math.abs(x)
     // Scientific notation as people write it: "3.14 × 10⁻³", not "3.14e-3".
     let e = Math.floor(Math.log10(a))
-    let m = Number((x / Math.pow(10, e)).toFixed(2))
+    let m = Number((x / Math.pow(10, e)).toFixed(SIGNIFICANT - 1))
     if (Math.abs(m) >= 10) [m, e] = [m / 10, e + 1]
     const sup = String(e).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)])
     return `${dec(String(m))} × 10${sup}`
@@ -66,8 +78,8 @@ export function makeFormat(lang: Lang): Format {
   const frac = (p: number) => {
     if (!Number.isFinite(p)) return '–'
     if (p === 0) return '0'
-    if (p >= 0.1) return dec(String(Number(p.toFixed(2))))
-    return `1/${group(sig2(1 / p))}`
+    if (p >= 0.1) return dec(String(significant(p)))
+    return `1/${sig(1 / p)}`
   }
   const factor = (x: number) => {
     if (!Number.isFinite(x) || x <= 0) return '–'
@@ -83,14 +95,13 @@ export function makeFormat(lang: Lang): Format {
   const value = (x: number) => (Number.isFinite(x) ? dec(String(x)) : '')
   const times = (x: number) => {
     if (!Number.isFinite(x)) return '–'
-    // Below 9.95, so 9.99 is "10", not "10.0".
-    return x < 9.95 ? dec(x.toFixed(1)) : group(sig2(x))
+    return sig(x)
   }
   const chance = (p: number) => {
     if (!Number.isFinite(p)) return '–'
     if (p <= 0) return percent('0')
-    // Under 1,000 to the whole number (1 in 484, as a sum written next to it gives), from there two figures (1 in 18,000).
-    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + group(1 / p < 999.5 ? Math.round(1 / p) : sig2(1 / p))
+    // 1 in N, N to the app's significant figures (1 in 484, 1 in 17,960).
+    if (p < 0.01) return (lang === 'sv' ? '1 på ' : '1 in ') + sig(1 / p)
     if (p >= 1) return percent('100')
     if (p > 0.9999) return percent(`> ${dec('99.99')}`)
     // From 99.5%, so it is never rounded up to a certain-looking 100%.
@@ -100,8 +111,8 @@ export function makeFormat(lang: Lang): Format {
   const count = (x: number) => {
     if (!Number.isFinite(x)) return '–'
     if (Math.abs(x - Math.round(x)) < 1e-6) return group(x)
-    // Four significant figures, trailing zeros dropped, but at least one decimal (1.0, not 1, for 1.00001).
-    const r = Number(x.toPrecision(4))
+    // Significant figures, trailing zeros dropped, but at least one decimal (1.0, not 1, for 1.00001).
+    const r = significant(x)
     if (Math.abs(r) >= 1000) return group(r)
     const s = String(r)
     return dec(s.includes('.') ? s : `${s}.0`)

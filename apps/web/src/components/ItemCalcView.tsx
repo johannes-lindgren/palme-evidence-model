@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+import { refsFrom, refsIn } from '@repo/calc'
 import { CalcTreeView, chainNode, Legend, NestRoot, NodeTree } from '@repo/calc-view'
 import { useI18n } from '../i18n'
-import { calcsOf } from '../model/terms'
+import { likelihoodId } from '../model/ast'
+import { chainOf, treesOf } from '../model/bayes'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
 import { sharedResults } from './sharedCalcs'
@@ -23,16 +24,12 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
   let body: ReactNode = null
   if (own) {
     // Its own calculation: the chain, with the parts it starts from (and the shared calculations it uses) above it.
-    const parts = evaluateTrees(own.parts, values)
-    body = <NodeTree root={chainNode(evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts })), ctx, `${item.id}:${hypId}`)} />
+    const parts = treesOf(model, own.parts, values)
+    body = <NodeTree root={chainNode(chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts })), ctx, `${item.id}:${hypId}`)} />
   } else {
-    let ids: string[] = []
-    try {
-      const term = item.breakdown?.(values)[h.id]
-      ids = term ? [...calcsOf(term)] : []
-    } catch {
-      ids = []
-    }
+    // The shared calculations its likelihood uses.
+    const tree = item.counted ? model.trees.find((x) => x.id === likelihoodId(item.id, h.id)) : undefined
+    const ids = tree ? [...refsIn(tree)].filter((id) => facts[id]) : []
     if (ids.length === 0) return null
     body = (
       <Stack spacing={2}>
@@ -43,7 +40,8 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
           ))}
       </Stack>
     )
-  }  return (
+  }
+  return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.howWorkedOut}

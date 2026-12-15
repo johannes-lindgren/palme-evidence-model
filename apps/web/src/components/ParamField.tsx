@@ -1,36 +1,38 @@
 import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
-import { totalOf } from '@repo/calc'
+import { inRange, totalOf, type Range } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
 import { parseNumber } from '@repo/format'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
+import { TOTAL_RANGE } from '../data/ranges'
 import { SetValueContext } from './setValue'
 
 /**
- * Number field bound to a shared value. It keeps what you type ("0,", "")
- * while it still means the same number, and otherwise shows the shared value,
- * so the same parameter shown elsewhere stays in sync. Accepts a decimal comma.
+ * Number field bound to a shared value. While you type it shows what you typed ("0,", ""); otherwise the shared
+ * value, so the same parameter shown elsewhere stays in sync. Accepts a decimal comma. A value outside its range is
+ * kept, and marked with what it can be.
  */
-export function NumberField({ label, value, onChange, width = 110 }: { label: string; value: number; onChange: (x: number) => void; width?: number }) {
+export function NumberField({ label, value, onChange, width = 110, range }: { label: string; value: number; onChange: (x: number) => void; width?: number; range?: Range }) {
   const { f, ui } = useI18n()
-  const [text, setText] = useState(f.value(value))
-  const typed = parseNumber(text)
-  const same = typed === value || (typed === null && !Number.isFinite(value))
-  // Mid-edit or no value: show what was typed. Otherwise follow the shared value.
-  const shown = same ? text : f.value(value)
+  // What is being typed; null when it is not being edited.
+  const [text, setText] = useState<string | null>(null)
+  const outside = Number.isFinite(value) && !inRange(value, range)
+  const end = (x: number | undefined) => (x === undefined ? undefined : f.typed(x))
   return (
     <TextField
       size="small"
-      value={shown}
+      value={text ?? f.value(value)}
       placeholder={ui.noValue}
-      error={typed === null && text.trim() !== ''}
+      error={outside || (text !== null && parseNumber(text) === null && text.trim() !== '')}
+      helperText={outside && ui.mustBe(end(range?.min), end(range?.max))}
+      onBlur={() => setText(null)}
       onChange={(e) => {
         setText(e.target.value)
         const x = parseNumber(e.target.value)
         if (x !== null) onChange(x)
       }}
-      slotProps={{ htmlInput: { inputMode: 'decimal', style: { textAlign: 'right' }, 'aria-label': label } }}
+      slotProps={{ formHelperText: { sx: { mx: 0, whiteSpace: 'nowrap' } }, htmlInput: { inputMode: 'decimal', style: { textAlign: 'right' }, 'aria-label': label } }}
       sx={{ width, flexShrink: 0 }}
     />
   )
@@ -62,20 +64,20 @@ function YesNo({ label, value, onChange }: { label: string; value: number; onCha
  * A share counted as x of n, edited as two numbers in one row, with its mean and the range it plausibly lies
  * in (5% to 95% of Beta(x + 1, n − x + 1)).
  */
-function CountOf({ label, x, n, onX, onN }: { label: string; x: number; n: number; onX: (x: number) => void; onN: (x: number) => void }) {
+function CountOf({ label, x, n, range, onX, onN }: { label: string; x: number; n: number; range?: Range; onX: (x: number) => void; onN: (x: number) => void }) {
   const { f, ui, lang } = useI18n()
   const a = x + 1
   const b = n - x + 1
-  const ok = Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0
+  const ok = x >= 0 && n >= x
   const pct = (p: number) => f.round(p * 100, 1) + (lang === 'sv' ? ' %' : '%')
   return (
     <Stack spacing={0.25} sx={{ alignItems: 'flex-end' }}>
       <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-        <NumberField key={lang + 'x'} label={label} value={x} onChange={onX} width={90} />
+        <NumberField key={lang + 'x'} label={label} value={x} onChange={onX} width={90} range={{ ...range, max: Math.max(n, 0) }} />
         <Typography variant="body2" color="text.secondary">
           {ui.countOf}
         </Typography>
-        <NumberField key={lang + 'n'} label={`${label}: ${ui.countOf}`} value={n} onChange={onN} width={90} />
+        <NumberField key={lang + 'n'} label={`${label}: ${ui.countOf}`} value={n} onChange={onN} width={90} range={TOTAL_RANGE} />
       </Stack>
       {ok && (
         <Typography variant="caption" color="text.secondary">
@@ -91,9 +93,9 @@ export function ParamInput({ input, value, onChange, values, onSet }: { input: I
   const { t, lang } = useI18n()
   const label = t(input.label)
   if (input.unit === '0/1') return <YesNo label={label} value={value} onChange={onChange} />
-  if (input.total !== undefined && values && onSet) return <CountOf label={label} x={value} n={values[totalOf(input.id)]} onX={onChange} onN={(x) => onSet(totalOf(input.id), x)} />
+  if (input.total !== undefined && values && onSet) return <CountOf label={label} x={value} n={values[totalOf(input.id)]} range={input.range} onX={onChange} onN={(x) => onSet(totalOf(input.id), x)} />
   // Keyed by language so the typed text is rewritten with the new decimal mark.
-  return <NumberField key={lang} label={label} value={value} onChange={onChange} />
+  return <NumberField key={lang} label={label} value={value} onChange={onChange} range={input.range} />
 }
 
 /** Parameters as a compact grid for tree boxes: name above, then field, unit and how sure. */
@@ -129,14 +131,15 @@ export function ParamGrid({ inputs, values, onChange }: { inputs: Input[]; value
 /**
  * A number inside a line of small text, editable in place: it looks like the bold number around it
  * (same font, no box, a dotted underline), and shows the plain number while you type in it.
- * Clicks and keys stay in the field, so typing in a clickable box does not open it.
+ * Clicks and keys stay in the field, so typing in a clickable box does not open it. Red when the value is outside its range.
  */
-export function InlineNumber({ label, value, shown, onChange }: { label: string; value: number; /** The number as written when not editing (8,358,139). */ shown: string; onChange: (x: number) => void }) {
-  const { f } = useI18n()
+export function InlineNumber({ label, value, shown, onChange, range }: { label: string; value: number; range?: Range; /** The number as written when not editing (8,358,139). */ shown: string; onChange: (x: number) => void }) {
+  const { f, ui } = useI18n()
   const [text, setText] = useState<string | null>(null)
   const editing = text !== null
   const typed = editing ? parseNumber(text) : value
-  const bad = editing && typed === null && text.trim() !== ''
+  const outside = Number.isFinite(value) && !inRange(value, range)
+  const bad = outside || (editing && typed === null && text.trim() !== '')
   const current = editing ? text : shown
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
   return (
@@ -144,6 +147,8 @@ export function InlineNumber({ label, value, shown, onChange }: { label: string;
       component="input"
       inputMode="decimal"
       aria-label={label}
+      aria-invalid={bad || undefined}
+      title={outside ? ui.mustBe(range?.min === undefined ? undefined : f.typed(range.min), range?.max === undefined ? undefined : f.typed(range.max)) : undefined}
       value={current}
       onFocus={() => setText(Number.isFinite(value) ? f.value(value) : '')}
       onBlur={() => setText(null)}
@@ -200,13 +205,14 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
     if (setValue && i.total !== undefined)
       return (
         <>
-          <ValueEdit id={i.id} label={t(i.label)} values={values} /> {ui.countOf} <ValueEdit id={totalOf(i.id)} label={t(i.label)} values={values} />
+          <ValueEdit id={i.id} label={t(i.label)} values={values} range={{ ...i.range, max: Math.max(values[totalOf(i.id)], 0) }} /> {ui.countOf}{' '}
+          <ValueEdit id={totalOf(i.id)} label={t(i.label)} values={values} range={TOTAL_RANGE} />
         </>
       )
     if (!setValue || i.unit === '0/1' || i.total !== undefined) return <b>{i.unit && i.unit !== '0/1' ? `${written(i)} ${i.unit}` : written(i)}</b>
     return (
       <>
-        <InlineNumber key={lang} label={t(i.label)} value={values[i.id]} shown={Number.isFinite(values[i.id]) ? written(i) : ''} onChange={(x) => setValue(i.id, x)} />
+        <InlineNumber key={lang} label={t(i.label)} value={values[i.id]} shown={Number.isFinite(values[i.id]) ? written(i) : ''} onChange={(x) => setValue(i.id, x)} range={i.range} />
         {i.unit && <b> {i.unit}</b>}
       </>
     )
@@ -225,13 +231,13 @@ export function ParamSummary({ inputs, values, prefix }: { inputs: Input[]; valu
 }
 
 /** One input's value in a line of text: typed in place inside a SetValueContext provider, else bold text. */
-export function ValueEdit({ id, label, values }: { id: string; label: string; values: Values }) {
+export function ValueEdit({ id, label, values, range }: { id: string; label: string; values: Values; range?: Range }) {
   const { f, lang } = useI18n()
   const setValue = useContext(SetValueContext)
   const v = values[id]
   const shown = f.typed(v)
   if (!setValue) return <b>{shown}</b>
-  return <InlineNumber key={lang} label={label} value={v} shown={shown} onChange={(x) => setValue(id, x)} />
+  return <InlineNumber key={lang} label={label} value={v} shown={shown} onChange={(x) => setValue(id, x)} range={range} />
 }
 
 /** The parameter's information text. Read-only for now; editable once there is a backend. */
@@ -254,8 +260,9 @@ export function InfoField({ input }: { input: Input }) {
 export function ParamRow({ input, value, onChange, values, onSet }: { input: Input; value: number; onChange: (x: number) => void; values?: Values; onSet?: (id: string, x: number) => void }) {
   const { t } = useI18n()
   return (
-    // On a narrow screen the label has its own line, and the field, unit and status go on the next.
-    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+    // On a narrow screen the label has its own line, and the field, unit and status go on the next. All on the number's
+    // line, also with what it must be written under the field.
+    <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'baseline', flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
       <Tooltip title={t(input.source)}>
         <Typography variant="body2" sx={{ flex: { xs: '1 1 100%', sm: 1 }, minWidth: 0 }}>
           {t(input.label)}

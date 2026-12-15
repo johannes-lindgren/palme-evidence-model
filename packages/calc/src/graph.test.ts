@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, evaluateGraph, findNode, graphNodes, type GraphNode } from './index'
+import { applyOp, canSwitch, evaluateGraph, findNode, graphNodes, opLatex, type GraphNode, err, must, ok } from './index'
 
 const leaf = (id: string, value: number): GraphNode<string> => ({ id, value })
 
@@ -13,24 +13,25 @@ describe('evaluateGraph', () => {
         { id: 'r', op: 'ratio', inputs: [leaf('c', 8), leaf('d', 4)] },
       ],
     })
-    expect(r.value).toBe(6)
-    expect(findNode(r, 's')?.value).toBe(3)
-    expect(findNode(r, 'r')?.value).toBe(2)
+    expect(must(r)).toBe(6)
+    expect(must(findNode(r, 's')!)).toBe(3)
+    expect(must(findNode(r, 'r')!)).toBe(2)
     expect(graphNodes(r).map((x) => x.node.id)).toEqual(['root', 's', 'a', 'b', 'r', 'c', 'd'])
   })
 
   it('takes a share: the first weight over all of them, with p × F its own product', () => {
     // p = 1/16,000, F = 62,000, W = 0.0031: 3.875 / 3.8781
     const r = evaluateGraph<string>({ id: 'n', op: 'share', inputs: [{ id: 'w', op: 'product', inputs: [leaf('p', 1 / 16000), leaf('F', 62000)] }, leaf('W', 0.0031)] })
-    expect(r.value).toBeCloseTo(3.875 / (3.875 + 0.0031), 12)
+    expect(must(r)).toBeCloseTo(3.875 / (3.875 + 0.0031), 12)
     // Every case's share over the same total adds up to 1.
     const w = [0.2, 0.5, 0.3]
-    const shares = w.map((x, n) => applyOp('share', [x, w.reduce((a, y, m) => (m === n ? a : a + y), 0)]))
+    const shares = w.map((x, n) => must(applyOp('share', [x, w.reduce((a, y, m) => (m === n ? a : a + y), 0)])))
     expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(1, 12)
   })
 
-  it('gives 0 for a case with no weight, even when everyone else has none', () => {
-    expect(applyOp('share', [0, 0])).toBe(0)
+  it('gives 0 for a case with no weight, and an error when no one has any', () => {
+    expect(applyOp('share', [0, 2])).toEqual(ok(0))
+    expect(applyOp('share', [0, 0])).toEqual(err({ kind: 'divideByZero' }))
   })
 
   it('refuses a graph that hides or misnames an input', () => {
@@ -44,26 +45,26 @@ describe('evaluateGraph', () => {
 
 describe('applyOp', () => {
   it('adds, multiplies and divides plain numbers', () => {
-    expect(applyOp('sum', [1, 2, 3.5])).toBe(6.5)
-    expect(applyOp('product', [2, 3, 4])).toBe(24)
-    expect(applyOp('ratio', [9, 3])).toBe(3)
+    expect(applyOp('sum', [1, 2, 3.5])).toEqual(ok(6.5))
+    expect(applyOp('product', [2, 3, 4])).toEqual(ok(24))
+    expect(applyOp('ratio', [9, 3])).toEqual(ok(3))
   })
 
   it('takes the first input’s share of them all, and nothing else', () => {
     // 6 of 6 + 2: 6 / 8.
-    expect(applyOp('share', [6, 2])).toBe(0.75)
+    expect(applyOp('share', [6, 2])).toEqual(ok(0.75))
     // Three inputs: the first over all three.
-    expect(applyOp('share', [2, 3, 5])).toBe(0.2)
+    expect(applyOp('share', [2, 3, 5])).toEqual(ok(0.2))
     // Nobody else: the case takes the whole share.
-    expect(applyOp('share', [4, 0])).toBe(1)
+    expect(applyOp('share', [4, 0])).toEqual(ok(1))
   })
 })
 
 describe('switched-off nodes', () => {
   it('turns a switched-off leaf into 1 inside a product', () => {
     const r = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] })
-    expect(r.value).toBe(3)
-    expect(findNode(r, 'b')?.value).toBe(1)
+    expect(must(r)).toBe(3)
+    expect(must(findNode(r, 'b')!)).toBe(1)
   })
 
   it('still works out the inputs of a switched-off operation, so they can be shown', () => {
@@ -72,23 +73,28 @@ describe('switched-off nodes', () => {
       op: 'product',
       inputs: [leaf('a', 3), { id: 'f', op: 'ratio', off: true, inputs: [leaf('x', 10), leaf('y', 2)] }],
     })
-    expect(r.value).toBe(3)
-    expect(findNode(r, 'f')?.value).toBe(1)
-    expect(findNode(r, 'f')?.inputs.map((x) => x.value)).toEqual([10, 2])
+    expect(must(r)).toBe(3)
+    expect(must(findNode(r, 'f')!)).toBe(1)
+    expect(findNode(r, 'f')?.inputs.map((x) => must(x))).toEqual([10, 2])
   })
 
-  it('is 1 at the root too', () => {
-    expect(evaluateGraph<string>({ id: 'a', value: 7, off: true }).value).toBe(1)
-    expect(evaluateGraph<string>({ id: 's', op: 'sum', off: true, inputs: [leaf('a', 7)] }).value).toBe(1)
+  it('turns a switched-off input of a sum into 0, and the divisor of a ratio into 1', () => {
+    expect(must(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] }))).toBe(3)
+    expect(must(findNode(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 3), { id: 'b', value: 50, off: true }] }), 'b')!)).toBe(0)
+    expect(must(evaluateGraph<string>({ id: 'r', op: 'ratio', inputs: [leaf('a', 6), { id: 'b', value: 50, off: true }] }))).toBe(6)
   })
 
-  it('refuses a switched-off node anywhere but in a product, where 1 would not be neutral', () => {
-    for (const op of ['sum', 'share'] as const)
-      expect(() => evaluateGraph<string>({ id: 'x', op, inputs: [leaf('a', 1), { id: 'b', value: 2, off: true }] })).toThrow(/"b" is switched off, but goes into/)
-    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [{ id: 'b', value: 2, off: true }, leaf('a', 1)] })).toThrow(/goes into ratio/)
+  it('refuses a switched-off node where its operator has no identity: a share, the top of a ratio, the root', () => {
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'share', inputs: [leaf('a', 1), { id: 'b', value: 2, off: true }] })).toThrow(/"b" is switched off/)
+    expect(() => evaluateGraph<string>({ id: 'x', op: 'ratio', inputs: [{ id: 'b', value: 2, off: true }, leaf('a', 1)] })).toThrow(/"b" is switched off/)
+    expect(() => evaluateGraph<string>({ id: 'a', value: 7, off: true })).toThrow(/"a" is switched off/)
+  })
+
+  it('offers a switch exactly where the operator has an identity', () => {
+    expect([canSwitch('product', 0), canSwitch('sum', 3), canSwitch('ratio', 1)]).toEqual([true, true, true])
+    expect([canSwitch('ratio', 0), canSwitch('share', 0), canSwitch('share', 1), canSwitch(undefined, 0)]).toEqual([false, false, false, false])
   })
 })
-
 describe('graph checks', () => {
   it('refuses an operation with no inputs listed at all', () => {
     expect(() => evaluateGraph<string>({ id: 'x', op: 'product' })).toThrow(/product cannot take 0/)
@@ -135,15 +141,15 @@ describe('graph behaviour', () => {
   })
 
   it('normalised cases and everyone else add up to 1', () => {
-    const shares = cases.map((c) => evaluateGraph(node(c)).value)
+    const shares = cases.map((c) => must(evaluateGraph(node(c))))
     const total = cases.reduce((s, c) => s + weight(c), rest)
     expect(shares.reduce((a, x) => a + x, 0) + rest / total).toBeCloseTo(1, 12)
     shares.forEach((x, n) => expect(x).toBeCloseTo(weight(cases[n]) / total, 12))
   })
 
   it('switching a factor off is the same as leaving it out', () => {
-    const on = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2)] }).value
-    const off = evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2), { id: 'c', value: 1e6, off: true }] }).value
+    const on = must(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2)] }))
+    const off = must(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 3), leaf('b', 0.2), { id: 'c', value: 1e6, off: true }] }))
     expect(off).toBe(on)
   })
 
@@ -153,25 +159,25 @@ describe('graph behaviour', () => {
       op: 'share',
       inputs: [{ id: 'w', op: 'product', inputs: [leaf('p', 0.5), { id: 'e', op: 'product', inputs: [leaf('a', 4), { id: 'b', value: 100, off: true }] }] }, leaf('W', 2)],
     })
-    expect(r.value).toBe(0.5)
+    expect(must(r)).toBe(0.5)
   })
 
   it('lists nodes depth first, the root first, and finds the first node with an id', () => {
     const r = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [{ id: 's', op: 'product', inputs: [leaf('a', 2), leaf('b', 3)] }, leaf('c', 4)] })
     expect(graphNodes(r).map((x) => x.node.id)).toEqual(['r', 's', 'a', 'b', 'c'])
-    expect(r.value).toBe(10)
+    expect(must(r)).toBe(10)
     expect(findNode(r, 'r')).toBe(r)
     const twice = evaluateGraph<string>({ id: 'r', op: 'sum', inputs: [leaf('a', 1), leaf('a', 2)] })
-    expect(findNode(twice, 'a')?.value).toBe(1)
+    expect(must(findNode(twice, 'a')!)).toBe(1)
   })
 
   it('takes a single input to a sum or product as itself', () => {
-    expect(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 7)] }).value).toBe(7)
-    expect(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 7)] }).value).toBe(7)
+    expect(must(evaluateGraph<string>({ id: 's', op: 'sum', inputs: [leaf('a', 7)] }))).toBe(7)
+    expect(must(evaluateGraph<string>({ id: 'p', op: 'product', inputs: [leaf('a', 7)] }))).toBe(7)
   })
 
   it('lets a factor of 0 rule a case out', () => {
-    expect(evaluateGraph<string>({ id: 'n', op: 'share', inputs: [{ id: 'w', op: 'product', inputs: [leaf('p', 0.1), leaf('alibi', 0)] }, leaf('W', 1)] }).value).toBe(0)
+    expect(must(evaluateGraph<string>({ id: 'n', op: 'share', inputs: [{ id: 'w', op: 'product', inputs: [leaf('p', 0.1), leaf('alibi', 0)] }, leaf('W', 1)] }))).toBe(0)
   })
 
   it('does not change the nodes it is given', () => {
@@ -207,7 +213,7 @@ describe('random graphs', () => {
     for (let n = 0; n < 200; n++) {
       const g = build(4)
       const res = evaluateGraph(g)
-      expect(res.value, g.id).toBeCloseTo(direct(g), 9)
+      expect(must(res), g.id).toBeCloseTo(direct(g), 9)
       expect(graphNodes(res)).toHaveLength(count(g))
       for (const x of graphNodes(res)) expect(findNode(res, x.node.id)).toBe(x)
     }
@@ -216,12 +222,54 @@ describe('random graphs', () => {
   it('a share always lands between 0 and 1 for positive weights, and rises with the case’s own weight', () => {
     for (let n = 0; n < 200; n++) {
       const [x, w] = [r() * 1000, r() * 10]
-      const share = applyOp('share', [x, w])
+      const share = must(applyOp('share', [x, w]))
       expect(share).toBeGreaterThan(0)
       expect(share).toBeLessThanOrEqual(1)
-      expect(applyOp('share', [x * 2, w])).toBeGreaterThanOrEqual(share)
+      expect(must(applyOp('share', [x * 2, w]))).toBeGreaterThanOrEqual(share)
       // Scaling every weight alike changes nothing.
-      expect(applyOp('share', [x * 3, w * 3])).toBeCloseTo(share, 12)
+      expect(must(applyOp('share', [x * 3, w * 3]))).toBeCloseTo(share, 12)
     }
+  })
+})
+
+describe('vectors: Bayes over every case at once', () => {
+  // Three cases' weights: a alone, the others side by side.
+  const w = (key: string, value: number): GraphNode<string> => ({ id: `w:${key}`, key, value })
+  const others: GraphNode<string> = { id: 'others', op: 'vector', inputs: [w('b', 3), w('c', 4)] }
+  const norm: GraphNode<string> = { id: 'norm', op: 'normalise', inputs: [w('a', 1), others] }
+  const pick = (keys: string[]): GraphNode<string> => ({ id: 'pick', op: 'select', pick: keys, inputs: [norm] })
+
+  it('vector puts its inputs side by side, a vector in place, its value their sum', () => {
+    const r = evaluateGraph(others)
+    expect(r.entries).toEqual([{ key: 'b', value: 3 }, { key: 'c', value: 4 }])
+    expect(must(r)).toBe(7)
+  })
+
+  it('normalise divides every entry by their sum, so they add up to 1', () => {
+    const r = evaluateGraph(norm)
+    expect(r.entries!.map((x) => x.key)).toEqual(['a', 'b', 'c'])
+    expect(r.entries!.map((x) => x.value)).toEqual([1 / 8, 3 / 8, 4 / 8])
+    expect(must(r)).toBe(1)
+  })
+
+  it('select picks entries by name, and adds up several; the same as a share of the weights', () => {
+    expect(must(evaluateGraph(pick(['a'])))).toBe(must(applyOp('share', [1, 3, 4])))
+    expect(must(evaluateGraph(pick(['b', 'c'])))).toBeCloseTo(7 / 8, 15)
+    expect(evaluateGraph(pick(['a'])).entries).toBeUndefined()
+  })
+
+  it('refuses a name not in the vector, and a select from a number', () => {
+    expect(() => evaluateGraph(pick(['d']))).toThrow(/d not in the vector/)
+    expect(() => evaluateGraph({ id: 's', op: 'select', pick: ['a'], inputs: [w('a', 1)] })).toThrow(/needs a vector/)
+  })
+
+  it('none of them can be switched off: no input leaves them as they are', () => {
+    for (const op of ['vector', 'normalise', 'select'] as const) expect(canSwitch(op, 0)).toBe(false)
+  })
+
+  it('their formulas: side by side, normalised, picked', () => {
+    expect(opLatex('vector', ['a', 'W'])).toBe('\\left(a,\\ W\\right)')
+    expect(opLatex('normalise', ['a', 'W'])).toBe('\\frac{\\left(a,\\ W\\right)}{\\lVert \\left(a,\\ W\\right) \\rVert_1}')
+    expect(opLatex('select', ['x'])).toBe('{x}_{i}')
   })
 })

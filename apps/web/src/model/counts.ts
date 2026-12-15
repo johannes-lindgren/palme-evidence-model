@@ -3,10 +3,10 @@ import type { Folds } from '@repo/calc-view'
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
  */
-import { evaluateTrees, type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
-import { ITEM_ARGUMENT } from '../data/texts'
+import { type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
+import { HYPOTHESIS_NAME, ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
-import type { EvidenceItem, ItemCalc, Values } from './types'
+import type { EvidenceItem, ItemCalc } from './types'
 
 export interface FactSection {
   title: Text
@@ -63,12 +63,12 @@ const people: CalcTree<Text> = {
   id: 'people',
   title: tx('People who could have planned it within a couple of hours', 'Personer som kan ha planerat det inom ett par timmar'),
   description: tx(
-    'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Anyone within walking distance with no alibi could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening and has no alibi is in the pool.',
-    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Alla inom gångavstånd utan alibi kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen och saknar alibi ingår i urvalet.',
+    'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Any man within walking distance could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening is in the pool. Whether he had an alibi is counted as evidence of its own.',
+    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Vilken man som helst inom gångavstånd kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen ingår i urvalet. Om han hade alibi räknas som ett eget bevis.',
   ),
   // Symbols for when it is shown as a formula.
   symbol: 'N',
-  symbols: { people_within_reach: 'R', share_men: 'p_{\\text{m}}', share_living_alone: 'p_{\\text{alone}}' },
+  symbols: { people_within_reach: 'R', share_men: 'p_{\\text{m}}' },
   steps: [
     {
       op: 'start',
@@ -78,12 +78,6 @@ const people: CalcTree<Text> = {
       unit: 'people',
     },
     { op: 'times', title: tx('Male', 'Manlig'), line: tx('Witnesses described a man.', 'Vittnena beskrev en man.'), by: { input: 'share_men' } },
-    {
-      op: 'times',
-      title: tx('No alibi', 'Inget alibi'),
-      line: tx('Men with no alibi at 23:21 on a Friday, estimated by the share living alone.', 'Män utan alibi kl. 23.21 en fredag, uppskattat med andelen ensamboende.'),
-      by: { input: 'share_living_alone' },
-    },
   ],
 }
 
@@ -169,7 +163,6 @@ export const plot: CalcTree<Text> = {
     'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
   ),
   // A ratio of two counts: a formula reads faster than two boxes.
-  display: 'formula',
   symbol: 'P_{\\text{plot}}',
   symbols: { leader_attacks_plots: 'n_{\\text{plot}}', leader_attacks: 'n' },
   steps: [
@@ -208,7 +201,6 @@ export const plotHandgun: CalcTree<Text> = {
     'Av vapenattackerna som liknar den mot Palme (samma lista som konspirationsandelen), hur många som skedde med ett handeldvapen på nära håll snarare än ett gevär eller hagelgevär.',
   ),
   // A plain ratio: one line of formula reads easier than two boxes.
-  display: 'formula',
   symbol: 'P_{\\text{hg}}',
   symbols: { leader_attacks_handgun: 'n_{\\text{hg}}', leader_attacks: 'n' },
   steps: [
@@ -232,7 +224,6 @@ export const stockholmHandguns: CalcTree<Text> = {
   title: tx('Licensed handguns in Stockholm', 'Licensierade handeldvapen i Stockholm'),
   description: tx('Sweden’s licensed handguns, in proportion to Stockholm’s share of Sweden.', 'Sveriges licensierade handeldvapen, i proportion till Stockholms andel av Sverige.'),
   // Plain arithmetic with no evidence in it: easier to read as one formula than as four boxes.
-  display: 'formula',
   symbol: 'H',
   symbols: { men_stockholm: 'M', share_men: 'p_{\\text{m}}', sweden_population: 'S', licensed_handguns_sweden: 'L' },
   steps: [
@@ -253,7 +244,6 @@ export const plotAnderssonGun: CalcTree<Text> = {
   title: tx('Probability a plot used Andersson’s gun', 'Sannolikhet att en konspiration använde Anderssons vapen'),
   description: tx('He shot, or someone he gave it to.', 'Han sköt, eller någon han gav det till.'),
   // Built from two other trees: as a formula, each is a symbol that links to where it is calculated.
-  display: 'formula',
   symbol: 'P_{\\text{A}}',
   symbols: { plot_uses_registered_gun: 'r' },
   steps: [
@@ -308,6 +298,7 @@ export const competingGuns: CalcTree<Text> = {
           steps: [
             { op: 'start', title: tx('People who could have planned it', 'Personer som kan ha planerat det'), value: { ref: people.id }, unit: 'people' },
             { op: 'divide', title: tx('Their share of Stockholm’s men', 'Deras andel av Stockholms män'), by: { input: 'men_stockholm' }, unit: 'probability' },
+            { op: 'times', title: tx('With no alibi', 'Utan alibi'), by: { input: 'share_living_alone' } },
           ],
         },
         { steps: [{ op: 'start', title: tx('Illegal .357s in Stockholm', 'Illegala .357:or i Stockholm'), value: { ref: 'illegal_357s' }, unit: 'guns' }] },
@@ -367,13 +358,6 @@ export const gunWithHoldout: CalcTree<Text> = {
 
 /** The same numbers as the trees, for the model. */
 /** A shared calculation's value, worked out by its tree: the model uses the same numbers the page draws, with no copy to drift. */
-const factValue = (id: string, v: Values) => evaluateTrees(FACTS.flatMap((x) => x.trees), v)[id].value
-export const plotHandgunShare = (v: Values) => factValue(plotHandgun.id, v)
-export const stockholmHandgunCount = (v: Values) => factValue(stockholmHandguns.id, v)
-export const plotUsedAnderssonsGun = (v: Values) => factValue(plotAnderssonGun.id, v)
-
-/** P(plot), as the plot tree computes it. */
-export const pPlot = (v: Values) => factValue(plot.id, v)
 
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
@@ -382,14 +366,42 @@ export const FACTS: FactSection[] = [
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
+/** The probability the killer acted alone, not as part of a plot: every lone case is × it. */
+const actedAlone: Step<Text> = {
+  op: 'times',
+  title: tx('Acted alone', 'Agerade ensam'),
+  line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
+  by: { ref: plot.id, oneMinus: true },
+}
+
+/** The step in a lone case's starting chain that is its share of the people who could have done it. */
+export const oneOfId = (hypId: string) => `one_of_${hypId}`
+
+/** The lone cases with a share of their own; whoever is left is "someone else". */
+const LONE_NAMED = ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_local_owner', 'illegal_357_holder']
+
 /**
- * A suspect's starting probability: the count he belongs to (from above), then that he is the one
- * among them, with why he is in the count: 1 in that many. "Acted alone" follows only while P(plot) > 0.
+ * The other licensed .357 owners nearby, as a share of the people who could have planned it: the licensed .357s
+ * in Stockholm, times the local share, less Andersson's own, over that count.
  */
-export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
+export const OTHER_LOCAL_OWNERS: Chain<Text> = {
+  steps: [
+    { op: 'start', title: tx('Licensed .357s in Stockholm', 'Licensierade .357:or i Stockholm'), value: { input: 'licensed_357_stockholm' }, unit: 'guns' },
+    { op: 'times', title: tx('Local share', 'Lokal andel'), by: { input: 'local_share_of_county' } },
+    { op: 'minus', title: tx('Less Andersson’s own', 'Minus Anderssons eget'), by: 1 },
+    { op: 'max', title: tx('None below zero', 'Inte under noll'), by: 0 },
+    { op: 'divide', title: people.title, by: { ref: people.id }, unit: 'probability' },
+  ],
+}
+
+/**
+ * A case's starting probability. A suspect: the count he belongs to (from above), then that he is the one among
+ * them, with why he is in the count: 1 in that many; then that he acted alone. The other lone cases: their own share
+ * of the people, and the rest of them; the plots: from the plot. Every case has one, so the whole prior is a calculation.
+ */
+export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
   // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
   const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
-  if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
   if (hypId === 'other_plot')
     return {
       steps: [
@@ -402,32 +414,56 @@ export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Cha
         },
       ],
     }
-  const who: Record<string, { name: string; suspect: string; count: 'people' | 'street'; items: string[] }> = {
-    andersson_alone: { name: 'Andersson', suspect: 'andersson', count: 'people', items: ['a_lived_nearby', 'no_alibi'] },
-    pettersson_alone: { name: 'Pettersson', suspect: 'pettersson', count: 'people', items: ['p_presence', 'no_alibi'] },
-    engstrom_alone: { name: 'Engström', suspect: 'engstrom', count: 'street', items: ['e_presence'] },
+  if (hypId === 'other_local_owner') return { steps: [...OTHER_LOCAL_OWNERS.steps.map((s, n, all) => (n === all.length - 1 ? { ...s, id: oneOfId(hypId) } : s)), actedAlone] }
+  if (hypId === 'illegal_357_holder') return { steps: [{ op: 'start', id: oneOfId(hypId), title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' }, actedAlone] }
+  if (hypId === 'someone_else_lone')
+    return {
+      steps: [
+        {
+          op: 'sum',
+          id: oneOfId(hypId),
+          title: tx('Rest of the pool', 'Resten av urvalet'),
+          unit: 'probability',
+          branches: [
+            { steps: [{ op: 'start', title: tx('Everyone', 'Alla'), value: 1, unit: 'probability' }] },
+            ...LONE_NAMED.map((h) => ({ negate: true, steps: [{ op: 'start' as const, title: HYPOTHESIS_NAME[h], value: { ref: oneOfId(h) }, unit: 'probability' }] })),
+          ],
+        },
+        actedAlone,
+      ],
+    }
+  const who: Record<string, { suspect: string; count: 'people' | 'street'; items: string[] }> = {
+    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby'] },
+    pettersson_alone: { suspect: 'pettersson', count: 'people', items: ['p_presence'] },
+    engstrom_alone: { suspect: 'engstrom', count: 'street', items: ['e_presence'] },
   }
   const w = who[hypId]
-  if (!w) return undefined
+  if (!w) throw new Error(`No starting probability for "${hypId}"`)
   const lines: Line<Text>[] = w.items
     .map((id) => items.find((i) => i.id === id))
     .filter((i) => !!i)
     .map((i) => ({ label: i.short, text: ITEM_ARGUMENT[i.id]?.[w.suspect] ?? i.description, link: i.id }))
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
-  return {
-    steps: [
-      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
-      { op: 'reciprocal', title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
-      ...(pPlot(v) > 0
-        ? [
-            {
-              op: 'times' as const,
-              title: tx('Acted alone', 'Agerade ensam'),
-              line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
-              by: { ref: 'plot', oneMinus: true },
-            },
-          ]
-        : []),
-    ],
-  }
+  const alone: Step<Text>[] = [
+    { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
+    { op: 'reciprocal', id: oneOfId(hypId), title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
+    actedAlone,
+  ]
+  // Andersson shot him: alone, or in a plot that used his gun, with him the shooter. Nothing yet says he was a hired
+  // gunman, so the plot is not a case of its own (with likelihoods of its own); it only adds to his start.
+  if (hypId === 'andersson_alone')
+    return {
+      steps: [
+        {
+          op: 'sum',
+          title: tx('Alone, or in a plot with his gun', 'Ensam, eller i en konspiration med hans vapen'),
+          unit: 'probability',
+          branches: [
+            { title: tx('Alone', 'Ensam'), steps: alone },
+            { id: 'andersson_plot_start', title: tx('In a plot, with his gun', 'I en konspiration, med hans vapen'), steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] },
+          ],
+        },
+      ],
+    }
+  return { steps: alone }
 }

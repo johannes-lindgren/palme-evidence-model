@@ -1,8 +1,9 @@
+import { createTheme } from '@mui/material'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { evaluateGraph, evaluateTrees, offKey, type CalcTree } from '@repo/calc'
+import { evaluateGraph, evaluateTrees, offKey, type CalcTree, must } from '@repo/calc'
 import { Fork } from './Fork'
-import { CalcTreeView, graphBlock, NodeTree, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
+import { CalcTreeView, graphBlock, NodeTree, OnOffToggle, operation, treeNode, TreeNode, type Folds, type GraphFolds, type GraphViewContext, type ViewContext } from './index'
 
 const values = { reach: 100000, men: 0.5, alone: 0.28, k: 1, illegal: 10 }
 const trees: CalcTree<string>[] = [
@@ -48,18 +49,25 @@ const ctx: ViewContext<string> = {
 }
 const html = (id: string) => renderToStaticMarkup(<CalcTreeView result={results[id]} ctx={ctx} />)
 const order = (s: string, parts: string[]) => parts.map((p) => s.indexOf(p))
+/** Folds with the formula switched on for the given cards (or all), and their inputs hidden; the rest as they start. */
+const showing = (on: string[] | 'all'): GraphFolds => {
+  const is = (id: string) => on === 'all' || on.includes(id)
+  return { isOpen: (id, d) => !is(id) && !!d, toggle: () => {}, isFormula: (id) => is(id), setFormula: () => {} }
+}
 
 describe('CalcTreeView', () => {
-  it('draws each box with the value after it on the arrow, the last one named by the tree, in order', () => {
+  it('draws one box per named value: a chain of unnamed steps is one box, its parameters in it, its value out of it', () => {
     const s = html('people')
-    const at = order(s, ['Within reach', '100000 people', 'A man', 'Witnesses described a man.', '50000 people', 'Possible perpetrators', 'Anyone within walking', '14000 people'])
+    const at = order(s, ['Possible perpetrators', 'Anyone within walking', 'inputs:reach,men,alone', '14000 people'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
+    // The steps have no box of their own: they are not named.
+    expect(s).not.toContain('Within reach')
+    expect(s).not.toContain('Witnesses described a man.')
   })
 
-  it('shows each box’s inputs through the app’s callback', () => {
-    expect(html('people')).toContain('inputs:reach')
-    expect(html('people')).toContain('inputs:alone')
+  it('shows each box’s parameters through the app’s callback', () => {
+    expect(html('people')).toContain('inputs:reach,men,alone')
   })
 
   it('draws every branch with its own result, then the sum box and the total', () => {
@@ -81,15 +89,18 @@ describe('CalcTreeView', () => {
 
   it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
-    expect(heads(html('people'))).toBe(2)
+    // One box, nothing coming in; two titled branches into the sum; another calculation into the box that uses it.
+    expect(heads(html('people'))).toBe(0)
+    // Nothing comes in, so no chip: the box's parameters are in it, and its formula shows the operation.
+    expect(html('people')).not.toContain('data-op-chip')
     expect(heads(html('guns'))).toBe(2)
+    expect(heads(html('one'))).toBe(1)
   })
 
-  it('writes a probability with the app’s formatter and turns a labelled line with a link into a button', () => {
+  it('writes a probability with the app’s formatter, and the calculation it uses with its own value', () => {
     const s = html('one')
     expect(s).toContain('14000 people')
     expect(s).toContain('1 in 14000')
-    expect(s).toMatch(/<button[^>]*>Lived nearby<\/button>: Hälsingegatan/)
   })
 
   it('writes each step operation: nothing for a start or a sum, the operator and number otherwise', () => {
@@ -106,7 +117,6 @@ describe('formula display', () => {
       id: 'h',
       title: 'Handguns',
       symbol: 'H',
-      display: 'formula',
       symbols: { reach: 'N', men: 'p' },
       steps: [
         { op: 'start', title: 'Within reach', value: { input: 'reach' }, unit: 'people' },
@@ -122,7 +132,7 @@ describe('formula display', () => {
           op: 'sum',
           title: 'All guns',
           branches: [
-            { title: 'As a formula', display: 'formula', steps: [{ op: 'start', title: 'H', value: { ref: 'h' }, unit: 'guns' }, { op: 'times', title: 'Half', by: 0.5 }] },
+            { title: 'As a formula', steps: [{ op: 'start', title: 'H', value: { ref: 'h' }, unit: 'guns' }, { op: 'times', title: 'Half', by: 0.5 }] },
             { title: 'As boxes', steps: [{ op: 'start', title: 'Illegal box', value: { input: 'illegal' }, unit: 'guns' }] },
           ],
         },
@@ -130,20 +140,26 @@ describe('formula display', () => {
     },
   ]
   const r = evaluateTrees(formulaTrees, values)
-  const draw = (id: string) => renderToStaticMarkup(<CalcTreeView result={r[id]} ctx={{ ...ctx, formulaWhere: 'where' }} />)
+  // Each card's formula is off until switched on: these cards have it on, and their inputs hidden.
+  const draw = (id: string, on: string[]) => renderToStaticMarkup(<NodeTree root={treeNode(r[id], { ...ctx, formulaWhere: 'where' })} folds={showing(on)} />)
 
-  it('draws a tree marked as a formula as its formula and its symbols, keeping its boxes hidden', () => {
-    const s = draw('h')
+  // A chip is drawn by KaTeX too: a formula is the one on a line of its own (display mode).
+  it('starts every card with its formula off', () => {
+    const s = renderToStaticMarkup(<CalcTreeView result={r.h} ctx={ctx} />)
+    expect(s).not.toContain('katex-display')
+    expect(s).toContain('Handguns')
+    expect(s).toMatch(/data-button="formula" aria-pressed="false"/)
+  })
+
+  it('draws a tree switched to its formula as its formula and its symbols, its inputs hidden', () => {
+    const s = draw('h', ['h'])
     // KaTeX keeps the LaTeX in its MathML annotation.
     expect(s).toContain('H = \\frac{N \\cdot x_{1}}{p}')
     // No line with the numbers filled in: the "where" list has them.
     expect(s).not.toContain('\\frac{100{,}000')
     // The value is on the badge under the formula, not repeated as a line of its own.
     expect(s).not.toContain('\\approx')
-    // Its card alone: the boxes are not drawn (switching back finds them as they were left: the drawing keeps their folds).
-    expect(s).not.toContain('Within reach')
-    expect(s).toContain('aria-pressed="true"')
-    expect(s).toContain('aria-label="Show as boxes"')
+    expect(s).toMatch(/data-button="formula" aria-pressed="true"/)
     const legend = s.slice(s.indexOf('>where<'))
     const at = order(legend, ['where', 'inputs:reach', 'inputs:k', 'inputs:men'])
     expect(at.every((x) => x >= 0)).toBe(true)
@@ -152,18 +168,22 @@ describe('formula display', () => {
 
   it('draws only boxes, with no switch, where formulas are not offered (an overview)', () => {
     const s = renderToStaticMarkup(<CalcTreeView result={r.h} ctx={{ ...ctx, formulas: false }} />)
-    expect(s).toContain('Within reach')
-    expect(s).not.toContain('katex')
+    expect(s).toContain('Handguns')
+    expect(s).not.toContain('katex-display')
     expect(s).not.toContain('data-button="formula"')
   })
 
-  it('mixes: one branch as a formula that uses another tree, written out as if it were there, the other as boxes', () => {
-    const s = draw('mixed')
-    // The used tree is written out in the formula; shown as a formula, the card stands alone, with no link line.
-    expect(s).toContain('\\cdot 0.5')
-    expect(s).not.toContain('Within reach')
-    expect(s).not.toMatch(/role="button"[^>]*>Handguns/)
-    expect(draw('h')).toContain('data-calc-def="h"')
+  it('mixes: one branch as a formula that uses another tree by its symbol, the other as boxes', () => {
+    const s = draw('mixed', ['mixed/mixed.1'])
+    // The used tree is named in the formula by its symbol, and listed under it with a link to where it is worked out.
+    expect(s).toContain('H \\cdot 0.5')
+    // Only the symbol links to where it is worked out; its words are plain text.
+    const links = [...s.matchAll(/role="button"[^>]*>(.*?)<\/span><\/span><\/span>/g)].map((m) => m[1])
+    expect(links.length).toBeGreaterThan(0)
+    for (const l of links) expect(l).not.toContain('Handguns')
+    expect(s).toMatch(/Handguns: <b>/)
+    expect(s).toContain('Handguns')
+    expect(draw('h', ['h'])).toContain('data-calc-def="h"')
     expect(s).toContain('As boxes')
   })
 })
@@ -177,6 +197,7 @@ describe('controls come from the box itself', () => {
       {
         op: 'product',
         title: 'Weight',
+        unit: 'guns',
         branches: [
           { steps: [{ op: 'beta', title: 'Holds out', evidence: 'untested', count: 'holdouts', where: { x: 'held out', n: 'owners' }, unit: 'probability' }] },
           { steps: [{ op: 'start', title: 'Guns', value: { input: 'guns' }, unit: 'guns' }] },
@@ -197,6 +218,7 @@ describe('controls come from the box itself', () => {
   it('gives every box that is evidence its switch, and every number of a count its edit', () => {
     const html = draw(v)
     expect(html).toContain('[switch untested]')
+    expect(html).toContain('Holds out')
     expect(html).toContain('[edit holdouts]')
     expect(html).toContain('[edit holdouts_total]')
     expect(html).toContain('[input guns]')
@@ -219,8 +241,8 @@ describe('controls come from the box itself', () => {
   })
 
   it('switched off, the evidence counts as nothing and its switch stays', () => {
-    const on = evaluateTrees([tree], v).held.value
-    const off = evaluateTrees([tree], { ...v, [offKey('untested')]: 1 }).held.value
+    const on = must(evaluateTrees([tree], v).held)
+    const off = must(evaluateTrees([tree], { ...v, [offKey('untested')]: 1 }).held)
     expect(on).toBeCloseTo((1 / 484) * 2, 12)
     expect(off).toBe(2)
     expect(draw({ ...v, [offKey('untested')]: 1 })).toContain('[switch untested]')
@@ -252,7 +274,7 @@ describe('every view places controls through the box, the same way', () => {
     })
     const gctx: GraphViewContext<string> = {
       label: (l) => l,
-      format: (r) => String(r.value),
+      format: (r) => String(must(r)),
       chip: () => 'x',
       controls: (r) => <span>[controls {r.node.id}]</span>,
       displayLabel: (f) => (f ? '[to boxes]' : '[to formula]'),
@@ -267,7 +289,7 @@ describe('every view places controls through the box, the same way', () => {
     const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', evidence: 'e', count: 'k' }] }
     const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => <span>[controls {ids.join()}]</span>, displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
     const draw = (t: CalcTree<string>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([t], { k: 0, k_total: 4 }).t} ctx={ctx} />)
-    const html = draw(tree) + draw({ ...tree, display: 'formula' })
+    const html = draw(tree) + renderToStaticMarkup(<NodeTree root={treeNode(evaluateTrees([tree], { k: 0, k_total: 4 }).t, ctx)} folds={showing('all')} />)
     expect(holderOf(html, '[controls e]')).toBe('top left')
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
@@ -286,8 +308,8 @@ describe('no box writes maths by hand', () => {
     const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', count: 'k', where: { x: 'held out', n: 'owners' } }] }
     const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x) }
     const draw = (t: CalcTree<string>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([t], { k: 0, k_total: 4 }).t} ctx={ctx} />)
-    const html = draw(tree) + draw({ ...tree, display: 'formula' })
-    // The input boxes and the where list both name x and n with what they count.
+    const html = draw(tree) + renderToStaticMarkup(<NodeTree root={treeNode(evaluateTrees([tree], { k: 0, k_total: 4 }).t, ctx)} folds={showing('all')} />)
+    // The box and the where list both name x and n with what they count.
     expect(html.split('held out').length - 1).toBeGreaterThanOrEqual(2)
     expect(html.split('owners').length - 1).toBeGreaterThanOrEqual(2)
   })
@@ -304,7 +326,10 @@ describe('bare operation', () => {
 })
 
 describe('a reused calculation', () => {
-  const part = { id: 'nearby', title: 'Nearby guns', description: 'Counted from the list', steps: [{ op: 'start' as const, title: 'Listed guns', value: { input: 'reach' }, unit: 'guns' }, { op: 'times' as const, title: 'Share nearby', by: 0.5 }] }
+  // Two titled parts, so the calculation has boxes of its own to fold.
+  const listed = { title: 'Listed guns', steps: [{ op: 'start' as const, title: 'Listed', value: { input: 'reach' }, unit: 'guns' }] }
+  const share = { title: 'Share nearby', steps: [{ op: 'start' as const, title: 'Share', value: 0.5, unit: '' }] }
+  const part = { id: 'nearby', title: 'Nearby guns', description: 'Counted from the list', steps: [{ op: 'product' as const, title: 'Both', branches: [listed, share] }] }
   const other = { steps: [{ op: 'start' as const, title: 'Illegal', value: { input: 'illegal' }, unit: 'guns' }] }
   const inline: CalcTree<string> = { id: 'w', title: 'Weight', steps: [{ op: 'product', title: 'Both', branches: [part, other] }] }
   const extracted: CalcTree<string>[] = [
@@ -317,7 +342,7 @@ describe('a reused calculation', () => {
   const b = evaluateTrees(extracted, values).w
 
   it('starts folded with no settings: its title and value, its inputs button off', () => {
-    expect(b.value).toBe(a.value)
+    expect(must(b)).toBe(must(a))
     const s = draw(b)
     expect(s).toContain('Nearby guns')
     expect(s).not.toContain('Listed guns')
@@ -326,12 +351,19 @@ describe('a reused calculation', () => {
     expect(draw(a)).toContain('Listed guns')
   })
 
-  it('starts open when the view lists it as open, and then draws exactly as if it were written there', () => {
-    expect(draw(b, { open: ['nearby'] })).toBe(draw(a))
+  it('starts open when the view lists it as open', () => {
+    expect(draw(b, { open: ['nearby'] })).toContain('Listed guns')
   })
 
   it('folds a box that is not reused when the view lists it as folded', () => {
-    expect(draw(a, { folded: ['nearby'] })).toBe(draw(b))
+    expect(draw(a, { folded: ['nearby'] })).not.toContain('Listed guns')
+  })
+
+  it('shows an operator’s chip only where arrows come into it: folded, the box has none; open, it has its own', () => {
+    const chips = (s: string) => s.split('data-op-chip').length - 1
+    // Folded: only the outer product, whose two inputs are drawn.
+    expect(chips(draw(b))).toBe(1)
+    expect(chips(draw(b, { open: ['nearby'] }))).toBe(2)
   })
 
   it('has no link line in any box: the calculation itself is drawn', () => {
@@ -345,7 +377,7 @@ describe('two buttons, each on its own', () => {
   // Every combination of inputs shown or hidden and formula shown or hidden, on the same card.
   const draw = (inputs: boolean, formula: boolean) => {
     const folds: GraphFolds = { isOpen: () => inputs, toggle: () => {}, isFormula: () => formula, setFormula: () => {} }
-    return renderToStaticMarkup(<NodeTree root={treeNode(results.people, ctx)} folds={folds} />)
+    return renderToStaticMarkup(<NodeTree root={treeNode(results.guns, ctx)} folds={folds} />)
   }
   it.each([
     [false, false],
@@ -354,9 +386,47 @@ describe('two buttons, each on its own', () => {
     [true, true],
   ])('inputs %s, formula %s: draws exactly what is on', (inputs, formula) => {
     const s = draw(inputs, formula)
-    expect(s.includes('Within reach')).toBe(inputs)
-    expect(s.includes('katex')).toBe(formula)
+    // The branch's own box (the formula's where list names it too).
+    expect(s.includes('data-node="guns/guns.1"')).toBe(inputs)
+    expect(s.includes('katex-display')).toBe(formula)
     expect(s).toMatch(new RegExp(`data-button="inputs" aria-pressed="${inputs}"`))
     expect(s).toMatch(new RegExp(`data-button="formula" aria-pressed="${formula}"`))
+  })
+})
+
+describe('evidence on/off button', () => {
+  const draw = (on: boolean) => renderToStaticMarkup(<OnOffToggle on={on} onChange={() => {}} labels={{ on: 'Count it', off: 'Dismiss it' }} />)
+  it('is neutral, on and off alike: never green or red', () => {
+    const { palette } = createTheme()
+    for (const s of [draw(true), draw(false)]) {
+      expect(s).toContain(`color:${palette.text.secondary};`)
+      expect(s).not.toContain(palette.success.main)
+      expect(s).not.toContain(palette.error.main)
+    }
+  })
+
+  it('is one button, pressed when on, labelled with what a click does', () => {
+    expect(draw(true).match(/<button/g)?.length).toBe(1)
+    expect(draw(true)).toMatch(/aria-pressed="true" aria-label="Dismiss it"/)
+    expect(draw(false)).toMatch(/aria-pressed="false" aria-label="Count it"/)
+  })
+})
+
+describe('an error', () => {
+  const marks = (s: string) => (s.match(/data-error="true"/g) ?? []).length
+  const draw = (v: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees(trees, v, { illegal: { min: 0 } }).guns} ctx={ctx} />)
+  it('marks the value of the box it is in and of what that goes into; the other branch is not marked', () => {
+    expect(marks(draw(values))).toBe(0)
+    expect(marks(draw({ ...values, illegal: -1 }))).toBe(2)
+  })
+  it('says why on the box where it went wrong, and only that there is an error in what that goes into', () => {
+    const r = evaluateTrees(trees, { ...values, illegal: -1 }, { illegal: { min: 0 } }).guns
+    const s = renderToStaticMarkup(<CalcTreeView result={r} ctx={{ ...ctx, error: (e) => `why:${e.kind}`, passedOn: () => 'passed on' }} />)
+    expect(s.match(/why:outOfRange/g)).toHaveLength(1)
+    expect(s.match(/passed on/g)).toHaveLength(1)
+    expect(s.indexOf('why:outOfRange')).toBeLessThan(s.indexOf('passed on'))
+  })
+  it('a value that is only missing is a gap, not marked as an error', () => {
+    expect(marks(draw({ ...values, illegal: NaN }))).toBe(0)
   })
 })

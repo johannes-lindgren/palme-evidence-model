@@ -1,72 +1,16 @@
 import { tx, type Text } from '../i18n'
 import { witnessSaid, witnessUnsure } from './witnessFit'
 import type { CalcTree, Chain } from '@repo/calc'
-import { MEN_BY_AGE_1985, MEN_BY_AGE_VECTOR } from '../data/stockholmMen'
-import { WITNESS_AGE_VECTOR, WITNESS_AGES, witnessCentre, type WitnessAge } from '../data/witnessAges'
-import { combineShared, fit, fromPoint, fromRange, populationAverage, relativeToPopulation, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@repo/math'
-import type { ItemCalc, Values } from './types'
+import { MEN_BY_AGE_VECTOR } from '../data/stockholmMen'
+import { WITNESS_AGE_VECTOR, WITNESS_AGES, witnessCentre } from '../data/witnessAges'
+import type { ItemCalc } from './types'
 
 type Suspect = 'andersson' | 'engstrom' | 'pettersson'
 
 /** Years from Andersson's passport photo (1982, month unknown, so mid-1982) to the murder, 28 February 1986. */
 export const PHOTO_TO_MURDER_YEARS = 3.7
 
-/**
- * The age each suspect is compared with the witnesses at. Witnesses judged how old the gunman looked,
- * so for Andersson it is how old he looked in his 1982 passport photo, plus the years to the murder.
- * Engström and Pettersson: their real ages, until there is a judgement from a photo.
- */
-export function comparedAge(v: Values, suspect: Suspect): number {
-  if (suspect === 'andersson') return v.andersson_looked_age_photo + PHOTO_TO_MURDER_YEARS
-  return suspect === 'engstrom' ? v.engstrom_age : v.pettersson_age
-}
-
-/** The average of f(age) over Stockholm's men (SCB, 31 Dec 1985). */
-export const menAverage = (f: (age: number) => number) => populationAverage(MEN_BY_AGE_1985, f)
-
-/** How far off a witness is about age, as an SD: the average miss (input) × 1.25. */
-export const witnessErrorSd = (v: Values) => sdFromMeanAbsoluteError(v.age_witness_mean_error)
-
 export { witnessCentre }
-
-/** A witness's statement as a fuzzy estimate with the full error of one witness. */
-export function witnessEstimate(w: WitnessAge, v: Values): Estimate {
-  const sd = witnessErrorSd(v)
-  return w.about !== undefined ? fromPoint(w.about, sd) : fromRange(w.from!, w.to!, sd)
-}
-
-/**
- * One witness's error split in two. Their own part is what makes them disagree with each other, measured
- * from their spread (input). The rest they share (the same dark street, the same man, the same coat), and
- * it does not average out however many witnesses there are.
- */
-export function witnessErrorParts(v: Values): { total: number; own: number; shared: number } {
-  const total = witnessErrorSd(v)
-  const own = Math.min(v.age_witness_disagreement_sd, total)
-  return { total, own, shared: sharedSd(total, own) }
-}
-
-/** The witnesses together as one curve: centred on what they said, as wide as their shared error plus what is left of their own. */
-export function witnessesCombined(v: Values): Estimate {
-  const { own, shared } = witnessErrorParts(v)
-  return combineShared(
-    WITNESS_AGES.map((w) => fromPoint(witnessCentre(w), own)),
-    shared,
-  )
-}
-
-/** How well apparent age x fits the witnesses together, 1 at the centre. */
-export const witnessesFit = (x: number, v: Values) => fit(witnessesCombined(v), x)
-
-/** The likelihood of the described age for a suspect: the witnesses' fit at his apparent age, relative to a given male. */
-export function ageLikelihood(v: Values, suspect: Suspect): number {
-  return relativeToPopulation(MEN_BY_AGE_1985, (a) => witnessesFit(a, v), comparedAge(v, suspect))
-}
-
-const one = (x: number, sv: boolean) => {
-  const s = String(Math.round(x * 10) / 10)
-  return sv ? s.replace('.', ',') : s
-}
 
 /** How old he looked at the murder, as a calculation: the photo judgement plus the years since, or his real age. */
 function apparentAge(suspect: Suspect): CalcTree<Text> {
@@ -105,8 +49,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
  * given male. Every number is worked out in the tree, so it can be shown as boxes or as formulas, and gives
  * the same likelihood as ageLikelihood.
  */
-export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
-  const at = comparedAge(v, suspect)
+export function ageCalc(suspect: Suspect): ItemCalc {
   const n = WITNESS_AGES.length
   const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years')
   const unsure = witnessUnsure({
@@ -129,7 +72,6 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
       'The same curve, averaged over Stockholm’s men by age: what “someone else” scores.',
       'Samma kurva, i snitt över Stockholms män efter ålder: vad ”någon annan” får.',
     ),
-    display: 'formula',
     symbol: '\\bar{f}',
     steps: [
       {
@@ -153,7 +95,7 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
       { op: 'start', title: tx('Apparent age at the murder', 'Hur gammal han såg ut vid mordet'), value: { ref: 'apparent_age' }, unit: 'years' },
       {
         op: 'normal',
-        title: tx(`How well ${one(at, false)} fits`, `Hur väl ${one(at, true)} stämmer`),
+        title: tx('How well his apparent age fits', 'Hur väl hans skenbara ålder stämmer'),
         line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
         ...curve,
         unit: '',

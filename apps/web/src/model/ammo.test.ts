@@ -1,27 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees } from '@repo/calc'
-import { valuesOf } from './bayes'
-import { ammoCalc, ammoFactor, ammoFactorRange, ammoShare } from './ammo'
+import { evaluateTrees, must } from '@repo/calc'
+import { modelResults, valuesOf } from './bayes'
+import { numbersOf } from './numbers.test-helpers'
+import { AMMO_RANGE, ammoCalc } from './ammo'
 import { handoverModel } from './handover'
 
 const v = valuesOf(handoverModel)
 
 describe('Metal Piercing ammunition', () => {
-  it('the share is the Beta mean of the counted input', () => {
-    const s = ammoShare(v)
-    expect(s.mean).toBeCloseTo((v.mp_share + 1) / (v.mp_share_total + 2), 12)
+  it('Andersson’s factor is a × m over the Beta mean of the counted share; the range brackets it', () => {
+    const f = must(evaluateTrees(ammoCalc().parts, v).mp_factor)
+    expect(f).toBeCloseTo((v.mp_access_andersson * v.mp_lot_match) / ((v.mp_share + 1) / (v.mp_share_total + 2)), 12)
+    const r = evaluateTrees(AMMO_RANGE, v)
+    expect(must(r.mp_factor_low)).toBeLessThan(f)
+    expect(must(r.mp_factor_high)).toBeGreaterThan(f)
   })
 
-  it('Andersson’s factor is a × m over the share; the range brackets it', () => {
-    const f = ammoFactor(v)
-    expect(f).toBeCloseTo((v.mp_access_andersson * v.mp_lot_match) / ammoShare(v).mean, 12)
-    const [lo, hi] = ammoFactorRange(v)
-    expect(lo).toBeLessThan(f)
-    expect(hi).toBeGreaterThan(f)
-  })
-
-  it('the formula tree gives the same factor', () => {
-    expect(evaluateTrees(ammoCalc(v).parts, v).mp_factor.value).toBeCloseTo(ammoFactor(v), 10)
+  it('the model uses the same factor', () => {
+    expect(numbersOf(handoverModel, v).items.find((i) => i.id === 'a_ammo')!.lr.andersson_alone).toBeCloseTo(must(evaluateTrees(ammoCalc().parts, v).mp_factor), 12)
+    expect(must(modelResults(handoverModel, v).mp_factor_low)).toBe(must(evaluateTrees(AMMO_RANGE, v).mp_factor_low))
   })
 
   it('counts for Andersson only', () => {

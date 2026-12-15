@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { jumpToDefinition } from '@repo/calc-view'
 import {
-  Alert,
   AppBar,
   Box,
   Button,
@@ -24,8 +23,8 @@ import {
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
 import { SetValueContext } from './components/setValue'
-import { EvidenceSwitchContext, withOff } from './components/evidenceSwitch'
-import { RefJumpContext } from './components/calcContext'
+import { EvidenceSwitchContext, ParamsEditContext, withOff } from './components/evidenceSwitch'
+import { RefJumpContext, switchableOf } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
 import { LibraryDialog } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
@@ -36,7 +35,7 @@ import ModelOverview from './components/ModelOverview'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
 import { LANGS, useI18n } from './i18n'
-import { evaluate, valuesOf, type Result } from './model/bayes'
+import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
 
@@ -73,7 +72,7 @@ const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 /** The hypothesis each tab starts from. */
 const hypOf = (tab: string) => `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
-const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
+const inTree = (i: EvidenceItem) => !!i.counted
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 
 type View = 'model' | 'calculations' | 'how'
@@ -86,6 +85,8 @@ export default function App() {
   const { values, off } = scenarios
   // Evidence switched off counts as ×1; which is off belongs to the scenario.
   const enabled = useMemo(() => new Set([...ALL_A].filter((id) => !off.has(id))), [off])
+  // Calculations switched off where they are used (an operator with an identity): the values say so, for every view.
+  const calcValues = useMemo(() => withOff(values, new Set([...off].filter((id) => switchableOf(model).has(id)))), [values, off])
   // Evidence item opened from a tree box (its math and sources).
   const [open, setOpen] = useState<string | null>(null)
   // Write-ups and sources, in a dialog on top of everything (also on top of an opened piece of evidence).
@@ -147,15 +148,9 @@ export default function App() {
     }
   }
 
-  let result: Result | null = null
-  let full: Result | null = null
-  let error: string | null = null
-  try {
-    result = evaluate(model, values, enabled)
-    full = evaluate(model, values, ALL_A)
-  } catch (e) {
-    error = e instanceof Error ? e.message : String(e)
-  }
+  // What cannot be worked out is an error in its own place: the rest of the page keeps its numbers.
+  const result = evaluate(model, calcValues, enabled)
+  const full = evaluate(model, calcValues, ALL_A)
 
   const toggle = scenarios.toggle
   const setValue = scenarios.setValue
@@ -169,6 +164,7 @@ export default function App() {
   return (
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
+      <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
@@ -256,13 +252,11 @@ export default function App() {
                 </Section>
               </Box>
               {/* The headline: each suspect against the certainty people say "beyond reasonable doubt" means. */}
-              {full && (
-                <Box sx={{ mb: 3 }}>
-                  <Section title={ui.doubt.section} subtitle={ui.doubt.title}>
-                    <ReasonableDoubt model={model} result={full} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
-                  </Section>
-                </Box>
-              )}
+              <Box sx={{ mb: 3 }}>
+                <Section title={ui.doubt.section} subtitle={ui.doubt.title}>
+                  <ReasonableDoubt model={model} result={full} off={off} onPick={(s) => (SUSPECTS.includes(s) ? openTab(s) : undefined)} />
+                </Section>
+              </Box>
               {/* A heading above the tabs; only the tab bar below it sticks. */}
               {/* Same look as the section titles above. */}
               <Typography variant="h2" sx={{ mt: 3, mb: 1 }}>
@@ -282,46 +276,36 @@ export default function App() {
 
             <Container maxWidth="xl" sx={{ py: 3 }}>
               <Stack spacing={3}>
-                {error && (
-                  <Alert severity="error">
-                    {ui.calcError}: {error}
-                  </Alert>
+                {person && (
+                  <Section>
+                    <ProfileCard suspect={person} />
+                  </Section>
                 )}
-
-                {result && full && (
-                  <>
-                    {person && (
-                      <Section>
-                        <ProfileCard suspect={person} />
-                      </Section>
-                    )}
-                    <Section title={ui.tree} level={3}>
-                      <SetValueContext value={setValue}>
-                        <PersonTree
-                          model={model}
-                          result={result}
-                          full={full}
-                          off={off}
-                          hypId={hypOf(tab)}
-                          values={values}
-                          onChange={setValue}
-                          onOpen={setOpen}
-                          scenario={scenario}
-                        />
-                      </SetValueContext>
-                    </Section>
-                    {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
-                    <Section title={ui.otherEvidence} level={3}>
-                      <EvidenceList
-                        model={model}
-                        full={full}
-                        items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))))}
-                        hyps={[hypOf(tab)]}
-                        {...listProps}
-                      />
-                    </Section>
-                  </>
-                )}
+                <Section title={ui.tree} level={3}>
+                  <SetValueContext value={setValue}>
+                    <PersonTree
+                      model={model}
+                      result={result}
+                      full={full}
+                      off={off}
+                      hypId={hypOf(tab)}
+                      values={calcValues}
+                      onChange={setValue}
+                      onOpen={setOpen}
+                      scenario={scenario}
+                    />
+                  </SetValueContext>
+                </Section>
+                {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
+                <Section title={ui.otherEvidence} level={3}>
+                  <EvidenceList
+                    model={model}
+                    full={full}
+                    items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))))}
+                    hyps={[hypOf(tab)]}
+                    {...listProps}
+                  />
+                </Section>
                 {/* Where we would like more input: research questions, uncertain numbers, evidence not counted yet. */}
                 <Section title={ui.openQuestionsTitle} level={3}>
                   <OpenQuestions model={model} values={values} onOpen={setOpen} issuesUrl={ISSUES_URL} />
@@ -332,7 +316,6 @@ export default function App() {
         )}
 
         {open &&
-          full &&
           (() => {
             const item = model.items.find((i) => i.id === open)!
             return (
@@ -348,6 +331,7 @@ export default function App() {
           })()}
         {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
       </RefJumpContext>
+      </ParamsEditContext>
       </EvidenceSwitchContext>
     </OpenRefContext>
   )

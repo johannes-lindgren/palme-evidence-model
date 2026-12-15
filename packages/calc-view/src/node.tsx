@@ -6,6 +6,13 @@ import { DisplayToggle } from './DisplayToggle'
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
 
+/** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 10px on top (16px with a chip on the edge) and 8px (12px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
+const INSET = 6
+/** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
+const PX = { xs: 8, sm: 12 }
+const EDGE_TOP = 16
+const PLAIN_TOP = 10
+
 /**
  * An operation (× 33, 1 ÷, Π) as a small chip with a dashed dark outline on white, the same at every
  * depth (card backgrounds alternate, chips do not): a value has a solid outline, an operation a dashed
@@ -87,7 +94,6 @@ function CardNode({
   arrowsBeside,
   toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
-  startFormula,
   asFormula: asFormulaProp,
   onFormula,
   inputsAbove,
@@ -130,8 +136,6 @@ function CardNode({
    * chevron; both stay mounted, so switching back finds the boxes as they were left.
    */
   formula?: ReactNode
-  /** Show the formula first. */
-  startFormula?: boolean
   /** Boxes or formula, when the caller keeps it (e.g. a fork above the card that goes away for the formula); with onFormula. */
   asFormula?: boolean
   onFormula?: (formula: boolean) => void
@@ -159,7 +163,7 @@ function CardNode({
   const expandAll = useContext(ExpandAllContext)
   const [ownOpen, setOwnOpen] = useState(expandAll || !startCollapsed)
   const open = expandAll || (openProp ?? ownOpen)
-  const [ownFormula, setOwnFormula] = useState(!!startFormula)
+  const [ownFormula, setOwnFormula] = useState(false)
   const asFormula = asFormulaProp ?? ownFormula
   const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula
@@ -214,17 +218,21 @@ function CardNode({
   }, [sideCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
   const lead = leading && !sideCorner
-  // A narrow (stacked) node has its controls in a row of their own above the title, which wraps rather than
-  // letting the left and right controls overlap. A wide node keeps them in its corners, beside the title.
+  // A narrow (stacked) node has its controls in a row of their own above the title, one line, so each group keeps
+  // the same inset from the top as from its side. A wide node keeps them in its corners, beside the title.
   const row = stacked && (lead || folds)
+  // The row starts at the card's top padding (below an operation's chip, which reaches into the card): its buttons sit
+  // as far from the side as from the top, so the row is moved in (or out) by the difference.
+  const top = onEdge ? EDGE_TOP : PLAIN_TOP
+  const rowSide = { xs: `${top - PX.xs}px`, sm: `${top - PX.sm}px` }
   const leadBox = lead && (
-    <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: 4, left: 4, display: 'flex' }}>
+    <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: INSET, left: INSET, display: 'flex' }}>
       {leading}
     </Box>
   )
   // Two on/off buttons, each on its own: the inputs coming in (or the inside), and the formula.
   const formulaBox = (folds || formula) && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: 4, right: 6, display: 'flex' }}>
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET, display: 'flex' }}>
       <DisplayToggle
         inputs={folds ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
         formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
@@ -250,8 +258,8 @@ function CardNode({
         // Every card has the same light border and alternating depth colour: what a card is shows on its
         // chip (dashed: an operation) or badge (solid: a value), as in the legend, not on the card's own edge.
         bgcolor: nest.bg,
-        px: { xs: 1, sm: 1.5 },
-        pt: onEdge ? 2 : 1.25,
+        px: { xs: `${PX.xs}px`, sm: `${PX.sm}px` },
+        pt: `${onEdge ? EDGE_TOP : PLAIN_TOP}px`,
         // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
         ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
@@ -266,7 +274,7 @@ function CardNode({
       }}
     >
       {row && (
-        <Box className="node-actions node-row" onClick={stop} onKeyDown={stop} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 0.5, mt: -0.75, mx: { xs: -0.75, sm: -1.25 }, minHeight: 28 }}>
+        <Box className="node-actions node-row" onClick={stop} onKeyDown={stop} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 0.5, mx: rowSide }}>
           {leadBox || <span />}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
             {formulaBox}

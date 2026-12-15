@@ -6,6 +6,8 @@
  * L is the label type (plain strings, or a translated text); this package never reads it.
  */
 
+import type { Result } from './result'
+
 /** What a value counts: people, guns, .357s, a probability, … The renderer decides how to write it. */
 export type Unit = string
 
@@ -101,11 +103,19 @@ export type Step<L> =
       unit?: Unit
       /** What x and n stand for, listed under the formula (x + 1) ÷ (n + 2). */
       where?: { x: L; n: L }
+      /** The share's quantile at this probability (e.g. 0.05: as low as it plausibly is), instead of its mean. */
+      quantile?: number
     })
   | (StepBase<L> & { op: 'reciprocal'; unit: Unit })
   /** The running value squared, or its square root (e.g. from an SD to a variance and back). */
   | (StepBase<L> & { op: 'square'; unit?: Unit })
   | (StepBase<L> & { op: 'sqrt'; unit?: Unit })
+  /**
+   * Until it can be worked out, a fixed value: when the running value cannot be worked out (a parameter with no value
+   * yet, or a division by 0: one out of none), or any of the listed inputs has no value yet, the value becomes `value`
+   * (e.g. 1: the evidence counts as nothing until then). Any other error goes through.
+   */
+  | (StepBase<L> & { op: 'ifUnknown'; inputs: string[]; value: number; unit?: Unit })
 
 export interface Chain<L> {
   /** Names the chain, e.g. for a view's list of boxes that start folded. A tree's id; a reused step's id. */
@@ -114,11 +124,6 @@ export interface Chain<L> {
   /** A line under the title. */
   description?: L
   steps: Step<L>[]
-  /**
-   * How to draw the chain: as boxes joined by arrows (the default), or as one formula with its variables
-   * listed under it. Short, purely numeric chains read better as a formula; steps that carry evidence as boxes.
-   */
-  display?: 'boxes' | 'formula'
   /** Symbols for the formula, in LaTeX, by input id, ref id or vector id (e.g. { share_men: 'p_{m}' }). Others get x₁, x₂, … */
   symbols?: Record<string, string>
   /** As a branch of a sum: taken away rather than added. */
@@ -135,51 +140,50 @@ export interface CalcTree<L> extends Chain<L> {
   symbol?: string
 }
 
-export interface StepResult<L> {
+/** The value another calculation gives (before any 1 − it), or why it has none, with its title, unit and symbol. */
+export type RefValue = {
+  title?: unknown
+  unit: Unit
+  oneMinus?: boolean
+  symbol?: string
+  /** The calculation the value comes from, worked out: drawn where it is used exactly as if it were written there. */
+  result?: ChainResult<unknown>
+} & Result
+
+/** A step worked out: the running value after it, or why there is none. */
+export type StepResult<L> = {
   step: Step<L>
-  /** The running value after this step. */
-  value: number
   unit: Unit
   /** The number the step used (its operand), when it has one. */
-  operand?: number
+  operand?: Result
   /** When the operand is another tree's result: that tree's title and its value (before any 1 − it). */
-  ref?: { title?: L; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
+  ref?: RefValue
   /** Inputs the step reads or shows. */
   inputs: string[]
   branches?: ChainResult<L>[]
   /** A bell curve's centre and SD, as used. */
   parts?: { centre: OperandValue; sd: OperandValue }
-  /** A Beta step's two numbers: the share is Beta(alpha, beta). */
-  beta?: { alpha: number; beta: number }
+  /** A Beta step's two counts, x of n: the share is Beta(x + 1, n − x + 1). */
+  beta?: { x: Result; n: Result }
   /** An average's chain, run at the first entry (for how to write it; its value is not used). */
   inner?: ChainResult<L>
   /** The step's evidence is switched off: it counted as nothing. */
   off?: boolean
-}
+} & Result
 
 /** A number a step used, and when it is another tree's result (or a named step's value), which. */
-export interface OperandValue {
-  value: number
-  ref?: { title?: unknown; value: number; unit: Unit; oneMinus?: boolean; symbol?: string; result?: ChainResult<unknown> }
-}
+export type OperandValue = { ref?: RefValue } & Result
 
-export interface ChainResult<L> {
+/** A chain worked out: its value, or why it has none, and every step of it. */
+export type ChainResult<L> = {
   chain: Chain<L>
   steps: StepResult<L>[]
-  value: number
   unit: Unit
-}
+  /** A branch switched off: it counted as the identity of the sum or product it goes into (`value`), not as itself. */
+  off?: boolean
+} & Result
 
-export interface TreeResult<L> extends ChainResult<L> {
-  tree: CalcTree<L>
-}
+export type TreeResult<L> = ChainResult<L> & { tree: CalcTree<L> }
 
 /** Another tree's result, looked up by id. */
-export type RefLookup = (id: string) => {
-  value: number
-  unit: Unit
-  title?: unknown
-  symbol?: string
-  /** The calculation the value comes from, worked out: drawn where it is used exactly as if it were written there. */
-  result?: ChainResult<unknown>
-}
+export type RefLookup = (id: string) => RefValue

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateGraph } from '@repo/calc'
+import { evaluateGraph, graphExpr, graphSymbols, variablesOf, must } from '@repo/calc'
 import { DEMO, demoGraph, demoProbabilities, type DemoWords } from './demo'
 
 const w: DemoWords = {
@@ -31,12 +31,18 @@ describe('demo model', () => {
     expect(got.a + got.b + got.others).toBeCloseTo(1, 12)
   })
   it('follows its inputs', () => {
-    const more = evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })).value
+    const more = must(evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })))
     expect(more).toBeLessThan(demoProbabilities(w).a)
   })
   it('names p, F and W in Bayes’ rule', () => {
-    const [weight, others] = demoGraph('a', w).inputs!
+    // Select picks A out of Bayes' rule, which normalises A's weight and everyone else's.
+    const [weight, others] = demoGraph('a', w).inputs![0].inputs!
     expect(weight.inputs!.map((x) => x.symbol)).toEqual(['p', 'F'])
     expect(others.symbol).toBe('W')
+  })
+  it('lists under the formula exactly the symbols written in it', () => {
+    const bayes = evaluateGraph(demoGraph('a', w)).inputs[0]
+    expect(graphSymbols(bayes).map((x) => x.symbol)).toEqual(['p', 'F', 'W'])
+    expect(variablesOf(graphExpr(bayes)).map((v) => v.symbol)).toEqual(['p', 'F', 'W'])
   })
 })

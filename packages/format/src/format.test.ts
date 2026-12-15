@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { factor, frac, makeFormat, num, parseNumber } from './index'
 
 describe('frac', () => {
-  it('writes small probabilities as 1/N with two significant figures', () => {
+  it('writes small probabilities as 1/N to four significant figures', () => {
     expect(frac(1 / 3600)).toBe('1/3,600')
-    expect(frac(1.54e-5)).toBe('1/65,000')
+    expect(frac(1.54e-5)).toBe('1/64,940')
   })
   it('writes larger probabilities as decimals', () => {
     expect(frac(1)).toBe('1')
@@ -35,8 +35,8 @@ describe('count', () => {
 
 describe('factor', () => {
   it('multiplies above 1 and divides below 1', () => {
-    expect(factor(64500)).toBe('×65,000')
-    expect(factor(1.41)).toBe('×1.4')
+    expect(factor(64500)).toBe('×64,500')
+    expect(factor(1.41)).toBe('×1.41')
     expect(factor(1 / 19)).toBe('÷19')
   })
 })
@@ -51,9 +51,9 @@ describe('chance', () => {
     expect(en.chance(0)).toBe('0%')
     expect(makeFormat('sv').chance(1 / 3600)).toBe('1 på 3 600')
   })
-  it('writes N under 1,000 as the whole number, so it matches the sum beside it', () => {
+  it('writes N to four significant figures, so it matches the sum beside it', () => {
     expect(en.chance(1 / 484)).toBe('1 in 484')
-    expect(en.chance(1 / 18240)).toBe('1 in 18,000')
+    expect(en.chance(1 / 18240)).toBe('1 in 18,240')
   })
 })
 
@@ -62,7 +62,7 @@ describe('Swedish formats', () => {
   it('uses a decimal comma, space-grouped thousands and a spaced percent sign', () => {
     expect(sv.pct(0.9618)).toBe('96,18 %')
     expect(sv.frac(1 / 3600)).toBe('1/3 600')
-    expect(sv.factor(1.41)).toBe('×1,4')
+    expect(sv.factor(1.41)).toBe('×1,41')
     expect(sv.value(0.01)).toBe('0,01')
   })
   it('parses a decimal comma and grouped digits', () => {
@@ -77,10 +77,10 @@ describe('num', () => {
   it('writes small and large numbers in scientific notation', () => {
     expect(num(0.00314)).toBe('3.14 × 10⁻³')
     expect(num(1.96e-8)).toBe('1.96 × 10⁻⁸')
-    expect(num(0.009999)).toBe('0.01')
-    expect(num(123456)).toBe('1.23 × 10⁵')
+    expect(num(0.009999)).toBe('9.999 × 10⁻³')
+    expect(num(123456)).toBe('1.235 × 10⁵')
     expect(num(0.25)).toBe('0.25')
-    expect(num(1234)).toBe('1230')
+    expect(num(1234)).toBe('1234')
     expect(makeFormat('sv').num(0.00314)).toBe('3,14 × 10⁻³')
   })
 })
@@ -116,12 +116,12 @@ describe('num, more', () => {
     expect(en.num(9999.9)).toBe('1 × 10⁴')
     expect(en.num(10000)).toBe('1 × 10⁴')
     expect(en.num(0.0099999)).toBe('0.01')
-    expect(en.num(9.996e-3)).toBe('0.01')
+    expect(en.num(9.996e-3)).toBe('9.996 × 10⁻³')
     expect(en.num(9.94e-3)).toBe('9.94 × 10⁻³')
   })
 
   it('carries a mantissa that rounds to 10 over to the next power', () => {
-    expect(en.num(9.999e7)).toBe('1 × 10⁸')
+    expect(en.num(9.9999e7)).toBe('1 × 10⁸')
     expect(en.num(2.5e12)).toBe('2.5 × 10¹²')
   })
 })
@@ -131,9 +131,9 @@ describe('frac, more', () => {
     expect(en.frac(NaN)).toBe('–')
     expect(en.frac(0)).toBe('0')
     expect(en.frac(0.1)).toBe('0.1')
-    expect(en.frac(0.0999)).toBe('1/10')
-    expect(en.frac(1 / 7)).toBe('0.14')
-    expect(sv.frac(1 / 7)).toBe('0,14')
+    expect(en.frac(0.0999)).toBe('1/10.01')
+    expect(en.frac(1 / 7)).toBe('0.1429')
+    expect(sv.frac(1 / 7)).toBe('0,1429')
   })
 })
 
@@ -142,32 +142,32 @@ describe('factor and likelier', () => {
     for (const f of [en.factor, en.likelier]) for (const x of [0, -1, NaN, Infinity]) expect(f(x)).toBe('–')
   })
 
-  it('writes two decimals near 1, one below 10, then two significant figures', () => {
-    expect(en.factor(1)).toBe('×1.00')
+  it('writes four significant figures, trailing zeros dropped', () => {
+    expect(en.factor(1)).toBe('×1')
     expect(en.factor(1.05)).toBe('×1.05')
-    expect(en.factor(9.94)).toBe('×9.9')
+    expect(en.factor(9.94)).toBe('×9.94')
     expect(en.factor(10)).toBe('×10')
-    expect(en.factor(0.5)).toBe('÷2.0')
+    expect(en.factor(0.5)).toBe('÷2')
     expect(en.factor(1 / 1.05)).toBe('÷1.05')
+    expect(en.factor(9.9999)).toBe('×10')
   })
 
-  it('never writes "10.0": from 9.95 it is "10"', () => {
-    expect(en.factor(9.97)).toBe('×10')
-    expect(en.factor(1 / 9.97)).toBe('÷10')
-    expect(en.likelier(9.99)).toBe('10× likelier')
-    expect(en.times(9.99)).toBe('10')
+  it('writes 1 in 484 turned round as 484, not rounded to 480', () => {
+    expect(en.likelier(484)).toBe('484× likelier')
+    expect(en.likelier(1 / (1 / 484))).toBe('484× likelier')
+    expect(en.factor(484)).toBe('×484')
+    expect(sv.likelier(484)).toBe('484 ggr troligare')
   })
-
   it('says likelier, less likely or as likely, in both languages', () => {
     expect(en.likelier(33)).toBe('33× likelier')
     expect(en.likelier(1.5)).toBe('1.5× likelier')
     expect(en.likelier(0.02)).toBe('50× less likely')
-    expect(en.likelier(64500)).toBe('65,000× likelier')
+    expect(en.likelier(64500)).toBe('64,500× likelier')
     expect(en.likelier(1)).toBe('1× as likely')
     expect(sv.likelier(33)).toBe('33 ggr troligare')
     expect(sv.likelier(1.5)).toBe('1,5 ggr troligare')
     expect(sv.likelier(0.02)).toBe('50 ggr mindre troligt')
-    expect(sv.likelier(64500)).toBe('65 000 ggr troligare')
+    expect(sv.likelier(64500)).toBe('64 500 ggr troligare')
     expect(sv.likelier(1)).toBe('1 gång så troligt')
   })
 })
@@ -180,12 +180,12 @@ describe('value and times', () => {
     expect(sv.value(-2.5)).toBe('-2,5')
   })
 
-  it('writes how many times with one decimal below 10, else grouped', () => {
+  it('writes how many times to four significant figures, large ones grouped', () => {
     expect(en.times(NaN)).toBe('–')
-    expect(en.times(3.84)).toBe('3.8')
-    expect(en.times(39123)).toBe('39,000')
-    expect(sv.times(3.84)).toBe('3,8')
-    expect(sv.times(39123)).toBe('39 000')
+    expect(en.times(3.84)).toBe('3.84')
+    expect(en.times(39123)).toBe('39,120')
+    expect(sv.times(3.84)).toBe('3,84')
+    expect(sv.times(39123)).toBe(sv.count(39120))
   })
 })
 
@@ -198,7 +198,7 @@ describe('chance, more', () => {
   })
 
   it('switches from 1 in N to a percentage at 1%, with one decimal below 10%', () => {
-    expect(en.chance(0.009)).toBe('1 in 111')
+    expect(en.chance(0.009)).toBe('1 in 111.1')
     expect(en.chance(0.01)).toBe('1%')
     expect(en.chance(0.05)).toBe('5%')
     expect(en.chance(0.1)).toBe('10%')

@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
-import { evaluateTrees } from '@repo/calc'
 import { CalcTreeView, Legend, NestRoot } from '@repo/calc-view'
 import { useI18n } from '../i18n'
+import { treesOf } from '../model/bayes'
 import type { Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
 
@@ -10,7 +10,8 @@ export default function FactsSection({ model, values, onOpen }: { model: Model; 
   const { t, ui } = useI18n()
   const ctx = useCalcContext(model, values, onOpen)
   if (!model.facts) return null
-  const results = evaluateTrees(
+  const results = treesOf(
+    model,
     model.facts.flatMap((s) => s.trees),
     values,
   )

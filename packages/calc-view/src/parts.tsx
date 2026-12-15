@@ -3,6 +3,9 @@ import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
 
+/** The colour of a line or an arrow: red where the value it carries is an error. */
+export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
+
 /** A badge's height, in pixels; it sits half over the bottom edge of the box its value comes from. */
 const BADGE_HEIGHT = 26
 
@@ -11,10 +14,11 @@ const BADGE_HEIGHT = 26
  * below), so you see where the value originates; or, with `between`, on the arrow, clear of the card:
  * a value an operation computed.
  */
-export function ValueBadge({ label, between }: { label: ReactNode; between?: boolean }) {
+export function ValueBadge({ label, between, error }: { label: ReactNode; between?: boolean; /** There is no value: the label says what went wrong. */ error?: boolean }) {
   return (
     <Typography
       component="div"
+      data-error={error || undefined}
       sx={{
         position: 'relative',
         zIndex: 1,
@@ -25,9 +29,10 @@ export function ValueBadge({ label, between }: { label: ReactNode; between?: boo
         alignItems: 'center',
         px: { xs: 0.75, sm: 1.25 },
         border: 1,
-        borderColor: 'text.secondary',
+        borderColor: lineColor(error),
         borderRadius: 1,
-        bgcolor: 'background.paper',
+        bgcolor: error ? 'error.main' : 'background.paper',
+        color: error ? 'error.contrastText' : undefined,
         fontWeight: 700,
         // The maths font, as in the formulas.
         fontFamily: 'KaTeX_Main, Times New Roman, serif',
@@ -42,9 +47,9 @@ export function ValueBadge({ label, between }: { label: ReactNode; between?: boo
 }
 
 /** The arrowhead at the end of a line. */
-export function ArrowHead() {
+export function ArrowHead({ error }: { error?: boolean }) {
   return (
-    <Box component="svg" viewBox="0 0 14 9" sx={{ width: 14, height: 9, display: 'block', fill: (t) => t.palette.text.secondary }}>
+    <Box component="svg" viewBox="0 0 14 9" sx={{ width: 14, height: 9, display: 'block', fill: (t) => (error ? t.palette.error.main : t.palette.text.secondary) }}>
       <path d="M0,0 L14,0 L7,9 z" />
     </Box>
   )
@@ -56,13 +61,14 @@ export function ArrowHead() {
  * badge sits on the line instead, clear of the box. Without a head it ends at the badge: a result that
  * goes nowhere further.
  */
-export function Connector({ label, head = true, between }: { label?: ReactNode; head?: boolean; between?: boolean }) {
+export function Connector({ label, head = true, between, error }: { label?: ReactNode; head?: boolean; between?: boolean; /** It carries an error, not a value: red. */ error?: boolean }) {
+  const bgcolor = lineColor(error)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      {label && between && <Box sx={{ width: 2, height: 14, bgcolor: 'text.secondary' }} />}
-      {label ? <ValueBadge label={label} between={between} /> : <Box sx={{ width: 2, height: 28, bgcolor: 'text.secondary' }} />}
-      {label && head && <Box sx={{ width: 2, height: between ? 14 : 22, bgcolor: 'text.secondary' }} />}
-      {head && <ArrowHead />}
+      {label && between && <Box sx={{ width: 2, height: 14, bgcolor }} />}
+      {label ? <ValueBadge label={label} between={between} error={error} /> : <Box sx={{ width: 2, height: 28, bgcolor }} />}
+      {label && head && <Box sx={{ width: 2, height: between ? 14 : 22, bgcolor }} />}
+      {head && <ArrowHead error={error} />}
       {/* Room under a badge that ends the tree. */}
       {label && !head && <Box sx={{ height: 6 }} />}
     </Box>

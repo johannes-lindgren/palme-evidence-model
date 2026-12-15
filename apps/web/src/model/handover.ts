@@ -6,16 +6,17 @@
 import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT, STATUS_SV } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
-import { ageCalc, ageLikelihood, comparedAge } from './age'
+import { RANGES } from '../data/ranges'
+import { ageCalc } from './age'
 import { tx, type Text } from '../i18n'
-import { evaluateTrees, refsFrom, totalOf } from '@repo/calc'
-import { FACTS, illegal357 as ILLEGAL_TREE, plotGunCalc, plotHandgunShare, plotUsedAnderssonsGun, pPlot, startChain, stockholmHandgunCount, street as STREET_TREE } from './counts'
-import { ammoCalc, ammoFactor } from './ammo'
-import { holdoutCalc, holdoutShare } from './holdout'
-import { heightCalc, heightLikelihood, suspectHeight, type HeightSuspect } from './height'
-import { and, leaf, or, rest, type Term } from './terms'
+import { FACTS, plotGunCalc, startChain } from './counts'
+import { AMMO_RANGE, ammoCalc } from './ammo'
+import { HOLDOUT_RANGE, holdoutCalc } from './holdout'
+import { heightCalc, suspectHeight } from './height'
+import { modelTrees } from './ast'
+import { LIKELIHOODS, scopeOf } from './likelihoods'
 import { REFERENCE } from './personGraph'
-import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type PerHypothesisTerm, type Status, type TreeMember, type Values } from './types'
+import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type Status, type TreeMember, type Values } from './types'
 
 /**
  * The tree's groups. Each group is a named value, like brackets around its boxes: the title names it,
@@ -39,6 +40,7 @@ const TREE: TreeMember[] = [
     ),
     members: [PRIOR_STEPS],
   },
+  'no_alibi',
   {
     id: 'description',
     title: tx('How well the witness description fits him', 'Hur väl vittnenas signalement stämmer på honom'),
@@ -67,7 +69,7 @@ const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 const NAME: Record<string, string> = { andersson: 'Andersson', engstrom: 'Engström', pettersson: 'Pettersson' }
 
 /** Counted evidence (its own factor in the tree), in the order it is computed. */
-const countedItems = () => items.filter((i) => i.set === 'A' && i.breakdown)
+const countedItems = () => items.filter((i) => i.counted)
 /** A suspect's own counted evidence: items about him only. */
 const ownItems = (s: string) =>
   countedItems()
@@ -76,11 +78,11 @@ const ownItems = (s: string) =>
 /** Shared counted evidence outside the witness description (the weapon type). */
 const sharedRest = () =>
   countedItems()
-    .filter((i) => i.appliesTo === 'shared' && !flattenTree([TREE[1]]).includes(i.id))
+    .filter((i) => i.appliesTo === 'shared' && !flattenTree([TREE[1], TREE[2]]).includes(i.id))
     .map((i) => i.id)
 
 /** How a suspect's own evidence is laid out in his tab. Missing: the shared rest, then his own items, as plain boxes. */
-const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[2], TREE[3]] }
+const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[3], TREE[4]] }
 
 /**
  * The evidence about the other suspects, in one node: a node per other suspect with counted evidence
@@ -128,7 +130,20 @@ const STREET_POOL: TreeMember = {
   ),
   members: [PRIOR_STEPS],
 }
-const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL }
+/**
+ * Andersson's starting probability: that he shot him, alone (out of the people who could have planned it) or in a
+ * plot that used his gun. One case until something says he was a hired gunman; then the plot becomes a case again.
+ */
+const ANDERSSON_START: TreeMember = {
+  id: 'pool',
+  title: tx('Probability it was Andersson, before any evidence', 'Sannolikhet att det var Andersson, före all bevisning'),
+  description: tx(
+    'Alone, as one of the people who could have planned it within a couple of hours, or in a plot that used his gun, with him as the shooter.',
+    'Ensam, som en av dem som kan ha planerat det inom ett par timmar, eller i en konspiration som använde hans vapen, med honom som skytt.',
+  ),
+  members: [PRIOR_STEPS],
+}
+const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL, andersson: ANDERSSON_START }
 
 /** The unknown assassin's starting probability: that it was a plot, with someone other than Andersson as the shooter. */
 const PLOT_START: TreeMember = {
@@ -141,27 +156,16 @@ const PLOT_START: TreeMember = {
   members: [PRIOR_STEPS],
 }
 
-/** Andersson as a hired gunman: a plot that used his gun. */
-const HIRED_START: TreeMember = {
-  id: 'pool',
-  title: tx('Probability it was a plot, with Andersson’s gun', 'Sannolikhet att det var en konspiration, med Anderssons vapen'),
-  description: tx(
-    'Before any evidence: how often attacks on well-known leaders were plots, and that the plot used his gun (he shot, or someone he gave it to).',
-    'Före all bevisning: hur ofta attacker mot välkända ledare var konspirationer, och att konspirationen använde hans vapen (han sköt, eller någon han gav det till).',
-  ),
-  members: [PRIOR_STEPS],
-}
-
 function treeFor(hypId: string): TreeMember[] {
   if (hypId === 'other_plot') return [PLOT_START, ...TREE.slice(1)]
-  if (hypId === 'andersson_hired') return [HIRED_START, ...treeFor('andersson_alone').slice(1)]
   const s = hypotheses.find((h) => h.id === hypId)?.suspect
   if (!s) return TREE
-  return [POOL_OF[s] ?? TREE[0], TREE[1], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
+  return [POOL_OF[s] ?? TREE[0], TREE[1], TREE[2], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
 }
 
 /** Box titles in the tree: each says what the box's number is (how well that evidence fits him). */
 const TREE_TITLES: Record<string, Text> = {
+  no_alibi: tx('How well having no alibi fits him', 'Hur väl att han saknar alibi stämmer på honom'),
   age: tx('How well his age fits', 'Hur väl hans ålder stämmer'),
   height: tx('How well his height fits', 'Hur väl hans längd stämmer'),
   clothing: tx('How well his clothing fits', 'Hur väl hans klädsel stämmer'),
@@ -174,6 +178,7 @@ const TREE_TITLES: Record<string, Text> = {
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
 const LIKELIHOOD_TITLES: Record<string, Text> = {
+  no_alibi: tx('Likelihood of no alibi at 23:21, if he did it', 'Rimlighet för inget alibi kl. 23.21, om han gjorde det'),
   age: tx('Likelihood of the described age, if he did it', 'Rimlighet för den beskrivna åldern, om han gjorde det'),
   height: tx('Likelihood of the described height, if he did it', 'Rimlighet för den beskrivna längden, om han gjorde det'),
   clothing: tx('Likelihood of the described clothing, if he did it', 'Rimlighet för den beskrivna klädseln, om han gjorde det'),
@@ -200,16 +205,6 @@ export const suspectId = (name: string) => name.toLowerCase()
 const ILLEGAL_INPUTS = ['illegal_guns_sweden', 'illegal_handgun_share', 'licensed_handguns_sweden', 'licensed_357_stockholm']
 /** Engström's street pool is calculated too (see counts.ts), from these. */
 const STREET_INPUTS = ['people_out_near_scene', 'share_men', 'share_alone']
-const derive = (v: Values): Values => {
-  const r = evaluateTrees([ILLEGAL_TREE, STREET_TREE], v)
-  return { ...v, illegal_357_stockholm: refsFrom(r)('illegal_357s').value, street_pool_men: r.street.value }
-}
-/** A given male had an illegal .357: illegal .357s per male, from the shared calculation (the tabs draw it inline). */
-const illegalPerMan = (v: Values) =>
-  leaf(tx('Had an illegal .357: illegal .357s per male', 'Hade en illegal .357: illegala .357:or per man'), v.illegal_357_stockholm / v.men_stockholm, {
-    input: [...ILLEGAL_INPUTS, 'men_stockholm'],
-    calc: ILLEGAL_TREE.id,
-  })
 const CALCULATED = new Set(['illegal_357_stockholm', 'street_pool_men'])
 const withoutIllegal = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([k]) => !CALCULATED.has(k)))
 
@@ -225,7 +220,7 @@ const inputs: Input[] = [
       source: tx(p.source, PARAM_TEXT[p.name]?.sourceSv ?? p.source),
     })),
   ...EXTRA_PARAMS,
-].map((i) => ({ ...i, info: PARAM_INFO[i.id] }))
+].map((i) => ({ ...i, info: PARAM_INFO[i.id], range: RANGES[i.id] }))
 
 const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
   id: h.id,
@@ -235,240 +230,15 @@ const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
   suspect: h.suspect ? suspectId(h.suspect) : undefined,
 }))
 
-const isAndersson = (h: string) => h === 'andersson_alone' || h === 'andersson_hired'
-
-/** One term per hypothesis. */
-const each = (f: (h: string) => Term): PerHypothesisTerm => Object.fromEntries(hypotheses.map((h) => [h.id, f(h.id)]))
-
 const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
-const HIRED_INPUTS = ['leader_attacks_handgun', 'leader_attacks', 'plot_uses_registered_gun', 'men_stockholm', 'share_men', 'sweden_population', 'licensed_handguns_sweden']
 
 // Age is not in the pool: it is counted once, in the Age evidence.
-const POOL_INPUTS = ['people_within_reach', 'share_men', 'share_living_alone']
-
-function prior(v: Values): PerHypothesisTerm {
-  const pool = v.people_within_reach * v.share_men * v.share_living_alone
-  const localOwners = v.licensed_357_stockholm * v.local_share_of_county * v.share_living_alone
-  const plot = leaf('P(plot)', pPlot(v), { input: PLOT_INPUTS })
-  const lone = rest(tx('Lone gunman: 1 − P(plot)', 'Ensam gärningsman: 1 − P(konspiration)'), [plot])
-  const oneOfPool = tx('One male in the pool: 1 / pool', 'En man i urvalet: 1 / urval')
-
-  const a = leaf(oneOfPool, 1 / pool, { input: POOL_INPUTS })
-  const p = leaf(oneOfPool, 1 / pool, { input: POOL_INPUTS })
-  const e = leaf(tx('One of the men out near the corner: 1 / street pool', 'En av männen ute nära hörnet: 1 / gaturval'), 1 / v.street_pool_men, {
-    input: STREET_INPUTS,
-  })
-  const owners = leaf(
-    tx('Other local licensed owners: (N × local share × living alone − 1) / pool', 'Andra lokala licensägare: (N × lokal andel × ensamboende − 1) / urval'),
-    Math.max(localOwners - 1, 0) / pool,
-    { input: ['licensed_357_stockholm', 'local_share_of_county', 'share_living_alone', ...POOL_INPUTS] },
-  )
-  const illegal = illegalPerMan(v)
-  const hired = leaf(tx('The plot used Andersson’s gun', 'Konspirationen använde Anderssons vapen'), plotUsedAnderssonsGun(v), { input: HIRED_INPUTS })
-  const withinLone = (t: Term) => and(t.label, [lone, t])
-
-  return {
-    andersson_alone: withinLone(a),
-    pettersson_alone: withinLone(p),
-    engstrom_alone: withinLone(e),
-    other_local_owner: withinLone(owners),
-    illegal_357_holder: withinLone(illegal),
-    someone_else_lone: withinLone(rest(tx('Rest of the pool', 'Resten av urvalet'), [a, p, e, owners, illegal])),
-    andersson_hired: and(tx('Plot, with Andersson as shooter', 'Konspiration, med Andersson som skytt'), [plot, hired]),
-    other_plot: and(tx('Plot, someone else', 'Konspiration, någon annan'), [plot, rest(tx('Not with Andersson’s gun', 'Inte med Anderssons vapen'), [hired])]),
-  }
-}
-
-/** Formulas for the set-A items that multiply into the result. */
-const BREAKDOWNS: Record<string, (v: Values) => PerHypothesisTerm> = {
-  // Age is counted here only, not in the pool. Each witness's range as a curve, multiplied together
-  // (src/model/age.ts): a suspect's likelihood is that at his apparent age, divided by its average over
-  // Stockholm's men, so a given male averages 1.
-  age: (v) => {
-    const own: Record<string, ['andersson' | 'engstrom' | 'pettersson', string]> = {
-      andersson_alone: ['andersson', 'andersson_looked_age_photo'],
-      andersson_hired: ['andersson', 'andersson_looked_age_photo'],
-      engstrom_alone: ['engstrom', 'engstrom_age'],
-      pettersson_alone: ['pettersson', 'pettersson_age'],
-    }
-    return each((h) => {
-      if (own[h]) {
-        const [suspect, id] = own[h]
-        const at = Math.round(comparedAge(v, suspect) * 10) / 10
-        return leaf(tx(`The witnesses’ curves at ${at}, divided by the same averaged over Stockholm’s men`, `Vittnenas kurvor vid ${at}, delat med samma i snitt över Stockholms män`), ageLikelihood(v, suspect), {
-          input: [id, 'age_witness_mean_error', 'age_witness_disagreement_sd'],
-        })
-      }
-      return leaf(tx('A given male: the average, 1', 'En given man: genomsnittet, 1'), 1)
-    })
-  },
-
-  // Height, like age: each witness's estimate as a curve, combined with their shared error (src/model/height.ts);
-  // a suspect's likelihood is the curve at his height, divided by its average over men's heights, so a given male averages 1.
-  height: (v) => {
-    const own: Record<string, HeightSuspect> = {
-      andersson_alone: 'andersson',
-      andersson_hired: 'andersson',
-      engstrom_alone: 'engstrom',
-      pettersson_alone: 'pettersson',
-    }
-    const witnessInputs = ['height_witness_mean_error', 'height_witness_disagreement_sd', 'height_mean_cm', 'height_sd_cm']
-    return each((h) => {
-      const suspect = own[h]
-      if (!suspect) return leaf(tx('A given male: the average, 1', 'En given man: genomsnittet, 1'), 1)
-      const cm = suspectHeight(v, suspect)
-      if (!Number.isFinite(cm)) return leaf(tx('Height not known: counted as a given male', 'Längden okänd: räknas som en given man'), 1, { input: [`${suspect}_height_cm`] })
-      return leaf(tx(`The witnesses’ curve at ${cm} cm, divided by the same averaged over men’s heights`, `Vittnenas kurva vid ${cm} cm, delat med samma i snitt över mäns längder`), heightLikelihood(v, suspect), {
-        input: [`${suspect}_height_cm`, ...witnessInputs],
-      })
-    })
-  },
-
-  // c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally common),
-  // so k = c / (1 − c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men out that
-  // night wearing each (normalised to sum to 1). w = probability the suspect wore a coat that night, if he did it.
-  // Compared with a given male: (w·k + (1 − w)) / (q_coat·k + q_jacket). While we don't know what he wore, w = q_coat, so 1.
-  clothing: (v) => {
-    const c = v.coat_prob
-    const k = c / (1 - c)
-    const qCoat = v.q_coat / (v.q_coat + v.q_jacket)
-    const qJacket = v.q_jacket / (v.q_coat + v.q_jacket)
-    const anyMale = qCoat * k + qJacket
-    const fit = (woreCoatId: string) => {
-      const w = v[woreCoatId]
-      const input = ['coat_prob', woreCoatId, 'q_coat', 'q_jacket']
-      return or(tx('What he wore, compared with a given male', 'Vad han bar, jämfört med en given man'), [
-        leaf(tx('Coat: his chance of a coat, weighed against a given male', 'Rock: hans sannolikhet för rock, vägd mot en given man'), (w * k) / anyMale, { input }),
-        leaf(tx('Jacket: his chance of a jacket, weighed against a given male', 'Jacka: hans sannolikhet för jacka, vägd mot en given man'), (1 - w) / anyMale, { input }),
-      ])
-    }
-    return each((h) => {
-      if (isAndersson(h)) return fit('andersson_wore_coat')
-      if (h === 'engstrom_alone') return fit('engstrom_wore_coat')
-      if (h === 'pettersson_alone') return fit('pettersson_wore_coat')
-      return leaf(tx('Unknown man: baseline', 'Okänd man: utgångsläge'), 1)
-    })
-  },
-
-  weapon_type: (v) => {
-    const illegal = illegalPerMan(v)
-    const borrowed = leaf(tx('Borrowed a .357', 'Lånade en .357'), v.borrowed_357_chance, { input: 'borrowed_357_chance' })
-    const noLicence = or(tx('Got hold of a .357 without a licence', 'Fick tag i en .357 utan licens'), [illegal, borrowed])
-    return each((h) => {
-      if (isAndersson(h)) return leaf(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1)
-      if (h === 'other_local_owner') return leaf(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1)
-      if (h === 'illegal_357_holder') return leaf(tx('Has an illegal .357', 'Har en illegal .357'), 1)
-      if (h === 'engstrom_alone' || h === 'pettersson_alone') return noLicence
-      if (h === 'someone_else_lone')
-        return leaf(tx('Borrowed a .357 (owners and illegal holders are their own leaves)', 'Lånade en .357 (ägare och illegala innehavare är egna löv)'), v.borrowed_357_chance, {
-          input: 'borrowed_357_chance',
-        })
-      // A plot can use any weapon: a handgun at close range (rather than a rifle, a knife, a bomb), and then a .357.
-      const handgun = leaf(
-        tx('Used a handgun at close range: of the gun attacks like Palme’s, those with a handgun at close range', 'Använde ett handeldvapen på nära håll: av vapenattackerna som liknar Palmes, de med handeldvapen på nära håll'),
-        plotHandgunShare(v),
-        { input: ['leader_attacks_handgun', 'leader_attacks'] },
-      )
-      const a357 = leaf(
-        tx(
-          'The handgun was a .357: licensed .357s in Stockholm / licensed handguns in Stockholm (Sweden’s × Stockholm’s share of Sweden’s men)',
-          'Handeldvapnet var en .357: licensierade .357:or i Stockholm / licensierade handeldvapen i Stockholm (Sveriges × Stockholms andel av Sveriges män)',
-        ),
-        v.licensed_357_stockholm / stockholmHandgunCount(v),
-        { input: ['licensed_357_stockholm', 'licensed_handguns_sweden', 'men_stockholm', 'sweden_population', 'share_men'] },
-      )
-      return and(tx('Plot: chose a .357 revolver', 'Konspiration: valde en .357-revolver'), [handgun, a357])
-    })
-  },
-
-  // How often an innocent owner holds out (q), measured on the other owners of the same list.
-  a_untested_gun: (v) => {
-    const x = v.innocent_holdouts
-    const n = v[totalOf('innocent_holdouts')]
-    const holdout = leaf(tx('If innocent: he is the rare owner who holds out (q)', 'Om oskyldig: han är den ovanliga ägaren som håller sig undan (q)'), holdoutShare(v).mean, {
-      input: 'innocent_holdouts',
-    })
-    return each((h) => {
-      if (isAndersson(h)) return leaf(tx('If guilty, his gun avoids the test and vanishes', 'Om skyldig undgår hans vapen provet och försvinner'), 1)
-      // Another owner did it: Andersson still held out innocently, and the killer's own gun got past the test.
-      if (h === 'other_local_owner')
-        return and(tx('Andersson holds out innocently × the killer’s own gun got past the test', 'Andersson håller sig undan oskyldigt × gärningsmannens eget vapen tog sig förbi provet'), [
-          holdout,
-          or(tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'), [
-            leaf(tx('Among the other owners who held out', 'Bland de andra ägarna som höll sig undan'), n > 0 ? x / n : 0, {
-              input: 'innocent_holdouts',
-            }),
-            and(tx('Handed in by the killer, then wrongly cleared', 'Inlämnat av gärningsmannen, sedan felaktigt avskrivet'), [
-              leaf(tx('The killer hands in the gun he used', 'Gärningsmannen lämnar in vapnet han använde'), v.killer_hands_in_gun, { input: 'killer_hands_in_gun' }),
-              leaf(tx('Tested but wrongly cleared', 'Provskjutet men felaktigt avskrivet'), v.test_clearance_error, { input: 'test_clearance_error' }),
-            ]),
-          ]),
-        ])
-      return holdout
-    })
-  },
-
-  a_range_quit: (v) =>
-    each((h) =>
-      isAndersson(h) ? leaf(tx('If guilty: expected', 'Om skyldig: väntat'), 1) : leaf(tx('Timing by coincidence', 'Tidpunkten är en slump'), v.range_quit_timing, { input: 'range_quit_timing' }),
-    ),
-
-  // If the reports are wrong, the item says nothing (1 either way). If they are right: guilty, he stays away as expected;
-  // not guilty, his only break in all his years on the board happens to start at the first meeting after the murder.
-  a_board_absence: (v) =>
-    each((h) => {
-      const t = v.board_claim_true
-      const meetings = v.board_meetings_per_year * v.board_years
-      const ifTrue = isAndersson(h)
-        ? leaf(tx('If guilty: stays away from the board after the murder', 'Om skyldig: håller sig borta från styrelsen efter mordet'), v.board_absence_if_guilty, {
-            input: 'board_absence_if_guilty',
-          })
-        : leaf(
-            tx('If not guilty: his one break happens to start at that meeting, one of all his board meetings', 'Om inte skyldig: hans enda uppehåll råkar börja vid just det mötet, ett av alla hans styrelsemöten'),
-            meetings > 0 ? 1 / meetings : 1,
-            { input: ['board_meetings_per_year', 'board_years'] },
-          )
-      return or(tx('Chance of the reported absence', 'Sannolikhet för den rapporterade frånvaron'), [
-        and(tx('The reports are right', 'Uppgifterna stämmer'), [leaf(tx('The reports are right', 'Uppgifterna stämmer'), t, { input: 'board_claim_true' }), ifTrue]),
-        rest(tx('The reports are wrong: says nothing', 'Uppgifterna stämmer inte: säger ingenting'), [leaf(tx('The reports are right', 'Uppgifterna stämmer'), t, { input: 'board_claim_true' })]),
-      ])
-    }),
-
-  // Of those with a .357, who had Metal Piercing: Andersson a × m, anyone else the share s (as the reference), so 1.
-  a_ammo: (v) =>
-    each((h) =>
-      isAndersson(h)
-        ? leaf(tx('His access, times what the lead test leaves, over the share of .357 owners with it', 'Hans tillgång, gånger vad blytestet lämnar, delat med andelen .357-ägare med den'), ammoFactor(v), {
-            input: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
-          })
-        : leaf(tx('No known access: like any .357 owner, 1', 'Ingen känd tillgång: som vilken .357-ägare som helst, 1'), 1),
-    ),
-
-  // Until all four probabilities are set, the item counts as ×1. Suicide that year × doing it while police are at the door.
-  a_suicide: (v) => {
-    const ids = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
-    const set = ids.every((id) => Number.isFinite(v[id]))
-    return each((h) => {
-      const [year, door] = isAndersson(h) ? ['suicide_if_guilty', 'suicide_at_door_if_guilty'] : ['suicide_if_innocent', 'suicide_at_door_if_innocent']
-      if (!set) return leaf(tx('No values yet: not counted', 'Inga värden ännu: räknas inte'), 1, { input: [year, door] })
-      return isAndersson(h)
-        ? and(tx('If guilty: kills himself while police are at the door', 'Om skyldig: tar sitt liv medan polisen står vid dörren'), [
-            leaf(tx('Suicide that year', 'Självmord det året'), v[year], { input: year }),
-            leaf(tx('While police are at the door', 'Medan polisen står vid dörren'), v[door], { input: door }),
-          ])
-        : and(tx('If not guilty: kills himself while police are at the door', 'Om inte skyldig: tar sitt liv medan polisen står vid dörren'), [
-            leaf(tx('Suicide that year', 'Självmord det året'), v[year], { input: year }),
-            leaf(tx('While police are at the door', 'Medan polisen står vid dörren'), v[door], { input: door }),
-          ])
-    })
-  },
-}
+const POOL_INPUTS = ['people_within_reach', 'share_men']
 
 /** Set-A items with no formula of their own, and where they are counted instead. */
 const COUNTED_IN: Record<string, string> = {
   pool: 'prior',
   plot_base_rate: 'prior',
-  no_alibi: 'prior',
   a_lived_nearby: 'prior',
   e_presence: 'prior',
   p_presence: 'prior',
@@ -526,16 +296,21 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
     status: STATUS_SV[e.status] ? tx(e.status, STATUS_SV[e.status]) : e.status,
     inputs: ids,
     countedIn: e.set === 'A' ? COUNTED_IN[e.id] : undefined,
-    breakdown: e.set === 'A' ? BREAKDOWNS[e.id] : undefined,
+    counted: e.set === 'A' && !!LIKELIHOODS[e.id],
   }
 })
 
+const branches = data.hypotheses
+  .map((h) => h.branch)
+  .filter((b, i, all) => all.indexOf(b) === i)
+  .map((id) => ({ id, name: BRANCH_NAME[id] ?? id }))
+const counted = countedItems().map((i) => i.id)
+/** The cases whose start is drawn as its own calculation; the others show one box for it. */
+const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot'])
+
 export const handoverModel: Model = {
   reference: REFERENCE,
-  branches: data.hypotheses
-    .map((h) => h.branch)
-    .filter((b, i, all) => all.indexOf(b) === i)
-    .map((id) => ({ id, name: BRANCH_NAME[id] ?? id })),
+  branches,
   hypotheses,
   inputs,
   presets: [
@@ -546,18 +321,23 @@ export const handoverModel: Model = {
       values: withoutIllegal(data.presets.realistic) as Values,
     },
   ],
-  prior,
   facts: FACTS,
-  derive,
-  start: (hypId, v) => startChain(hypId, v, items),
+  trees: modelTrees({ hypotheses, branches, items, counted, reference: REFERENCE, shared: [...FACTS.flatMap((s) => s.trees), ...AMMO_RANGE, ...HOLDOUT_RANGE],
+    start: (h) => startChain(h, items),
+    likelihood: (item, h) => LIKELIHOODS[item](h),
+    scope: scopeOf,
+  }),
+  counted,
+  start: (hypId) => (DRAWN_STARTS.has(hypId) ? startChain(hypId, items) : undefined),
   tree: TREE,
   treeFor,
   formulaCards: ['a_untested_gun', 'a_ammo'],
   itemCalc: (itemId, who, v) => {
-    if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(v, who)
-    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return heightCalc(v, who)
-    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc(v)
-    if (itemId === 'a_untested_gun' && who === 'andersson') return holdoutCalc(v)
+    if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(who)
+    // Drawn only once his height is known; until then the item counts him as a given male.
+    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return Number.isFinite(suspectHeight(v, who)) ? heightCalc(who) : undefined
+    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc()
+    if (itemId === 'a_untested_gun' && who === 'andersson') return holdoutCalc()
     if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
     return undefined
   },

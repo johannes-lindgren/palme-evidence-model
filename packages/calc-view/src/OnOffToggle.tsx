@@ -1,10 +1,10 @@
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent } from 'react'
 import { Box, ButtonBase, Tooltip } from '@mui/material'
 
 /**
- * A small two-part switch in a node's top right corner, like the boxes/formula switch, with the on/off symbols
- * of a power switch: on (|, counted) or off (○, counts as ×1, the identity of a product). Both parts are always shown, the current one highlighted.
- * Unlike the boxes/formula switch, this one changes the calculation.
+ * A small on/off button in a node's corner, like a checkbox with a power symbol (a circle open at the top, a short
+ * line through the gap), in the same neutral colour as the box's other buttons. Off, the box itself is greyed.
+ * Unlike the inputs and formula buttons, this one changes the calculation.
  */
 export function OnOffToggle({
   on,
@@ -13,48 +13,33 @@ export function OnOffToggle({
 }: {
   on: boolean
   onChange: (on: boolean) => void
-  /** What each part does, shown as its tooltip. */
+  /** What clicking does: take the evidence into account (when off), or dismiss it (when on); its label and tooltip. */
   labels: { on: string; off: string }
 }) {
-  const part = (active: boolean, value: boolean, label: string, icon: ReactNode) => (
-    <Tooltip title={label} arrow>
-    <ButtonBase
-      aria-pressed={active}
-      aria-label={label}
-      onClick={(e: MouseEvent) => {
-        e.stopPropagation()
-        if (!active) onChange(value)
-      }}
-      sx={{
-        width: 22,
-        height: 20,
-        color: active ? 'primary.main' : 'text.secondary',
-        bgcolor: active ? 'action.selected' : 'transparent',
-        '&:hover': { bgcolor: active ? 'action.selected' : 'action.hover' },
-      }}
-    >
-      {icon}
-    </ButtonBase>
-    </Tooltip>
-  )
+  const label = on ? labels.off : labels.on
   return (
-    <Box sx={{ display: 'flex', border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden', mt: '3px' }}>
-      {part(
-        on,
-        true,
-        labels.on,
-        <Box component="svg" viewBox="0 0 16 16" sx={{ width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }}>
-          <path d="M8,2.5 V13.5" />
-        </Box>,
-      )}
-      {part(
-        !on,
-        false,
-        labels.off,
-        <Box component="svg" viewBox="0 0 16 16" sx={{ width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6 }}>
-          <circle cx="8" cy="8" r="5" />
-        </Box>,
-      )}
-    </Box>
+    <Tooltip title={label} arrow>
+      <ButtonBase
+        data-button="evidence"
+        aria-pressed={on}
+        aria-label={label}
+        onClick={(e: MouseEvent) => {
+          e.stopPropagation()
+          onChange(!on)
+        }}
+        sx={{
+          width: 22,
+          height: 22,
+          borderRadius: 1,
+          color: 'text.secondary',
+          '&:hover': { bgcolor: 'action.hover', color: 'primary.main' },
+        }}
+      >
+        <Box component="svg" viewBox="0 0 16 16" sx={{ width: 15, height: 15, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' }}>
+          <path d="M5,3.9 A5.2,5.2 0 1 0 11,3.9" />
+          <path d="M8,1.8 V7.6" />
+        </Box>
+      </ButtonBase>
+    </Tooltip>
   )
 }

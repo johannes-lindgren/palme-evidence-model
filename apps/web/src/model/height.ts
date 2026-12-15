@@ -1,8 +1,7 @@
 import { tx, type Text } from '../i18n'
 import { witnessSaid, witnessUnsure } from './witnessFit'
 import type { CalcTree, Chain } from '@repo/calc'
-import { WITNESS_HEIGHT_VECTOR, WITNESS_HEIGHTS, heightCentre } from '../data/witnessHeights'
-import { combineShared, fit, fromPoint, sdFromMeanAbsoluteError, sharedSd, type Estimate } from '@repo/math'
+import { WITNESS_HEIGHT_VECTOR, WITNESS_HEIGHTS } from '../data/witnessHeights'
 import type { ItemCalc, Values } from './types'
 
 export type HeightSuspect = 'andersson' | 'engstrom' | 'pettersson'
@@ -10,59 +9,12 @@ export type HeightSuspect = 'andersson' | 'engstrom' | 'pettersson'
 /** A suspect's height in cm; NaN when it is not known. */
 export const suspectHeight = (v: Values, suspect: HeightSuspect): number => v[`${suspect}_height_cm`]
 
-/** How far off a witness is about height, as an SD: the average miss (input) × √(π/2). */
-export const heightErrorSd = (v: Values) => sdFromMeanAbsoluteError(v.height_witness_mean_error)
-
-/**
- * One witness's error split in two, as for age: their own part, measured from how much they disagree
- * (input), and the part they share (the same dark street, the same running man), which does not average out.
- */
-export function heightErrorParts(v: Values): { total: number; own: number; shared: number } {
-  const total = heightErrorSd(v)
-  const own = Math.min(v.height_witness_disagreement_sd, total)
-  return { total, own, shared: sharedSd(total, own) }
-}
-
-/** The witnesses together as one curve: centred on what they said, as wide as their shared error plus what is left of their own. */
-export function heightWitnessesCombined(v: Values): Estimate {
-  const { own, shared } = heightErrorParts(v)
-  return combineShared(
-    WITNESS_HEIGHTS.map((w) => fromPoint(heightCentre(w), own)),
-    shared,
-  )
-}
-
-/** How well height x fits the witnesses together, 1 at the centre. */
-export const heightFit = (x: number, v: Values) => fit(heightWitnessesCombined(v), x)
-
-/** The spread of a given male's fit: the witnesses' SD and men's height SD together, √(σ² + s²). */
-const together = (v: Values) => Math.hypot(heightWitnessesCombined(v).sd, v.height_sd_cm)
-
-/**
- * How well a given male fits, on average. Men's heights are a bell curve N(m, s), so the average of the
- * witnesses' curve over them is exact: σ/√(σ²+s²) × exp(−(μ − m)² / (2(σ² + s²))).
- */
-export function menHeightFitAverage(v: Values): number {
-  const w = heightWitnessesCombined(v)
-  const t = together(v)
-  return (w.sd / t) * Math.exp(-((w.centre - v.height_mean_cm) ** 2) / (2 * t * t))
-}
-
-/** The likelihood of the described height for a suspect, compared with a given male. Not known: 1 (counted as a given male). */
-export function heightLikelihood(v: Values, suspect: HeightSuspect): number {
-  const h = suspectHeight(v, suspect)
-  if (!Number.isFinite(h)) return 1
-  return heightFit(h, v) / menHeightFitAverage(v)
-}
-
 /**
  * The height evidence for one suspect with a known height, drawn inside its node: what the witnesses said
  * together and how unsure they are, how well a given male fits on average, his height; then how well he
  * fits, compared with a given male. Gives the same likelihood as heightLikelihood.
  */
-export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefined {
-  const h = suspectHeight(v, suspect)
-  if (!Number.isFinite(h)) return undefined
+export function heightCalc(suspect: HeightSuspect): ItemCalc {
   const n = WITNESS_HEIGHTS.length
   const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm')
   const unsure = witnessUnsure({
@@ -81,7 +33,6 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
     id: 'height_men_spread',
     title: tx('Witnesses’ uncertainty and men’s heights together (SD)', 'Vittnenas osäkerhet och mäns längder tillsammans (SD)'),
     description: tx('The two spreads together: they add up as variances.', 'De två spridningarna tillsammans: de adderas som varianser.'),
-    display: 'formula',
     symbol: '\\tau',
     symbols: { height_sd_cm: 's' },
     steps: [
@@ -116,7 +67,6 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
       'The same curve, averaged over men’s heights, which follow a bell curve around the mean height. Two bell curves make this average exact, with no table of men needed: what someone else scores.',
       'Samma kurva, i snitt över mäns längder, som följer en klockkurva kring medellängden. Två klockkurvor gör snittet exakt, utan någon tabell över män: vad någon annan får.',
     ),
-    display: 'formula',
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },
     steps: [
@@ -138,7 +88,7 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
       { op: 'start', title: tx('His height', 'Hans längd'), value: { ref: his.id }, unit: 'cm' },
       {
         op: 'normal',
-        title: tx(`How well ${h} cm fits`, `Hur väl ${h} cm stämmer`),
+        title: tx('How well his height fits', 'Hur väl hans längd stämmer'),
         line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
         ...curve,
         unit: '',

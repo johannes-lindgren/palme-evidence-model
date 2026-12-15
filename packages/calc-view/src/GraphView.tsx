@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { Box, Tooltip } from '@mui/material'
-import type { GraphOp, GraphResult } from '@repo/calc'
+import { failed, type CalcError, type GraphOp, type GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
 import { offStyle } from './CalcView'
 import { GraphFormula } from './GraphFormula'
-import { NodeTree, type GraphFolds, type ViewNode } from './view-node'
+import { NodeTree, passedOn, type GraphFolds, type ViewNode } from './view-node'
 
 export { useGraphFolds, type GraphFolds } from './view-node'
 /** What drawing a graph needs from the app. */
@@ -12,6 +12,8 @@ export interface GraphViewContext<L> {
   label: (l: L) => string
   /** A node's value as written under it. `into` is the node it goes into, e.g. a factor into Π reads "33× likelier". */
   format: (r: GraphResult<L>, into?: GraphResult<L>) => string
+  /** Written instead of a node's value where its error came in from another box (see ViewContext). Defaults to what format writes. */
+  passedOn?: (e: CalcError) => string
   /** The chip on an operation's card: Σ, Π, normalise. */
   chip: (op: GraphOp) => ReactNode
   /** The operation in words ("Multiplied"), as the title of its card inside a folded node that names it already. */
@@ -36,16 +38,20 @@ export interface GraphViewContext<L> {
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
 const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
 
+/** A node's value as written on its arrow; an error that came from a box above it only as one. */
+const outOf = <L,>(r: GraphResult<L>, ctx: GraphViewContext<L>, inputs: ViewNode[], into?: GraphResult<L>): string =>
+  !r.ok && ctx.passedOn && passedOn({ inputs }) ? ctx.passedOn(r.error) : ctx.format(r, into)
+
 /**
  * A graph as nodes for the one drawing (view-node.tsx): every node with its inputs, nothing that is not in the graph.
  * `into`: the node it goes into, for how its value is written.
  */
 export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>): ViewNode {
   const n = r.node
-  const base = { key: n.id, out: ctx.format(r, into), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
+  const base = { key: n.id, out: ctx.format(r, into), error: failed(r), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
   // The app's own node for it (a piece of evidence, with how it was worked out above it), its value the graph's.
   const own = into && n.view ? ctx.custom?.(r, into) : undefined
-  if (own) return { ...own, key: n.id, out: base.out }
+  if (own) return { ...own, key: n.id, out: outOf(r, ctx, own.inputs, into), error: base.error }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
   if (!n.op) return { ...base, card: { title, description, value: true, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }, inputs: [], folds: false, startOpen: true }
@@ -56,8 +62,10 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   ) : (
     ctx.chip(n.op)
   )
+  const inputs = r.inputs.map((x) => graphNode(x, ctx, r))
   return {
     ...base,
+    out: outOf(r, ctx, inputs, into),
     between: true,
     card: {
       title,
@@ -69,7 +77,7 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
       stacked: true,
       sx: offSx(r),
     },
-    inputs: r.inputs.map((x) => graphNode(x, ctx, r)),
+    inputs,
     folds: true,
     startOpen: !n.fold,
     formula: ctx.formulas !== false ? <GraphFormula r={r} ctx={ctx} /> : undefined,
@@ -79,5 +87,6 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
 /** A graph drawn as one block: its root's card with everything above it, its value on the arrow below. */
 export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>): Block {
   if (!r.node.op) throw new Error(`graphBlock: "${r.node.id}" is a leaf, not an operation`)
-  return { node: <NodeTree key={r.node.id} root={graphNode(r, ctx)} folds={ctx.folds} />, out: ctx.format(r), between: true }
+  const root = graphNode(r, ctx)
+  return { node: <NodeTree key={r.node.id} root={root} folds={ctx.folds} />, out: root.out, between: true, error: failed(r) }
 }

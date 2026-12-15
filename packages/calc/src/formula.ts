@@ -1,5 +1,7 @@
+import { plainNumber } from '@repo/format'
 import { OPERATORS } from './operators'
 import { totalOf } from './evaluate'
+import { map, ok, resultOf, type Result } from './result'
 import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './types'
 
 /**
@@ -10,10 +12,11 @@ import type { ChainResult, Operand, OperandValue, StepResult, Vector } from './t
 export type Expr =
   | { kind: 'num'; value: number }
   /**
-   * An input, another tree's result (or a named step's value), or a vector. value is before any 1 − it; a ref
+   * An input, another tree's result (or a named step's value), or a vector. value is before any 1 − it, or why it has
+   * none; missing where the variable only stands for something (a legend); a ref
    * also has the other tree's symbol, title and unit; a vector has itself (for its entries and sources).
    */
-  | { kind: 'var'; source: 'input' | 'ref' | 'vector'; id: string; value: number; symbol?: string; title?: unknown; unit?: string; vector?: Vector<unknown> }
+  | { kind: 'var'; source: 'input' | 'ref' | 'vector'; id: string; value?: Result; symbol?: string; title?: unknown; unit?: string; vector?: Vector<unknown> }
   /** A constant written its own way (√(π/2)). */
   | { kind: 'const'; value: number; tex: string }
   /** Inside an average: the entry it is at (aᵢ, or the key a). */
@@ -30,25 +33,31 @@ export type Expr =
   | { kind: 'sum'; terms: { x: Expr; minus?: boolean }[] }
   | { kind: 'square'; x: Expr }
   /** The mean of the Beta distribution of a share counted as x of n: Beta(x + 1, n − x + 1), whose mean is (x + 1) ÷ (n + 2). */
-  | { kind: 'betaMean'; x: Expr; n: Expr }
+  | { kind: 'betaMean'; x: Expr; n: Expr; /** Its quantile at this probability, instead of its mean. */ quantile?: number }
   | { kind: 'sqrt'; x: Expr }
+  /** Values side by side: a vector, (a, b). */
+  | { kind: 'tuple'; items: Expr[] }
+  /** One entry picked out of a vector, xᵢ. */
+  | { kind: 'pick'; of: Expr }
+  /** A vector's 1-norm, the sum of its entries: ‖x‖₁. */
+  | { kind: 'norm'; of: Expr }
 
 /** A variable of a formula: an input, or another tree's result. */
 export type Var = Extract<Expr, { kind: 'var' }>
 
 const num = (value: number): Expr => ({ kind: 'num', value })
 
-function leaf(o: Operand, r: OperandValue, each?: Expr): Expr {
+function leaf(o: Operand, r: OperandValue, each?: Expr, cut?: Cut): Expr {
   if (typeof o === 'number') return num(o)
   if ('constant' in o) return { kind: 'const', value: o.constant, tex: o.tex }
   if ('each' in o) return each ?? num(NaN)
   if ('ref' in o) {
-    const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref?.value ?? NaN, symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
+    if (r.ref?.result) cut?.ref?.(o.ref, r.ref.result)
+    const v: Expr = { kind: 'var', source: 'ref', id: o.ref, value: r.ref && resultOf(r.ref), symbol: r.ref?.symbol, title: r.ref?.title, unit: r.ref?.unit }
     return o.oneMinus ? { kind: 'oneMinus', x: v } : v
   }
   // The step's operand is 1 − the input when oneMinus; the variable keeps the input itself.
-  const used = r.value
-  const v: Expr = { kind: 'var', source: 'input', id: o.input, value: o.oneMinus ? 1 - used : used }
+  const v: Expr = { kind: 'var', source: 'input', id: o.input, value: o.oneMinus ? map(r, (x) => 1 - x) : resultOf(r) }
   return o.oneMinus ? { kind: 'oneMinus', x: v } : v
 }
 
@@ -76,48 +85,72 @@ function plus(a: Expr, b: Expr, minus?: boolean): Expr {
 }
 
 /** A vector as a variable of a formula. */
-const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: v.entries.length, symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
+const vectorVar = (v: Vector<unknown>): Var => ({ kind: 'var', source: 'vector', id: v.id, value: ok(v.entries.length), symbol: v.symbol, title: v.title, unit: v.unit, vector: v })
+
+/**
+ * Where an expression stops and names a value instead of writing it out: a calculation of its own (a branch, another
+ * tree's result) or the value after a named step. Each hook returns the variable that stands for it, or nothing to
+ * write it out here. ref: told of another calculation used by its id, so it can be resolved too.
+ */
+export interface Cut {
+  chain?: (r: ChainResult<unknown>) => Var | undefined
+  step?: (s: StepResult<unknown>, upTo: ChainResult<unknown>) => Var | undefined
+  ref?: (id: string, r: ChainResult<unknown>) => void
+}
 
 /** A chain as one expression. A sum step becomes the sum of its branches' expressions. each: what { each: true } stands for, inside an average. */
-export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
+export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
   let e: Expr = num(NaN)
-  for (const s of r.steps as StepResult<unknown>[]) {
+  const sub = (c: ChainResult<unknown>, each?: Expr): Expr => cut?.chain?.(c) ?? formulaOf(c, each, cut)
+  const steps = r.steps as StepResult<unknown>[]
+  steps.forEach((s, at) => {
     const step = s.step
-    const used: OperandValue = { value: s.operand ?? NaN, ref: s.ref }
-    if (step.op === 'start') e = s.ref?.result && !s.ref.oneMinus && !s.off ? formulaOf(s.ref.result, each) : leaf(step.value, used, each)
+    const used: OperandValue = { ...(s.operand ?? ok(NaN)), ref: s.ref }
+    const leaf_ = (o: Operand, v: OperandValue) => leaf(o, v, each, cut)
+    if (step.op === 'start') {
+      if (s.ref?.result && !s.ref.oneMinus && !s.off) e = sub(s.ref.result, each)
+      else e = leaf_(step.value, used)
+    }
     else if (step.op === 'beta') {
       // (x + 1) ÷ (n + 2): the share counted, with one yes and one no added.
       const b = s.beta!
       // With where: the step's own symbols (x, n) and what each counts, so every drawing of it names them the same.
-      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1, ...(step.where && { symbol: 'x', title: step.where.x }) }
-      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2, ...(step.where && { symbol: 'n', title: step.where.n }) }
-      e = { kind: 'betaMean', x, n }
+      const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.x, ...(step.where && { symbol: 'x', title: step.where.x }) }
+      const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.n, ...(step.where && { symbol: 'n', title: step.where.n }) }
+      e = { kind: 'betaMean', x, n, quantile: step.quantile }
     }
     else if (step.op === 'sum') {
       const bs = s.branches ?? []
       e = OPERATORS.sum.expr(
-        bs.map((b) => formulaOf(b, each)),
+        bs.map((b) => sub(b, each)),
         bs.map((b) => !!b.chain.negate),
       )
     } else if (step.op === 'product') {
-      e = OPERATORS.product.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
+      e = OPERATORS.product.expr((s.branches ?? []).map((b) => sub(b, each)))
     } else if (step.op === 'share') {
-      e = OPERATORS.share.expr((s.branches ?? []).map((b) => formulaOf(b, each)))
+      e = OPERATORS.share.expr((s.branches ?? []).map((b) => sub(b, each)))
     } else if (step.op === 'average') {
       const of = vectorVar(step.over)
-      e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }), n: step.over.entries.length }
+      e = { kind: 'avg', of, body: s.inner && formulaOf(s.inner, { kind: 'each', of }, cut), n: step.over.entries.length }
     } else if (step.op === 'normal') {
       const p = s.parts!
-      e = { kind: 'normal', x: e, centre: leaf(step.centre, p.centre, each), sd: leaf(step.sd, p.sd, each), density: step.form === 'density' }
-    } else if (step.op === 'min' || step.op === 'max') e = { kind: 'minmax', fn: step.op, a: e, b: leaf(step.by, used, each) }
-    else if (step.op === 'times') e = times(e, leaf(step.by, used, each))
-    else if (step.op === 'divide') e = divide(e, leaf(step.by, used, each))
-    else if (step.op === 'plus') e = plus(e, leaf(step.by, used, each))
-    else if (step.op === 'minus') e = plus(e, leaf(step.by, used, each), true)
+      e = { kind: 'normal', x: e, centre: leaf_(step.centre, p.centre), sd: leaf_(step.sd, p.sd), density: step.form === 'density' }
+    } else if (step.op === 'min' || step.op === 'max') e = { kind: 'minmax', fn: step.op, a: e, b: leaf_(step.by, used) }
+    else if (step.op === 'times') e = times(e, leaf_(step.by, used))
+    else if (step.op === 'divide') e = divide(e, leaf_(step.by, used))
+    else if (step.op === 'plus') e = plus(e, leaf_(step.by, used))
+    else if (step.op === 'minus') e = plus(e, leaf_(step.by, used), true)
     else if (step.op === 'reciprocal') e = divide(num(1), e)
     else if (step.op === 'square') e = { kind: 'square', x: e }
-    else e = { kind: 'sqrt', x: e }
-  }
+    else if (step.op === 'sqrt') e = { kind: 'sqrt', x: e }
+    // ifUnknown: the formula is the one it falls back from.
+    // A named step's value, used by what follows: its name, not its working.
+    if (cut?.step && at < steps.length - 1) {
+      const upTo: ChainResult<unknown> = { chain: { ...r.chain, steps: r.chain.steps.slice(0, at + 1) }, steps: steps.slice(0, at + 1), ...resultOf(s), unit: s.unit }
+      const v = cut.step(s, upTo)
+      if (v) e = v
+    }
+  })
   return tidy(e)
 }
 
@@ -136,6 +169,8 @@ function tidy(e: Expr): Expr {
   if (e.kind === 'avg') return { ...e, body: e.body && tidy(e.body) }
   if (e.kind === 'normal') return { ...e, x: tidy(e.x), centre: tidy(e.centre), sd: tidy(e.sd) }
   if (e.kind === 'minmax') return { ...e, a: tidy(e.a), b: tidy(e.b) }
+  if (e.kind === 'tuple') return { ...e, items: e.items.map(tidy) }
+  if (e.kind === 'pick' || e.kind === 'norm') return { ...e, of: tidy(e.of) }
   return e
 }
 
@@ -159,6 +194,8 @@ export function variablesOf(e: Expr): Var[] {
     } else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
+    else if (x.kind === 'tuple') x.items.forEach(walk)
+    else if (x.kind === 'pick' || x.kind === 'norm') walk(x.of)
   }
   walk(e)
   return out
@@ -173,7 +210,7 @@ export interface LatexLeaves {
   closedForm?: boolean
 }
 
-const defaultNumber = (x: number) => String(Number(x.toPrecision(3)))
+const defaultNumber = plainNumber
 
 /** Wraps in brackets. */
 const paren = (s: string) => `\\left(${s}\\right)`
@@ -203,7 +240,9 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         const one: Expr = num(1)
         const a = go({ kind: 'sum', terms: [{ x: x.x }, { x: one }] })
         const b = go({ kind: 'sum', terms: [{ x: x.n }, { x: x.x, minus: true }, { x: one }] })
-        const mean = `\\mathbb{E}\\left[\\mathrm{Beta}\\left(${a},\\ ${b}\\right)\\right]`
+        const beta = `\\mathrm{Beta}\\left(${a},\\ ${b}\\right)`
+        if (x.quantile !== undefined) return `Q_{${x.quantile}}\\left[${beta}\\right]`
+        const mean = `\\mathbb{E}\\left[${beta}\\right]`
         return closedForm ? `${mean} = ${go({ kind: 'frac', num: [{ kind: 'sum', terms: [{ x: x.x }, { x: one }] }], den: [{ kind: 'sum', terms: [{ x: x.n }, { x: num(2) }] }] })}` : mean
       }
       case 'const':
@@ -230,6 +269,12 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
       }
       case 'minmax':
         return `\\${x.fn}\\left(${go(x.a)},\\ ${go(x.b)}\\right)`
+      case 'tuple':
+        return paren(x.items.map(go).join(',\\ '))
+      case 'norm':
+        return `\\lVert ${go(x.of)} \\rVert_1`
+      case 'pick':
+        return `{${power(x.of)}}_{i}`
     }
   }
   /** A negative number: needs brackets after a sign or a dot (a + (−2), a · (−2)). */
@@ -271,7 +316,7 @@ export function chipLatex(e: Expr): string | undefined {
 
 /** The counted share in symbols, as every drawing of it writes it: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). For the legend. */
 export const countedShareLatex = (): string => {
-  const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, value: NaN, symbol })
+  const v = (symbol: string): Expr => ({ kind: 'var', source: 'input', id: symbol, symbol })
   return toLatex({ kind: 'betaMean', x: v('x'), n: v('n') }, { variable: (x) => x.symbol!, closedForm: true })
 }
 
