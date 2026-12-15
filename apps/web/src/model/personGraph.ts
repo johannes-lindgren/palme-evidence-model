@@ -1,6 +1,8 @@
-import { applyOp, evaluateGraph, graphNodes, type GraphNode, type GraphResult } from '@repo/calc'
+import { applyOp, evaluateGraph, graphNodes, inputsUsed as readsInputs, refsFrom, type GraphNode, type GraphResult } from '@repo/calc'
 import type { Text } from '../i18n'
-import { evaluate, type Result } from './bayes'
+import { modelResults, withEnabled, type Result } from './bayes'
+import { likelihoodId, posteriorId, priorId } from './ast'
+import { scopeOf } from './likelihoods'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
 
 /** The fixed case every factor compares with: against one fixed case the factors multiply exactly, in any order. */
@@ -57,18 +59,17 @@ export const nodeId = {
  * `result` should hold every piece of evidence; those in `off` stay in the graph switched off (×1), so the graph
  * equals the result with them left out.
  */
-export function personGraph(model: Model, result: Result, hypId: string, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
+export function personGraph(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
   const shown = model.hypotheses.find((x) => x.id === hypId)!
   const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
-  const enabled = new Set(result.items.map((r) => r.id))
+  const enabled = new Set(model.counted)
   const reference = model.reference ?? REFERENCE
-  const lik = (item: string, h: string) => result.items.find((r) => r.id === item)!.likelihood[h]
 
   const members = (h: string): TreeMember[] => {
     const layout = model.treeFor?.(h) ?? model.tree ?? []
     const listed = new Set(flattenTree(layout))
     // Items the layout doesn't list still count: each on its own.
-    const extra = result.items.map((r) => r.id).filter((id) => !listed.has(id))
+    const extra = model.counted.filter((id) => !listed.has(id))
     return [...layout, ...extra]
   }
   const hasEvidence = (m: TreeMember) => flattenTree(typeof m === 'string' ? [m] : m.members).some((id) => enabled.has(id))
@@ -88,8 +89,8 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
         // Switched off, it stays in the graph and counts as ×1, for him and for every other case alike.
         off: off.has(m),
         inputs: [
-          { id: nodeId.likelihood(m, h), title: w.ifHim, value: lik(m, h), unit: 'likelihood', view: 'likelihood' },
-          { id: nodeId.reference(m, h), title: w.ifReference, value: lik(m, reference), unit: 'likelihood', view: 'reference' },
+          { id: nodeId.likelihood(m, h), title: w.ifHim, ref: likelihoodId(m, h), unit: 'likelihood', view: 'likelihood' },
+          { id: nodeId.reference(m, h), title: w.ifReference, ref: likelihoodId(m, reference), unit: 'likelihood', view: 'reference' },
         ],
       }
     }
@@ -117,7 +118,7 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
       .filter((m) => !isStart(m) && hasEvidence(m))
       .map((m) => factor(m, h, `evidence:${h}`)),
   })
-  const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.name(h)), value: result.prior[h.id], unit: 'probability', view: 'start' })
+  const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.name(h)), ref: priorId(h.id), unit: 'probability', view: 'start' })
   /** A case's weight among all cases: its start × its evidence. */
   const weight = (h: Hypothesis): GraphNode<string> => ({ id: `weight:${h.id}`, title: w.name(h), unit: 'weight', op: 'product', fold: true, inputs: [start(h), evidence(h.id, true)] })
   const everyoneElse = (except: Hypothesis[]): GraphNode<string> => ({
@@ -156,7 +157,7 @@ export function personGraph(model: Model, result: Result, hypId: string, w: Grap
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
   if (cases.length === 1) return shareOf(cases, personName, w.bayes)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
-  const same = result.items.every((r) => cases.every((x) => Math.abs(r.likelihood[x.id] - r.likelihood[cases[0].id]) <= 1e-12 * Math.abs(r.likelihood[cases[0].id])))
+  const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id))
   if (same) return shareOf(cases, personName, w.bayes)
   return { id: `person:${shown.suspect}`, title: w.chanceItWas(personName), description: w.sumNote, unit: 'probability', op: 'sum', inputs: cases.map((x) => ({ ...shareOf([x], w.name(x)), fold: true })) }
 }
@@ -204,27 +205,29 @@ export function switchable(r: GraphResult<string>): string[] {
     .map((x) => x.node.id.split('/').pop()!)
 }
 
+/** The counted items a result leaves out: switched off in the graph. */
+const offIn = (model: Model, result: Result) => new Set(model.counted.filter((id) => !result.items.some((r) => r.id === id)))
+
+/** A person's graph worked out from the model's calculations. */
+export const personGraphResult = (model: Model, result: Result, hypId: string, w: GraphWords, off: ReadonlySet<string> = offIn(model, result)) =>
+  evaluateGraph(personGraph(model, hypId, w, off), refsFrom(result.trees))
+
 /** A person's probability and the doubt left, worked out from the graph. */
 export function personResult(model: Model, result: Result, hypId: string) {
-  const r = evaluateGraph(personGraph(model, result, hypId, plainWords(model)))
+  const r = personGraphResult(model, result, hypId, plainWords(model))
   return { p: r.value, doubt: doubtOf(r) }
 }
 
 /**
- * The inputs a person's probability depends on: each input nudged by 0.1% in turn, the whole model
- * worked out again, and kept if his probability moves (or the nudge breaks it). Read off the model itself,
- * so no hand-kept list can miss one; through "everyone else" most inputs matter to everyone.
+ * The inputs a person's probability depends on: every input his cases' calculations read, down to the counts,
+ * switched-off evidence left out. Read off the model's calculations, so no hand-kept list can miss one; through
+ * "everyone else" most inputs matter to everyone.
  */
 export function inputsUsed(model: Model, values: Values, enabled: Set<string>, hypId: string): Input[] {
-  const base = personResult(model, evaluate(model, values, enabled), hypId).p
-  return model.inputs.filter((input) => {
-    const x = values[input.id]
-    if (!Number.isFinite(x)) return false
-    try {
-      const p = personResult(model, evaluate(model, { ...values, [input.id]: x === 0 ? 1e-6 : x * 1.001 }, enabled), hypId).p
-      return p !== base && Math.abs(p - base) > 1e-12 * Math.max(base, 1e-300)
-    } catch {
-      return true
-    }
-  })
+  const trees = modelResults(model, withEnabled(model, values, enabled))
+  const shown = model.hypotheses.find((x) => x.id === hypId)!
+  const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
+  const used = new Set<string>()
+  for (const h of cases) readsInputs(trees[posteriorId(h.id)], used)
+  return model.inputs.filter((i) => used.has(i.id) && Number.isFinite(values[i.id]))
 }

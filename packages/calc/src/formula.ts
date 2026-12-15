@@ -31,7 +31,7 @@ export type Expr =
   | { kind: 'sum'; terms: { x: Expr; minus?: boolean }[] }
   | { kind: 'square'; x: Expr }
   /** The mean of the Beta distribution of a share counted as x of n: Beta(x + 1, n − x + 1), whose mean is (x + 1) ÷ (n + 2). */
-  | { kind: 'betaMean'; x: Expr; n: Expr }
+  | { kind: 'betaMean'; x: Expr; n: Expr; /** Its quantile at this probability, instead of its mean. */ quantile?: number }
   | { kind: 'sqrt'; x: Expr }
 
 /** A variable of a formula: an input, or another tree's result. */
@@ -92,7 +92,7 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
       // With where: the step's own symbols (x, n) and what each counts, so every drawing of it names them the same.
       const x: Expr = { kind: 'var', source: 'input', id: step.count, value: b.alpha - 1, ...(step.where && { symbol: 'x', title: step.where.x }) }
       const n: Expr = { kind: 'var', source: 'input', id: totalOf(step.count), value: b.alpha + b.beta - 2, ...(step.where && { symbol: 'n', title: step.where.n }) }
-      e = { kind: 'betaMean', x, n }
+      e = { kind: 'betaMean', x, n, quantile: step.quantile }
     }
     else if (step.op === 'sum') {
       const bs = s.branches ?? []
@@ -117,7 +117,8 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr): Expr {
     else if (step.op === 'minus') e = plus(e, leaf(step.by, used, each), true)
     else if (step.op === 'reciprocal') e = divide(num(1), e)
     else if (step.op === 'square') e = { kind: 'square', x: e }
-    else e = { kind: 'sqrt', x: e }
+    else if (step.op === 'sqrt') e = { kind: 'sqrt', x: e }
+    // ifUnknown: the formula is the one it falls back from.
   }
   return tidy(e)
 }
@@ -204,7 +205,9 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         const one: Expr = num(1)
         const a = go({ kind: 'sum', terms: [{ x: x.x }, { x: one }] })
         const b = go({ kind: 'sum', terms: [{ x: x.n }, { x: x.x, minus: true }, { x: one }] })
-        const mean = `\\mathbb{E}\\left[\\mathrm{Beta}\\left(${a},\\ ${b}\\right)\\right]`
+        const beta = `\\mathrm{Beta}\\left(${a},\\ ${b}\\right)`
+        if (x.quantile !== undefined) return `Q_{${x.quantile}}\\left[${beta}\\right]`
+        const mean = `\\mathbb{E}\\left[${beta}\\right]`
         return closedForm ? `${mean} = ${go({ kind: 'frac', num: [{ kind: 'sum', terms: [{ x: x.x }, { x: one }] }], den: [{ kind: 'sum', terms: [{ x: x.n }, { x: num(2) }] }] })}` : mean
       }
       case 'const':

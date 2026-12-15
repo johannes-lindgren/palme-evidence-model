@@ -1,0 +1,186 @@
+import type { CalcTree, Chain, Operand, Step } from '@repo/calc'
+import { tx, type Text } from '../i18n'
+import { ageCalc } from './age'
+import { ammoCalc } from './ammo'
+import { illegal357, plotGunCalc } from './counts'
+import { heightCalc } from './height'
+import { holdoutStep } from './holdout'
+import type { ItemCalc } from './types'
+
+/**
+ * Each counted piece of evidence as a calculation per case: how likely the evidence is if that case is what
+ * happened (P(E | H)). Built once, from no values: every number is a parameter, a constant or another calculation,
+ * so the model's result follows any edit and the whole of it can be saved and loaded as data.
+ */
+
+type Suspect = 'andersson' | 'engstrom' | 'pettersson'
+const SUSPECT_OF: Record<string, Suspect> = { andersson_alone: 'andersson', andersson_hired: 'andersson', engstrom_alone: 'engstrom', pettersson_alone: 'pettersson' }
+const isAndersson = (h: string) => SUSPECT_OF[h] === 'andersson'
+
+/** A likelihood that is a fixed number, with what it means. */
+const fixed = (title: Text, value: number, unit = 'ratio'): ItemCalc => ({ parts: [], chain: { steps: [{ op: 'start', title, value, unit }] } })
+const GIVEN_MALE = tx('A given male: the average, 1', 'En given man: genomsnittet, 1')
+const input = (id: string, oneMinus?: boolean): Operand => ({ input: id, ...(oneMinus && { oneMinus }) })
+const from = (title: Text, value: Operand, unit = 'probability'): Step<Text> => ({ op: 'start', title, value, unit })
+const chain = (...steps: Step<Text>[]): Chain<Text> => ({ steps })
+
+/**
+ * Clothing. c = chance the killer wore the coat, judged from the witnesses alone (as if coats and jackets were equally
+ * common), so k = c / (1 − c) is how many times likelier the witnesses' accounts are if he wore a coat. q = share of men
+ * out that night wearing each (normalised to sum to 1). w = probability the suspect wore a coat that night, if he did
+ * it. Compared with a given male: (w·k + (1 − w)) / (q_coat·k + q_jacket). While we don't know what he wore, w = q_coat, so 1.
+ */
+const CLOTHING_PARTS: CalcTree<Text>[] = [
+  {
+    id: 'coat_k',
+    title: tx('How many times likelier the accounts are with a coat', 'Hur många gånger troligare vittnesmålen är med rock'),
+    steps: [from(tx('Chance he wore the coat, from the witnesses', 'Sannolikhet att han bar rocken, enligt vittnena'), input('coat_prob')), { op: 'divide', title: tx('Over the chance he did not', 'Delat med sannolikheten att han inte gjorde det'), by: input('coat_prob', true), unit: 'ratio' }],
+  },
+  {
+    id: 'coat_q_total',
+    title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'),
+    steps: [{ op: 'sum', title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'), branches: [chain(from(tx('Men in coats', 'Män i rock'), input('q_coat'))), chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')))] }],
+  },
+  {
+    id: 'coat_any_male',
+    title: tx('A given male, weighed the same way', 'En given man, vägd på samma sätt'),
+    steps: [
+      {
+        op: 'sum',
+        title: tx('A given male, weighed the same way', 'En given man, vägd på samma sätt'),
+        branches: [
+          chain(from(tx('Men in coats', 'Män i rock'), input('q_coat')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }, { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' } }),
+          chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }),
+        ],
+      },
+    ],
+  },
+]
+const clothing = (wore: string): ItemCalc => ({
+  parts: CLOTHING_PARTS,
+  chain: chain({
+    op: 'sum',
+    title: tx('What he wore, compared with a given male', 'Vad han bar, jämfört med en given man'),
+    unit: 'ratio',
+    branches: [
+      chain(from(tx('Coat: his chance of a coat', 'Rock: hans sannolikhet för rock'), input(wore)), { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' } }, { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' } }),
+      chain(from(tx('Jacket: his chance of a jacket', 'Jacka: hans sannolikhet för jacka'), input(wore, true)), { op: 'divide', title: tx('Against a given male', 'Mot en given man'), by: { ref: 'coat_any_male' } }),
+    ],
+  }),
+})
+
+const BORROWED = from(tx('Borrowed a .357', 'Lånade en .357'), input('borrowed_357_chance'))
+
+/** Board absence: if the reports are right, guilty he stays away as expected; not guilty, his only break starts at that very meeting. */
+const BOARD_ONE_MEETING: CalcTree<Text> = {
+  id: 'board_one_meeting',
+  title: tx('His one break happens to start at that meeting', 'Hans enda uppehåll råkar börja vid just det mötet'),
+  steps: [
+    from(tx('Board meetings a year', 'Styrelsemöten per år'), input('board_meetings_per_year'), ''),
+    { op: 'times', title: tx('Times his years on the board', 'Gånger hans år i styrelsen'), by: input('board_years') },
+    { op: 'reciprocal', title: tx('One of all his board meetings', 'Ett av alla hans styrelsemöten'), unit: 'probability' },
+    { op: 'ifUnknown', title: tx('No meetings: says nothing', 'Inga möten: säger ingenting'), inputs: [], value: 1 },
+  ],
+}
+const board = (ifTrue: Operand, title: Text): ItemCalc => ({
+  parts: [BOARD_ONE_MEETING],
+  chain: chain({
+    op: 'sum',
+    title: tx('Chance of the reported absence', 'Sannolikhet för den rapporterade frånvaron'),
+    unit: 'probability',
+    branches: [
+      chain(from(tx('The reports are right', 'Uppgifterna stämmer'), input('board_claim_true')), { op: 'times', title, by: ifTrue }),
+      chain(from(tx('The reports are wrong: says nothing', 'Uppgifterna stämmer inte: säger ingenting'), input('board_claim_true', true))),
+    ],
+  }),
+})
+
+const SUICIDE_INPUTS = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
+const suicide = (year: string, door: string, title: Text): ItemCalc => ({
+  parts: [],
+  chain: chain(
+    from(tx('Suicide that year', 'Självmord det året'), input(year)),
+    { op: 'times', title: tx('While police are at the door', 'Medan polisen står vid dörren'), by: input(door) },
+    // Until all four probabilities are set, the item counts as ×1.
+    { op: 'ifUnknown', title, inputs: SUICIDE_INPUTS, value: 1 },
+  ),
+})
+
+/** Each counted item's likelihood for one case (by hypothesis id). */
+export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
+  // Age is counted here only, not in the pool: each witness's range as a curve, multiplied together (age.ts).
+  age: (h) => (SUSPECT_OF[h] ? ageCalc(SUSPECT_OF[h]) : fixed(GIVEN_MALE, 1)),
+
+  // Height, like age; not known yet: counted as a given male.
+  height: (h) => {
+    const s = SUSPECT_OF[h]
+    if (!s) return fixed(GIVEN_MALE, 1)
+    const c = heightCalc(s)
+    return { ...c, chain: { ...c.chain, steps: [...c.chain.steps, { op: 'ifUnknown', title: tx('Height not known: counted as a given male', 'Längden okänd: räknas som en given man'), inputs: [`${s}_height_cm`], value: 1 }] } }
+  },
+
+  clothing: (h) => (SUSPECT_OF[h] ? clothing(`${SUSPECT_OF[h]}_wore_coat`) : fixed(tx('Unknown man: baseline', 'Okänd man: utgångsläge'), 1)),
+
+  weapon_type: (h) => {
+    if (isAndersson(h)) return fixed(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1, 'probability')
+    if (h === 'other_local_owner') return fixed(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1, 'probability')
+    if (h === 'illegal_357_holder') return fixed(tx('Has an illegal .357', 'Har en illegal .357'), 1, 'probability')
+    if (h === 'engstrom_alone' || h === 'pettersson_alone')
+      return {
+        parts: [],
+        chain: chain({
+          op: 'sum',
+          title: tx('Got hold of a .357 without a licence', 'Fick tag i en .357 utan licens'),
+          unit: 'probability',
+          branches: [chain(from(illegal357.title, { ref: illegal357.id })), chain(BORROWED)],
+        }),
+      }
+    // Owners and illegal holders are their own cases.
+    if (h === 'someone_else_lone') return { parts: [], chain: chain(BORROWED) }
+    // A plot can use any weapon: a handgun at close range, and then a .357.
+    return plotGunCalc()
+  },
+
+  // How often an innocent owner holds out (q), measured on the other owners of the same list.
+  a_untested_gun: (h) => {
+    if (isAndersson(h)) return fixed(tx('If guilty, his gun avoids the test and vanishes', 'Om skyldig undgår hans vapen provet och försvinner'), 1, 'probability')
+    if (h !== 'other_local_owner') return { parts: [], chain: chain(holdoutStep()) }
+    // Another owner did it: Andersson still held out innocently, and the killer's own gun got past the test.
+    const past: CalcTree<Text> = {
+      id: 'gun_got_past',
+      title: tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'),
+      steps: [
+        {
+          op: 'sum',
+          title: tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'),
+          unit: 'probability',
+          branches: [
+            chain(from(tx('Among the other owners who held out', 'Bland de andra ägarna som höll sig undan'), input('innocent_holdouts'), ''), { op: 'divide', title: tx('Of all the other owners', 'Av alla de andra ägarna'), by: input('innocent_holdouts_total'), unit: 'probability' }, { op: 'ifUnknown', title: tx('No other owners: none', 'Inga andra ägare: ingen'), inputs: [], value: 0 }),
+            chain(from(tx('The killer hands in the gun he used', 'Gärningsmannen lämnar in vapnet han använde'), input('killer_hands_in_gun')), { op: 'times', title: tx('Tested but wrongly cleared', 'Provskjutet men felaktigt avskrivet'), by: input('test_clearance_error') }),
+          ],
+        },
+      ],
+    }
+    return { parts: [past], chain: chain(holdoutStep(), { op: 'times', title: past.title, by: { ref: past.id } }) }
+  },
+
+  a_range_quit: (h) => (isAndersson(h) ? fixed(tx('If guilty: expected', 'Om skyldig: väntat'), 1, 'probability') : { parts: [], chain: chain(from(tx('Timing by coincidence', 'Tidpunkten är en slump'), input('range_quit_timing'))) }),
+
+  a_board_absence: (h) =>
+    isAndersson(h)
+      ? board(input('board_absence_if_guilty'), tx('If guilty: stays away from the board after the murder', 'Om skyldig: håller sig borta från styrelsen efter mordet'))
+      : board({ ref: BOARD_ONE_MEETING.id }, tx('If not guilty: his one break happens to start at that meeting, one of all his board meetings', 'Om inte skyldig: hans enda uppehåll råkar börja vid just det mötet, ett av alla hans styrelsemöten')),
+
+  // Of those with a .357, who had Metal Piercing: Andersson a × m ÷ s, anyone else the share s (as the reference), so 1.
+  a_ammo: (h) => (isAndersson(h) ? ammoCalc() : fixed(tx('No known access: like any .357 owner, 1', 'Ingen känd tillgång: som vilken .357-ägare som helst, 1'), 1)),
+
+  // Suicide that year × doing it while police are at the door.
+  a_suicide: (h) =>
+    isAndersson(h)
+      ? suicide('suicide_if_guilty', 'suicide_at_door_if_guilty', tx('If guilty: kills himself while police are at the door', 'Om skyldig: tar sitt liv medan polisen står vid dörren'))
+      : suicide('suicide_if_innocent', 'suicide_at_door_if_innocent', tx('If not guilty: kills himself while police are at the door', 'Om inte skyldig: tar sitt liv medan polisen står vid dörren')),
+}
+
+/** Every likelihood that is the same for all cases of one suspect is built once per suspect: the scope of its parts. */
+export const scopeOf = (h: string) => SUSPECT_OF[h] ?? h
+

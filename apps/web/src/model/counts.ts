@@ -3,10 +3,10 @@ import type { Folds } from '@repo/calc-view'
  * The counts the suspect tabs build on, as calculation trees: how many people could have done it,
  * and how likely a given male was to have an illegal .357. Shown above the tabs; the suspect tabs show them inline.
  */
-import { evaluateChain, evaluateTrees, refsFrom, type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
-import { ITEM_ARGUMENT } from '../data/texts'
+import { type CalcTree, type Chain, type Line, type Step } from '@repo/calc'
+import { HYPOTHESIS_NAME, ITEM_ARGUMENT } from '../data/texts'
 import { tx, type Text } from '../i18n'
-import type { EvidenceItem, ItemCalc, Values } from './types'
+import type { EvidenceItem, ItemCalc } from './types'
 
 export interface FactSection {
   title: Text
@@ -363,13 +363,6 @@ export const gunWithHoldout: CalcTree<Text> = {
 
 /** The same numbers as the trees, for the model. */
 /** A shared calculation's value, worked out by its tree: the model uses the same numbers the page draws, with no copy to drift. */
-const factValue = (id: string, v: Values) => evaluateTrees(FACTS.flatMap((x) => x.trees), v)[id].value
-export const plotHandgunShare = (v: Values) => factValue(plotHandgun.id, v)
-export const stockholmHandgunCount = (v: Values) => factValue(stockholmHandguns.id, v)
-export const plotUsedAnderssonsGun = (v: Values) => factValue(plotAnderssonGun.id, v)
-
-/** P(plot), as the plot tree computes it. */
-export const pPlot = (v: Values) => factValue(plot.id, v)
 
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
@@ -378,67 +371,19 @@ export const FACTS: FactSection[] = [
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
 
-/**
- * A suspect's starting probability: the count he belongs to (from above), then that he is the one
- * among them, with why he is in the count: 1 in that many. "Acted alone" follows only while P(plot) > 0.
- */
-export function startChain(hypId: string, v: Values, items: EvidenceItem[]): Chain<Text> | undefined {
-  // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
-  const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
-  if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
-  if (hypId === 'other_plot')
-    return {
-      steps: [
-        plotStart,
-        {
-          op: 'times',
-          title: tx('Not with Andersson’s gun', 'Inte med Anderssons vapen'),
-          line: tx('That is its own case: Andersson hired.', 'Det är ett eget fall: Andersson inhyrd.'),
-          by: { ref: plotAnderssonGun.id, oneMinus: true },
-        },
-      ],
-    }
-  const who: Record<string, { name: string; suspect: string; count: 'people' | 'street'; items: string[] }> = {
-    andersson_alone: { name: 'Andersson', suspect: 'andersson', count: 'people', items: ['a_lived_nearby', 'no_alibi'] },
-    pettersson_alone: { name: 'Pettersson', suspect: 'pettersson', count: 'people', items: ['p_presence', 'no_alibi'] },
-    engstrom_alone: { name: 'Engström', suspect: 'engstrom', count: 'street', items: ['e_presence'] },
-  }
-  const w = who[hypId]
-  if (!w) return undefined
-  const lines: Line<Text>[] = w.items
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i) => !!i)
-    .map((i) => ({ label: i.short, text: ITEM_ARGUMENT[i.id]?.[w.suspect] ?? i.description, link: i.id }))
-  const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
-  return {
-    steps: [
-      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
-      { op: 'reciprocal', title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
-      ...(pPlot(v) > 0
-        ? [
-            {
-              op: 'times' as const,
-              title: tx('Acted alone', 'Agerade ensam'),
-              line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
-              by: { ref: 'plot', oneMinus: true },
-            },
-          ]
-        : []),
-    ],
-  }
+/** The probability the killer acted alone, not as part of a plot: every lone case is × it. */
+const actedAlone: Step<Text> = {
+  op: 'times',
+  title: tx('Acted alone', 'Agerade ensam'),
+  line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
+  by: { ref: plot.id, oneMinus: true },
 }
 
-/** The shared calculations' results, as a chain's references read them. */
-const factRefs = (v: Values) => refsFrom(evaluateTrees(FACTS.flatMap((x) => x.trees), v))
+/** The step in a lone case's starting chain that is its share of the people who could have done it. */
+export const oneOfId = (hypId: string) => `one_of_${hypId}`
 
-/**
- * A lone suspect's share of his count, 1 in that many: his starting chain up to "the one among them", before
- * "Acted alone" (the prior multiplies that in once for every lone case).
- */
-export function oneOfCount(hypId: string, v: Values, items: EvidenceItem[]): number {
-  const chain = startChain(hypId, v, items)!
-  return evaluateChain({ steps: chain.steps.slice(0, 2) }, v, factRefs(v)).value
-}
+/** The lone cases with a share of their own; whoever is left is "someone else". */
+const LONE_NAMED = ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_local_owner', 'illegal_357_holder']
 
 /**
  * The other licensed .357 owners nearby, as a share of the people who could have planned it: the licensed .357s
@@ -454,4 +399,63 @@ export const OTHER_LOCAL_OWNERS: Chain<Text> = {
     { op: 'divide', title: people.title, by: { ref: people.id }, unit: 'probability' },
   ],
 }
-export const otherLocalOwners = (v: Values) => evaluateChain(OTHER_LOCAL_OWNERS, v, factRefs(v)).value
+
+/**
+ * A case's starting probability. A suspect: the count he belongs to (from above), then that he is the one among
+ * them, with why he is in the count: 1 in that many; then that he acted alone. The other lone cases: their own share
+ * of the people, and the rest of them; the plots: from the plot. Every case has one, so the whole prior is a calculation.
+ */
+export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
+  // A plot: with Andersson's gun (Andersson hired), or not (an unknown assassin).
+  const plotStart = { op: 'start' as const, title: plot.title, value: { ref: plot.id }, unit: 'probability' }
+  if (hypId === 'andersson_hired') return { steps: [plotStart, { op: 'times', title: plotAnderssonGun.title, by: { ref: plotAnderssonGun.id } }] }
+  if (hypId === 'other_plot')
+    return {
+      steps: [
+        plotStart,
+        {
+          op: 'times',
+          title: tx('Not with Andersson’s gun', 'Inte med Anderssons vapen'),
+          line: tx('That is its own case: Andersson hired.', 'Det är ett eget fall: Andersson inhyrd.'),
+          by: { ref: plotAnderssonGun.id, oneMinus: true },
+        },
+      ],
+    }
+  if (hypId === 'other_local_owner') return { steps: [...OTHER_LOCAL_OWNERS.steps.map((s, n, all) => (n === all.length - 1 ? { ...s, id: oneOfId(hypId) } : s)), actedAlone] }
+  if (hypId === 'illegal_357_holder') return { steps: [{ op: 'start', id: oneOfId(hypId), title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' }, actedAlone] }
+  if (hypId === 'someone_else_lone')
+    return {
+      steps: [
+        {
+          op: 'sum',
+          id: oneOfId(hypId),
+          title: tx('Rest of the pool', 'Resten av urvalet'),
+          unit: 'probability',
+          branches: [
+            { steps: [{ op: 'start', title: tx('Everyone', 'Alla'), value: 1, unit: 'probability' }] },
+            ...LONE_NAMED.map((h) => ({ negate: true, steps: [{ op: 'start' as const, title: HYPOTHESIS_NAME[h], value: { ref: oneOfId(h) }, unit: 'probability' }] })),
+          ],
+        },
+        actedAlone,
+      ],
+    }
+  const who: Record<string, { suspect: string; count: 'people' | 'street'; items: string[] }> = {
+    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby', 'no_alibi'] },
+    pettersson_alone: { suspect: 'pettersson', count: 'people', items: ['p_presence', 'no_alibi'] },
+    engstrom_alone: { suspect: 'engstrom', count: 'street', items: ['e_presence'] },
+  }
+  const w = who[hypId]
+  if (!w) throw new Error(`No starting probability for "${hypId}"`)
+  const lines: Line<Text>[] = w.items
+    .map((id) => items.find((i) => i.id === id))
+    .filter((i) => !!i)
+    .map((i) => ({ label: i.short, text: ITEM_ARGUMENT[i.id]?.[w.suspect] ?? i.description, link: i.id }))
+  const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
+  return {
+    steps: [
+      { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
+      { op: 'reciprocal', id: oneOfId(hypId), title: tx('The suspect is the one among them', 'Den misstänkte är den ende bland dem'), lines, unit: 'probability' },
+      actedAlone,
+    ],
+  }
+}

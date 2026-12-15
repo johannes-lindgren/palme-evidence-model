@@ -60,9 +60,7 @@ export function heightLikelihood(v: Values, suspect: HeightSuspect): number {
  * together and how unsure they are, how well a given male fits on average, his height; then how well he
  * fits, compared with a given male. Gives the same likelihood as heightLikelihood.
  */
-export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefined {
-  const h = suspectHeight(v, suspect)
-  if (!Number.isFinite(h)) return undefined
+export function heightCalc(suspect: HeightSuspect): ItemCalc {
   const n = WITNESS_HEIGHTS.length
   const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm')
   const unsure = witnessUnsure({
@@ -136,7 +134,7 @@ export function heightCalc(v: Values, suspect: HeightSuspect): ItemCalc | undefi
       { op: 'start', title: tx('His height', 'Hans längd'), value: { ref: his.id }, unit: 'cm' },
       {
         op: 'normal',
-        title: tx(`How well ${h} cm fits`, `Hur väl ${h} cm stämmer`),
+        title: tx('How well his height fits', 'Hur väl hans längd stämmer'),
         line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
         ...curve,
         unit: '',

@@ -1,28 +1,19 @@
-import { totalOf } from '@repo/calc'
-import { valueOf } from './terms'
-import type { Model, PerHypothesis, PerHypothesisTerm, Values } from './types'
+import { evaluateTrees, offKey, totalOf, type TreeResult } from '@repo/calc'
+import type { Text } from '../i18n'
+import { branchId, factorId, likelihoodId, posteriorId, priorId, TOTAL_ID, weightId } from './ast'
+import type { Model, PerHypothesis, Values } from './types'
 
 export interface ItemResult {
   id: string
-  /** P(E | H) per hypothesis, as a breakdown of parts. */
-  terms: PerHypothesisTerm
   /** P(E | H) per hypothesis. */
   likelihood: PerHypothesis
-  /**
-   * The factor for each H: P(E | H) over P(E | the model's reference case), so the same evidence shows the
-   * same factor everywhere and factors multiply exactly. Without a reference: against "not H", the other
-   * hypotheses weighted by their probabilities just before this item. The posterior is computed by normalising.
-   */
+  /** The factor for each H: P(E | H) over P(E | the model's reference case), from its calculation. */
   lr: PerHypothesis
-  /** True when the likelihoods are densities, so they are shown as numbers rather than fractions. */
-  density: boolean
-  /** Probabilities just before and just after this item. */
-  before: PerHypothesis
-  after: PerHypothesis
 }
 
 export interface Result {
-  priorTerms: PerHypothesisTerm
+  /** Every calculation of the model, worked out. */
+  trees: Record<string, TreeResult<Text>>
   prior: PerHypothesis
   items: ItemResult[]
   /** prior × Π P(E | H), before dividing by the sum. */
@@ -30,86 +21,62 @@ export interface Result {
   /** Sum of `product` over all hypotheses. */
   total: number
   posterior: PerHypothesis
+  /** Each branch's probability (lone gunman, plot): the sum of its cases'. */
+  branches: PerHypothesis
 }
 
 export function valuesOf(model: Model): Values {
   return Object.fromEntries(model.inputs.flatMap((i) => [[i.id, i.value], ...(i.total === undefined ? [] : [[totalOf(i.id), i.total]])]))
 }
 
-/** A branch's probability is the sum of its leaves. */
-export function branchTotals(model: Model, p: PerHypothesis): PerHypothesis {
-  const totals: PerHypothesis = Object.fromEntries(model.branches.map((b) => [b.id, 0]))
-  for (const h of model.hypotheses) totals[h.branch] += p[h.id]
-  return totals
+/** The values with every counted item that is not enabled switched off. */
+export function withEnabled(model: Model, input: Values, enabled?: Set<string>): Values {
+  if (!enabled) return input
+  return { ...input, ...Object.fromEntries(model.counted.filter((id) => !enabled.has(id)).map((id) => [offKey(id), 1])) }
 }
 
-/** Rescale so the values add up to 1. */
-export function normalise(p: PerHypothesis): PerHypothesis {
-  const total = Object.values(p).reduce((a, b) => a + b, 0)
-  if (!(total > 0) || !Number.isFinite(total)) {
-    throw new Error('Cannot normalise: total probability is zero or not finite')
+/** Worked-out calculations per values object, so every view of the same values shares one evaluation. */
+const cache = new WeakMap<Model, WeakMap<Values, Record<string, TreeResult<Text>>>>()
+export function modelResults(model: Model, values: Values): Record<string, TreeResult<Text>> {
+  let byValues = cache.get(model)
+  if (!byValues) {
+    byValues = new WeakMap()
+    cache.set(model, byValues)
   }
-  return Object.fromEntries(Object.entries(p).map(([k, x]) => [k, x / total]))
-}
-
-function lrAgainstRest(weights: PerHypothesis, likelihood: PerHypothesis): PerHypothesis {
-  const ids = Object.keys(weights)
-  return Object.fromEntries(
-    ids.map((h) => {
-      let num = 0
-      let den = 0
-      for (const o of ids) {
-        if (o === h) continue
-        num += weights[o] * likelihood[o]
-        den += weights[o]
-      }
-      return [h, den > 0 ? likelihood[h] / (num / den) : NaN]
-    }),
-  )
-}
-
-function mapValues(t: PerHypothesisTerm): PerHypothesis {
-  return Object.fromEntries(Object.entries(t).map(([k, x]) => [k, valueOf(x)]))
+  let r = byValues.get(values)
+  if (!r) {
+    r = evaluateTrees(model.trees, values)
+    byValues.set(values, r)
+  }
+  return r
 }
 
 /**
- * posterior(H) ∝ prior(H) × Π P(E_i | H), over enabled set-A items.
- * `enabled` lists item ids to include; omit it to include every set-A item.
+ * posterior(H) ∝ prior(H) × Π P(E_i | H), over enabled counted items: all worked out by the model's calculations
+ * (ast.ts); this only reads their results. `enabled` lists item ids to include; omit it to include every counted item.
  */
 export function evaluate(model: Model, input: Values, enabled?: Set<string>): Result {
-  const values = model.derive ? model.derive(input) : input
-  const priorTerms = model.prior(values)
-  const prior = mapValues(priorTerms)
+  const values = withEnabled(model, input, enabled)
+  const trees = modelResults(model, values)
   const ids = model.hypotheses.map((h) => h.id)
-  const items: ItemResult[] = []
-  const product: PerHypothesis = { ...prior }
-  let current = prior
-
-  for (const item of model.items) {
-    if (item.set !== 'A' || !item.breakdown) continue
-    if (enabled && !enabled.has(item.id)) continue
-    const terms = item.breakdown(values)
-    const likelihood = mapValues(terms)
-    for (const h of ids) {
-      const l = likelihood[h]
-      if (l === undefined || l < 0 || !Number.isFinite(l)) {
-        throw new Error(`Item "${item.id}" gave an invalid likelihood for "${h}": ${l}`)
+  const per = (id: (h: string) => string): PerHypothesis => Object.fromEntries(ids.map((h) => [h, trees[id(h)].value]))
+  const items = model.counted
+    .filter((id) => !enabled || enabled.has(id))
+    .map((id): ItemResult => {
+      const likelihood = per((h) => likelihoodId(id, h))
+      for (const h of ids) {
+        const l = likelihood[h]
+        if (l === undefined || l < 0 || !Number.isFinite(l)) throw new Error(`Item "${id}" gave an invalid likelihood for "${h}": ${l}`)
       }
-      product[h] *= l
-    }
-    const after = normalise({ ...product })
-    items.push({
-      id: item.id,
-      terms,
-      likelihood,
-      lr: model.reference ? Object.fromEntries(ids.map((h) => [h, likelihood[h] / likelihood[model.reference!]])) : lrAgainstRest(current, likelihood),
-      density: item.density?.(values) ?? false,
-      before: current,
-      after,
+      return { id, likelihood, lr: per((h) => factorId(id, h)) }
     })
-    current = after
+  return {
+    trees,
+    prior: per(priorId),
+    items,
+    product: per(weightId),
+    total: trees[TOTAL_ID].value,
+    posterior: per(posteriorId),
+    branches: Object.fromEntries(model.branches.map((b) => [b.id, trees[branchId(b.id)].value])),
   }
-
-  const total = ids.reduce((a, h) => a + product[h], 0)
-  return { priorTerms, prior, items, product, total, posterior: normalise({ ...product }) }
 }

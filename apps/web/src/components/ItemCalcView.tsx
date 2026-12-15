@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateTrees, refsFrom } from '@repo/calc'
+import { evaluateChain, evaluateTrees, refsFrom, refsIn } from '@repo/calc'
 import { CalcTreeView, chainNode, Legend, NestRoot, NodeTree } from '@repo/calc-view'
 import { useI18n } from '../i18n'
-import { calcsOf } from '../model/terms'
+import { likelihoodId } from '../model/ast'
 import type { EvidenceItem, Model, Values } from '../model/types'
 import { useCalcContext } from './calcContext'
 import { sharedResults } from './sharedCalcs'
@@ -26,13 +26,9 @@ export default function ItemCalcView({ model, values, item, hypId, onOpen }: { m
     const parts = evaluateTrees(own.parts, values)
     body = <NodeTree root={chainNode(evaluateChain(own.chain, values, refsFrom({ ...facts, ...parts })), ctx, `${item.id}:${hypId}`)} />
   } else {
-    let ids: string[] = []
-    try {
-      const term = item.breakdown?.(values)[h.id]
-      ids = term ? [...calcsOf(term)] : []
-    } catch {
-      ids = []
-    }
+    // The shared calculations its likelihood uses.
+    const tree = item.counted ? model.trees.find((x) => x.id === likelihoodId(item.id, h.id)) : undefined
+    const ids = tree ? [...refsIn(tree)].filter((id) => facts[id]) : []
     if (ids.length === 0) return null
     body = (
       <Stack spacing={2}>

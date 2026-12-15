@@ -78,7 +78,7 @@ function draw(node: ReactNode) {
 }
 
 const values = valuesOf(model)
-const counted = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
+const counted = (i: EvidenceItem) => !!i.counted
 const all = new Set(model.items.filter(counted).map((i) => i.id))
 const result = evaluate(model, values, all)
 const noop = () => {}

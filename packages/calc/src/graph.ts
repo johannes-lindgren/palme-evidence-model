@@ -1,5 +1,6 @@
 import { toLatex, type Expr } from './formula'
 import { OPERATORS, type Combine } from './operators'
+import type { RefLookup } from './types'
 
 /**
  * A calculation graph: every value is a node, and a node that is worked out names all of its inputs, so a view
@@ -24,6 +25,8 @@ export interface GraphNode<L> {
   inputs?: GraphNode<L>[]
   /** A leaf's value: given, or worked out somewhere the view can show (the app's own card, named by `view`). */
   value?: number
+  /** A leaf that is another calculation's result, by id: its value is read from it when the graph is worked out. */
+  ref?: string
   /** Drawn folded at first: its title and value, its inputs inside. */
   fold?: boolean
   /** The app's own card for this node (e.g. a piece of evidence with its sources). */
@@ -49,14 +52,17 @@ export function applyOp(op: GraphOp, xs: number[]): number {
 }
 
 /** Works out every node from its inputs. A leaf must have a value; an operation must have inputs it can take. */
-export function evaluateGraph<L>(node: GraphNode<L>): GraphResult<L> {
+export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup): GraphResult<L> {
   if (!node.op) {
     if (node.inputs?.length) throw new Error(`Node "${node.id}" has inputs but no operation`)
-    if (node.value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
-    return { node, value: node.off ? 1 : node.value, inputs: [] }
+    if (node.ref !== undefined && node.value !== undefined) throw new Error(`Leaf "${node.id}" has both a value and a reference`)
+    if (node.ref !== undefined && !refs) throw new Error(`Leaf "${node.id}" refers to "${node.ref}", but no calculations were given`)
+    const value = node.ref !== undefined ? refs!(node.ref).value : node.value
+    if (value === undefined) throw new Error(`Leaf "${node.id}" has no value`)
+    return { node, value: node.off ? 1 : value, inputs: [] }
   }
-  if (node.value !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
-  const inputs = (node.inputs ?? []).map((x) => evaluateGraph(x))
+  if (node.value !== undefined || node.ref !== undefined) throw new Error(`Node "${node.id}" is worked out (${node.op}) but also has a value`)
+  const inputs = (node.inputs ?? []).map((x) => evaluateGraph(x, refs))
   if (!OPERATORS[node.op].takes(inputs.length)) throw new Error(`Node "${node.id}": ${node.op} cannot take ${inputs.length} inputs`)
   for (const x of inputs) if (x.node.off && node.op !== 'product') throw new Error(`Node "${x.node.id}" is switched off, but goes into ${node.op}, not a product`)
   return {

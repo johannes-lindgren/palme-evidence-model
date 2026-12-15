@@ -47,7 +47,7 @@ const strength = (r: ItemResult | undefined, hyps: string[]) =>
 
 function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: string[] }) {
   const { t, ui, f } = useI18n()
-  const p = (x: number) => (r.density ? f.num(x) : f.frac(x))
+  const p = (x: number) => f.frac(x)
   return (
     <Table size="small" sx={{ '& td, & th': { px: 1, py: 0.5 }, width: 'auto' }}>
       <TableHead>
@@ -80,7 +80,7 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
   const [mathOpen, setMathOpen] = useState(false)
   const { model, full, values, onChange, enabled, onToggle, hyps } = props
   const r = full.items.find((x) => x.id === item.id)
-  const counts = !!item.breakdown && item.set === 'A'
+  const counts = !!item.counted
   const on = counts ? enabled.has(item.id) : true
   const countedIn = item.countedIn === 'prior' ? ui.thePrior : item.countedIn ? t(model.items.find((x) => x.id === item.countedIn)!.title) : null
   // Opened for one person: only the inputs that concern them.

@@ -4,7 +4,7 @@ import { COMBINE_OPS, evaluateGraph, evaluateTrees, graphNodes, OPERATORS, type 
 import { GraphOpChip, Tex } from '@repo/calc-view'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
-import { personGraph, plainWords } from './personGraph'
+import { personGraphResult, plainWords } from './personGraph'
 import { DEMO_CASES, demoGraph, type DemoWords } from './demo'
 
 /**
@@ -56,7 +56,7 @@ const demoWords: DemoWords = {
 
 describe('every operation', () => {
   it('in the suspects’ graphs has its operator’s value', () => {
-    const graphs = cases.map((h) => [h, evaluateGraph(personGraph(m, result, h, words))] as const)
+    const graphs = cases.map((h) => [h, personGraphResult(m, result, h, words)] as const)
     // Something to check: the graphs multiply evidence and share it out by Bayes' rule.
     const ops = new Set(graphs.flatMap(([, g]) => graphNodes(g).map((x) => x.node.op)))
     expect(ops.has('product') && ops.has('share')).toBe(true)

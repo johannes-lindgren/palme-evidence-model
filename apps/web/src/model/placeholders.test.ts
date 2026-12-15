@@ -15,7 +15,7 @@ const written = Object.entries(sources).flatMap(([file, src]) =>
     .flatMap((text) => placeholders(text).map((p) => ({ file, ...p, text }))),
 )
 
-const values = m.derive ? m.derive(valuesOf(m)) : valuesOf(m)
+const values = valuesOf(m)
 const nodes = sharedResults(m, values)
 // The same lookup as the app's calculation context: an input, else a shared calculation's result.
 const lookup = (id: string) => values[id] ?? nodes[id]?.value

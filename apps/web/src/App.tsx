@@ -73,7 +73,7 @@ const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 /** The hypothesis each tab starts from. */
 const hypOf = (tab: string) => `${tab}_alone`
 /** Evidence that is counted, and so drawn in the trees. */
-const inTree = (i: EvidenceItem) => i.set === 'A' && !!i.breakdown
+const inTree = (i: EvidenceItem) => !!i.counted
 const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
 
 type View = 'model' | 'calculations' | 'how'

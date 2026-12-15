@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
-import { evaluateChain, evaluateGraph, evaluateTrees, refsFrom, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
+import { evaluateChain, evaluateTrees, inputsUsed, refsFrom, refsIn, type Chain, type GraphResult, type StepResult, type TreeResult } from '@repo/calc'
 import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
-import { calcsOf, inputsOf } from '../model/terms'
-import { doubtOf, inputsUsed, personGraph, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
+import { likelihoodId, priorId } from '../model/ast'
+import { doubtOf, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
 import { inputsFor, who } from './explain'
@@ -56,7 +56,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const name = who(h, t)
     // The evidence that sets this person's probability before the evidence: the item counted in the
     // prior that shares most inputs with their prior (the pool; for Engström, being at the scene).
-    const priorInputs = inputsOf(result.priorTerms[h.id])
+    const priorInputs = inputsUsed(result.trees[priorId(h.id)])
     const priorItem = model.items
       .filter((i) => i.countedIn === 'prior')
       .map((i) => ({ i, n: i.inputs.filter((x) => priorInputs.has(x)).length }))
@@ -65,7 +65,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const openPrior = priorItem && onOpen && (() => onOpen(priorItem.id))
 
     // The layout: the model's tree, then any tree item it doesn't list.
-    const treeItems = model.items.filter((i) => i.set === 'A' && i.breakdown)
+    const treeItems = model.items.filter((i) => i.counted)
     const layout = model.treeFor?.(h.id) ?? model.tree ?? []
     const listed = new Set(flattenTree(layout))
     const top: TreeMember[] = [...(listed.has(PRIOR_STEPS) ? [] : [PRIOR_STEPS]), ...layout, ...treeItems.filter((i) => !listed.has(i.id)).map((i) => i.id)]
@@ -85,7 +85,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
 
     // The same as one formula: the start chain, or the single value it is.
     const priorFormula = (): ReactNode => {
-      const chain = model.start?.(h.id, values)
+      const chain = model.start?.(h.id)
       const r = chain && model.facts
         ? evaluateChain(chain, values, refsFrom(facts))
         : evaluateChain({ steps: [{ op: 'start', title: ui.probBefore(name), value: result.prior[h.id], unit: 'probability' }] }, values)
@@ -94,7 +94,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
 
     // The starting probability: the count above (people), then why this person is one of them; else the value alone.
     const priorInput = (): ViewNode => {
-      const chain = model.start?.(h.id, values)
+      const chain = model.start?.(h.id)
       if (chain && model.facts) return chainWithFacts(chain, `${h.id}.prior`)
       return {
         key: `${h.id}.prior`,
@@ -119,13 +119,9 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const item = treeItems.find((i) => i.id === id)
       if (!item) return undefined
       const r = full.items.find((x) => x.id === item.id)
-      let calcIds: string[] = []
-      try {
-        const term = item.breakdown!(values)[h.id]
-        calcIds = term ? [...calcsOf(term)] : []
-      } catch {
-        calcIds = []
-      }
+      // The shared calculations its likelihood uses.
+      const lt = model.trees.find((x) => x.id === likelihoodId(item.id, h.id))
+      const calcIds = lt ? [...refsIn(lt)].filter((x) => facts[x]) : []
       const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
       const parts = own ? evaluateTrees(own.parts, values) : {}
       const ownInputs = own
@@ -150,7 +146,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           : undefined
       const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
-      const relative = !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
+      const relative = !!r && Object.values(r.likelihood).some((x) => x > 1)
       const on = !!r
       const key = `${id}:${h.id}`
       const { value: _value, ...card } = evidenceCard({
@@ -243,7 +239,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     weightNote: ui.weightNote,
     sumNote: ui.sumNote,
   }
-  const graph = evaluateGraph(personGraph(model, full, hypId, words, off))
+  const graph = personGraphResult(model, full, hypId, words, off)
   const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
 
   // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
@@ -255,7 +251,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const leafOf = (id: string) => id.split(':')
   const relative = (itemId: string) => {
     const r = full.items.find((x) => x.id === itemId)
-    return !!r && (r.density || Object.values(r.likelihood).some((x) => x > 1))
+    return !!r && Object.values(r.likelihood).some((x) => x > 1)
   }
   const folds = useGraphFolds()
   const gctx: GraphViewContext<string> = {
@@ -305,7 +301,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
   const doubt = doubtOf(graph)
   // Every input his probability moves with, read off the model (see inputsUsed).
   const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
-  const used = useMemo(() => inputsUsed(model, values, enabled, hypId), [model, values, enabled, hypId])
+  const used = useMemo(() => personInputs(model, values, enabled, hypId), [model, values, enabled, hypId])
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
   const mine = graph.node.op === 'share' ? graph.inputs[0] : undefined
   const starts = mine?.inputs[0]?.node.op === 'sum' ? mine.inputs[0] : undefined

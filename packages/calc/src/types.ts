@@ -101,11 +101,18 @@ export type Step<L> =
       unit?: Unit
       /** What x and n stand for, listed under the formula (x + 1) ÷ (n + 2). */
       where?: { x: L; n: L }
+      /** The share's quantile at this probability (e.g. 0.05: as low as it plausibly is), instead of its mean. */
+      quantile?: number
     })
   | (StepBase<L> & { op: 'reciprocal'; unit: Unit })
   /** The running value squared, or its square root (e.g. from an SD to a variance and back). */
   | (StepBase<L> & { op: 'square'; unit?: Unit })
   | (StepBase<L> & { op: 'sqrt'; unit?: Unit })
+  /**
+   * Until it can be worked out, a fixed value: when the running value, or any of the listed inputs, is not a number
+   * yet (a parameter with no value), the value becomes `value` (e.g. 1: the evidence counts as nothing until then).
+   */
+  | (StepBase<L> & { op: 'ifUnknown'; inputs: string[]; value: number; unit?: Unit })
 
 export interface Chain<L> {
   /** Names the chain, e.g. for a view's list of boxes that start folded. A tree's id; a reused step's id. */

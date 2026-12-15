@@ -1,7 +1,6 @@
 import type { Folds } from '@repo/calc-view'
 import type { Text } from '../i18n'
 import type { CalcTree, Chain } from '@repo/calc'
-import type { Term } from './terms'
 
 /**
  * How well a number is backed, following the handover's labels:
@@ -46,12 +45,11 @@ export interface Hypothesis {
 
 export type Values = Record<string, number>
 export type PerHypothesis = Record<string, number>
-export type PerHypothesisTerm = Record<string, Term>
 
 /**
  * One piece of evidence, as in evidence.json.
- * Set A items with a `breakdown` give P(E | H) for every hypothesis and multiply into the result.
- * Set A items without one are already counted elsewhere (`countedIn`: "prior" or another item's id).
+ * Counted set A items have a likelihood calculation per hypothesis (likelihoods.ts) and multiply into the result.
+ * Other set A items are already counted elsewhere (`countedIn`: "prior" or another item's id).
  * Set B items are listed but locked at ratio 1 and never enter the result.
  */
 export interface EvidenceItem {
@@ -75,9 +73,8 @@ export interface EvidenceItem {
   /** Parameters listed with the item in evidence.json. */
   inputs: string[]
   countedIn?: string
-  /** True when P(E | H) is a density (only ratios matter). */
-  density?: (v: Values) => boolean
-  breakdown?: (v: Values) => PerHypothesisTerm
+  /** Multiplies into the result, with its own likelihood calculation. */
+  counted?: boolean
 }
 
 /** A named set of parameter values; anything not listed keeps its default. */
@@ -131,6 +128,10 @@ export interface Model {
   /** An item's calculation for one suspect, drawn inside its likelihood node. */
   /** An item's own calculation for one suspect (by suspect id) or one hypothesis without a suspect (by hypothesis id). */
   itemCalc?: (itemId: string, who: string, v: Values) => ItemCalc | undefined
+  /** The whole model as calculations (ast.ts): built once, from no values; every number comes from evaluating it. */
+  trees: CalcTree<Text>[]
+  /** The counted items, in the order they multiply in. */
+  counted: string[]
   /** Items drawn in the suspect's tree as one card that unfolds to its own calculation as a formula, not into its two likelihoods. */
   formulaCards?: string[]
   /** Box titles in the tree, saying what each box's number is. Missing: the item's short title. */
@@ -139,16 +140,12 @@ export interface Model {
   likelihoodTitles?: TreeTitles
   /** Counts shown above the tabs (people, guns), as calculation trees the tabs can refer to. */
   facts?: { title: Text; trees: CalcTree<Text>[]; columns?: string; /** This section's exceptions to which boxes start folded. */ folds?: Folds }[]
-  /** Values computed from the inputs (e.g. by a calculation tree), added before evaluating. */
-  derive?: (v: Values) => Values
   /** A suspect's starting probability as a calculation chain that may refer to the counts. Missing: one box for the whole prior. */
-  start?: (hypId: string, v: Values) => Chain<Text> | undefined
+  start?: (hypId: string) => Chain<Text> | undefined
   branches: Branch[]
   hypotheses: Hypothesis[]
   inputs: Input[]
   presets: Preset[]
-  /** Prior P(H) as a breakdown per hypothesis. Must sum to 1. */
-  prior: (v: Values) => PerHypothesisTerm
   items: EvidenceItem[]
   /**
    * The case every factor compares with (e.g. someone with an illegal .357). Against one fixed case the factors

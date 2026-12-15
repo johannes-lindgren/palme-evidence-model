@@ -63,11 +63,6 @@ export function ageLikelihood(v: Values, suspect: Suspect): number {
   return relativeToPopulation(MEN_BY_AGE_1985, (a) => witnessesFit(a, v), comparedAge(v, suspect))
 }
 
-const one = (x: number, sv: boolean) => {
-  const s = String(Math.round(x * 10) / 10)
-  return sv ? s.replace('.', ',') : s
-}
-
 /** How old he looked at the murder, as a calculation: the photo judgement plus the years since, or his real age. */
 function apparentAge(suspect: Suspect): CalcTree<Text> {
   const steps: CalcTree<Text>['steps'] =
@@ -105,8 +100,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
  * given male. Every number is worked out in the tree, so it can be shown as boxes or as formulas, and gives
  * the same likelihood as ageLikelihood.
  */
-export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
-  const at = comparedAge(v, suspect)
+export function ageCalc(suspect: Suspect): ItemCalc {
   const n = WITNESS_AGES.length
   const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years')
   const unsure = witnessUnsure({
@@ -152,7 +146,7 @@ export function ageCalc(v: Values, suspect: Suspect): ItemCalc {
       { op: 'start', title: tx('Apparent age at the murder', 'Hur gammal han såg ut vid mordet'), value: { ref: 'apparent_age' }, unit: 'years' },
       {
         op: 'normal',
-        title: tx(`How well ${one(at, false)} fits`, `Hur väl ${one(at, true)} stämmer`),
+        title: tx('How well his apparent age fits', 'Hur väl hans skenbara ålder stämmer'),
         line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
         ...curve,
         unit: '',

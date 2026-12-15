@@ -249,6 +249,9 @@ importers:
       '@repo/format':
         specifier: workspace:*
         version: link:../format
+      '@repo/math':
+        specifier: workspace:*
+        version: link:../math
     devDependencies:
       '@vitest/coverage-v8':
         specifier: 5.1.2

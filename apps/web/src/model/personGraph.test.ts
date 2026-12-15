@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
+import { evaluateChain, evaluateTrees, graphNodes, refsFrom } from '@repo/calc'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
-import { inputsUsed, personGraph, personResult, plainWords } from './personGraph'
+import { inputsUsed, personGraph, personGraphResult, personResult, plainWords } from './personGraph'
 
 const result = evaluate(m, valuesOf(m))
 const words = plainWords(m)
@@ -12,7 +12,7 @@ const mine = (s: string) => m.hypotheses.filter((h) => (h.suspect ?? h.id) === s
 
 describe('person graph', () => {
   it.each(suspects)('%s: the graph gives the same probability as the model', (s) => {
-    const r = evaluateGraph(personGraph(m, result, caseOf(s), words))
+    const r = personGraphResult(m, result, caseOf(s), words)
     const expected = mine(s).reduce((a, h) => a + result.posterior[h], 0)
     expect(r.value).toBeCloseTo(expected, 12)
     // The doubt, from the graph too, keeps its digits.
@@ -24,7 +24,7 @@ describe('person graph', () => {
   it('names every input: each case of the model appears, and every piece of evidence for every case', () => {
     const missing: string[] = []
     for (const s of suspects) {
-      const ids = new Set(graphNodes(evaluateGraph(personGraph(m, result, caseOf(s), words))).map((x) => x.node.id))
+      const ids = new Set(graphNodes(personGraphResult(m, result, caseOf(s), words)).map((x) => x.node.id))
       for (const h of m.hypotheses) {
         if (!ids.has(`start:${h.id}`)) missing.push(`${s}: start:${h.id}`)
         // Andersson hired has exactly Andersson alone's likelihoods (checked below): his evidence is drawn once, as alone's.
@@ -39,7 +39,7 @@ describe('person graph', () => {
     const all = result.items.map((r) => r.id)
     for (const id of all) {
       const without = evaluate(m, valuesOf(m), new Set(all.filter((x) => x !== id)))
-      const g = evaluateGraph(personGraph(m, result, caseOf(s), words, new Set([id])))
+      const g = personGraphResult(m, result, caseOf(s), words, new Set([id]))
       const offNodes = graphNodes(g).filter((x) => x.node.off)
       expect(offNodes.length, id).toBeGreaterThan(0)
       for (const x of offNodes) expect(x.value).toBe(1)
@@ -51,7 +51,7 @@ describe('person graph', () => {
   })
 
   it('counts shared evidence once: Andersson alone and hired add their starts, then one evidence', () => {
-    const g = personGraph(m, result, 'andersson_alone', words)
+    const g = personGraph(m, 'andersson_alone', words)
     expect(g.op).toBe('share')
     // His weight first: his starts added up, times his evidence, each its own box.
     const weight = g.inputs![0]
@@ -68,10 +68,10 @@ describe('one number, one source', () => {
   })
 
   it('every starting probability equals the start chain its card draws', () => {
-    const v = m.derive ? m.derive(valuesOf(m)) : valuesOf(m)
+    const v = valuesOf(m)
     const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
     for (const h of m.hypotheses) {
-      const chain = m.start?.(h.id, v)
+      const chain = m.start?.(h.id)
       if (!chain) continue
       expect(evaluateChain(chain, v, refsFrom(facts)).value, h.id).toBeCloseTo(result.prior[h.id], 12)
     }
@@ -81,7 +81,7 @@ describe('one number, one source', () => {
 describe('inputs a person depends on', () => {
   it('finds the inputs that move his probability, and only those', () => {
     const v = valuesOf(m)
-    const on = new Set(m.items.filter((i) => i.set === 'A' && i.breakdown).map((i) => i.id))
+    const on = new Set(m.counted)
     const used = inputsUsed(m, v, on, 'andersson_alone').map((i) => i.id)
     expect(used).toContain('people_within_reach')
     expect(used).toContain('suicide_if_guilty')

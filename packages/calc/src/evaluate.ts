@@ -1,3 +1,4 @@
+import { betaQuantile } from '@repo/math'
 import { OPERATORS } from './operators'
 import type { CalcTree, Chain, ChainResult, Operand, RefLookup, Step, StepResult, TreeResult, Unit, Vector } from './types'
 
@@ -85,7 +86,7 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
       const total = values[totalOf(step.count)] ?? NaN
       const alpha = x + 1
       const beta = total - x + 1
-      value = alpha / (alpha + beta)
+      value = step.quantile === undefined ? alpha / (alpha + beta) : betaQuantile(step.quantile, alpha, beta)
       unit = step.unit ?? ''
       push({ step, value, unit, inputs: [step.count, ...show], beta: { alpha, beta } })
     } else if (step.op === 'average') {
@@ -136,6 +137,10 @@ export function evaluateChain<L>(chain: Chain<L>, values: Values, refs: RefLooku
       value = Math.sqrt(value)
       unit = step.unit ?? unit
       push({ step, value, unit, inputs: show })
+    } else if (step.op === 'ifUnknown') {
+      if (!Number.isFinite(value) || step.inputs.some((id) => !Number.isFinite(values[id] ?? NaN))) value = step.value
+      unit = step.unit ?? unit
+      push({ step, value, unit, inputs: [...step.inputs, ...show] })
     } else if (step.op === 'reciprocal') {
       value = 1 / value
       unit = step.unit
@@ -234,3 +239,34 @@ export const refsFrom =
     if (!owner) throw new Error(`Unknown tree: ${id}`)
     return stepValue(owner, id)
   }
+
+/** Every input an evaluated calculation reads, through its branches, averages and the calculations it refers to. */
+export function inputsUsed(r: ChainResult<unknown>, into: Set<string> = new Set()): Set<string> {
+  for (const s of r.steps) {
+    // Switched-off evidence counts as nothing, so it reads nothing.
+    if (s.off) continue
+    for (const id of s.inputs) into.add(id)
+    for (const b of s.branches ?? []) inputsUsed(b, into)
+    if (s.inner) inputsUsed(s.inner, into)
+    for (const x of [s.ref, s.parts?.centre.ref, s.parts?.sd.ref]) if (x?.result) inputsUsed(x.result, into)
+  }
+  return into
+}
+
+/** Ids of the calculations a chain refers to, through its branches and averages (not through those calculations). */
+export function refsIn(c: Chain<unknown>, into: Set<string> = new Set()): Set<string> {
+  const add = (o: Operand) => {
+    if (typeof o === 'object' && 'ref' in o) into.add(o.ref)
+  }
+  for (const s of c.steps) {
+    if (s.op === 'start') add(s.value)
+    else if (s.op === 'normal') {
+      add(s.centre)
+      add(s.sd)
+    } else if (s.op === 'sum' || s.op === 'product' || s.op === 'share') for (const b of s.branches) refsIn(b, into)
+    else if (s.op === 'average') {
+      if (s.of) refsIn(s.of, into)
+    } else if ('by' in s) add(s.by)
+  }
+  return into
+}
