@@ -102,7 +102,7 @@ export default function ModelOverview() {
           />
           <Connector />
           <NodeTree root={model} folds={folds} />
-          <Connector label={model.out} between />
+          <Connector label={model.out} between error={model.error} />
           <NodeTree
             root={{
               key: 'output',

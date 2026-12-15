@@ -1,7 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Box, Collapse, Paper, Typography } from '@mui/material'
+import { Box, Collapse, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 import { DisplayToggle } from './DisplayToggle'
+import { lineColor } from './parts'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
@@ -70,9 +71,9 @@ export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   if (isBareOperation(props))
     return (
       <Box className="bare-operation" data-calc-node="bare" data-node={props.nodeKey} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', ...props.sx }}>
-        <OperationChip>{props.corner}</OperationChip>
+        <OperationChip sx={{ borderColor: lineColor(props.error) }}>{props.corner}</OperationChip>
         {/* The line on to the value badge, so the badge never touches the chip. */}
-        <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
+        <Box sx={{ height: 14, width: 2, bgcolor: lineColor(props.error) }} />
       </Box>
     )
   return <CardNode {...props} />
@@ -103,6 +104,7 @@ function CardNode({
   label,
   fallback = 'background.paper',
   nodeKey,
+  error,
   sx,
 }: {
   title?: ReactNode
@@ -158,6 +160,8 @@ function CardNode({
   fallback?: string
   /** Set by the one drawing (NodeView): the node this card is. A view's checks find any card drawn otherwise. */
   nodeKey?: string
+  /** It has no value but an error: its outline is red, and thicker than a card's. */
+  error?: boolean
   sx?: object
 }) {
   const expandAll = useContext(ExpandAllContext)
@@ -246,6 +250,7 @@ function CardNode({
       // What the box is, for checks over a whole view: what it holds, and whether it folds and switches to a formula.
       data-calc-node={value ? 'value' : 'operation'}
       data-node={nodeKey}
+      data-error={error || undefined}
       data-inputs={inputsAbove ? 'above' : inside ? 'inside' : 'none'}
       data-fold={folds ? '1' : '0'}
       data-switch={formula ? '1' : '0'}
@@ -269,6 +274,8 @@ function CardNode({
           '&:hover': { borderColor: 'primary.main' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main' },
         }),
+        // The second pixel is a shadow inside it, so nothing moves when the error comes or goes.
+        ...(error && { borderColor: 'error.main', boxShadow: (t: Theme) => `inset 0 0 0 1px ${t.palette.error.main}` }),
         // The closed/expanded/expression switch always shows: it is how the card folds, as the chevron was.
         ...sx,
       }}
@@ -312,7 +319,7 @@ function CardNode({
           </Box>
         </Collapse>
       )}
-      {showInside && exit && !shown && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: 'text.secondary' }} />}
+      {showInside && exit && !shown && !body && <Box sx={{ flex: 1, minHeight: 16, width: 2, alignSelf: 'center', bgcolor: lineColor(error) }} />}
       {body && <Box sx={{ mt: showInside ? 1 : 0 }}>{body}</Box>}
       {sideCorner && (
         // Marked for checks over a whole view: a value belongs on the arrow below its card, not in its corner.
@@ -321,7 +328,7 @@ function CardNode({
         </Box>
       )}
       {onEdge && (
-        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1, ...(error && { borderColor: 'error.main' }) }}>
           {corner}
         </OperationChip>
       )}

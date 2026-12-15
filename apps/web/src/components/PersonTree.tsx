@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Tooltip, Typography } from '@mui/material'
-import { canSwitch, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
-import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
+import { canSwitch, failed, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
+import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds, ValueText } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import { chainOf, treesOf, type Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
@@ -344,10 +344,12 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
             </Box>
           }
           between
+          error={root.error}
         />
         <NodeTree
           root={{
             key: 'result',
+            error: failed(graph),
             // An operation on the value above it (his case picked out): the chip sits on the arrow in.
             arrowIn: graph.node.op === 'select',
             // Labelled by what it is, the end result; the answer large, how sure and his cases' split under it.
@@ -368,11 +370,11 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               }),
               body: (
                 <Stack sx={{ alignItems: 'center' }}>
-                  <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', color: failed(graph) ? 'error.main' : undefined }}>
                     <Rolling>{chance(graph)}</Rolling>
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
-                    {ui.chanceItWasNot(personName)}: <b><Rolling>{chance(doubt)}</Rolling></b>
+                    {ui.chanceItWasNot(personName)}: <ValueText error={failed(doubt)}><Rolling>{chance(doubt)}</Rolling></ValueText>
                   </Typography>
                   {split && (
                     <Typography variant="body2" color="text.secondary">

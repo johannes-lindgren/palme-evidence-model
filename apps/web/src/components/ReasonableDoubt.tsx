@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Link, Table, TableBody, TableCell, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material'
-import type { Result as Value } from '@repo/calc'
+import { failed, type Result as Value } from '@repo/calc'
 import { useI18n } from '../i18n'
 import type { Result } from '../model/bayes'
 import type { Model } from '../model/types'
@@ -156,7 +156,7 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
       {name(s)}{' '}
       <Box
         component="span"
-        sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', color: 'text.secondary', ...(stacked ? { display: 'block', fontSize: '0.75rem' } : { ml: 0.5 }) }}
+        sx={{ fontFamily: 'KaTeX_Main, Times New Roman, serif', color: failed(s.p) ? 'error.main' : 'text.secondary', ...(stacked ? { display: 'block', fontSize: '0.75rem' } : { ml: 0.5 }) }}
       >
         {written(s)}
       </Box>
@@ -170,7 +170,7 @@ export function DoubtScale({ people: given, onPick }: { people: Person[]; onPick
         align="center"
         aria-label={v && ui.doubt.verdict[v]}
         title={v && ui.doubt.verdict[v]}
-        sx={{ fontWeight: 700, fontSize: '1rem', color: v === 'yes' ? 'success.main' : v === 'on' ? 'text.primary' : 'text.disabled' }}
+        sx={{ fontWeight: 700, fontSize: '1rem', color: failed(s.doubt) ? 'error.main' : v === 'yes' ? 'success.main' : v === 'on' ? 'text.primary' : 'text.disabled' }}
       >
         {v === undefined ? '–' : v === 'yes' ? '✓' : v === 'on' ? '≈' : '✗'}
       </TableCell>

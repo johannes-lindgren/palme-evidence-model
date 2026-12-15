@@ -73,3 +73,9 @@ export function must<T>(r: Result<T>): T {
   if (r.ok) return r.value
   throw new Error(`No value: ${JSON.stringify(r.error)}`)
 }
+
+/**
+ * Something went wrong: there is an error, and not only a value that is not known yet (a missing one is a gap, which
+ * a view shows as one).
+ */
+export const failed = (r: Result<unknown> | undefined): boolean => !!r && !r.ok && r.error.kind !== 'missing'

@@ -20,6 +20,8 @@ export interface ViewNode {
   inputs: ViewNode[]
   /** Its value, on the arrow out of it into the node it goes into. */
   out?: ReactNode
+  /** It has no value but an error: its card and the arrow out of it are red. */
+  error?: boolean
   /** The value is worked out (an operation): its badge sits on the arrow, clear of the card. */
   between?: boolean
   /** It closes (its inputs go) and switches to its formula. A step in a chain does not: its chain does. */
@@ -119,6 +121,7 @@ export function NodeView({ n }: { n: ViewNode }) {
       {...n.card}
       corner={chip}
       nodeKey={n.key}
+      error={n.error}
       arrowsBeside={!!n.card.arrowsBeside && inputs}
       {...(n.inputs.length > 0 &&
         n.folds && {
@@ -137,7 +140,7 @@ export function NodeView({ n }: { n: ViewNode }) {
   )
   const drawn = inputs ? (
     <Fork
-      branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between }))}
+      branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between, error: x.error }))}
       weights={n.inputs.map((x) => nodeWidth(x, folds))}
       join={card}
     />

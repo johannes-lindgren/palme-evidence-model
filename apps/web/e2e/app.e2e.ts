@@ -293,9 +293,12 @@ test('a value a parameter cannot have: its field is marked, what depends on it s
   await expect(field).toHaveAttribute('aria-invalid', 'true')
   await expect(dialog).toContainText('From 0 to 120')
   await expect(page.locator('[data-node="result"]')).toContainText('Out of range')
-  // The starting probability does not depend on his age.
+  // Red: the cards and values it passes through, and nothing else. The starting probability does not depend on his age.
+  await expect(page.locator('[data-node="result"]')).toHaveAttribute('data-error', 'true')
+  await expect(start).not.toHaveAttribute('data-error')
   expect(await start.innerText()).toBe(startText)
   await field.fill(was)
+  await expect(page.locator('[data-error]')).toHaveCount(0)
   await dialog.getByRole('button', { name: 'Close' }).click()
   expect(await agreed(page)).toEqual(before)
   expect(errs).toEqual([])

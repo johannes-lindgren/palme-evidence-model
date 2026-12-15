@@ -2,7 +2,7 @@ import { entry, INPUT_REFS, ITEM_REFS } from '../library'
 import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
-import { andThen, divide, type Result as Value } from '@repo/calc'
+import { andThen, divide, failed, type Result as Value } from '@repo/calc'
 import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material'
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
@@ -57,7 +57,11 @@ const strength = (r: ItemResult | undefined, hyps: string[]) =>
 
 function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: string[] }) {
   const { t, ui, f } = useI18n()
-  const written = (x: Value, how: (x: number) => string) => (x.ok ? how(x.value) : ui.errors[x.error.kind])
+  const cell = (x: Value, how: (x: number) => string) => (
+    <TableCell align="right" sx={{ color: failed(x) ? 'error.main' : undefined }}>
+      {x.ok ? how(x.value) : ui.errors[x.error.kind]}
+    </TableCell>
+  )
   // If it was the reference case: his own likelihood over his factor.
   const reference = (h: string) => andThen(r.likelihood[h], (l) => andThen(r.lr[h], (x) => divide(l, x)))
   return (
@@ -74,9 +78,9 @@ function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: stri
         {hyps.map((h) => (
           <TableRow key={h}>
             {hyps.length > 1 && <TableCell>{t(model.hypotheses.find((x) => x.id === h)!.short)}</TableCell>}
-            <TableCell align="right">{written(r.likelihood[h], f.frac)}</TableCell>
-            <TableCell align="right">{written(reference(h), f.frac)}</TableCell>
-            <TableCell align="right">{written(r.lr[h], f.factor)}</TableCell>
+            {cell(r.likelihood[h], f.frac)}
+            {cell(reference(h), f.frac)}
+            {cell(r.lr[h], f.factor)}
           </TableRow>
         ))}
       </TableBody>

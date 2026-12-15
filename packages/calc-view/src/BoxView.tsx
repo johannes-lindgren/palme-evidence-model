@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
-import { chipLatex, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
-import { FormulaBody, Tex } from './Formula'
+import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
+import { FormulaBody, Tex, ValueText } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
 import { VectorInfo } from './VectorInfo'
@@ -88,7 +88,7 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
                 {/* The symbol is the link; the words say what it is. */}
-                {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '')}</b>
+                {b?.title ?? id}: <ValueText error={failed(b?.value ?? v?.value)}>{written(ctx, b?.value ?? v?.value, b?.unit ?? '')}</ValueText>
               </Typography>
             ),
           }
@@ -167,6 +167,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     },
     inputs: children,
     out: written(ctx, box.value, box.unit),
+    error: failed(box.value),
     folds: joins,
     startOpen: !folded(ctx, box),
     formula: offered ? <BoxFormula res={res} box={box} ctx={ctx} symbol={symbol} /> : undefined,

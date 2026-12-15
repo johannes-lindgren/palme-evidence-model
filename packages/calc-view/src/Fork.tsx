@@ -1,7 +1,7 @@
 import { isValidElement, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import type { Block } from './CalcView'
-import { ArrowHead, ValueBadge } from './parts'
+import { ArrowHead, lineColor, ValueBadge } from './parts'
 import { isBareOperation } from './node'
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
@@ -32,25 +32,25 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
               <Box sx={{ width: '100%', display: 'flex', alignItems: 'flex-start' }}>{b.node}</Box>
               {/* The value on its own box's bottom edge; a shorter branch's line then runs down to the row's arrows. */}
               {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
-              {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: 'text.secondary' }} />}
-              {b.out && <ValueBadge label={b.out} between={b.between} />}
-              <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: 'text.secondary' }} />
+              {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: lineColor(b.error) }} />}
+              {b.out && <ValueBadge label={b.out} between={b.between} error={b.error} />}
+              <Box data-fork-line sx={{ flex: 1, minHeight: 22, width: 2, bgcolor: lineColor(b.error) }} />
               {bare ? (
                 // One segment: an outer branch's ends at its own line's outer edge (the centre ± 1px, under the whole 2px
                 // line), so the corner is square; an inner side runs on across half the gap to meet the next branch's.
                 <Box sx={{ alignSelf: 'stretch', position: 'relative', height: 2 }}>
-                  <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: 'text.secondary', left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
+                  <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: lineColor(b.error), left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
                 </Box>
               ) : (
-                <ArrowHead />
+                <ArrowHead error={b.error} />
               )}
             </Box>
           ))}
         </Box>
         {bare && (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <Box sx={{ height: 14, width: 2, bgcolor: 'text.secondary' }} />
-            <ArrowHead />
+            <Box sx={{ height: 14, width: 2, bgcolor: lineColor(branches.some((b) => b.error)) }} />
+            <ArrowHead error={branches.some((b) => b.error)} />
           </Box>
         )}
         {/* Marked for checks over a whole view: the box its branches go into. */}

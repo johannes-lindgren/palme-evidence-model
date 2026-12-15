@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Box, Tooltip } from '@mui/material'
-import type { GraphOp, GraphResult } from '@repo/calc'
+import { failed, type GraphOp, type GraphResult } from '@repo/calc'
 import type { Block } from './CalcView'
 import { offStyle } from './CalcView'
 import { GraphFormula } from './GraphFormula'
@@ -42,10 +42,10 @@ const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
  */
 export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>): ViewNode {
   const n = r.node
-  const base = { key: n.id, out: ctx.format(r, into), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
+  const base = { key: n.id, out: ctx.format(r, into), error: failed(r), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
   // The app's own node for it (a piece of evidence, with how it was worked out above it), its value the graph's.
   const own = into && n.view ? ctx.custom?.(r, into) : undefined
-  if (own) return { ...own, key: n.id, out: base.out }
+  if (own) return { ...own, key: n.id, out: base.out, error: base.error }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
   if (!n.op) return { ...base, card: { title, description, value: true, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }, inputs: [], folds: false, startOpen: true }
@@ -79,5 +79,5 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
 /** A graph drawn as one block: its root's card with everything above it, its value on the arrow below. */
 export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>): Block {
   if (!r.node.op) throw new Error(`graphBlock: "${r.node.id}" is a leaf, not an operation`)
-  return { node: <NodeTree key={r.node.id} root={graphNode(r, ctx)} folds={ctx.folds} />, out: ctx.format(r), between: true }
+  return { node: <NodeTree key={r.node.id} root={graphNode(r, ctx)} folds={ctx.folds} />, out: ctx.format(r), between: true, error: failed(r) }
 }

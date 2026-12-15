@@ -34,3 +34,12 @@ export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key
     </Box>
   )
 }
+
+/** A value in a line of text, bold; red where it is an error instead. */
+export function ValueText({ error, children }: { error?: boolean; children: ReactNode }) {
+  return (
+    <Box component="b" sx={{ color: error ? 'error.main' : undefined }}>
+      {children}
+    </Box>
+  )
+}

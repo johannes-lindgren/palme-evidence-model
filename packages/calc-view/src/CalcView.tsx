@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Box } from '@mui/material'
-import { COMBINE_OPS, OPERATORS, operatorOf, VECTOR_OPS, resolve, type CalcError, type GraphOp, type Result, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
+import { COMBINE_OPS, failed, OPERATORS, operatorOf, VECTOR_OPS, resolve, type CalcError, type GraphOp, type Result, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { Connector } from './parts'
 import { Tex } from './Formula'
 import { NodeTree, type ViewNode } from './view-node'
@@ -102,6 +102,8 @@ export interface Block {
   out?: ReactNode
   /** The box is an operation, so its value is computed: drawn on the arrow, clear of the box, not on its edge. */
   between?: boolean
+  /** What comes out is an error: its arrow is red. */
+  error?: boolean
 }
 
 
@@ -157,7 +159,7 @@ export function CalcTreeView<L>({
       {/* The tree's value: on the line out of its card, with no arrow into nothing. */}
       {!hideResult && (
         <Box sx={column}>
-          <Connector label={written(ctx, result, result.unit)} head={false} between={!!corner} />
+          <Connector label={written(ctx, result, result.unit)} head={false} between={!!corner} error={failed(result)} />
         </Box>
       )}
     </Box>
