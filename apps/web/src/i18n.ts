@@ -29,7 +29,11 @@ export function translate(text: Text | undefined, lang: Lang): string {
 }
 
 const en = {
-  appTitle: 'Palme: Bayesian suspect model',
+  /** The browser tab's title. */
+  appTitle: 'Palme murder: Bayesian model',
+  /** The same in the top bar, on two lines. */
+  appName: 'Palme murder',
+  appSubtitle: 'Bayesian model',
   tree: 'Tree',
   /** Where a value could not be worked out: why, in its place. */
   errors: {
@@ -59,7 +63,11 @@ const en = {
   evidenceOff: 'Dismiss evidence',
   switchOn: 'Switch on',
   switchOff: 'Switch off',
-  language: 'Language',
+  /** The switch to the other language, named in that language. */
+  otherLanguage: 'Svenska',
+  menu: 'Menu',
+  footer: 'By Johannes Lindgren',
+  footerCode: 'Code on GitHub',
   close: 'Close',
   library: 'Sources',
   libraryTitle: 'Sources and write-ups',
@@ -320,7 +328,9 @@ const en = {
 export type Ui = typeof en
 
 const sv: Ui = {
-  appTitle: 'Palme: bayesiansk modell över misstänkta',
+  appTitle: 'Palmemordet: bayesiansk modell',
+  appName: 'Palmemordet',
+  appSubtitle: 'Bayesiansk modell',
   tree: 'Träd',
   errors: {
     missing: '–',
@@ -347,7 +357,10 @@ const sv: Ui = {
   evidenceOff: 'Bortse från beviset',
   switchOn: 'Slå på',
   switchOff: 'Stäng av',
-  language: 'Språk',
+  otherLanguage: 'English',
+  menu: 'Meny',
+  footer: 'Av Johannes Lindgren',
+  footerCode: 'Kod på GitHub',
   close: 'Stäng',
   library: 'Källor',
   libraryTitle: 'Källor och genomgångar',

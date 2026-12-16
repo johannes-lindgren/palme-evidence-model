@@ -15,10 +15,10 @@ import {
   Stack,
   Tab,
   Tabs,
-  ToggleButton,
-  ToggleButtonGroup,
   Toolbar,
   Typography,
+  useMediaQuery,
+  type Theme,
 } from '@mui/material'
 import EvidenceList, { EvidenceCard } from './components/EvidenceList'
 import FactsSection from './components/FactsSection'
@@ -32,13 +32,15 @@ import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
 import { useScenarios } from './useScenarios'
 import ModelOverview, { SimpleModel } from './components/ModelOverview'
+import LanguageToggle from './components/LanguageToggle'
+import NavMenu, { type NavLink } from './components/NavMenu'
 import ProfileCard from './components/ProfileCard'
 import ReasonableDoubt from './components/ReasonableDoubt'
-import { LANGS, useI18n } from './i18n'
+import { useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
 import type { EvidenceItem } from './model/types'
-import { ISSUES_URL } from './links'
+import { ISSUES_URL, REPO_URL } from './links'
 import { TEXT_COLUMN } from './layout'
 import ArticleBlocks from './components/ArticleBlocks'
 import type { StartSectionId } from './startText'
@@ -89,7 +91,7 @@ type View = 'model' | 'calculations' | 'how' | 'evidence'
 const VIEWS: View[] = ['calculations', 'how', 'evidence']
 
 export default function App() {
-  const { t, ui, lang, setLang } = useI18n()
+  const { t, ui } = useI18n()
   const defaults = useMemo(() => valuesOf(model), [])
   const scenarios = useScenarios(model.presets, defaults, SWITCHES)
   const { values, off } = scenarios
@@ -181,6 +183,7 @@ export default function App() {
           <Section title={sec.title} article>
             <ArticleBlocks
               blocks={sec.blocks}
+              pages={{ evidence: { href: '?view=evidence', open: () => setView('evidence') } }}
               slots={{
                 simple: <SimpleModel />,
                 demo: <ModelOverview />,
@@ -191,35 +194,42 @@ export default function App() {
         </Box>
       ))
 
+  // The top bar's links: side by side, or in a menu where they do not fit.
+  const narrow = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'))
+  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
+  const links: NavLink[] = [
+    { label: ui.overview.title, current: view === 'how', onClick: () => setView('how') },
+    { label: ui.factsTitle, current: view === 'calculations', onClick: () => setView('calculations') },
+    { label: ui.library, onClick: () => library.open('all') },
+  ]
+
   return (
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
       <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
-            <Typography variant="h5" component="div" sx={{ flex: 1 }}>
-              <Link component="button" variant="h5" color="inherit" underline="none" onClick={() => setView('model')} sx={{ verticalAlign: 'baseline' }}>
-                {ui.appTitle}
+          <Toolbar sx={{ columnGap: { xs: 1, sm: 2 }, rowGap: 1, flexWrap: 'wrap', py: 1 }}>
+            <Box sx={{ flex: 1 }}>
+              <Link component="button" color="inherit" underline="none" onClick={() => setView('model')} sx={{ display: 'block', textAlign: 'left' }}>
+                <Typography variant="h5" component="span" sx={{ display: 'block', lineHeight: 1.2 }}>
+                  {ui.appName}
+                </Typography>
+                <Typography variant="body2" component="span" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+                  {ui.appSubtitle}
+                </Typography>
               </Link>
-            </Typography>
-            <Button size="small" variant={view === 'how' ? 'outlined' : 'text'} onClick={() => setView('how')}>
-              {ui.overview.title}
-            </Button>
-            <Button size="small" variant={view === 'calculations' ? 'outlined' : 'text'} onClick={() => setView('calculations')}>
-              {ui.factsTitle}
-            </Button>
-            <Button size="small" onClick={() => library.open('all')}>
-              {ui.library}
-            </Button>
-            {scenario}
-            <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, l) => l && setLang(l)} aria-label={ui.language}>
-              {LANGS.map((l) => (
-                <ToggleButton key={l} value={l} sx={{ px: 1.25 }}>
-                  {l.toUpperCase()}
-                </ToggleButton>
+            </Box>
+            {!narrow &&
+              links.map((l) => (
+                <Button key={l.label} size="small" variant={l.current ? 'outlined' : 'text'} onClick={l.onClick}>
+                  {l.label}
+                </Button>
               ))}
-            </ToggleButtonGroup>
+            {/* Not on a phone: there it is in the dialog behind the pencil on a suspect's Parameters card. */}
+            {!phone && scenario}
+            <LanguageToggle />
+            {narrow && <NavMenu links={links} />}
           </Toolbar>
         </AppBar>
 
@@ -322,6 +332,15 @@ export default function App() {
             </Container>
           </>
         )}
+
+        <Container component="footer" maxWidth="xl" sx={{ pb: 3 }}>
+          <Typography variant="body2" color="text.secondary" align="center">
+            {ui.footer} ·{' '}
+            <Link href={REPO_URL} target="_blank" rel="noreferrer">
+              {ui.footerCode}
+            </Link>
+          </Typography>
+        </Container>
 
         {open &&
           (() => {
