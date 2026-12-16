@@ -8,6 +8,7 @@ import { I18nContext, makeI18n } from './i18n'
 import { handoverModel as model } from './model/handover'
 import { evaluate, valuesOf } from './model/bayes'
 import { likelihoodId } from './model/ast'
+import { inputsUsed as personInputs } from './model/personGraph'
 import { inputsUsed } from '@repo/calc'
 import type { EvidenceItem } from './model/types'
 import PersonTree from './components/PersonTree'
@@ -96,6 +97,8 @@ const nameOf = (e: El) => text(elements(e).find((x) => x.tag === 'p') ?? e).slic
 
 
 const values = valuesOf(model)
+/** A text of the model in English, as the views here are drawn. */
+const en = makeI18n('en', () => {}).t
 
 /**
  * Drawn as the app draws it: a piece of evidence can be opened and switched, every pencil has the parameters to open,
@@ -244,6 +247,36 @@ describe('every view', () => {
     expect(/data-node="reference:[^"]*"[^>]*data-inputs="none"/.test(html) || /data-inputs="none"[^>]*data-node="reference:/.test(html)).toBe(true)
     const found = [...new Set(trees.flatMap(([name, h]) => checkEnds(name, h)))]
     expect(found).toEqual([])
+  })
+
+  it('every suspect’s tree is the same calculation: fully open they draw the same boxes, and differ only at the root', { timeout: 60_000 }, () => {
+    // A suspect's page holds no drawing of its own: which case is asked about (the root), and which boxes start open.
+    // The root is his own weight, everyone else's, and Bayes' rule over the two; every other box is every tree's.
+    const atRoot = /^(weight-of|weight|others|bayes):/
+    const boxes = (html: string) => elements(parse(html)).filter((e) => has(e, 'data-node')).map((e) => val(e, 'data-node')!)
+    const [first, ...rest] = drawAll()
+      .slice(0, suspects.length)
+      .map(([, html]) => boxes(html))
+    const shared = (keys: string[]) => keys.filter((k) => !atRoot.test(k)).sort()
+    expect(shared(first).length).toBeGreaterThan(300)
+    // No box is drawn twice in a tree, so a box's key is its place in the one calculation.
+    expect(new Set(first).size).toBe(first.length)
+    for (const other of rest) expect(shared(other)).toEqual(shared(first))
+    // What differs is one weight written as his own, one sum of the others and one Bayes' rule.
+    for (const keys of [first, ...rest]) expect(keys.filter((k) => /^(weight-of|others|bayes):/.test(k))).toHaveLength(3)
+  })
+
+  it('every parameter a suspect’s probability depends on can be typed in somewhere in his tree', { timeout: 60_000 }, () => {
+    const enabled = new Set(result.items.map((i) => i.id))
+    drawAll()
+      .slice(0, suspects.length)
+      .forEach(([name, html], n) => {
+        const typed = new Set(elements(parse(html)).filter((e) => e.tag === 'input').map((e) => val(e, 'aria-label')?.replace(/&#x27;|&#39;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&')))
+        const used = personInputs(model, values, enabled, `${suspects[n]}_alone`)
+        expect(used.length).toBeGreaterThan(20)
+        const missing = used.filter((i) => !typed.has(en(i.label))).map((i) => i.id)
+        expect(missing, name).toEqual([])
+      })
   })
 
   it('under every formula, each value can be typed in or opens the box it is worked out in', { timeout: 120_000 }, () => {

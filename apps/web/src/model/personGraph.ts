@@ -98,8 +98,6 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
         unit: 'factor',
         op: 'ratio',
         fold: true,
-        // Some items are one card with their formula inside (the app draws it), not their two likelihoods.
-        view: model.formulaCards?.includes(m) ? 'formula' : undefined,
         // Switched off, it stays in the graph and counts as ×1, for him and for every other case alike.
         off: off.has(m),
         inputs: [

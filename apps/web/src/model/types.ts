@@ -131,23 +131,16 @@ export interface Model {
   treeFor?: (hypId: string) => TreeMember[]
   /** A suspect's tree's exceptions to which boxes start folded (reused calculations do, other boxes don't). */
   foldsFor?: (hypId: string) => Folds
-  /** An item's calculation for one suspect, drawn inside its likelihood node. */
-  /** An item's own calculation for one suspect (by suspect id) or one hypothesis without a suspect (by hypothesis id). */
-  itemCalc?: (itemId: string, who: string, v: Values) => ItemCalc | undefined
   /** The whole model as calculations (ast.ts): built once, from no values; every number comes from evaluating it. */
   trees: CalcTree<Text>[]
   /** The counted items, in the order they multiply in. */
   counted: string[]
-  /** Items drawn in the suspect's tree as one card that unfolds to its own calculation as a formula, not into its two likelihoods. */
-  formulaCards?: string[]
   /** Box titles in the tree, saying what each box's number is. Missing: the item's short title. */
   treeTitles?: TreeTitles
   /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
   likelihoodTitles?: TreeTitles
   /** Counts shown above the tabs (people, guns), as calculation trees the tabs can refer to. */
   facts?: { title: Text; trees: CalcTree<Text>[]; columns?: string; /** This section's exceptions to which boxes start folded. */ folds?: Folds }[]
-  /** A suspect's starting probability as a calculation chain that may refer to the counts. Missing: one box for the whole prior. */
-  start?: (hypId: string) => Chain<Text> | undefined
   branches: Branch[]
   hypotheses: Hypothesis[]
   inputs: Input[]

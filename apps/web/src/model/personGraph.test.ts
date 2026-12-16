@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom, must } from '@repo/calc'
+import { canSwitch, evaluateGraph, graphNodes, refsFrom, must } from '@repo/calc'
+import { priorId } from './ast'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
 import { personNumbers } from './numbers.test-helpers'
@@ -82,14 +83,8 @@ describe('one number, one source', () => {
     for (const r of result.items) for (const h of m.hypotheses) expect(must(r.lr[h.id])).toBeCloseTo(must(r.likelihood[h.id]) / must(r.likelihood[m.reference!]), 12)
   })
 
-  it('every starting probability equals the start chain its card draws', () => {
-    const v = valuesOf(m)
-    const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
-    for (const h of m.hypotheses) {
-      const chain = m.start?.(h.id)
-      if (!chain) continue
-      expect(must(evaluateChain(chain, v, refsFrom(facts))), h.id).toBeCloseTo(must(result.prior[h.id]), 12)
-    }
+  it('every starting probability is the model’s own calculation of it, which is what its box draws', () => {
+    for (const h of m.hypotheses) expect(must(result.trees[priorId(h.id)]), h.id).toBeCloseTo(must(result.prior[h.id]), 12)
   })
 })
 

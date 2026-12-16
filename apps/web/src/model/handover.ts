@@ -8,12 +8,10 @@ import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
 import { RANGES } from '../data/ranges'
-import { ageCalc } from './age'
 import { tx, type Text } from '../i18n'
-import { FACTS, plotGunCalc, startChain } from './counts'
-import { AMMO_RANGE, ammoCalc } from './ammo'
-import { HOLDOUT_RANGE, holdoutCalc } from './holdout'
-import { heightCalc, suspectHeight } from './height'
+import { FACTS, startChain } from './counts'
+import { AMMO_RANGE } from './ammo'
+import { HOLDOUT_RANGE } from './holdout'
 import { modelTrees } from './ast'
 import { evidenceUse } from './evidenceUse'
 import { LIKELIHOODS, scopeOf } from './likelihoods'
@@ -306,8 +304,6 @@ const trees = modelTrees({
 /** Each item with whether, and where, those calculations count it. */
 const use = evidenceUse({ trees, hypotheses, counted })
 const items: EvidenceItem[] = listed.map((i) => ({ ...i, counted: use[i.id]?.factor ?? false, countedIn: use[i.id]?.within ?? [] }))
-/** The cases whose start is drawn as its own calculation; the others show one box for it. */
-const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot'])
 
 export const handoverModel: Model = {
   reference: REFERENCE,
@@ -325,19 +321,8 @@ export const handoverModel: Model = {
   facts: FACTS,
   trees,
   counted,
-  start: (hypId) => (DRAWN_STARTS.has(hypId) ? startChain(hypId, items) : undefined),
   tree: TREE,
   treeFor,
-  formulaCards: ['a_untested_gun', 'a_ammo'],
-  itemCalc: (itemId, who, v) => {
-    if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(who)
-    // Drawn only once his height is known; until then the item counts him as a given male.
-    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return Number.isFinite(suspectHeight(v, who)) ? heightCalc(who) : undefined
-    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc()
-    if (itemId === 'a_untested_gun' && who === 'andersson') return holdoutCalc()
-    if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
-    return undefined
-  },
   treeTitles: TREE_TITLES,
   likelihoodTitles: LIKELIHOOD_TITLES,
   items,
