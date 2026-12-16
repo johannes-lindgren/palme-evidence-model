@@ -427,3 +427,58 @@ test('a saved scenario from before the model changed is marked, cannot be picked
   await expect(warning).toHaveCount(0)
   expect(errs).toEqual([])
 })
+
+test('every arrow into a box ends on its top edge, or on its operation chip when it is over the chip, its head never cut', async ({ page }) => {
+  const errs = errors(page)
+  for (const [width, url] of [
+    [1400, '/?lang=en'],
+    [400, '/?lang=en'],
+    [1400, '/?lang=en&view=calculations'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto(url)
+    await expect(page.locator('[data-node]').first()).toBeVisible()
+    // Every box open, so every fork is drawn.
+    for (let round = 0; round < 14; round++) {
+      const opened = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('button[aria-label="Show the inputs"]')] as HTMLElement[]
+        buttons.forEach((b) => b.click())
+        return buttons.length
+      })
+      if (!opened) break
+      await page.waitForTimeout(300)
+    }
+    await page.waitForTimeout(500)
+    const found = await page.evaluate(() => {
+      const child = (e: Element | undefined, attr: string) => [...(e?.children ?? [])].find((c) => c.hasAttribute(attr))
+      const out: string[] = []
+      let arrows = 0
+      for (const fork of document.querySelectorAll('[data-fork]')) {
+        const inner = fork.children[0]
+        const card = child(inner, 'data-fork-join')?.children[0]
+        if (!card || card.getAttribute('data-calc-node') === 'bare') continue
+        const top = card.getBoundingClientRect().top
+        const chip = child(card, 'data-op-chip')?.getBoundingClientRect()
+        const name = card.getAttribute('data-node')
+        for (const col of inner.children[0].children) {
+          const end = child(col, 'data-fork-arrow')
+          if (!end) continue
+          arrows++
+          const head = end.children[0].getBoundingClientRect()
+          const x = head.left + head.width / 2
+          if (end.getAttribute('data-fork-arrow') === 'chip' && chip) {
+            if (Math.abs(head.bottom - chip.top) > 1) out.push(`${name}: an arrow onto the chip stops ${(head.bottom - chip.top).toFixed(1)}px from it`)
+            if (head.left < chip.left - 0.5 || head.right > chip.right + 0.5) out.push(`${name}: an arrowhead hangs over the chip's side`)
+          } else {
+            if (Math.abs(head.bottom - top) > 1) out.push(`${name}: an arrow stops ${(top - head.bottom).toFixed(1)}px above the box`)
+            if (chip && head.right > chip.left - 1.5 && head.left < chip.right + 1.5) out.push(`${name}: an arrow runs in behind the chip (at ${x.toFixed(0)})`)
+          }
+        }
+      }
+      return { arrows, out }
+    })
+    expect(found.arrows, `${width} ${url}`).toBeGreaterThan(70)
+    expect(found.out, `${width} ${url}`).toEqual([])
+  }
+  expect(errs).toEqual([])
+})

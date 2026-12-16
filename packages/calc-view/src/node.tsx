@@ -5,6 +5,17 @@ import { DisplayToggle } from './DisplayToggle'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
+/** How far an operation's chip sticks out above its card, in pixels: an arrow that lands on the chip ends this far above the card. */
+export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
+/**
+ * The chip of the box a fork joins in may be moved this far sideways, and grow out at its sides by these (CSS
+ * variables, in px), so that no arrowhead is cut by its side: see Fork. Its sign stays where it was.
+ */
+export const CHIP_SHIFT = '--chip-shift'
+export const CHIP_GROW_LEFT = '--chip-grow-left'
+export const CHIP_GROW_RIGHT = '--chip-grow-right'
+/** None of that reaches a chip drawn inside a card. */
+const CHIP_AT_REST = { [CHIP_SHIFT]: '0px', [CHIP_GROW_LEFT]: '0px', [CHIP_GROW_RIGHT]: '0px' }
 
 /** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 10px on top (16px with a chip on the edge) and 8px (12px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
 const INSET = 6
@@ -50,10 +61,16 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
   )
 }
 
+const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
+
 /** Whether a node is only an operation: a chip and nothing of its own, so it is drawn without a card. */
 export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; onClick?: unknown }): boolean {
-  const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
   return has(p.corner) && !p.value && ![p.title, p.description, p.links, p.body, p.inside, p.formula, p.leading, p.onClick].some(has)
+}
+
+/** Whether a node's card has an operation's chip on its top edge, sticking out above it (see CHIP_REACH). */
+export function hasEdgeChip(p: Parameters<typeof isBareOperation>[0]): boolean {
+  return has(p.corner) && !p.value && !isBareOperation(p)
 }
 
 /**
@@ -93,7 +110,6 @@ function CardNode({
   onToggle,
   stacked,
   value,
-  arrowsBeside,
   toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
   asFormula: asFormulaProp,
@@ -118,8 +134,6 @@ function CardNode({
   corner?: ReactNode
   /** The node is a value, not an operation: its value is a badge on its bottom edge, not a chip on its top. */
   value?: boolean
-  /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
-  arrowsBeside?: boolean
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -267,8 +281,9 @@ function CardNode({
         bgcolor: nest.bg,
         px: { xs: `${PX.xs}px`, sm: `${PX.sm}px` },
         pt: `${onEdge ? EDGE_TOP : PLAIN_TOP}px`,
-        // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
-        ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
+        // The operation chip sticks out above the card: room for it, so an arrow coming in over it ends on the chip.
+        // An arrow beside the chip goes on through this room to the card's top edge (see Fork).
+        ...(onEdge && { mt: `${CHIP_REACH}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
         pb: showInside && exit && !shown && !body ? 0 : 2,
         ...(onClick && {
@@ -306,7 +321,8 @@ function CardNode({
       {/* The inside slides open and shut (none with reduced motion); it is only drawn while open or closing. */}
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
-          <Box onClick={stop} onKeyDown={stopKey} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+          {/* What is drawn inside has chips of its own: where this card's chip was moved aside does not reach them. */}
+          <Box onClick={stop} onKeyDown={stopKey} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto', ...CHIP_AT_REST }}>
             {nest.inside(inside)}
           </Box>
         </Collapse>
@@ -328,7 +344,17 @@ function CardNode({
         </Box>
       )}
       {onEdge && (
-        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+        <OperationChip
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: `translate(calc(-50% + var(${CHIP_SHIFT}, 0px)), -50%)`,
+            pl: `calc(8px + var(${CHIP_GROW_LEFT}, 0px))`,
+            pr: `calc(8px + var(${CHIP_GROW_RIGHT}, 0px))`,
+            zIndex: 1,
+          }}
+        >
           {corner}
         </OperationChip>
       )}

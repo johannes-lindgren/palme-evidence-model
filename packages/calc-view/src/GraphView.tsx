@@ -85,7 +85,6 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
       title,
       description,
       corner: chip,
-      arrowsBeside: true,
       leading: ctx.controls?.(r),
       // In a fork the card may be narrow: its controls get a row of their own above the title.
       stacked: true,

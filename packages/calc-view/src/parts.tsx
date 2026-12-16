@@ -75,11 +75,14 @@ export function Connector({ label, head = true, between, error }: { label?: Reac
   )
 }
 
+/** The backdrop's padding, in theme spacing: the room between its edge and the boxes on it. */
+export const BACKDROP_PAD = { xs: 1, sm: 2 } as const
+
 /** Where a calculation is drawn: white boxes on a grey backdrop. */
 export function NestRoot({ children }: { children: ReactNode }) {
   return (
     <Level.Provider value={0}>
-      <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: { xs: 1, sm: 2 } }}>
+      <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: BACKDROP_PAD }}>
         {children}
       </Box>
     </Level.Provider>

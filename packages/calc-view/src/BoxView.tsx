@@ -180,7 +180,6 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       description: box.description,
       corner: box.chip.kind === 'value' ? undefined : <BoxChip box={box} number={(x) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))} />,
       value: box.chip.kind === 'value',
-      arrowsBeside: joins && (box.chip.kind === 'op' ? ['sum', 'product', 'share'].includes(box.chip.op) : true),
       // A value on its own holds its number; an operation's numbers are the boxes above it.
       body: isValue && (
         <>

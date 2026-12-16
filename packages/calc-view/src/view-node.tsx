@@ -59,8 +59,6 @@ export interface CardProps {
   value?: boolean
   body?: ReactNode
   leading?: ReactNode
-  /** The inputs come in beside its chip (an operator joining several), not onto it. */
-  arrowsBeside?: boolean
   stacked?: boolean
   /** Clicking the card (not its inputs) opens it elsewhere, e.g. its evidence; label names it for that. */
   onClick?: () => void
@@ -186,7 +184,6 @@ export function NodeView({ n }: { n: ViewNode }) {
       {...n.card}
       corner={chip}
       nodeKey={n.key}
-      arrowsBeside={!!n.card.arrowsBeside && inputs}
       {...(n.inputs.length > 0 &&
         n.folds && {
           inputsAbove: true,
