@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { evaluateGraph, evaluateTrees, refsFrom, type CalcTree, type GraphNode } from '@repo/calc'
 import { chainNode, graphBlock, GraphOpChip, type GraphViewContext, type ViewContext } from './index'
@@ -70,18 +70,24 @@ describe('a leaf of a graph that names a calculation', () => {
     // It has inputs above it, not drawn until it is opened.
     expect(start.getAttribute('data-inputs')).toBe('above')
     expect(document.querySelectorAll('[data-node^="start.calc/"]')).toHaveLength(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Show the inputs' }))
+    await userEvent.click(within(start as HTMLElement).getByRole('button', { name: 'Show the inputs' }))
     expect(document.querySelectorAll('[data-node^="start.calc/"]').length).toBeGreaterThan(0)
     // The graph's value is still what is written under it.
     expect(document.body.textContent).toContain(String(1 / 50000))
   })
 
-  it('holds the parameters to type in when the calculation is one box of them', () => {
+  it('has its parameters as boxes above it when the calculation is one box of them: the arrows end at the numbers typed in', async () => {
     drawn(gctx)
     const pool = box('pool')!
     expect(pool.textContent).toContain('The people it could have been')
-    expect(pool.getAttribute('data-inputs')).toBe('none')
-    expect(pool.textContent).toContain('inputs:reach,men')
+    expect(pool.getAttribute('data-inputs')).toBe('above')
+    expect(pool.textContent).not.toContain('inputs:')
+    await userEvent.click(within(pool as HTMLElement).getByRole('button', { name: 'Show the inputs' }))
+    for (const id of ['reach', 'men']) {
+      const given = box(`pool.calc/input:${id}`)!
+      expect(given.textContent).toBe(`inputs:${id}`)
+      expect(given.getAttribute('data-inputs')).toBe('none')
+    }
   })
 
   it('ends the arrow only when the calculation is one given number, or the graph gives the number itself', () => {

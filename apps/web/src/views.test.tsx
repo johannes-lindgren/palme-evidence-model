@@ -220,6 +220,21 @@ function checkEnds(name: string, html: string): string[] {
   return found
 }
 
+/**
+ * Numbers typed in where arrows come in. A value that is given (a parameter) is a box of its own: the arrows end at
+ * it, and it is where its number is typed in. A box with boxes above it is worked out from them, and holds no number
+ * of its own in the box drawing (its formula, when shown, writes the same numbers out).
+ */
+function checkGiven(name: string, html: string): string[] {
+  const found: string[] = []
+  for (const e of elements(parse(html))) {
+    if (e.tag !== 'input') continue
+    const card = ancestors(e).find(isCard)
+    if (card && val(card, 'data-inputs') !== 'none') found.push(`${name}: "${nameOf(card)}" (${val(card, 'data-node')}) has boxes above it and a number typed in it: ${val(e, 'aria-label')}`)
+  }
+  return found
+}
+
 /** Each view's markup, drawn once (drawing them all takes seconds) and shared by the tests. */
 let drawn: [string, string, boolean][] | undefined
 const drawAll = () => (drawn ??= views.map(([name, node, calcOnly]) => [name, draw(node), calcOnly]))
@@ -246,6 +261,14 @@ describe('every view', () => {
     expect(/data-node="reference:[^"]*"[^>]*data-inputs="above"/.test(html) || /data-inputs="above"[^>]*data-node="reference:/.test(html)).toBe(true)
     expect(/data-node="reference:[^"]*"[^>]*data-inputs="none"/.test(html) || /data-inputs="none"[^>]*data-node="reference:/.test(html)).toBe(true)
     const found = [...new Set(trees.flatMap(([name, h]) => checkEnds(name, h)))]
+    expect(found).toEqual([])
+  })
+
+  it('a number is typed in where the arrows end: no box that is worked out from boxes above it holds one', { timeout: 60_000 }, () => {
+    const html = drawAll().map(([, h]) => h).join('')
+    // Parameters are drawn as boxes of their own, so the rule has something to check.
+    expect((html.match(/data-node="[^"]*\/input:[^"]*"/g) ?? []).length).toBeGreaterThan(300)
+    const found = [...new Set(drawAll().flatMap(([name, h]) => checkGiven(name, h)))]
     expect(found).toEqual([])
   })
 

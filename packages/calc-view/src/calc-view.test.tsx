@@ -56,9 +56,9 @@ const showing = (on: string[] | 'all'): GraphFolds => {
 }
 
 describe('CalcTreeView', () => {
-  it('draws one box per named value: a chain of unnamed steps is one box, its parameters in it, its value out of it', () => {
+  it('draws one box per named value: a chain of unnamed steps is one box, its parameters boxes above it, its value out of it', () => {
     const s = html('people')
-    const at = order(s, ['Possible perpetrators', 'Anyone within walking', 'inputs:reach,men,alone', '14000 people'])
+    const at = order(s, ['inputs:reach', 'inputs:men', 'inputs:alone', 'Possible perpetrators', 'Anyone within walking', '14000 people'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     // The steps have no box of their own: they are not named.
@@ -66,8 +66,10 @@ describe('CalcTreeView', () => {
     expect(s).not.toContain('Witnesses described a man.')
   })
 
-  it('shows each box’s parameters through the app’s callback', () => {
-    expect(html('people')).toContain('inputs:reach,men,alone')
+  it('shows each parameter through the app’s callback, one at a time: each is a box of its own', () => {
+    const s = html('people')
+    for (const id of ['reach', 'men', 'alone']) expect(s.split(`inputs:${id}<`)).toHaveLength(2)
+    expect(s).not.toContain('inputs:reach,')
   })
 
   it('draws every branch with its own result, then the sum box and the total', () => {
@@ -89,11 +91,13 @@ describe('CalcTreeView', () => {
 
   it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
-    // One box, nothing coming in; two titled branches into the sum; another calculation into the box that uses it.
-    expect(heads(html('people'))).toBe(0)
-    // Nothing comes in, so no chip: the box's parameters are in it, and its formula shows the operation.
-    expect(html('people')).not.toContain('data-op-chip')
+    // Its three parameters into the one box; two titled branches into the sum; another calculation into the box that uses it.
+    expect(heads(html('people'))).toBe(3)
+    // The arrows come in on its chip: the operation on what is above it.
+    expect(html('people')).toContain('data-op-chip')
+    // A branch that is one parameter is that value's box, its number in it: nothing comes into it.
     expect(heads(html('guns'))).toBe(2)
+    expect(html('guns')).toContain('inputs:k<')
     expect(heads(html('one'))).toBe(1)
   })
 

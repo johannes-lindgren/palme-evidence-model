@@ -1,5 +1,6 @@
+import { Fragment, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Var } from '@repo/calc'
+import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Result, type Var } from '@repo/calc'
 import { FormulaBody, Tex } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
@@ -10,8 +11,9 @@ import { makeFormat } from '@repo/format'
 
 /**
  * A resolved calculation drawn as boxes: one box per named value (see resolve in @repo/calc), its inputs the boxes of
- * the named values it uses, drawn above it. Its parameters and data lists are written in it. Boxes and formulas both
- * read only the resolved data, so they split in the same places.
+ * the values it uses, drawn above it. A value it is given, a parameter or a list of data, is a box too: where the
+ * arrows end, and where its number is typed in (a formula writes the same number out under it). Boxes and formulas
+ * both read only the resolved data, so they split in the same places.
  */
 
 const defaultNumber = makeFormat('en').sig3
@@ -114,8 +116,9 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
 const folded = <L,>(ctx: ViewContext<L>, box: ResolvedBox) => startsFolded(ctx.folds, box.id, !!box.reused)
 
 /**
- * One box as a node of the drawing: its card (title, description, chip, its parameters and data lists, its evidence
- * controls), with the boxes of the named values it uses as its inputs above it.
+ * One box as a node of the drawing: its card (title, description, chip, its evidence controls), with what it is
+ * worked out from as its inputs above it: the boxes of the named values it uses, and a box for each parameter and
+ * data list it is given. A box that is nothing but a given value holds that value itself.
  */
 export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, key: string, card: Partial<ViewNode['card']> = {}, symbol?: string): ViewNode {
   const box = res.boxes[id]
@@ -126,17 +129,46 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     const inner = boxNode(res, only, ctx, key, {}, symbol)
     return { ...inner, card: { ...inner.card, ...(box.title && { title: box.title }), ...(box.description && { description: box.description }), ...card }, def: box.id }
   }
-  const children = box.inputs.flatMap((k) => {
-    const rid = refId(k)
-    if (!rid || !res.boxes[rid]) return []
-    const child = boxNode(res, rid, ctx, `${key}/${rid}`)
-    return [{ ...child, out: written(ctx, res.boxes[rid].value, res.boxes[rid].unit, passedOn(child)) }]
-  })
+  const lists = box.inputs.filter((k) => k.startsWith('vector:')).map((k) => res.vectors[k.slice(7)])
   const params = box.inputs.filter((k) => k.startsWith('input:')).map((k) => k.slice(6))
   // A parameter with a meaning of its own here (x and n of a count): its symbol, what it counts and its value, editable.
-  const own = params.map((id) => ({ id, v: findVar(box.expr, `input:${id}`) })).filter((p) => typeof p.v?.title === 'string')
-  const plain = params.filter((id) => !own.some((p) => p.id === id))
-  const lists = box.inputs.filter((k) => k.startsWith('vector:')).map((k) => res.vectors[k.slice(7)])
+  const titled = (id: string) => {
+    const v = findVar(box.expr, `input:${id}`)
+    return typeof v?.title === 'string' ? v : undefined
+  }
+  const given = (id: string) => {
+    const v = titled(id)
+    return v ? (
+      <Typography key={id} variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
+        <Tex latex={box.symbols[`input:${id}`]} /> {v.title as string}: {ctx.editValue ? ctx.editValue(id) : <b>{written(ctx, v.value, '')}</b>}
+      </Typography>
+    ) : (
+      ctx.inputs?.([id])
+    )
+  }
+  // A value that is given (a parameter, a list of data) is where the arrows end: a box of its own above the operation
+  // that reads it, holding the number to type in. Only a box that is nothing but that value holds it itself.
+  const isValue = box.chip.kind === 'value'
+  const leaf = (k: string, body: ReactNode, value?: Result): ViewNode => ({
+    key: `${key}/${k}`,
+    card: { value: true, body },
+    inputs: [],
+    out: value && written(ctx, value, ''),
+    error: !!value && failed(value),
+    folds: false,
+    startOpen: true,
+  })
+  const children = box.inputs.flatMap((k): ViewNode[] => {
+    const rid = refId(k)
+    if (rid) {
+      if (!res.boxes[rid]) return []
+      const child = boxNode(res, rid, ctx, `${key}/${rid}`)
+      return [{ ...child, out: written(ctx, res.boxes[rid].value, res.boxes[rid].unit, passedOn(child)) }]
+    }
+    if (isValue) return []
+    if (k.startsWith('vector:')) return [leaf(k, <VectorInfo v={res.vectors[k.slice(7)]} ctx={ctx} />)]
+    return [leaf(k, given(k.slice(6)), findVar(box.expr, k)?.value)]
+  })
   const joins = children.length > 0
   const offered = ctx.formulas !== false && box.chip.kind !== 'value'
   return {
@@ -147,17 +179,15 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       corner: box.chip.kind === 'value' ? undefined : <BoxChip box={box} />,
       value: box.chip.kind === 'value',
       arrowsBeside: joins && (box.chip.kind === 'op' ? ['sum', 'product', 'share'].includes(box.chip.op) : true),
-      body: (
+      // A value on its own holds its number; an operation's numbers are the boxes above it.
+      body: isValue && (
         <>
           {lists.map((v) => (
             <VectorInfo key={v.id} v={v} ctx={ctx} />
           ))}
-          {own.map(({ id, v }) => (
-            <Typography key={id} variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-              <Tex latex={box.symbols[`input:${id}`]} /> {v!.title as string}: {ctx.editValue ? ctx.editValue(id) : <b>{written(ctx, v!.value, '')}</b>}
-            </Typography>
+          {params.map((id) => (
+            <Fragment key={id}>{given(id)}</Fragment>
           ))}
-          {plain.length > 0 && ctx.inputs?.(plain)}
         </>
       ),
       // Evidence: its pencil (it opens the evidence) and switch. Any other box that depends on a parameter: a pencil

@@ -105,8 +105,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         onOpen,
         title: model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id],
         line: h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined,
-        // A parameter is typed in the box of the calculation that reads it: his own likelihood's above this card, the
-        // reference case's and every other case's in theirs. None is listed here on top of that.
+        // A parameter is a box above the calculation that reads it: his own likelihood's above this card, the
+        // reference case's and every other case's above theirs. None is listed here on top of that.
         inputs: [],
         factor: relative && !joins && (
           <Typography variant="caption" color="text.secondary">
