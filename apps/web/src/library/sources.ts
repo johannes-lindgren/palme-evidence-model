@@ -61,6 +61,18 @@ export const SOURCES: Source[] = [
     ),
   },
   {
+    id: 'bjs-2019-gun-sources',
+    kind: 'report',
+    title: 'Source and Use of Firearms Involved in Crimes: Survey of Prison Inmates, 2016',
+    author: 'Mariel Alper and Lauren Glaze, Bureau of Justice Statistics',
+    date: '2019-01',
+    url: 'https://bjs.ojp.gov/content/pub/pdf/suficspi16.pdf',
+    note: tx(
+      'US federal and state prisoners who had a gun during their offence, by where they got it (table 5). US prisoners in 2016: used only for how borrowed guns compare with guns owned without a licence.',
+      'Amerikanska fångar i federala och delstatliga fängelser som hade ett vapen vid brottet, efter var de fick tag i det (tabell 5). Amerikanska fångar 2016: används bara för hur lånade vapen förhåller sig till vapen ägda utan licens.',
+    ),
+  },
+  {
     id: 'svenskjakt-rps-1995',
     kind: 'article',
     title: 'Svensk Jakt, om RPS-rapporten Illegala vapen (1995)',

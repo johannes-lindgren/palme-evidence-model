@@ -23,6 +23,8 @@ describe('the model as calculations (the AST)', () => {
   // longer scaled by the share with no alibi).
   it.each((before as Case[]).filter((c) => c.name === 'defaults').map((c) => [c.name, c] as const))('gives the same results as the hand-written model: %s', (_, c) => {
     const values = Object.fromEntries(Object.entries(c.values).map(([k, x]) => [k, x ?? NaN]))
+    // Then a man with no .357 of his own borrowed one with a set chance (0); now it is scaled from the illegal .357s.
+    Object.assign(values, { crime_guns_borrowed: values.borrowed_357_chance, crime_guns_owned_unlicensed: 1 })
     const enabled = c.off ? new Set(m.counted.filter((x) => x !== c.off)) : undefined
     const r = numbersOf(m, values, enabled)
     for (const h of m.hypotheses) {

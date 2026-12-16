@@ -151,6 +151,59 @@ export const illegal357: CalcTree<Text> = {
 }
 
 /**
+ * The other way to a .357 without a licence: getting one for the night, from a friend or a relative. Men who owned
+ * one illegally (bought on the street, stolen, given) are counted by the tree above; this is the rest, scaled from it by
+ * how offenders who used a gun say they got it: borrowed, against owned without a licence.
+ */
+export const borrowed357: CalcTree<Text> = {
+  id: 'borrowed_357_per_man',
+  title: tx('Probability a given male borrowed a .357', 'Sannolikhet att en given man lånade en .357'),
+  description: tx(
+    'A man with no .357 of his own could still borrow one, from a friend or a relative, legal or not. No one counted that, so it is scaled from the illegal .357s by how prison inmates who had a gun during their crime said they got it: borrowed or rented, against owned without buying it in a shop (off the street, stolen, bought from or given by someone they knew). A US survey, not Sweden at the time.',
+    'En man utan egen .357 kunde ändå låna en, av en vän eller en släkting, laglig eller inte. Ingen räknade det, så det skalas från de illegala .357:orna efter hur fångar som hade ett vapen vid sitt brott sa att de fick tag i det: lånat eller hyrt, mot ägt utan att ha köpts i butik (på gatan, stulet, köpt av eller fått av någon de kände). En amerikansk undersökning, inte Sverige vid den tiden.',
+  ),
+  symbol: 'p_{\\text{borrow}}',
+  symbols: { crime_guns_borrowed: 'b', crime_guns_owned_unlicensed: 'o' },
+  steps: [
+    { op: 'start', title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' },
+    {
+      op: 'times',
+      title: tx('Times guns borrowed', 'Gånger lånade vapen'),
+      line: tx('Offenders’ guns that were borrowed or rented from family or friends.', 'Brottslingars vapen som var lånade eller hyrda av familj eller vänner.'),
+      by: { input: 'crime_guns_borrowed' },
+    },
+    {
+      op: 'divide',
+      title: tx('Per gun owned without a licence', 'Per vapen ägt utan licens'),
+      line: tx('Divided by their guns owned without buying them in a shop.', 'Delat med deras vapen som ägdes utan att ha köpts i butik.'),
+      by: { input: 'crime_guns_owned_unlicensed' },
+      unit: 'probability',
+    },
+  ],
+}
+
+/** A man with no licence for a .357 could still have one: his own illegal one, or a borrowed one. */
+export const unlicensed357: CalcTree<Text> = {
+  id: 'unlicensed_357_per_man',
+  title: tx('Probability a given male had a .357 without a licence, by any route', 'Sannolikhet att en given man hade en .357 utan licens, på något sätt'),
+  description: tx(
+    'His own illegal one, or a borrowed one. Used for a suspect with no licence. Someone else with an illegal .357 is a case of his own, so “someone else, alone” gets only the borrowed part.',
+    'En egen illegal, eller en lånad. Används för en misstänkt utan licens. Någon annan med en illegal .357 är ett eget fall, så ”någon annan, ensam” får bara den lånade delen.',
+  ),
+  steps: [
+    {
+      op: 'sum',
+      title: tx('Illegal or borrowed', 'Illegal eller lånad'),
+      unit: 'probability',
+      branches: [
+        { steps: [{ op: 'start', title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' }] },
+        { steps: [{ op: 'start', title: borrowed357.title, value: { ref: borrowed357.id }, unit: 'probability' }] },
+      ],
+    },
+  ],
+}
+
+/**
  * The probability it was a plot: how often attacks like Palme's were planned by more than one person.
  * The 123 cases in docs/research/assassinations/cases.csv, narrowed to those like Palme's (write-up "plot-base-rate").
  * Every tab uses it: the lone killers are × (1 − it), the unknown assassin starts from it.
@@ -361,7 +414,7 @@ export const gunWithHoldout: CalcTree<Text> = {
 
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
-  { title: tx('Guns', 'Vapen'), trees: [illegal357, stockholmHandguns] },
+  { title: tx('Guns', 'Vapen'), trees: [illegal357, borrowed357, unlicensed357, stockholmHandguns] },
   { title: tx('Was the murder weapon Andersson’s gun?', 'Var mordvapnet Anderssons vapen?'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]

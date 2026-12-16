@@ -2,7 +2,7 @@ import type { CalcTree, Chain, Operand, Step } from '@repo/calc'
 import { tx, type Text } from '../i18n'
 import { ageCalc } from './age'
 import { ammoCalc } from './ammo'
-import { illegal357, plotGunCalc } from './counts'
+import { borrowed357, plotGunCalc, unlicensed357 } from './counts'
 import { heightCalc } from './height'
 import { holdoutStep } from './holdout'
 import type { ItemCalc } from './types'
@@ -70,7 +70,6 @@ const clothing = (wore: string): ItemCalc => ({
   }),
 })
 
-const BORROWED = from(tx('Borrowed a .357', 'Lånade en .357'), input('borrowed_357_chance'))
 
 /** Board absence: if the reports are right, guilty he stays away as expected; not guilty, his only break starts at that very meeting. */
 const BOARD_ONE_MEETING: CalcTree<Text> = {
@@ -134,18 +133,10 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
     if (isAndersson(h)) return fixed(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1, 'probability')
     if (h === 'other_local_owner') return fixed(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1, 'probability')
     if (h === 'illegal_357_holder') return fixed(tx('Has an illegal .357', 'Har en illegal .357'), 1, 'probability')
-    if (h === 'engstrom_alone' || h === 'pettersson_alone')
-      return {
-        parts: [],
-        chain: chain({
-          op: 'sum',
-          title: tx('Got hold of a .357 without a licence', 'Fick tag i en .357 utan licens'),
-          unit: 'probability',
-          branches: [chain(from(illegal357.title, { ref: illegal357.id })), chain(BORROWED)],
-        }),
-      }
-    // Owners and illegal holders are their own cases.
-    if (h === 'someone_else_lone') return { parts: [], chain: chain(BORROWED) }
+    // No licence: his own illegal .357 or a borrowed one.
+    if (h === 'engstrom_alone' || h === 'pettersson_alone') return { parts: [], chain: chain(from(unlicensed357.title, { ref: unlicensed357.id })) }
+    // Owners and illegal holders are their own cases: anyone else could only have borrowed one.
+    if (h === 'someone_else_lone') return { parts: [], chain: chain(from(borrowed357.title, { ref: borrowed357.id })) }
     // A plot can use any weapon: a handgun at close range, and then a .357.
     return plotGunCalc()
   },
