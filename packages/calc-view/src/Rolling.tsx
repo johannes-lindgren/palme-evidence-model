@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { marker } from './marker'
 
-const HIGHLIGHT = 'rgba(255, 213, 79, 0.65)'
+const HIGHLIGHT = marker(0.65)
 
 /**
  * A value that rolls in when it changes: the new text slides up from below and is briefly highlighted, as with a
@@ -18,7 +19,7 @@ export function Rolling({ children }: { children: ReactNode }) {
     if (!el || key === undefined || was === children || typeof el.animate !== 'function') return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     el.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' })
-    el.animate([{ backgroundColor: HIGHLIGHT }, { backgroundColor: HIGHLIGHT, offset: 0.35 }, { backgroundColor: 'rgba(255, 213, 79, 0)' }], { duration: 1600, easing: 'ease-out' })
+    el.animate([{ backgroundColor: HIGHLIGHT }, { backgroundColor: HIGHLIGHT, offset: 0.35 }, { backgroundColor: marker(0) }], { duration: 1600, easing: 'ease-out' })
     // Only when the shown text changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])

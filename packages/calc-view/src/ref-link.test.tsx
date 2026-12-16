@@ -4,6 +4,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { evaluateGraph, evaluateTrees, type CalcTree, type GraphNode } from '@repo/calc'
 import { CalcTreeView, ChainFormula, graphBlock, GraphOpChip, type GraphViewContext, type ViewContext, type ViewNode } from './index'
+import { jumpToDefinition } from './jump'
+import { marker } from './marker'
 import { pathToInput } from './view-node'
 
 /**
@@ -13,10 +15,17 @@ import { pathToInput } from './view-node'
 
 /** Every box the page was scrolled to, by its node. jsdom does not scroll, so the call is what is checked. */
 let scrolledTo: (string | null)[] = []
+/** Every box that was marked, by its node, with how: jsdom does not animate, so the call is what is checked. */
+let marked: [node: string | null, shadows: string[]][] = []
 beforeEach(() => {
   scrolledTo = []
+  marked = []
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolledTo.push(this.getAttribute('data-node'))
+  }
+  Element.prototype.animate = function (this: Element, frames: Keyframe[]) {
+    marked.push([this.getAttribute('data-node'), frames.map((f) => String(f.boxShadow))])
+    return {} as Animation
   }
 })
 afterEach(cleanup)
@@ -72,6 +81,19 @@ describe('a link in a chain’s formula', () => {
     expect(onRef).not.toHaveBeenCalled()
   })
 
+  it('marks the box it went to: filled inside its own edge and fading out, not a ring around it', async () => {
+    render(<CalcTreeView result={results.one} ctx={ctx} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Show the formula' }))
+    await userEvent.click(link('people'))
+    await waitFor(() => expect(marked.map(([node]) => node)).toEqual(['one/people']))
+    const shadows = marked[0][1]
+    // A ring outside the box is cut off by the edge of a wide fork, and reads as the box having focus.
+    for (const x of shadows) expect(x.startsWith('inset '), x).toBe(true)
+    // It ends as nothing: the box is left as it was.
+    expect(shadows.at(-1)).toContain(marker(0))
+    expect(shadows[0]).not.toContain(marker(0))
+  })
+
   it('only goes to the box when the inputs are open already, and leaves them open', async () => {
     render(<CalcTreeView result={results.one} ctx={{ ...ctx, folds: undefined }} />)
     expect(box('one/people')).not.toBeNull()
@@ -95,6 +117,32 @@ describe('a link in a chain’s formula', () => {
     await userEvent.click(link('people'))
     expect(onRef).toHaveBeenCalledWith('people')
     expect(scrolledTo).toEqual([])
+  })
+})
+
+describe('going to where a calculation is defined', () => {
+  it('marks the calculation’s own box, not the boxes it is worked out from', () => {
+    render(<CalcTreeView result={results.one} ctx={{ ...ctx, folds: undefined }} />)
+    // Its inputs are drawn above it.
+    expect(box('one/people')).not.toBeNull()
+    expect(jumpToDefinition('one')).toBe(true)
+    expect(marked).toHaveLength(1)
+    const own = [...document.querySelectorAll('[data-fork-join]')].at(-1)!.firstElementChild!
+    expect(marked[0][0]).toBe(own.getAttribute('data-node'))
+    expect(marked[0][0]).not.toBe('one/people')
+  })
+
+  it('marks the box itself when its inputs are closed', () => {
+    render(<CalcTreeView result={results.one} ctx={ctx} />)
+    expect(box('one/people')).toBeNull()
+    expect(jumpToDefinition('one')).toBe(true)
+    expect(marked.map(([node]) => node)).toEqual([document.querySelector('[data-calc-def="one"] [data-node]')!.getAttribute('data-node')])
+  })
+
+  it('says so when it is not on the page', () => {
+    render(<CalcTreeView result={results.one} ctx={ctx} />)
+    expect(jumpToDefinition('nowhere')).toBe(false)
+    expect(marked).toEqual([])
   })
 })
 
