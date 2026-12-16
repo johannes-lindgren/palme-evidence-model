@@ -160,7 +160,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
           {plain.length > 0 && ctx.inputs?.(plain)}
         </>
       ),
-      // Evidence: its pencil (it opens the evidence) and switch. Any other box: a pencil for the parameters it depends on.
+      // Evidence: its pencil (it opens the evidence) and switch. Any other box that depends on a parameter: a pencil
+      // that opens the box itself, with the parameters that are its own (params, below) to change.
       leading: box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? ''),
       sx: box.off ? offStyle : undefined,
       ...card,
@@ -171,6 +172,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     folds: joins,
     startOpen: !folded(ctx, box),
     formula: offered ? <BoxFormula res={res} box={box} ctx={ctx} symbol={symbol} /> : undefined,
+    // The parameters written in this box, and no others: those of the boxes that go into it are theirs.
+    params,
     def: box.id,
     toggleLabel: ctx.toggleLabel,
     displayLabel: ctx.displayLabel ?? ((formula: boolean) => (formula ? 'Show as boxes' : 'Show as a formula')),

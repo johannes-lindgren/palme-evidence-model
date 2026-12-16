@@ -297,8 +297,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
       if (open || switchable(r).length > 0) return <EvidenceControls ids={switchable(r)} open={open} />
-      // Any other box: the pencil for the parameters it depends on, found by walking the calculations it uses, and
-      // a switch when the operator it goes into has an identity.
+      // Any other box: the pencil that opens the box itself, when it depends on a parameter (found by walking the
+      // calculations it uses), and a switch when the operator it goes into has an identity.
       const ids = graphInputs(r, full.trees)
       const switchId = switchHere.has(r.node.id) ? r.node.id : undefined
       return ids.length > 0 || switchId ? <BoxControls switchId={switchId} params={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined

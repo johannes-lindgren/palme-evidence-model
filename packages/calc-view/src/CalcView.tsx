@@ -57,8 +57,10 @@ export interface ViewContext<L> {
    */
   evidenceControls?: (ids: string[]) => ReactNode
   /**
-   * The controls of a box that is not evidence, by its id: the pencil that opens the parameters it depends on
-   * (params), and its switch where it can be switched off (the app knows where: see switchable in @repo/calc).
+   * The controls of a box that is not evidence, by its id: the pencil that opens the box itself (it has one when it
+   * depends on a parameter at all: `params`, its own and those of the boxes that go into it; the parameters that are
+   * its own are the node's `params`), and its switch where it can be switched off (the app knows where: see
+   * switchable in @repo/calc).
    */
   boxControls?: (id: string, params: string[], title: string) => ReactNode
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */

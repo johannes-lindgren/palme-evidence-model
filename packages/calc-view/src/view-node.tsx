@@ -3,6 +3,7 @@ import { Box } from '@mui/material'
 import { Fork } from './Fork'
 import { ExpandAllContext, TreeNode } from './node'
 import { DEF_ATTR } from './jump'
+import { Connector, NestRoot } from './parts'
 
 /**
  * The one drawing of a calculation. Every calculation, a graph (a suspect's tree) or a chain of steps (a shared
@@ -30,6 +31,13 @@ export interface ViewNode {
   startOpen: boolean
   /** It as one formula: its own switch, with or without inputs to fold. */
   formula?: ReactNode
+  /** Its formula shows at first (a card opened on its own); everywhere else a reader switches it on. */
+  startFormula?: boolean
+  /**
+   * The parameters the card reads itself, by id: the numbers that are its own, not those of the boxes that go into
+   * it. Its pencil opens the card with these to change.
+   */
+  params?: string[]
   /** Marks where a named calculation is defined, so others can link to it. */
   def?: string
   /** The words on its switch. */
@@ -93,6 +101,19 @@ export function useGraphFolds(): GraphFolds {
 
 const FoldsContext = createContext<GraphFolds | undefined>(undefined)
 
+/** The node a card is drawn for. Its controls read it: a pencil opens this card, with the parameters that are its own. */
+const CardNodeContext = createContext<ViewNode | undefined>(undefined)
+export const useCardNode = (): ViewNode | undefined => useContext(CardNodeContext)
+
+/** A card opened on its own (see OpenedCard): which node it is, and how to close it again. */
+export interface Opened {
+  key: string
+  close?: () => void
+}
+const OpenedContext = createContext<Opened | undefined>(undefined)
+/** The card opened on its own that this is drawn in, if any: its own pencil has nothing more to open, and a link out of it closes it. */
+export const useOpenedCard = (): Opened | undefined => useContext(OpenedContext)
+
 /** Whether a node's inputs are drawn: it has some, and they are shown (whether its formula shows or not). */
 const showsInputs = (n: ViewNode, folds: GraphFolds) =>
   n.inputs.length > 0 && (!n.folds || folds.isOpen(n.key, n.startOpen))
@@ -134,7 +155,7 @@ export function NodeView({ n }: { n: ViewNode }) {
         })}
       {...(n.formula && {
         formula: n.formula,
-        asFormula: folds.isFormula(n.key),
+        asFormula: folds.isFormula(n.key, n.startFormula),
         onFormula: (x: boolean) => folds.setFormula(n.key, x),
         displayLabel: n.displayLabel,
       })}
@@ -149,11 +170,36 @@ export function NodeView({ n }: { n: ViewNode }) {
   ) : (
     card
   )
+  // Its card's controls read the node (its inputs' cards read theirs: each node sets its own).
+  const own = <CardNodeContext.Provider value={n}>{drawn}</CardNodeContext.Provider>
   return n.def ? (
     <Box {...{ [DEF_ATTR]: n.def }} sx={{ width: '100%', scrollMarginTop: 80 }}>
-      {drawn}
+      {own}
     </Box>
   ) : (
-    drawn
+    own
+  )
+}
+
+/**
+ * A node opened on its own, as its pencil does (the app puts it in a dialog): the same card, drawn by the same
+ * drawing, so it has everything it has in its tree. Its formula shows at first and its inputs are folded: the card
+ * itself, with what it is worked out from one click away. Its value is on the line out of it. Which boxes are open
+ * here is kept apart from the tree it was opened from.
+ */
+export function OpenedCard({ node, onClose }: { node: ViewNode; /** Closes it: a link out of it (to where a value is defined) does. */ onClose?: () => void }) {
+  const folds = useGraphFolds()
+  // The full width is its own: its controls sit in its corners, not in a row above the title as in a narrow branch.
+  const root: ViewNode = { ...node, card: { ...node.card, stacked: false }, startOpen: false, startFormula: true }
+  return (
+    <OpenedContext.Provider value={{ key: node.key, close: onClose }}>
+      <NestRoot>
+        <Box data-opened-card={node.key} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <NodeTree root={root} folds={folds} />
+          {/* Its value: on the line out of its card, with no arrow into nothing. */}
+          {root.out !== undefined && root.out !== null && root.out !== false && <Connector label={root.out} head={false} between={root.between} error={root.error} />}
+        </Box>
+      </NestRoot>
+    </OpenedContext.Provider>
   )
 }
