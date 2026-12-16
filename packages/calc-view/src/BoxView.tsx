@@ -22,7 +22,6 @@ const x: Var = { kind: 'var', source: 'input', id: 'x', symbol: 'x' }
 /** An operator's sign on a chip, written by the formula writer from the operator applied to x, so it reads as the formulas do. */
 const signOf = (e: Expr) => toLatex(e, { variable: (v) => v.symbol ?? v.id })
 const OP_LATEX: Partial<Record<string, string>> = {
-  divide: '\\div',
   average: '\\bar{x}',
   min: '\\min',
   max: '\\max',
@@ -34,13 +33,16 @@ const OP_LATEX: Partial<Record<string, string>> = {
 /** A function chip, f(a, b, c): its name applied to its inputs' symbols. */
 export const fnLatex = (chip: Extract<Chip, { kind: 'fn' }>) => `${chip.name}\\left(${chip.args.join(',\\ ')}\\right)`
 
-/** The chip on a box's corner: an operator's sign, or f(a, b, c); none for a value. */
-export function BoxChip({ box }: { box: ResolvedBox }) {
+/**
+ * The chip on a box's corner: an operator's sign, or f(a, b, c); none for a value. A division says what is divided by
+ * what (see chipLatex); `number` writes a number that is part of it.
+ */
+export function BoxChip({ box, number }: { box: ResolvedBox; number?: (x: number) => string }) {
   const chip = box.chip
   if (chip.kind === 'value') return null
   if (chip.kind === 'fn') return <Tex latex={fnLatex(chip)} />
   if (chip.op === 'sum' || chip.op === 'product' || chip.op === 'share') return <GraphOpChip op={chip.op} />
-  const latex = chip.op === 'beta' || chip.op === 'normal' ? chipLatex(box.expr) : OP_LATEX[chip.op]
+  const latex = chip.op === 'beta' || chip.op === 'normal' || chip.op === 'divide' ? chipLatex(box.expr, number) : OP_LATEX[chip.op]
   return latex ? (
     <Box component="span" sx={{ fontSize: '1rem' }}>
       <Tex latex={latex} />
@@ -176,7 +178,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     card: {
       title: box.title,
       description: box.description,
-      corner: box.chip.kind === 'value' ? undefined : <BoxChip box={box} />,
+      corner: box.chip.kind === 'value' ? undefined : <BoxChip box={box} number={(x) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))} />,
       value: box.chip.kind === 'value',
       arrowsBeside: joins && (box.chip.kind === 'op' ? ['sum', 'product', 'share'].includes(box.chip.op) : true),
       // A value on its own holds its number; an operation's numbers are the boxes above it.
