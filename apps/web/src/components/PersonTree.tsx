@@ -154,7 +154,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         : single && sameAs(single)
           ? <ChainFormula r={single} ctx={ctx} symbol={single.tree.symbol} />
           : undefined
-      const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
+      // Neither of those: the model's own calculation of this likelihood, drawn as it is. So a likelihood never ends
+      // an arrow while there is a calculation behind it.
+      const drawnAsIs = !own && !(single && sameAs(single)) && lt ? full.trees[lt.id] : undefined
+      const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs, ...(drawnAsIs ? inputsUsed(drawnAsIs) : [])])
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
       const relative = !!r && isRelative(r)
       const on = !!r
@@ -178,7 +181,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       })
       // How it was worked out: its own calculation, or the one shared calculation it is. That calculation's last box is
       // this card, named by the evidence; no card around it that would only pass its value on.
-      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single) ? treeNode(single, ctx) : undefined
+      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single) ? treeNode(single, ctx) : drawnAsIs ? chainNode(drawnAsIs, ctx, `${key}.calc`, {}, drawnAsIs.tree.symbol) : undefined
       if (!source) return { key, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
       const joins = source.inputs.length > 0
       return named(
@@ -189,7 +192,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           // Closed at first: the tree reads as its pieces of evidence and their values.
           startOpen: false,
           folds: joins,
-          formula: joins && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : undefined,
+          // Its own calculation drawn as it is keeps that calculation's formula.
+          formula: joins && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : drawnAsIs ? source.formula : undefined,
           ...labels,
         },
       )
@@ -295,6 +299,12 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
+    // A leaf of the graph that names one of the model's calculations (the reference case's likelihood) is drawn as
+    // that calculation, whichever it is: nothing here picks which ones.
+    calc: (ref, key) => {
+      const tr = full.trees[ref]
+      return tr && chainNode(tr, ctx, key, {}, tr.tree.symbol)
+    },
     // A piece of evidence or a group of them: the same controls as every other box that stands for evidence, the pencil
     // that opens it (its model, inputs, maths and sources) and its switch, counted or off (x1).
     controls: (r) => {

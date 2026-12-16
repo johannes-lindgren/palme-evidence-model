@@ -7,6 +7,8 @@ import { SetValueContext } from './components/setValue'
 import { I18nContext, makeI18n } from './i18n'
 import { handoverModel as model } from './model/handover'
 import { evaluate, valuesOf } from './model/bayes'
+import { likelihoodId } from './model/ast'
+import { inputsUsed } from '@repo/calc'
 import type { EvidenceItem } from './model/types'
 import PersonTree from './components/PersonTree'
 import FactsSection from './components/FactsSection'
@@ -196,6 +198,25 @@ function checkFormulas(name: string, html: string): string[] {
   return found
 }
 
+/**
+ * Boxes that end an arrow in a suspect's tree although the model works their value out from parameters. A likelihood
+ * (his own, or the reference case's it is compared with) is one of the model's calculations: its box is that
+ * calculation, with its boxes above it or its parameters to type in. It ends the arrow with nothing to type only when
+ * the calculation is one given number.
+ */
+function checkEnds(name: string, html: string): string[] {
+  const found: string[] = []
+  for (const e of elements(parse(html))) {
+    if (!isCard(e) || val(e, 'data-inputs') !== 'none' || elements(e).some((x) => x.tag === 'input')) continue
+    const m = val(e, 'data-node')?.match(/^(likelihood|reference):([^:]+):([^:./]+)$/)
+    if (!m) continue
+    const tree = result.trees[likelihoodId(m[2], m[1] === 'reference' ? model.reference! : m[3])]
+    const params = [...inputsUsed(tree)]
+    if (params.length > 0 || tree.steps.length > 1) found.push(`${name}: "${nameOf(e)}" (${val(e, 'data-node')}) ends the arrow, but is worked out from ${params.join(', ') || `${tree.steps.length} steps`}`)
+  }
+  return found
+}
+
 /** Each view's markup, drawn once (drawing them all takes seconds) and shared by the tests. */
 let drawn: [string, string, boolean][] | undefined
 const drawAll = () => (drawn ??= views.map(([name, node, calcOnly]) => [name, draw(node), calcOnly]))
@@ -211,6 +232,17 @@ describe('every view', () => {
 
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
+    expect(found).toEqual([])
+  })
+
+  it('no likelihood ends an arrow while the model works it out from parameters', { timeout: 60_000 }, () => {
+    const trees = drawAll().filter(([name]) => name.endsWith('’s tree') || name.endsWith("'s tree"))
+    expect(trees).toHaveLength(suspects.length)
+    const html = trees.map(([, h]) => h).join('')
+    // Both kinds are drawn, so the rule has something to check: a likelihood that opens, and one that is a given number.
+    expect(/data-node="reference:[^"]*"[^>]*data-inputs="above"/.test(html) || /data-inputs="above"[^>]*data-node="reference:/.test(html)).toBe(true)
+    expect(/data-node="reference:[^"]*"[^>]*data-inputs="none"/.test(html) || /data-inputs="none"[^>]*data-node="reference:/.test(html)).toBe(true)
+    const found = [...new Set(trees.flatMap(([name, h]) => checkEnds(name, h)))]
     expect(found).toEqual([])
   })
 

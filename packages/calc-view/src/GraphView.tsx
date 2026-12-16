@@ -4,7 +4,7 @@ import { failed, type CalcError, type GraphOp, type GraphResult } from '@repo/ca
 import type { Block } from './CalcView'
 import { offStyle } from './CalcView'
 import { GraphFormula } from './GraphFormula'
-import { NodeTree, passedOn, type GraphFolds, type ViewNode } from './view-node'
+import { named, NodeTree, passedOn, type GraphFolds, type ViewNode } from './view-node'
 
 export { useGraphFolds, type GraphFolds } from './view-node'
 /** What drawing a graph needs from the app. */
@@ -35,6 +35,12 @@ export interface GraphViewContext<L> {
   formulaWhere?: string
   /** The tooltip of a symbol in a formula: it is the link to the box it stands for. */
   refLabel?: string
+  /**
+   * The calculation a leaf names (node.ref), as a node, with `key` for its boxes. A leaf that names a calculation is
+   * drawn as that calculation, under the leaf's own name: its inputs above it, closed at first. So no box ends an
+   * arrow while there is more above it; only a value that is given (a parameter, data, a fixed number) does.
+   */
+  calc?: (ref: string, key: string) => ViewNode | undefined
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
@@ -56,7 +62,13 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   if (own) return { ...own, key: n.id, out: outOf(r, ctx, own.inputs, into), error: base.error }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
-  if (!n.op) return { ...base, card: { title, description, value: true, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }, inputs: [], folds: false, startOpen: true }
+  if (!n.op) {
+    const card = { title, description, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }
+    // The calculation it names: the same node, named by the leaf (no card around it that would only pass its value on).
+    const calc = n.ref !== undefined ? ctx.calc?.(n.ref, `${n.id}.calc`) : undefined
+    if (!calc) return { ...base, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
+    return { ...named(calc, card, { folds: calc.inputs.length > 0, startOpen: false, toggleLabel: ctx.toggleLabel ?? calc.toggleLabel, displayLabel: ctx.displayLabel ?? calc.displayLabel }), key: n.id, out: outOf(r, ctx, calc.inputs, into), error: base.error }
+  }
   const chip = ctx.opTitle ? (
     <Tooltip title={ctx.opTitle(n.op)} arrow>
       <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>{ctx.chip(n.op)}</Box>
