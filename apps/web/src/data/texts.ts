@@ -631,13 +631,6 @@ export const ITEM_SHORT: Record<string, Text> = {
   x_walkie_talkies: tx('Walkie-talkies', 'Walkie-talkies'),
 }
 
-export const STATUS_SV: Record<string, string> = {
-  'computed (provisional)': 'beräknad (preliminär)',
-  'not computed yet, LR 1': 'inte beräknad än, LR 1',
-  'contradicted by the police papers, LR 1': 'motsägs av polisens handlingar, LR 1',
-  'not counted, LR 1': 'räknas inte, LR 1',
-}
-
 export const ITEM_SV: Record<string, ItemSv> = {
   plot_base_rate: {
     title: 'Hur ofta attacker som den mot Palme var konspirationer',
@@ -667,16 +660,16 @@ export const ITEM_SV: Record<string, ItemSv> = {
   pool: {
     title: 'Urval av möjliga ensamma gärningsmän (a priori)',
     description:
-      'Alla som av en slump kunde ha korsat Palmes väg den kvällen: boende inom gångavstånd (hemma eller ute) plus besökare i stan. Paret Palme bestämde sig för bion samma kväll och hade inga livvakter. Avgränsat till män och män utan alibi. Åldern ingår inte i urvalet: den räknas en gång, i åldersbeviset.',
-    formula: 'urval = personer inom räckhåll × andel män × andel ensamboende. Varje man i urvalet får a priori-vikt 1.',
-    comment: 'Detta sätter a priori. ”Inget alibi” är inbakat här och får inte räknas igen som eget bevis. Åldern räknas i åldersbeviset, inte här.',
+      'Alla som av en slump kunde ha korsat Palmes väg den kvällen: boende inom gångavstånd (hemma eller ute) plus besökare i stan. Paret Palme bestämde sig för bion samma kväll och hade inga livvakter. Avgränsat till män. Att sakna alibi och åldern ingår inte i urvalet: vart och ett räknas en gång, som eget bevis.',
+    formula: 'urval = personer inom räckhåll × andel män. Varje man i urvalet får a priori-vikt 1.',
+    comment: 'Detta sätter a priori. ”Inget alibi” och åldern räknas som egna bevis, inte här.',
   },
   no_alibi: {
     title: 'Inget alibi',
     description:
       'Gärningsmannen hade inget alibi. Ingen av de tre misstänkta har ett bekräftat alibi (Andersson: ensam hemma, sängliggande i influensa enligt hans berättelser 1994–95 och ”låg väl hemma och sov” enligt den från 2000, obekräftat; polisen skrev 1996 att uppgiften om sängläge motsades av annan utredning, och han avvisade själv broderns minne av att de satte upp en spegel den kvällen; Pettersson: ”runt stan”, obekräftat; Engström: medger att han var på platsen).',
     formula:
-      'Inbakat i urvalet via andel ensamboende (23.21 en fredag har en ensamboende man hemma inget alibi). Gör det personligt senare: LR = 1 / P(den här mannen saknar alibi om han är oskyldig).',
+      'Räknas som eget bevis, inte i urvalet. Om Andersson eller Pettersson gjorde det hade han inget alibi (1). För alla andra, en given man: andel ensamboende (23.21 en fredag har en ensamboende man hemma inget alibi). Gör det personligt senare: LR = 1 / P(den här mannen saknar alibi om han är oskyldig).',
     comment: 'För en man som borde ha alibi (t.ex. gift) väger ett saknat alibi tyngre. Engströms alibifaktor ~1 (närvaron medgiven).',
   },
   age: {
@@ -728,7 +721,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     formula:
       'Jämför hur ofta en ägare håller sin licensierade .357 borta från provskjutningen till slutet: om skyldig nästan alltid (1); om oskyldig sällan (q). De andra ägarna på samma lista mäter q: av de 482 andra licensierade .357:orna som kan ha avfyrat kulorna höll x = 0 sig undan, så q är Beta(x + 1, n − x + 1) med medelvärde (x + 1)/(n + 2) ≈ 1/484, och faktorn är 1/q. Med bara ett vapen på listan vore det fortfarande ett bevis att inte lämna in det, men q skulle behöva en annan källa. Om en annan lokal ägare gjorde det höll Andersson ändå sig undan oskyldigt (q), och gärningsmannens eget vapen tog sig förbi provet: bland de andra som höll sig undan (x/n) eller inlämnat och felaktigt avskrivet.',
     comment:
-      'Driver nästan hela resultatet. Samlar vapen + ammunition + försvunnet vapen + aldrig sett igen. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
+      'Driver nästan hela resultatet. Samlar oprovskjutet vapen + försvunnet vapen + aldrig sett igen; ammunitionen räknas för sig. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
   },
   a_range_quit: {
     title: 'Slutade gå till skjutbanan',
@@ -753,9 +746,9 @@ export const ITEM_SV: Record<string, ItemSv> = {
     comment: 'Ingår nu mest i urvalets avgränsning; räkna inte igen.',
   },
   a_description: {
-    title: 'Stämmer med beskrivningen, inklusive gången',
+    title: 'Gången och resten av vittnenas beskrivning',
     description:
-      'Han pekades ut av vapnet, inte av utseendet, så en matchande beskrivning är oberoende. En del vittnen beskrev löpningen som klumpig, haltande eller rullande; andra sa smidig (svenska Wikipedia).',
+      'Han pekades ut av vapnet, inte av utseendet, så en matchande beskrivning är oberoende. Hans ålder, längd och klädsel räknas som egna bevis; resten av beskrivningen, till exempel gången, räknas inte. En del vittnen beskrev löpningen som klumpig, haltande eller rullande; andra sa smidig (svenska Wikipedia).',
     formula: '',
     comment: 'Räkna de faktiska vittnesuppgifterna först.',
   },
@@ -894,7 +887,7 @@ export const ITEM_SV: Record<string, ItemSv> = {
     title: 'Cedergrens uppgift att han lånade ut en .357',
     description: 'Hans narkotikalangare Sigge Cedergren hade flera revolvrar, bland dem .357 magnum, och en Smith & Wesson redovisades aldrig. 1991 och 1995, svårt sjuk, sa Cedergren att han lånat ut en .357 till Pettersson före mordet och aldrig fått tillbaka den. I åratal innan dess hade han förnekat att Pettersson haft något vapen.',
     formula: '',
-    comment: 'För tunt för att räknas: ett enda vittne som ändrade sin berättelse efter många förhör, dog 1996 och kunde inte höras. Högsta domstolen (NJA 1998 s. 321) fann inget belägg för att han haft en magnum, och han hade också behövt ha den med sig av en slump den kvällen. Om den räknades skulle hans lånechans höjas över genomsnittet 1 %.',
+    comment: 'För tunt för att räknas: ett enda vittne som ändrade sin berättelse efter många förhör, dog 1996 och kunde inte höras. Högsta domstolen (NJA 1998 s. 321) fann inget belägg för att han haft en magnum, och han hade också behövt ha den med sig av en slump den kvällen. Om den räknades skulle hans lånechans höjas över genomsnittet som används för alla.',
   },
   p_lineup: {
     title: 'Lisbeth Palmes utpekande vid konfrontationen 1988',

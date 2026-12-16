@@ -1,10 +1,11 @@
 /**
  * The model built from docs/evidence.json (the handover's data file).
- * Texts, parameters, presets, hypotheses and items come from the JSON; the formulas of the
- * set-A items are written out here, by item id, following the "formula" text in the JSON.
+ * Texts, parameters, presets, hypotheses and items come from the JSON; the formulas of the counted
+ * items are written out in likelihoods.ts, by item id, following the "formula" text in the JSON.
+ * Whether an item is counted is not in the JSON: it is read off the calculations (evidenceUse.ts).
  */
 import data from '../../../../docs/evidence.json'
-import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT, STATUS_SV } from '../data/texts'
+import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
 import { RANGES } from '../data/ranges'
 import { ageCalc } from './age'
@@ -14,6 +15,7 @@ import { AMMO_RANGE, ammoCalc } from './ammo'
 import { HOLDOUT_RANGE, holdoutCalc } from './holdout'
 import { heightCalc, suspectHeight } from './height'
 import { modelTrees } from './ast'
+import { evidenceUse } from './evidenceUse'
 import { LIKELIHOODS, scopeOf } from './likelihoods'
 import { REFERENCE } from './personGraph'
 import { flattenTree, PRIOR_STEPS, type EvidenceItem, type Hypothesis, type Input, type Model, type Status, type TreeMember, type Values } from './types'
@@ -172,7 +174,6 @@ const TREE_TITLES: Record<string, Text> = {
   weapon_type: tx('How well a .357 fits him', 'Hur väl en .357 stämmer på honom'),
   a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
   a_ammo: tx('How well the Metal Piercing ammunition fits Andersson', 'Hur väl Metal Piercing-ammunitionen stämmer på Andersson'),
-  a_range_quit: tx('How well Andersson quitting the range fits him', 'Hur väl att Andersson slutade skjuta stämmer på honom'),
   a_board_absence: tx('How well Andersson’s absence from the board meetings fits him', 'Hur väl Anderssons frånvaro från styrelsemötena stämmer på honom'),
   a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
 }
@@ -185,7 +186,6 @@ const LIKELIHOOD_TITLES: Record<string, Text> = {
   weapon_type: tx('Likelihood he had a .357', 'Rimlighet för att han hade en .357'),
   a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
   a_ammo: tx('Likelihood the killer had Metal Piercing rounds, if it was Andersson', 'Rimlighet för att gärningsmannen hade Metal Piercing-patroner, om det var Andersson'),
-  a_range_quit: tx('Likelihood of Andersson quitting the range, if he did it', 'Rimlighet för att Andersson slutade skjuta, om han gjorde det'),
   a_board_absence: tx('Likelihood of Andersson’s absence from the board meetings, if he did it', 'Rimlighet för Anderssons frånvaro från styrelsemötena, om han gjorde det'),
   a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
 }
@@ -235,17 +235,6 @@ const PLOT_INPUTS = ['leader_attacks_plots', 'leader_attacks']
 // Age is not in the pool: it is counted once, in the Age evidence.
 const POOL_INPUTS = ['people_within_reach', 'share_men']
 
-/** Set-A items with no formula of their own, and where they are counted instead. */
-const COUNTED_IN: Record<string, string> = {
-  pool: 'prior',
-  plot_base_rate: 'prior',
-  a_lived_nearby: 'prior',
-  e_presence: 'prior',
-  p_presence: 'prior',
-  e_gun: 'weapon_type',
-  p_gun: 'weapon_type',
-}
-
 /** Parameters each item uses, beyond those listed in evidence.json. */
 const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   pool: POOL_INPUTS,
@@ -265,7 +254,6 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'crime_guns_borrowed', 'crime_guns_owned_unlicensed', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['innocent_holdouts', 'killer_hands_in_gun'],
   a_ammo: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
-  a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
   e_presence: STREET_INPUTS,
@@ -278,9 +266,10 @@ const sv = (id: string, field: 'title' | 'description' | 'formula' | 'comment', 
   return s === undefined ? en : tx(en, s)
 }
 
-const items: EvidenceItem[] = data.evidence.map((e) => {
-  const listed = (e.inputs as { ref: string }[]).map((x) => x.ref)
-  const ids = [...new Set([...listed, ...(EXTRA_ITEM_INPUTS[e.id] ?? [])])]
+/** The items as listed in evidence.json: what each is. Whether the model counts it comes from the calculations, below. */
+const listed: EvidenceItem[] = data.evidence.map((e) => {
+  const named = (e.inputs as { ref: string }[]).map((x) => x.ref)
+  const ids = [...new Set([...named, ...(EXTRA_ITEM_INPUTS[e.id] ?? [])])]
   return {
     id: e.id,
     short: ITEM_SHORT[e.id] ?? sv(e.id, 'title', e.title),
@@ -290,13 +279,9 @@ const items: EvidenceItem[] = data.evidence.map((e) => {
     formula: sv(e.id, 'formula', e.formula),
     comment: sv(e.id, 'comment', e.comment),
     appliesTo: e.applies_to === 'shared' ? 'shared' : (e.applies_to as string[]).map(suspectId),
-    set: e.set as 'A' | 'B',
     overlaps: e.overlaps,
     sources: e.sources,
-    status: STATUS_SV[e.status] ? tx(e.status, STATUS_SV[e.status]) : e.status,
     inputs: ids,
-    countedIn: e.set === 'A' ? COUNTED_IN[e.id] : undefined,
-    counted: e.set === 'A' && !!LIKELIHOODS[e.id],
   }
 })
 
@@ -304,7 +289,23 @@ const branches = data.hypotheses
   .map((h) => h.branch)
   .filter((b, i, all) => all.indexOf(b) === i)
   .map((id) => ({ id, name: BRANCH_NAME[id] ?? id }))
-const counted = countedItems().map((i) => i.id)
+/** The items with a likelihood of their own (likelihoods.ts), in the order they multiply in. */
+const counted = listed.filter((i) => !!LIKELIHOODS[i.id]).map((i) => i.id)
+/** The whole model as calculations. */
+const trees = modelTrees({
+  hypotheses,
+  branches,
+  items: listed,
+  counted,
+  reference: REFERENCE,
+  shared: [...FACTS.flatMap((s) => s.trees), ...AMMO_RANGE, ...HOLDOUT_RANGE],
+  start: (h) => startChain(h, listed),
+  likelihood: (item, h) => LIKELIHOODS[item](h),
+  scope: scopeOf,
+})
+/** Each item with whether, and where, those calculations count it. */
+const use = evidenceUse({ trees, hypotheses, counted })
+const items: EvidenceItem[] = listed.map((i) => ({ ...i, counted: use[i.id]?.factor ?? false, countedIn: use[i.id]?.within ?? [] }))
 /** The cases whose start is drawn as its own calculation; the others show one box for it. */
 const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot'])
 
@@ -322,11 +323,7 @@ export const handoverModel: Model = {
     },
   ],
   facts: FACTS,
-  trees: modelTrees({ hypotheses, branches, items, counted, reference: REFERENCE, shared: [...FACTS.flatMap((s) => s.trees), ...AMMO_RANGE, ...HOLDOUT_RANGE],
-    start: (h) => startChain(h, items),
-    likelihood: (item, h) => LIKELIHOODS[item](h),
-    scope: scopeOf,
-  }),
+  trees,
   counted,
   start: (hypId) => (DRAWN_STARTS.has(hypId) ? startChain(hypId, items) : undefined),
   tree: TREE,

@@ -39,7 +39,7 @@ import ReasonableDoubt from './components/ReasonableDoubt'
 import { useI18n } from './i18n'
 import { evaluate, valuesOf } from './model/bayes'
 import { handoverModel as model } from './model/handover'
-import type { EvidenceItem } from './model/types'
+import { evidenceFor } from './model/about'
 import { ISSUES_URL, REPO_URL } from './links'
 import { TEXT_COLUMN } from './layout'
 import ArticleBlocks from './components/ArticleBlocks'
@@ -81,9 +81,8 @@ function Section({ title, subtitle, level = 2, article, children }: { title?: st
 const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 /** The hypothesis each tab starts from. */
 const hypOf = (tab: string) => `${tab}_alone`
-/** Evidence that is counted, and so drawn in the trees. */
-const inTree = (i: EvidenceItem) => !!i.counted
-const ALL_A = new Set(model.items.filter(inTree).map((i) => i.id))
+/** Evidence with a factor of its own, and so drawn in the trees and switched on or off. */
+const ALL_A = new Set(model.counted)
 /** All that can be switched off: evidence, and calculations where their operator has an identity. */
 const SWITCHES: ReadonlySet<string> = new Set([...model.items.map((i) => i.id), ...switchableOf(model)])
 
@@ -314,12 +313,13 @@ export default function App() {
                     />
                   </SetValueContext>
                 </Section>
-                {/* The tree holds the counted evidence, shared and his own; this list holds the rest that concerns him. */}
-                <Section title={ui.otherEvidence} level={3}>
+                {/* Every piece of evidence that bears on him, in two tabs: what the model counts (all that the tree above
+                    counts, and what is counted inside its starting probability) and what it only lists. */}
+                <Section title={ui.allEvidence} level={3}>
                   <EvidenceList
                     model={model}
                     full={full}
-                    items={model.items.filter((i) => !inTree(i) && (i.appliesTo === 'shared' || i.appliesTo.includes(tab) || (!!person && i.appliesTo.includes(person))))}
+                    items={evidenceFor(model, hypOf(tab))}
                     hyps={[hypOf(tab)]}
                     {...listProps}
                   />

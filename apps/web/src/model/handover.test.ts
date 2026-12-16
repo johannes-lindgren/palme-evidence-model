@@ -3,10 +3,13 @@ import { modelResults, valuesOf } from './bayes'
 import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m, leavesOf } from './handover'
 import { likelihoodId } from './ast'
-import { flattenTree, PRIOR_STEPS } from './types'
+import { flattenTree, isCounted, PRIOR_STEPS } from './types'
+import { evidenceFor } from './about'
+import { evidenceNamed, evidenceUse, PRIOR } from './evidenceUse'
+import data from '../../../../docs/evidence.json'
 import { ageCalc } from './age'
 import { ageLikelihood, heightFit, heightLikelihood, heightWitnessesCombined, menHeightFitAverage, witnessesCombined, witnessesFit } from './oracle.test-helpers'
-import { evaluateChain, evaluateTrees, offKey, refsFrom, must } from '@repo/calc'
+import { evaluateChain, evaluateTrees, inputsUsed, offKey, refsFrom, must } from '@repo/calc'
 import { normalPdf } from '@repo/math'
 import { heightCalc } from './height'
 
@@ -87,8 +90,78 @@ describe('handover model', () => {
     expect(set.andersson_alone / set.engstrom_alone).toBeCloseTo(4.5, 12)
   })
 
-  it('every set-A item either multiplies or says where it is counted', () => {
-    for (const i of m.items.filter((x) => x.set === 'A')) expect(!!i.counted !== !!i.countedIn).toBe(true)
+  describe('whether a piece of evidence is counted comes from the calculations', () => {
+    const use = evidenceUse(m)
+    const item = (id: string) => m.items.find((i) => i.id === id)!
+
+    it('evidence.json does not say it: no set, no status', () => {
+      for (const e of data.evidence) expect(Object.keys(e).filter((k) => k === 'set' || k === 'status' || k === 'counted')).toEqual([])
+    })
+
+    it('every item says what the calculations say, and nothing else', () => {
+      for (const i of m.items) {
+        expect(!!i.counted, i.id).toBe(use[i.id]?.factor ?? false)
+        expect(i.countedIn ?? [], i.id).toEqual(use[i.id]?.within ?? [])
+      }
+      // The factors are the pieces Bayes' rule multiplies in, in that order.
+      expect(m.items.filter((i) => i.counted).map((i) => i.id)).toEqual(m.counted)
+    })
+
+    it('every piece a calculation names is in the list of evidence', () => {
+      const known = new Set(m.items.map((i) => i.id))
+      expect([...evidenceNamed(m.trees)].filter((id) => !known.has(id))).toEqual([])
+    })
+
+    it('a factor of its own is switched off by its own switch; a piece counted inside another number has none', () => {
+      const p = (vals: Record<string, number>) => numbersOf(m, vals).posterior
+      // Values at which every factor says something for someone (a clothing factor of 1 for all would switch to itself).
+      const base = { ...v, borrowed_357_chance: 0.01, pettersson_height_cm: 178 }
+      for (const i of m.items) {
+        const moved = Object.entries(p({ ...base, [offKey(i.id)]: 1 })).some(([h, x]) => x !== p(base)[h])
+        expect(moved, i.id).toBe(!!i.counted)
+      }
+    })
+
+    it('today: the pools and the plot share are counted in the starting probabilities, having no gun in the weapon type', () => {
+      const within = Object.fromEntries(m.items.filter((i) => i.countedIn!.length > 0).map((i) => [i.id, i.countedIn]))
+      expect(within).toEqual({
+        pool: [PRIOR],
+        plot_base_rate: [PRIOR],
+        a_lived_nearby: [PRIOR],
+        e_presence: [PRIOR],
+        p_presence: [PRIOR],
+        e_gun: ['weapon_type'],
+        p_gun: ['weapon_type'],
+      })
+      // Quitting the range was counted until the police papers contradicted it: now only listed, with no number.
+      expect(isCounted(item('a_range_quit'))).toBe(false)
+      expect(item('a_range_quit').inputs).toEqual([])
+    })
+
+    it('the numbers listed with a piece are read where it is counted; a piece that is not counted lists none', () => {
+      const results = modelResults(m, v)
+      for (const i of m.items) {
+        // Where it is counted: its own likelihoods, and the calculations that carry it inside their number.
+        const at = [...(i.counted ? m.hypotheses.map((h) => likelihoodId(i.id, h.id)) : []), ...(use[i.id]?.at ?? [])]
+        const read = new Set<string>()
+        for (const id of at) inputsUsed(results[id], read)
+        expect(i.inputs.filter((x) => !read.has(x)), i.id).toEqual([])
+      }
+    })
+
+    it('a suspect’s list holds everything about him or about everyone, and every factor in his tree', () => {
+      for (const s of ['andersson', 'engstrom', 'pettersson']) {
+        const ids = evidenceFor(m, `${s}_alone`).map((i) => i.id)
+        const tree = flattenTree(m.treeFor!(`${s}_alone`)).filter((id) => id !== PRIOR_STEPS)
+        expect(tree.filter((id) => !ids.includes(id)), s).toEqual([])
+        for (const i of m.items) if (i.appliesTo === 'shared' || i.appliesTo.includes(s)) expect(ids, s).toContain(i.id)
+      }
+      // A plot with Andersson's gun is part of his case, so what is about that plot is in his list; not in the others'.
+      expect(evidenceFor(m, 'andersson_alone').map((i) => i.id)).toContain('x_no_group_known')
+      expect(evidenceFor(m, 'engstrom_alone').map((i) => i.id)).not.toContain('x_no_group_known')
+      // Evidence about another suspect that is not counted is not in his list.
+      expect(evidenceFor(m, 'engstrom_alone').map((i) => i.id)).not.toContain('a_glasses')
+    })
   })
 
   it('every parameter an item uses exists', () => {

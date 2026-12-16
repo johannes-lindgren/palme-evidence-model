@@ -7,7 +7,8 @@ import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch,
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
 import { handoverModel } from '../model/handover'
-import type { EvidenceItem, Model, Values } from '../model/types'
+import { PRIOR } from '../model/evidenceUse'
+import { isCounted, type EvidenceItem, type Model, type Values } from '../model/types'
 import { explain, inputsFor, who } from './explain'
 import { InfoField, ParamRow } from './ParamField'
 import AgeChart from './AgeChart'
@@ -86,15 +87,20 @@ function MathTable({ model, r, hyps }: { model: Model; r: ItemResult; hyps: stri
 
 export type CardProps = Omit<Props, 'items'>
 
-/** One piece of evidence: what it is, how it moves each person's chance, its numbers, and the math behind a fold. */
-export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardProps }) {
+/**
+ * One piece of evidence: what it is, how it moves each person's chance, its numbers, and the math behind a fold.
+ * inList: one of many in a list under the suspect's tree. There it is short, so the list can be read through: the
+ * tree already draws its full working, and its numbers open with the math.
+ */
+export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; props: CardProps; inList?: boolean }) {
   const { t, ui, f } = useI18n()
   const [mathOpen, setMathOpen] = useState(false)
   const { model, full, values, onChange, enabled, onToggle, hyps } = props
   const r = full.items.find((x) => x.id === item.id)
   const counts = !!item.counted
   const on = counts ? enabled.has(item.id) : true
-  const countedIn = item.countedIn === 'prior' ? ui.thePrior : item.countedIn ? t(model.items.find((x) => x.id === item.countedIn)!.title) : null
+  // Where the calculations count it, when it is no factor of its own: read off the model, like whether it counts at all.
+  const countedIn = (item.countedIn ?? []).map((id) => (id === PRIOR ? ui.thePrior : t(model.items.find((x) => x.id === id)?.title ?? id)))
   // Opened for one person: only the inputs that concern them.
   const own = hyps.length === 1 ? inputsFor(model, item, values, hyps[0]) : item.inputs
   const params = model.inputs.filter((i) => own.includes(i.id))
@@ -103,15 +109,36 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
   const refs = [...(ITEM_REFS[item.id] ?? []), ...params.flatMap((i) => INPUT_REFS[i.id] ?? [])]
   const hasMath = !!r || !!t(item.formula) || !!t(item.comment) || overlaps.length > 0 || item.sources.length > 0 || params.length > 0
 
+  // What the witnesses said about his age, drawn: part of the age evidence.
+  const chart = item.id === 'age' && <AgeChart model={model} values={values} />
+  // Its numbers, to change here, each with what is known about it.
+  const numbers = params.length > 0 && (
+    <Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
+        {ui.numbersYouCanChange}
+      </Typography>
+      <Stack spacing={0.75}>
+        {params.map((i) => (
+          <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
+        ))}
+      </Stack>
+      <Stack spacing={2} sx={{ mt: 2.5 }}>
+        {params.map((i) => (
+          <InfoField key={i.id} input={i} />
+        ))}
+      </Stack>
+    </Box>
+  )
+
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
+    <Paper variant="outlined" sx={{ p: 2 }} data-evidence={item.id}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Typography sx={{ fontWeight: 600, flex: 1, pt: counts ? 0.75 : 0 }}>{t(item.title)}</Typography>
         {counts && <FormControlLabel labelPlacement="start" control={<Switch size="small" checked={on} onChange={() => onToggle(item.id)} />} label={ui.include} />}
       </Stack>
       <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
         <Typography variant="body2">{t(item.description)}</Typography>
-        {item.id === 'age' && <AgeChart model={model} values={values} />}
+        {!inList && chart}
         <RefLinks ids={refs.filter((id) => entry(id)?.kind === 'writeup')} label={ui.readMore} />
 
         {r && counts && (
@@ -134,27 +161,11 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
           </Stack>
         )}
         {/* The full working, for one person: in the suspect's tree only the pieces and their values show. */}
-        {counts && hyps.length === 1 && <ItemCalcView model={model} values={values} item={item} hypId={hyps[0]} />}
-        {countedIn && <Typography variant="body2">{ui.countedIn(countedIn)}</Typography>}
-        {item.set === 'B' && <Typography variant="body2">{ui.notCountedNote}</Typography>}
+        {counts && hyps.length === 1 && !inList && <ItemCalcView model={model} values={values} item={item} hypId={hyps[0]} />}
+        {countedIn.length > 0 && <Typography variant="body2">{ui.countedIn(countedIn.join(', '))}</Typography>}
+        {!isCounted(item) && <Typography variant="body2">{ui.notCountedNote}</Typography>}
 
-        {params.length > 0 && (
-          <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-              {ui.numbersYouCanChange}
-            </Typography>
-            <Stack spacing={0.75}>
-              {params.map((i) => (
-                <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
-              ))}
-            </Stack>
-            <Stack spacing={2} sx={{ mt: 2.5 }}>
-              {params.map((i) => (
-                <InfoField key={i.id} input={i} />
-              ))}
-            </Stack>
-          </Box>
-        )}
+        {!inList && numbers}
 
         {hasMath && (
           <Box>
@@ -170,10 +181,13 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
               }
               sx={{ textTransform: 'none' }}
             >
-              {mathOpen ? ui.hideMath : ui.mathAndSources}
+              {mathOpen ? ui.hideMath : inList && params.length > 0 ? ui.numbersMathAndSources : ui.mathAndSources}
             </Button>
             <Collapse in={mathOpen} unmountOnExit>
               <Stack spacing={1} sx={{ mt: 0.5 }}>
+                {/* In a list the card is short: its chart and its numbers open with the math. */}
+                {inList && chart}
+                {inList && numbers}
                 {r && <MathTable model={model} r={r} hyps={hyps} />}
                 {t(item.formula) && (
                   <Field label={ui.formula}>
@@ -220,7 +234,10 @@ export function EvidenceCard({ item, props }: { item: EvidenceItem; props: CardP
   )
 }
 
-/** Evidence that counts, strongest first, then evidence not counted yet. */
+/**
+ * Evidence the model counts, strongest first, then evidence not counted yet. Which tab a piece is in comes from the
+ * model's calculations (isCounted): the two tabs cannot disagree with the tree above them.
+ */
 export default function EvidenceList(props: Props) {
   const { ui } = useI18n()
   const { full, items, hyps } = props
@@ -230,8 +247,8 @@ export default function EvidenceList(props: Props) {
       hyps,
     )
   const groups = [
-    { title: ui.counted, list: items.filter((i) => i.set === 'A').sort((a, b) => strengthOf(b) - strengthOf(a)) },
-    { title: ui.notCounted, list: items.filter((i) => i.set === 'B') },
+    { title: ui.counted, list: items.filter(isCounted).sort((a, b) => strengthOf(b) - strengthOf(a)) },
+    { title: ui.notCounted, list: items.filter((i) => !isCounted(i)) },
   ]
 
   // Counted first, chosen at the start; each tab says how many it holds.
@@ -248,7 +265,7 @@ export default function EvidenceList(props: Props) {
         ))}
       </Tabs>
       {current.list.map((item) => (
-        <EvidenceCard key={item.id} item={item} props={props} />
+        <EvidenceCard key={item.id} item={item} props={props} inList />
       ))}
     </Stack>
   )

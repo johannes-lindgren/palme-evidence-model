@@ -65,6 +65,12 @@ interface StepBase<L> {
    * is 1) it counts as nothing: a starting step is 1, an operation leaves the value as it came in.
    */
   evidence?: string
+  /**
+   * Pieces of evidence counted inside this step's number, by id, without being a factor of their own (the pool of
+   * possible killers in a starting probability, a suspect having no gun of his own in the weapon type). It only says
+   * where they enter the calculation: nothing is switched by it, and this package never reads it.
+   */
+  countedHere?: string[]
   title: L
   line?: L
   lines?: Line<L>[]

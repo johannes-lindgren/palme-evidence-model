@@ -2,20 +2,17 @@ import { Accordion, AccordionDetails, AccordionSummary, Box, Chip, Link, Stack, 
 import type { ReactNode } from 'react'
 import { INPUT_WHO_KNOWS, OPEN_QUESTIONS } from '../data/openQuestions'
 import { useI18n } from '../i18n'
-import type { EvidenceItem, Input, Model, Status, Values } from '../model/types'
+import { casesOf } from '../model/about'
+import { isCounted, type EvidenceItem, type Input, type Model, type Status, type Values } from '../model/types'
 import type { Text } from '../i18n'
 import { useOpenRef } from './libraryContext'
 import { entry } from '../library'
 
-/** Statuses that mean we would like a better number, most urgent first. */
-/** Plot cases named in appliesTo, and the hypothesis that names them. */
-// A plot with Andersson's gun is part of his one case (he shot him) until something says he was hired.
-const PLOT_HYP: Record<string, string> = { hired: 'andersson_alone', assassin: 'other_plot' }
-
 /** Whom a piece of evidence is about, in words: the suspects (or plot cases) it names, or everyone. */
 export const whomOf = (model: Model, i: EvidenceItem, t: (x: Text) => string, everyone: string) =>
-  i.appliesTo === 'shared' ? everyone : i.appliesTo.map((s) => t(model.hypotheses.find((h) => (PLOT_HYP[s] ? h.id === PLOT_HYP[s] : h.suspect === s))?.short ?? s)).join(', ')
+  i.appliesTo === 'shared' ? everyone : casesOf(model, i).map((h, n) => (h ? t(h.short) : (i.appliesTo as string[])[n])).join(', ')
 
+/** Statuses that mean we would like a better number, most urgent first. */
 const OPEN_STATUSES: Status[] = ['needed', 'check', 'guess']
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -73,7 +70,7 @@ export default function OpenQuestions({ model, values, onOpen, issuesUrl }: { mo
   const usedIn = (id: string) => model.items.filter((i) => i.inputs.includes(id)).map((i) => i.id)
   const inputs = (status: Status) => model.inputs.filter((i) => i.status === status)
   const label = (id: string) => model.inputs.find((i) => i.id === id)?.label
-  const notCounted = model.items.filter((i) => i.set === 'B')
+  const notCounted = model.items.filter((i) => !isCounted(i))
   const aboutWhom = (i: EvidenceItem) => whomOf(model, i, t, ui.openQ.everyone)
 
   const valueText = (i: Input) => {

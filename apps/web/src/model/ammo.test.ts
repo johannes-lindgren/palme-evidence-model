@@ -23,7 +23,7 @@ describe('Metal Piercing ammunition', () => {
 
   it('counts for Andersson only', () => {
     const item = handoverModel.items.find((i) => i.id === 'a_ammo')!
-    expect(item.set).toBe('A')
+    expect(item.counted).toBe(true)
     expect(item.appliesTo).toEqual(['andersson'])
   })
 })
