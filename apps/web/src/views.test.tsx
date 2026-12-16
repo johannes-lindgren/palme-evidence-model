@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
-import { ExpandAllContext } from '@repo/calc-view'
+import { ExpandAllContext, ShowFormulasContext } from '@repo/calc-view'
+import { EvidenceSwitchContext, ParamsEditContext } from './components/evidenceSwitch'
+import { SetValueContext } from './components/setValue'
 import { I18nContext, makeI18n } from './i18n'
 import { handoverModel as model } from './model/handover'
 import { evaluate, valuesOf } from './model/bayes'
@@ -65,19 +67,53 @@ const ancestors = (e: El): El[] => (e.parent ? [e.parent, ...ancestors(e.parent)
 const isCard = (e: El) => has(e, 'data-calc-node') && val(e, 'data-calc-node') !== 'bare'
 /** A box that folds and switches between boxes and a formula: what it holds is covered. */
 const full = (e: El) => isCard(e) && val(e, 'data-fold') === '1' && val(e, 'data-switch') === '1'
+/**
+ * What is drawn above the box a link is in, with every box open: in the fork the box joins, every box in a branch, by
+ * its node and by the calculation it is. Worked out once per fork.
+ */
+const above = new Map<El, Set<string>>()
+function drawnAbove(link: El): Set<string> {
+  const join = ancestors(link).find((x) => has(x, 'data-fork-join'))
+  const fork = join && ancestors(join).find((x) => has(x, 'data-fork'))
+  if (!join || !fork) return new Set()
+  if (!above.has(fork)) {
+    const ids = new Set<string>()
+    const walk = (e: El) => {
+      if (e === join) return
+      for (const name of ['data-node', 'data-calc-def']) if (has(e, name)) ids.add(val(e, name)!)
+      for (const c of e.children) if (typeof c !== 'string') walk(c)
+    }
+    walk(fork)
+    above.set(fork, ids)
+  }
+  return above.get(fork)!
+}
+
 /** A box's name, for the report: its title, or the start of its text. */
 const nameOf = (e: El) => text(elements(e).find((x) => x.tag === 'p') ?? e).slice(0, 70)
 
 
-function draw(node: ReactNode) {
+const values = valuesOf(model)
+
+/**
+ * Drawn as the app draws it: a piece of evidence can be opened and switched, every pencil has the parameters to open,
+ * and a value can be typed in where it is written. `formulas`: every box also shows its formula.
+ */
+function draw(node: ReactNode, formulas = false) {
   return renderToStaticMarkup(
     <I18nContext value={makeI18n('en', () => {})}>
-      <ExpandAllContext value={true}>{node}</ExpandAllContext>
+      <EvidenceSwitchContext value={{ off: new Set(), switchOff: () => {}, open: () => {} }}>
+        <ParamsEditContext value={{ inputs: model.inputs, values, onChange: () => {} }}>
+          <SetValueContext value={() => {}}>
+            <ShowFormulasContext value={formulas}>
+              <ExpandAllContext value={true}>{node}</ExpandAllContext>
+            </ShowFormulasContext>
+          </SetValueContext>
+        </ParamsEditContext>
+      </EvidenceSwitchContext>
     </I18nContext>,
   )
 }
-
-const values = valuesOf(model)
 const counted = (i: EvidenceItem) => !!i.counted
 const all = new Set(model.items.filter(counted).map((i) => i.id))
 const result = evaluate(model, values, all)
@@ -134,8 +170,28 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
       // Every formula is off at first: a reader switches it on.
       if (own.some((x) => val(x, 'data-button') === 'formula' && val(x, 'aria-pressed') === 'true')) found.push(`${name}: formula shown at first: "${nameOf(e)}"`)
       if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron: "${nameOf(e)}"`)
-    }    // 4. Descriptions are words: no equations.
+    }
+    // 4. Descriptions are words: no equations.
     if (has(e, 'data-description') && EQUATION.test(text(e))) found.push(`${name}: equation in a description: "${text(e).slice(0, 90)}"`)
+  }
+  return found
+}
+
+/**
+ * What breaks the rules of a formula in one view, drawn with every box showing its formula (they are off at first,
+ * so the view as it starts has none to check).
+ */
+function checkFormulas(name: string, html: string): string[] {
+  const found: string[] = []
+  for (const e of elements(parse(html))) {
+    // 7. Under a formula, every symbol that stands for a number is a field to type the number in, or a link to the box
+    // the number is worked out in. Only a list of data is neither.
+    if (val(e, 'data-formula-row') === 'value' && !elements(e).some((x) => x.tag === 'input' || has(x, 'data-ref')))
+      found.push(`${name}: a value under a formula that can neither be typed in nor opened: "${text(e).slice(0, 70)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
+    // 8. A link under a formula names a box that the formula's own box is worked out from: one drawn above it, which
+    // the link opens and goes to. A link to anything else would have nowhere to go.
+    if (has(e, 'data-ref') && !drawnAbove(e).has(val(e, 'data-ref')!))
+      found.push(`${name}: a link under a formula to "${val(e, 'data-ref')}", which is not drawn above its box "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
   }
   return found
 }
@@ -155,6 +211,15 @@ describe('every view', () => {
 
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
+    expect(found).toEqual([])
+  })
+
+  it('under every formula, each value can be typed in or opens the box it is worked out in', { timeout: 120_000 }, () => {
+    const shown = views.map(([name, node]): [string, string] => [name, draw(node, true)])
+    // Formulas, their rows of each kind and their links are drawn, so the rules have something to check.
+    const html = shown.map(([, h]) => h).join('')
+    for (const mark of ['data-formula-row="value"', 'data-formula-row="data"', 'data-ref=', 'data-fork=', '<input']) expect(html.includes(mark), mark).toBe(true)
+    const found = [...new Set(shown.flatMap(([name, h]) => checkFormulas(name, h)))]
     expect(found).toEqual([])
   })
 })

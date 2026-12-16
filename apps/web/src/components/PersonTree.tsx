@@ -96,7 +96,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // The same as one formula; a single value has none.
     const priorFormula = (): ReactNode => {
       const chain = model.start?.(h.id)
-      return chain && model.facts && <ChainFormula r={chainOf(model, chain, values, refsFrom(facts))} ctx={ctx} />
+      // Named as the boxes of the same chain are (priorInput), so its links find them.
+      return chain && model.facts && <ChainFormula r={chainOf(model, chain, values, refsFrom(facts))} ctx={ctx} id={`${h.id}.prior`} />
     }
 
     // The starting probability: the count above (people), then why this person is one of them; else the value alone.
@@ -148,7 +149,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const shared = sharedResults(model, values)
       const single = calcIds.length === 1 ? shared[calcIds[0]] : undefined
       const formula = own
-        ? <ChainFormula r={chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts }))} ctx={ctx} />
+        ? // Named as the boxes of the same chain are (source, below), so its links find them.
+          <ChainFormula r={chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts }))} ctx={ctx} id={`${id}:${h.id}.own`} />
         : single && sameAs(single)
           ? <ChainFormula r={single} ctx={ctx} symbol={single.tree.symbol} />
           : undefined
@@ -270,6 +272,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     toggleLabel: ctx.toggleLabel,
     displayLabel: ctx.displayLabel,
     formulaWhere: ctx.formulaWhere,
+    refLabel: ctx.refLabel,
     format: (r) => {
       if (!r.ok) return ui.errors[r.error.kind]
       const x = r.value

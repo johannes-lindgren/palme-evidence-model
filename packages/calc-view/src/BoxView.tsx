@@ -93,7 +93,7 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             ),
           }
         }
-        if (key.startsWith('vector:')) return { key, symbol: s, meaning: <VectorInfo v={res.vectors[key.slice(7)]} ctx={ctx} /> }
+        if (key.startsWith('vector:')) return { key, symbol: s, data: true, meaning: <VectorInfo v={res.vectors[key.slice(7)]} ctx={ctx} /> }
         const input = key.slice(6)
         // A parameter with a meaning of its own here (x and n of a count): that, and its value.
         const meaning =
@@ -181,7 +181,22 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
 }
 
 /** A chain as one formula: resolved, and its last box written out over the named values it uses. */
-export function ChainFormula<L>({ r, ctx, symbol }: { r: ChainResult<L>; ctx: ViewContext<L>; /** The chain's own symbol, for the left of the formula. */ symbol?: string }) {
-  const res = resolve(r, ctx.label, r.chain.id ?? 'formula')
+export function ChainFormula<L>({
+  r,
+  ctx,
+  symbol,
+  id = 'formula',
+}: {
+  r: ChainResult<L>
+  ctx: ViewContext<L>
+  /** The chain's own symbol, for the left of the formula. */
+  symbol?: string
+  /**
+   * What its boxes are named after where the chain has no id of its own: the key the same chain's boxes are drawn
+   * under (chainNode), so a link in the formula names the box drawn above it.
+   */
+  id?: string
+}) {
+  const res = resolve(r, ctx.label, r.chain.id ?? id)
   return <BoxFormula res={res} box={res.boxes[res.root]} ctx={ctx} symbol={symbol} />
 }

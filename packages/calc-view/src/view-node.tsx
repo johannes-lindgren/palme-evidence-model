@@ -1,8 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import { Fork } from './Fork'
 import { ExpandAllContext, TreeNode } from './node'
-import { DEF_ATTR } from './jump'
+import { DEF_ATTR, showBox } from './jump'
 import { Connector, NestRoot } from './parts'
 
 /**
@@ -114,6 +114,30 @@ const OpenedContext = createContext<Opened | undefined>(undefined)
 /** The card opened on its own that this is drawn in, if any: its own pencil has nothing more to open, and a link out of it closes it. */
 export const useOpenedCard = (): Opened | undefined => useContext(OpenedContext)
 
+/**
+ * Shows a box that a node is worked out from, for a link in the node's formula: the boxes on the way to it are opened
+ * if they were closed, and the box is scrolled to and flashed. The box is named by the calculation it is (its `def`)
+ * or by its key. False when no box above the node is named so, so the link can look for it elsewhere.
+ */
+const InputJumpContext = createContext<((id: string) => boolean) | undefined>(undefined)
+/** How a link in a node's formula shows the box it names; undefined outside a node of the one drawing. */
+export const useInputJump = () => useContext(InputJumpContext)
+
+/**
+ * The way from a node up to the box a link names: the boxes passed, the named one last. Usually it is one of the
+ * node's own inputs; a formula that writes out an input's own formula (Bayes' rule: its weight as p times F) names an
+ * input's input. The nearest is taken, an input before an input's input. Undefined when there is none.
+ */
+export function pathToInput(n: ViewNode, id: string): ViewNode[] | undefined {
+  let level = n.inputs.map((x) => [x])
+  while (level.length > 0) {
+    const hit = level.find((p) => p[p.length - 1].def === id) ?? level.find((p) => p[p.length - 1].key === id)
+    if (hit) return hit
+    level = level.flatMap((p) => p[p.length - 1].inputs.map((x) => [...p, x]))
+  }
+  return undefined
+}
+
 /** Whether a node's inputs are drawn: it has some, and they are shown (whether its formula shows or not). */
 const showsInputs = (n: ViewNode, folds: GraphFolds) =>
   n.inputs.length > 0 && (!n.folds || folds.isOpen(n.key, n.startOpen))
@@ -137,6 +161,23 @@ export function NodeTree({ root, folds }: { root: ViewNode; folds?: GraphFolds }
 export function NodeView({ n }: { n: ViewNode }) {
   const folds = useContext(FoldsContext)!
   const inputs = showsInputs(n, folds)
+  // An input asked for by a link in the formula: its box is looked up once it is drawn (the inputs may just have opened).
+  const fork = useRef<HTMLDivElement>(null)
+  const [asked, setAsked] = useState<string>()
+  useEffect(() => {
+    if (asked === undefined) return
+    const box = [...(fork.current?.querySelectorAll('[data-node]') ?? [])].find((e) => e.getAttribute('data-node') === asked)
+    if (box) showBox(box)
+    setAsked(undefined)
+  }, [asked])
+  const showInput = (id: string): boolean => {
+    const path = pathToInput(n, id)
+    if (!path) return false
+    // Every box on the way shows its inputs, so the named box is drawn.
+    for (const x of [n, ...path.slice(0, -1)]) if (x.folds && !folds.isOpen(x.key, x.startOpen)) folds.toggle(x.key, true)
+    setAsked(path[path.length - 1].key)
+    return true
+  }
   // The operator's chip is where the arrows come in: with no arrow into the card, there is nothing for it to join.
   // The formula still shows the operation.
   const chip = inputs || n.arrowIn ? n.card.corner : undefined
@@ -154,7 +195,8 @@ export function NodeView({ n }: { n: ViewNode }) {
           toggleLabel: n.toggleLabel,
         })}
       {...(n.formula && {
-        formula: n.formula,
+        // A link in the formula to one of the node's inputs opens the inputs and goes to its box.
+        formula: <InputJumpContext.Provider value={showInput}>{n.formula}</InputJumpContext.Provider>,
         asFormula: folds.isFormula(n.key, n.startFormula),
         onFormula: (x: boolean) => folds.setFormula(n.key, x),
         displayLabel: n.displayLabel,
@@ -166,6 +208,7 @@ export function NodeView({ n }: { n: ViewNode }) {
       branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between, error: x.error }))}
       weights={n.inputs.map((x) => nodeWidth(x, folds))}
       join={card}
+      rootRef={fork}
     />
   ) : (
     card

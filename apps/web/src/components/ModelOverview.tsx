@@ -82,6 +82,7 @@ export default function ModelOverview() {
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     formulaWhere: ui.formulaWhere,
+    refLabel: ui.goToDefinition,
     format: (r) => {
       if (!r.ok) return ui.errors[r.error.kind]
       const unit = r.node.unit

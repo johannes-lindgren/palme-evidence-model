@@ -33,6 +33,8 @@ export interface GraphViewContext<L> {
   displayLabel?: (formula: boolean) => string
   /** The word above a formula's symbols ("where"). */
   formulaWhere?: string
+  /** The tooltip of a symbol in a formula: it is the link to the box it stands for. */
+  refLabel?: string
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */

@@ -2,10 +2,12 @@ import { Typography } from '@mui/material'
 import { graphExpr, graphSymbols, toLatex, type GraphResult } from '@repo/calc'
 import type { GraphViewContext } from './GraphView'
 import { FormulaBody, Tex } from './Formula'
+import { RefLink } from './RefLink'
 
 /**
  * A graph node as one formula instead of its boxes: its operation over its inputs from the formula AST (graphExpr),
- * each input by its symbol (p, F, W, or a, b, c), drawn like every other formula.
+ * each input by its symbol (p, F, W, or a, b, c), drawn like every other formula. Every symbol stands for another box
+ * (an input of this one), so every symbol is the link that opens it, as in a chain's formula.
  */
 export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewContext<L> }) {
   const expr = graphExpr(r)
@@ -15,7 +17,11 @@ export function GraphFormula<L>({ r, ctx }: { r: GraphResult<L>; ctx: GraphViewC
       where={ctx.formulaWhere}
       rows={graphSymbols(r).map(({ symbol, input: x, into }) => ({
         key: x.node.id,
-        symbol: <Tex latex={symbol} />,
+        symbol: (
+          <RefLink id={x.node.id} ctx={{ refLabel: ctx.refLabel }}>
+            <Tex latex={symbol} />
+          </RefLink>
+        ),
         meaning: (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
             {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{!x.ok && ctx.passedOn ? ctx.passedOn(x.error) : ctx.format(x, into)}</b>

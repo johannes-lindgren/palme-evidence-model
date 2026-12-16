@@ -64,6 +64,8 @@ export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?
  */
 /** Every box starts open, whatever it says: for drawing a whole view at once (e.g. to check every box in it). */
 export const ExpandAllContext = createContext(false)
+/** Every box that has a formula shows it, whatever it says: for drawing a whole view at once (e.g. to check every formula in it). */
+export const ShowFormulasContext = createContext(false)
 
 export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
@@ -164,7 +166,7 @@ function CardNode({
   const [ownOpen, setOwnOpen] = useState(expandAll || !startCollapsed)
   const open = expandAll || (openProp ?? ownOpen)
   const [ownFormula, setOwnFormula] = useState(false)
-  const asFormula = asFormulaProp ?? ownFormula
+  const asFormula = useContext(ShowFormulasContext) || (asFormulaProp ?? ownFormula)
   const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula
   const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))

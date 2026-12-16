@@ -12,7 +12,7 @@ export function Tex({ latex, display }: { latex: string; /** Full-size fractions
  * One formula, drawn the same for a chain and a graph node: the formula in symbols, under it what each symbol
  * stands for. What it comes to is on the value badge right under it. It sits straight on its card.
  */
-export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode }[]; where?: string }) {
+export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode; /** The symbol is a list of data (a vector), not a number or a box. */ data?: boolean }[]; where?: string }) {
   return (
     <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
@@ -24,7 +24,8 @@ export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key
             {where ?? 'where'}
           </Typography>
           {rows.map((row) => (
-            <Box key={row.key} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
+            // Marked for checks over a whole view: each row is a number to type in, a link to its box, or a list of data.
+            <Box key={row.key} data-formula-row={row.data ? 'data' : 'value'} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
               <Box sx={{ minWidth: 40, flexShrink: 0, textAlign: 'right' }}>{row.symbol}</Box>
               <Box sx={{ minWidth: 0 }}>{row.meaning}</Box>
             </Box>

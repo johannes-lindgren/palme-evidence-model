@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react'
+import { isValidElement, type ReactNode, type Ref } from 'react'
 import { Box } from '@mui/material'
 import type { Block } from './CalcView'
 import { ArrowHead, lineColor, ValueBadge } from './parts'
@@ -13,8 +13,9 @@ export const FORK_MIN_WIDTH = 135
  */
 /**
  * `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three.
+ * `rootRef`: the fork's own element, holding its branches and its join.
  */
-export function Fork({ branches, join, weights }: { branches: Block[]; join: ReactNode; weights?: number[] }) {
+export function Fork({ branches, join, weights, rootRef }: { branches: Block[]; join: ReactNode; weights?: number[]; rootRef?: Ref<HTMLDivElement> }) {
   const w = (n: number) => weights?.[n] ?? 1
   // A join that is only an operation's chip: the branches' lines meet in one arrow down to it, not one arrow each onto a card.
   const bare = isValidElement(join) && isBareOperation(join.props as Parameters<typeof isBareOperation>[0])
@@ -22,7 +23,8 @@ export function Fork({ branches, join, weights }: { branches: Block[]; join: Rea
   // Half the gap between branches, so the joining line runs across it.
   const halfGap = { xs: '-3px', sm: '-5px' }
   return (
-    <Box sx={{ width: '100%', overflowX: 'auto' }}>
+    // Marked for checks over a whole view: a box's inputs (the branches) and the box they go into (the join).
+    <Box ref={rootRef} data-fork sx={{ width: '100%', overflowX: 'auto' }}>
       <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH }}>
         <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
           {branches.map((b, n) => (
