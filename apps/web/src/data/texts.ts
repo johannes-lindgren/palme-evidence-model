@@ -50,10 +50,6 @@ export const PARAM_TEXT: Record<string, { label: Text; sourceSv: string }> = {
     sourceSv: 'chansen att ett avskrivet vapen avskrevs felaktigt',
   },
   local_share_of_county: { label: tx('Local share of the county', 'Lokal andel av länet'), sourceSv: 'personer inom räckhåll / Stockholms läns folkmängd (~1,6 miljoner 1986, kontrollera)' },
-  borrowed_357_chance: {
-    label: tx('Probability a non-owner borrowed a .357', 'Sannolikhet att en icke-ägare lånade en .357'),
-    sourceSv: 'per icke-ägare',
-  },
   coat_prob: {
     label: tx(
       'Probability that the killer wore a long coat rather than a padded jacket, judged from the witnesses alone',
@@ -184,6 +180,26 @@ export const EXTRA_PARAMS: {
     source: tx(
       'About 110,000 licensed pistols and revolvers in 2015, out of 1.9 million licensed guns (Swedish Prepper, 2015, unverified). No 1986 figure found; SOU 1989:44 (p. 163) gives none.',
       'Ungefär 110 000 licensierade pistoler och revolvrar 2015, av 1,9 miljoner licensierade vapen (Swedish Prepper, 2015, ej kontrollerat). Ingen siffra för 1986 hittad; SOU 1989:44 (s. 163) anger ingen.',
+    ),
+  },
+  {
+    id: 'crime_guns_borrowed',
+    label: tx('Share of offenders’ guns that were borrowed', 'Andel av brottslingars vapen som var lånade'),
+    value: 0.065,
+    status: 'rough',
+    source: tx(
+      'BJS, Source and Use of Firearms Involved in Crimes: Survey of Prison Inmates, 2016 (2019), table 5: of prisoners who had a gun during their offence, 6.5% had rented or borrowed it from family or friends. US prisoners in 2016, not a lone killer in Sweden in 1986.',
+      'BJS, Source and Use of Firearms Involved in Crimes: Survey of Prison Inmates, 2016 (2019), tabell 5: av fångar som hade ett vapen vid brottet hade 6,5 % hyrt eller lånat det av familj eller vänner. Amerikanska fångar 2016, inte en ensam gärningsman i Sverige 1986.',
+    ),
+  },
+  {
+    id: 'crime_guns_owned_unlicensed',
+    label: tx('Share of offenders’ guns owned without buying them in a shop', 'Andel av brottslingars vapen som ägdes utan att ha köpts i butik'),
+    value: 0.684,
+    status: 'rough',
+    source: tx(
+      'Same survey, table 5: off the street or underground market 43.2%, theft 6.4%, bought or traded from family or friends 8.0%, a gift or bought for them 10.8%; 68.4% together. Left out: bought in a shop (the licensed route), found at the scene, brought by someone else, other.',
+      'Samma undersökning, tabell 5: på gatan eller svarta marknaden 43,2 %, stöld 6,4 %, köpt eller bytt av familj eller vänner 8,0 %, en gåva eller köpt åt dem 10,8 %; 68,4 % tillsammans. Utelämnat: köpt i butik (den licensierade vägen), hittat på platsen, medtaget av någon annan, annat.',
     ),
   },
   {

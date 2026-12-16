@@ -113,13 +113,6 @@
       "source": "people within reach / Stockholm county population (~1.6M in 1986, check)"
     },
     {
-      "name": "borrowed_357_chance",
-      "value": 0.0,
-      "unit": "",
-      "label": "guess",
-      "source": "per non-owner"
-    },
-    {
       "name": "coat_prob",
       "value": 0.8,
       "unit": "",
@@ -160,7 +153,6 @@
     "pessimistic": {
       "illegal_357_stockholm": 50,
       "test_clearance_error": 0.05,
-      "borrowed_357_chance": 0.01,
       "coat_prob": 0.83
     }
   },
@@ -348,7 +340,7 @@
       "set": "A",
       "description": "Two bullets recovered, Winchester-Western .357 Magnum. Rifling marks point to a Smith & Wesson-type revolver; no cartridge cases found, which fits a revolver. Police know the type, not the specific gun.",
       "inputs": [],
-      "formula": "P(E | Andersson guilty) ≈ 1; calibre error ~0; small error term for the make. For Engström and Pettersson it is a requirement of their hypothesis: P(had a .357) = illegal_357/men_stockholm + borrowed_357_chance.",
+      "formula": "P(E | Andersson guilty) ≈ 1; calibre error ~0; small error term for the make. For Engström and Pettersson it is a requirement of their hypothesis: P(had a .357) = illegal_357/men_stockholm + borrowed (illegal_357/men_stockholm × crime_guns_borrowed / crime_guns_owned_unlicensed).",
       "lr": {},
       "comment": "Owning isn't carrying: licensed owners could generally only transport guns to the range. Expected illegal .357s among the men on the street = illegal .357s per male × the men on the street.",
       "overlaps": [],
@@ -607,7 +599,7 @@
       "set": "A",
       "description": "No licence. A close acquaintance had a large gun collection; a Smith & Wesson Highway Patrolman .357 from it was test-fired and not tied to the murder bullets (ruled out or inconclusive: check).",
       "inputs": [],
-      "formula": "× P(had a .357) = illegal_357/men + borrowed_357_chance; he'd have had to carry it at work.",
+      "formula": "× P(had a .357) = illegal_357/men + borrowed (illegal_357/men × crime_guns_borrowed / crime_guns_owned_unlicensed); he'd have had to carry it at work.",
       "lr": {},
       "comment": "",
       "overlaps": ["weapon_type"],
@@ -705,7 +697,7 @@
       "set": "A",
       "description": "No licence. Theory that he borrowed a .357 from drug dealer Sigge Cedergren; that gun was never found.",
       "inputs": [],
-      "formula": "× P(had a .357) = illegal_357/men + borrowed_357_chance.",
+      "formula": "× P(had a .357) = illegal_357/men + borrowed (illegal_357/men × crime_guns_borrowed / crime_guns_owned_unlicensed).",
       "lr": {},
       "comment": "Uses the average borrow chance. The specific Cedergren route is kept out of the count (see p_cedergren_gun).",
       "overlaps": ["weapon_type"],

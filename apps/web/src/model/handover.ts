@@ -262,15 +262,15 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
     'pettersson_height_cm',
   ],
   clothing: ['coat_prob', 'q_coat', 'q_jacket', 'andersson_wore_coat', 'engstrom_wore_coat', 'pettersson_wore_coat'],
-  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
+  weapon_type: [...ILLEGAL_INPUTS, 'men_stockholm', 'crime_guns_borrowed', 'crime_guns_owned_unlicensed', 'leader_attacks_handgun', 'leader_attacks', 'licensed_handguns_sweden', 'sweden_population'],
   a_untested_gun: ['innocent_holdouts', 'killer_hands_in_gun'],
   a_ammo: ['mp_access_andersson', 'mp_lot_match', 'mp_share'],
   a_range_quit: ['range_quit_timing'],
   a_board_absence: ['board_claim_true', 'board_absence_if_guilty', 'board_meetings_per_year', 'board_years'],
   a_suicide: ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent'],
   e_presence: STREET_INPUTS,
-  e_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
-  p_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'borrowed_357_chance'],
+  e_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'crime_guns_borrowed', 'crime_guns_owned_unlicensed'],
+  p_gun: [...ILLEGAL_INPUTS, 'men_stockholm', 'crime_guns_borrowed', 'crime_guns_owned_unlicensed'],
 }
 
 const sv = (id: string, field: 'title' | 'description' | 'formula' | 'comment', en: string): Text => {
