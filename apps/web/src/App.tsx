@@ -108,10 +108,11 @@ export default function App() {
     const hash = window.location.hash.slice(1)
     return SUSPECTS.includes(hash) ? hash : SUSPECTS[0]
   })
+  // The page stays where it is: the tabs are far down the page, and the same place in the next suspect's tab is what
+  // the reader is comparing with.
   const setTab = (next: string) => {
     setTabState(next)
     window.history.replaceState(null, '', next === SUSPECTS[0] ? window.location.pathname + window.location.search : `#${next}`)
-    window.scrollTo({ top: 0 })
   }
   // From a link above the tabs (the intro, the headline): open his tab and scroll down to it.
   const tabsRef = useRef<HTMLDivElement>(null)
