@@ -51,7 +51,7 @@ export const RANGES: Record<string, Range> = {
   leader_attacks: COUNT,
   leader_attacks_plots: NONE_OR_MORE,
   leader_attacks_handgun: NONE_OR_MORE,
-  plot_uses_registered_gun: CHANCE,
+  illegal_share_killings: CHANCE,
   range_quit_timing: CHANCE,
   board_claim_true: CHANCE,
   board_absence_if_guilty: CHANCE,

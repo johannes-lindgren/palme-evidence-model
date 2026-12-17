@@ -43,9 +43,13 @@ For the unknown illegal holder, Engström and Pettersson alike, having an illega
 
 Correction to an earlier note: we said handguns are "probably stolen more often than hunting rifles". The report does not support that. It says hunting rifles are stolen most, but in absolute numbers, and there are far more of them; the theft rate per revolver is unknown [source needed].
 
-## Dropped: how much likelier an illegal gun is to be used in a killing
+## Illegal guns in killings: used for plots only
 
-An earlier version multiplied the illegal-gun term by about 28: illegal guns were 29–53% of the guns used in fatal violence in Stockholm 1970–1987 (p. 330), against 1–2% of all guns. Dropped on 12 December 2026. The factor describes who typically holds an illegal gun, mostly criminals. Engström and Pettersson are known people, and what is known about them is its own evidence (Pettersson's earlier manslaughter conviction). For an unknown holder it was never asked for and adds nothing the model needs.
+Illegal guns were 29–53% of the guns used in fatal violence in Stockholm 1970–1987 (p. 330), against 1–2% of all guns.
+
+**Lone killers: not used.** An earlier version multiplied the illegal-gun term of the lone cases by about 28. Dropped on 12 December 2026. A lone killer who acts on impulse uses the gun he already has, so what counts is how many men had an illegal .357, not how often illegal guns are used. The factor also describes who typically holds an illegal gun, mostly criminals; Engström and Pettersson are known people, and what is known about them is its own evidence.
+
+**Plots: used since 18 December 2026.** A planned killing picks its gun. So a plot's gun is licensed as often as the guns used in killings in Stockholm were: 1 − 0.29 = 71% (the low end of the range). Before, a plot was assumed always to use a licensed Stockholm handgun, a guess set to the most it could be. This only changes the probability that a plot used Andersson's gun; a plot's chance of a .357 stays the same, since a .357 is taken to be as common among illegal handguns as among licensed ones. The share is used as it is, not as the ×28 per gun: that factor is measured over all guns, and applied to handguns alone it would make about 70% of a plot's guns illegal, more than the source's own 29–53%.
 
 ## Results in the app
 

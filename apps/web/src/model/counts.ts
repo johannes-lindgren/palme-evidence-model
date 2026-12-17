@@ -292,8 +292,10 @@ export const stockholmHandguns: CalcTree<Text> = {
 
 /**
  * The probability a plot used Andersson's gun (he shot, or someone he gave it to): a handgun at close range,
- * a registered one from Stockholm, and his among them. The other registered guns were test-fired; that is
- * counted in the evidence, not here.
+ * a licensed one rather than an illegal one, and his among Stockholm's licensed handguns. A plot picks its gun, so
+ * it is licensed as often as the guns used in killings in Stockholm were; a lone killer acting on impulse uses the gun
+ * he already has, so this share is not used for him. The other licensed guns were test-fired; that is counted in the
+ * evidence, not here.
  */
 export const plotAnderssonGun: CalcTree<Text> = {
   id: 'plot_andersson_gun',
@@ -301,14 +303,17 @@ export const plotAnderssonGun: CalcTree<Text> = {
   description: tx('He shot, or someone he gave it to.', 'Han sköt, eller någon han gav det till.'),
   // Built from two other trees: as a formula, each is a symbol that links to where it is calculated.
   symbol: 'P_{\\text{A}}',
-  symbols: { plot_uses_registered_gun: 'r' },
+  symbols: { illegal_share_killings: 's' },
   steps: [
     { op: 'start', title: plotHandgun.title, value: { ref: plotHandgun.id }, unit: 'probability' },
     {
       op: 'times',
-      title: tx('A registered handgun from Stockholm', 'Ett registrerat handeldvapen från Stockholm'),
-      line: tx('Rather than an illegal one, or one from elsewhere.', 'Snarare än ett illegalt, eller ett från någon annanstans.'),
-      by: { input: 'plot_uses_registered_gun' },
+      title: tx('A licensed gun, not an illegal one', 'Ett licensierat vapen, inte ett illegalt'),
+      line: tx(
+        'A planned killing picks its gun. As often licensed as the guns used in killings in Stockholm.',
+        'En planerad mördare väljer sitt vapen. Lika ofta licensierat som vapnen vid dödligt våld i Stockholm.',
+      ),
+      by: { input: 'illegal_share_killings', oneMinus: true },
     },
     { op: 'divide', title: tx('Andersson’s, among them', 'Anderssons, bland dem'), by: { ref: stockholmHandguns.id } },
   ],

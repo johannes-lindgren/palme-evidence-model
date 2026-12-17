@@ -97,7 +97,7 @@ test('every view shows the same probability for every suspect, and today’s hea
   const errs = errors(page)
   await ready(page)
   const p = await agreed(page)
-  expect(p.Andersson).toBeCloseTo(0.9972, 4)
+  expect(p.Andersson).toBeCloseTo(0.9968, 4)
   expect(p.Andersson + p.Engström + p.Pettersson).toBeLessThanOrEqual(1)
   expect(errs).toEqual([])
 })

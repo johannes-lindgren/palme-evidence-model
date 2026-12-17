@@ -283,13 +283,13 @@ export const EXTRA_PARAMS: {
     ),
   },
   {
-    id: 'plot_uses_registered_gun',
-    label: tx('Probability a plot uses a registered handgun from Stockholm', 'Sannolikhet att en konspiration använder ett registrerat handeldvapen från Stockholm'),
-    value: 1,
-    status: 'guess',
+    id: 'illegal_share_killings',
+    label: tx('Share of guns used in killings in Stockholm that were illegal', 'Andel av vapnen vid dödligt våld i Stockholm som var illegala'),
+    value: 0.29,
+    status: 'sourced',
     source: tx(
-      'No data. Set to the most it can be: a plot would probably avoid a registered gun, so the true value is likely lower, and Andersson as a hired gunman less likely than shown.',
-      'Inga data. Satt till det högsta möjliga: en konspiration skulle troligen undvika ett registrerat vapen, så det verkliga värdet är troligen lägre, och Andersson som inhyrd skytt mindre trolig än som visas.',
+      'SOU 1989:44, p. 330: of the guns used in fatal violence in Stockholm 1970–1987, 29–53% were illegal, probably an underestimate. The low end is used. Counted only for plots: a planned killing picks its gun, while a lone killer acting on impulse uses the gun he already has. At the high end, Andersson’s share as the gunman in a plot is smaller still.',
+      'SOU 1989:44, s. 330: av vapnen som användes vid dödligt våld i Stockholm 1970–1987 var 29–53 % illegala, troligen en underskattning. Den lägre siffran används. Räknas bara för konspirationer: en planerad mördare väljer sitt vapen, medan en ensam gärningsman som handlar på impuls använder vapnet han redan har. Vid den högre siffran blir Anderssons andel som skytt i en konspiration ännu mindre.',
     ),
   },
   {
