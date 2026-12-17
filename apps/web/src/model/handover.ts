@@ -7,6 +7,8 @@
 import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
+import { WITNESS_AGE_INPUTS } from '../data/witnessAges'
+import { WITNESS_HEIGHT_INPUTS } from '../data/witnessHeights'
 import { RANGES } from '../data/ranges'
 import { tx, type Text } from '../i18n'
 import { FACTS, startChain } from './counts'
@@ -218,6 +220,8 @@ const inputs: Input[] = [
       source: tx(p.source, PARAM_TEXT[p.name]?.sourceSv ?? p.source),
     })),
   ...EXTRA_PARAMS,
+  ...WITNESS_HEIGHT_INPUTS,
+  ...WITNESS_AGE_INPUTS,
 ].map((i) => ({ ...i, info: PARAM_INFO[i.id], range: RANGES[i.id] }))
 
 const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
@@ -238,8 +242,9 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   pool: POOL_INPUTS,
   plot_base_rate: PLOT_INPUTS,
   no_alibi: ['share_living_alone'],
-  age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
+  age: [...WITNESS_AGE_INPUTS.map((i) => i.id), 'age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [
+    ...WITNESS_HEIGHT_INPUTS.map((i) => i.id),
     'height_witness_mean_error',
     'height_witness_disagreement_sd',
     'height_mean_cm',

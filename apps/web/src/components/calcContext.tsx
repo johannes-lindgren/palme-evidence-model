@@ -69,7 +69,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     error: (e) => ui.errors[e.kind],
     passedOn: (e) => ui.passedOn[e.kind],
     // A list of numbers given as data (what each witness said, men by age), with its sources.
-    vector: (v) => <VectorInfo v={v} format={format} />,
+    vector: (v) => <VectorInfo v={v} format={format} edit={(id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} range={rangesOf(model)[id]} />} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
     editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} range={rangesOf(model)[id]} />,
     inputLabel: (id) => {
@@ -77,7 +77,7 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
       return i ? (i.unit && i.unit !== '0/1' ? `${t(i.label)} (${i.unit})` : t(i.label)) : id
     },
     evidenceControls: (ids) => evidenceControls(ids),
-    boxControls: (id, params, title) => boxControls(switchableOf(model).has(id) ? id : undefined, params, title),
+    boxControls: (id, params, title, operation) => boxControls(switchableOf(model).has(id) ? id : undefined, params, title, operation),
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

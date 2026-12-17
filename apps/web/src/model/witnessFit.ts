@@ -1,5 +1,4 @@
 import { constantOf, type CalcTree, type Expr, type Vector } from '@repo/calc'
-import { makeFormat } from '@repo/format'
 import { tx, type Text } from '../i18n'
 
 /**
@@ -7,20 +6,16 @@ import { tx, type Text } from '../i18n'
  * together, and how unsure they are together. One builder, so the two features cannot drift apart.
  */
 
-const en = makeFormat('en')
-const sv = makeFormat('sv')
-
 /** √(π/2): an average miss as a bell curve's SD. */
 const SD_PER_MISS: Expr = { kind: 'sqrt', x: { kind: 'frac', num: [{ kind: 'const', value: Math.PI, tex: '\\pi' }], den: [{ kind: 'num', value: 2 }] } }
 /** 1 − 1/n: the part of the witnesses' own errors that averages out over n of them. */
 const averagesOut = (n: number): Expr => ({ kind: 'oneMinus', x: { kind: 'frac', num: [], den: [{ kind: 'num', value: n }] } })
 
-/** What the witnesses said, together: the average of what each said (a range: its middle). */
-export function witnessSaid(id: string, over: Vector<Text>, n: number, unit: string): CalcTree<Text> {
+/** What the witnesses said, together: the average of what each said (title: e.g. Average witness height). */
+export function witnessSaid(id: string, over: Vector<Text>, n: number, unit: string, title: Text): CalcTree<Text> {
   return {
     id,
-    title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'),
-    description: tx('The average of what they said (a range: its middle).', 'Medelvärdet av vad de sa (ett spann: dess mitt).'),
+    title,
     symbol: '\\mu',
     steps: [{ op: 'average', title: tx(`The average of the ${n} witnesses`, `Medelvärdet av de ${n} vittnena`), over, unit }],
   }
@@ -66,11 +61,8 @@ export function witnessUnsure(o: {
               { op: 'start', title: tx('How far off one witness is, on average', 'Hur fel ett vittne har, i snitt'), value: { input: o.meanError }, unit },
               {
                 op: 'times',
-                title: tx('As a bell curve’s SD', 'Som en klockkurvas SD'),
-                line: tx(
-                  `The same uncertainty, other unit: SD = average miss × √(π/2), about ${en.round(sd.constant, 2)}.`,
-                  `Samma osäkerhet, annan enhet: SD = snittfel × √(π/2), ungefär ${sv.round(sd.constant, 2)}.`,
-                ),
+                title: tx('One witness’s error (SD)', 'Ett vittnes fel (SD)'),
+                line: tx('The same error, as the width of a bell curve: a little more than the average miss.', 'Samma fel, som en klockkurvas bredd: lite mer än snittfelet.'),
                 by: sd,
                 unit,
                 id: o.errorSdId,

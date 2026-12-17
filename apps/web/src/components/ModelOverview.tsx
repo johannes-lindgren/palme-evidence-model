@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import { TEXT_COLUMN } from '../layout'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities, type Demo, type DemoCase } from '../model/demo'
 import type { Input, Values } from '../model/types'
-import { evidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
+import { EditParams, evidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
 import ParamsCard from './ParamsCard'
 
 type Row = [label: string, value: string]
@@ -95,10 +95,13 @@ export default function ModelOverview() {
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
-    // A piece of evidence: its on/off switch, as on a suspect's tree.
+    // A piece of evidence: its on/off switch, as on a suspect's tree. Every box worked out from inputs: the pencil that
+    // opens it, as everywhere (the demo has no parameters to list under it).
     controls: (r) => {
+      if (!r.node.op) return undefined
       const [kind, k] = r.node.id.split('/')
-      return kind === 'evidence' && r.node.op ? evidenceControls([k as DemoCase]) : undefined
+      const edit = <EditParams ids={[]} title={typeof r.node.title === 'string' ? r.node.title : ''} />
+      return { leading: kind === 'evidence' ? evidenceControls([k as DemoCase]).leading : undefined, edit }
     },
   }
   // The model: the demo graph down to Bayes' rule, A's weight over all cases' weight together; the output card

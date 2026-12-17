@@ -51,7 +51,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
  */
 export function ageCalc(suspect: Suspect): ItemCalc {
   const n = WITNESS_AGES.length
-  const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years')
+  const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years', tx('Average witness age', 'Vittnenas medelålder'))
   const unsure = witnessUnsure({
     id: 'witness_sd',
     n,

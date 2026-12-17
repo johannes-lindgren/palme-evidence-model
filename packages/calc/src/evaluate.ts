@@ -1,7 +1,7 @@
 import { betaQuantile } from '@repo/math'
 import { OPERATORS, STEP_IDENTITY } from './operators'
 import { all, andThen, checked, divide, err, map, ok, readInput, resultOf, type Ranges, type Result } from './result'
-import type { CalcTree, Chain, ChainResult, Operand, OperandValue, RefLookup, RefValue, Step, StepResult, TreeResult, Unit, Vector } from './types'
+import type { CalcTree, Chain, ChainResult, Operand, OperandValue, RefLookup, RefValue, Step, StepResult, TreeResult, Unit, Vector, VectorEntry } from './types'
 
 type Values = Record<string, number>
 
@@ -53,6 +53,16 @@ export function normal(x: number, centre: number, sd: number, form: 'fit' | 'den
 /** The points and weights an average runs over: keys weighted by their values, or the values, each once. */
 export const averagePoints = <L>(v: Vector<L>): { x: number; w: number }[] =>
   v.key ? v.entries.map((e) => ({ x: e.key ?? NaN, w: e.value })) : v.entries.map((e) => ({ x: e.value, w: 1 }))
+
+/** An entry's number: its parameter's value when it has one, else the value it is given. */
+const entryValue = (e: VectorEntry<unknown>, values: Values, ranges?: Ranges): Result => (e.input === undefined ? ok(e.value) : readInput(values, e.input, ranges))
+
+/** The vector with each entry's number as the calculation reads it (see entryValue). */
+const readVector = <L>(v: Vector<L>, values: Values, ranges?: Ranges): Result<Vector<L>> =>
+  map(all(v.entries.map((e) => entryValue(e, values, ranges))), (xs) => ({ ...v, entries: v.entries.map((e, i) => ({ ...e, value: xs[i] })) }))
+
+/** The parameters a vector's entries are read from. */
+export const vectorInputs = (v: Vector<unknown>): string[] => v.entries.flatMap((e) => (e.input === undefined ? [] : [e.input]))
 
 const begins = (op: Step<unknown>['op']) => op === 'start' || op === 'sum' || op === 'product' || op === 'share' || op === 'average' || op === 'beta'
 
@@ -129,12 +139,16 @@ function runChain<L>(chain: Chain<L>, outer: Env<L>): ChainResult<L> {
       })
       push(step, share, step.unit ?? '', { inputs: [step.count, ...show], beta: { x, n: total } })
     } else if (step.op === 'average') {
-      const points = averagePoints(step.over)
+      const over = readVector(step.over, values, ranges)
       const at = (x: number): Result => (step.of ? runChain(step.of, { ...env, each: x }) : ok(x))
-      const each = all(points.map((p) => map(at(p.x), (v) => p.w * v)))
-      const mean = andThen(each, (xs) => divide(xs.reduce((s, x) => s + x, 0), points.reduce((s, p) => s + p.w, 0)))
-      const inner = step.of && points.length > 0 ? runChain(step.of, { ...env, each: points[0].x }) : undefined
-      push(step, mean, step.unit, { inputs: [...new Set([...(inner?.steps.flatMap((x) => x.inputs) ?? []), ...show])], inner })
+      const mean = andThen(over, (v) => {
+        const points = averagePoints(v)
+        const each = all(points.map((p) => map(at(p.x), (x) => p.w * x)))
+        return andThen(each, (xs) => divide(xs.reduce((s, x) => s + x, 0), points.reduce((s, p) => s + p.w, 0)))
+      })
+      const first = averagePoints(over.ok ? over.value : step.over)[0]
+      const inner = step.of && first ? runChain(step.of, { ...env, each: first.x }) : undefined
+      push(step, mean, step.unit, { inputs: [...new Set([...vectorInputs(step.over), ...(inner?.steps.flatMap((x) => x.inputs) ?? []), ...show])], inner })
     } else if (step.op === 'normal') {
       const { inputs: ci, ...centre } = read(step.centre)
       const { inputs: di, ...sd } = read(step.sd)

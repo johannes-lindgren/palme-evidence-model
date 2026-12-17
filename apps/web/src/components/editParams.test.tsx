@@ -177,9 +177,9 @@ describe('the pencil of a box', () => {
     expect(cardOf('people').closest('[data-calc-backdrop]')!.textContent).toContain('100,000 people')
   })
 
-  it('is not drawn for a box that depends on no parameter', () => {
+  it('is drawn for a box that depends on no parameter too: it still opens the box', () => {
     render(<App>{() => <EditParams ids={[]} title="No parameters" />}</App>)
-    expect(screen.queryByRole('button', { name: PENCIL })).toBeNull()
+    expect(screen.getByRole('button', { name: PENCIL })).toBeTruthy()
   })
 })
 

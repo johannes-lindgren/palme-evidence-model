@@ -97,6 +97,22 @@ describe('bell curve, min and constants', () => {
   })
 })
 
+describe('a vector whose entries are parameters', () => {
+  const heights: Vector<string> = { id: 'h', title: 'Witness heights', unit: 'cm', entries: [{ label: 'A', value: 170, input: 'a' }, { label: 'B', value: 180, input: 'b' }] }
+  const avg: Chain<string> = { steps: [{ op: 'average', title: 'Average', over: heights, unit: 'cm' }] }
+
+  it('reads each entry from its parameter, and lists them as what the average reads', () => {
+    const r = evaluateChain(avg, { a: 190, b: 180 })
+    expect(must(r)).toBe(185)
+    expect(r.steps[0].inputs).toEqual(['a', 'b'])
+  })
+
+  it('cannot be worked out while a parameter has no value or one outside its range', () => {
+    expect(evaluateChain(avg, { a: 190 }).ok).toBe(false)
+    expect(evaluateChain(avg, { a: 190, b: 999 }, undefined, { b: { max: 250 } }).ok).toBe(false)
+  })
+})
+
 describe('vector edge cases', () => {
   it('averages keys weighted by their values, and gives NaN for an entry with no key', () => {
     expect(averagePoints(byAge)).toEqual([

@@ -57,12 +57,12 @@ export interface ViewContext<L> {
    */
   evidenceControls?: (ids: string[]) => CardControls | undefined
   /**
-   * The controls of a box that is not evidence, by its id: the pencil that opens the box itself (it has one when it
-   * depends on a parameter at all: `params`, its own and those of the boxes that go into it; the parameters that are
-   * its own are the node's `params`), and its switch where it can be switched off (the app knows where: see
-   * switchable in @repo/calc). The box places them.
+   * The controls of a box that is not evidence, by its id: the pencil that opens the box itself (every box worked out
+   * from inputs has one, `operation`; a given value when it depends on a parameter: `params`, its own and those of the
+   * boxes that go into it; the parameters that are its own are the node's `params`), and its switch where it can be
+   * switched off (the app knows where: see switchable in @repo/calc). The box places them.
    */
-  boxControls?: (id: string, params: string[], title: string) => CardControls | undefined
+  boxControls?: (id: string, params: string[], title: string, operation: boolean) => CardControls | undefined
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
   /** What an input is, in words (with its unit, if it has one): written in the box of its own that it is drawn as. */

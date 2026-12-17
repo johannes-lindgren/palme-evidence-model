@@ -1,7 +1,7 @@
 /** Calculation trees: the model (types and evaluation). No React; the renderer is @repo/calc-view. */
 export * from './types'
 export { all, andThen, divide, ERROR_KINDS, failed, err, inRange, map, must, ok, readInput, resultOf, type CalcError, type Range, type Ranges, type Result } from './result'
-export { averagePoints, branchKey, evaluateChain, evaluateTrees, inlined, inputsUsed, normal, refsIn, offKey, refsFrom, totalOf } from './evaluate'
+export { averagePoints, branchKey, vectorInputs, evaluateChain, evaluateTrees, inlined, inputsUsed, normal, refsIn, offKey, refsFrom, totalOf } from './evaluate'
 export { chipLatex, constantOf, countedShareLatex, formulaOf, symbolsFor, toLatex, variablesOf, varKey, type Expr, type LatexLeaves, type Var } from './formula'
 export { applyOp, canSwitch, switchableIn, operatorOf, graphSymbols, graphExpr, opExpr, opLatex, evaluateGraph, findNode, graphNodes, type GraphNode, type GraphOp, type GraphResult } from './graph'
 export { COMBINE_OPS, OPERATORS, STEP_IDENTITY, VECTOR_OPERATORS, VECTOR_OPS, type Combine, type Entry, type Operator, type OperandOp, type VectorOp, type VectorOperator } from './operators'

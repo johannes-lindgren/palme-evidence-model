@@ -48,12 +48,14 @@ export function evidenceControls(ids: string[], open: string | undefined = ids.l
 
 /**
  * The controls of a box that is not evidence: its switch, and the pencil that opens the box itself. It has a switch
- * when the operator it goes into has an identity (switchId: what switches it off), and a pencil when it depends on a
- * parameter at all (params: its own and those of the boxes that go into it). Either may be missing.
+ * when the operator it goes into has an identity (switchId: what switches it off). It has a pencil when it is worked
+ * out from inputs (`operation`), whether or not any of them is a parameter, or when it depends on a parameter at all
+ * (params: its own and those of the boxes that go into it).
  */
-export function boxControls(switchId: string | undefined, params: string[], title: string): CardControls | undefined {
-  if (!switchId && params.length === 0) return undefined
-  return { leading: switchId ? <EvidenceSwitch ids={[switchId]} plain /> : undefined, edit: params.length > 0 ? <EditParams ids={params} title={title} /> : undefined }
+export function boxControls(switchId: string | undefined, params: string[], title: string, operation: boolean): CardControls | undefined {
+  const edit = operation || params.length > 0
+  if (!switchId && !edit) return undefined
+  return { leading: switchId ? <EvidenceSwitch ids={[switchId]} plain /> : undefined, edit: edit ? <EditParams ids={params} title={title} /> : undefined }
 }
 
 /** The parameters, their values and how to change one: the scenario's, for every pencil that opens parameters. */
@@ -63,7 +65,7 @@ export const ParamsEditContext = createContext<{ inputs: Input[]; values: Values
  * The pencil of a box that is not evidence: it opens the box itself, the same card drawn by the same drawing, with
  * its formula, and under it every parameter the box depends on, to change: first those that go straight into it,
  * then those of each box above it, the nearest first, each listed once (paramGroups). `ids`: every parameter the box
- * depends on; with none there is nothing to open, and no pencil. With `scenario`, the scenario picker comes before
+ * depends on; with none it still opens the box, with no parameters under it. With `scenario`, the scenario picker comes before
  * the parameters: it sets every value below. `big`: an outlined button with words under the card's title (the
  * Parameters card), instead of the small pencil in its corner.
  */
@@ -80,7 +82,6 @@ export function EditParams({ ids, title, scenario, big }: { ids: string[]; title
     const at = (i: Input) => (wanted.includes(i.id) ? wanted.indexOf(i.id) : i.total !== undefined ? wanted.indexOf(totalOf(i.id)) : -1)
     return p.inputs.filter((i) => at(i) >= 0).sort((a, b) => at(a) - at(b))
   }
-  if (fields(ids).length === 0) return null
   // The card is already opened on its own: its pencil has nothing more to open.
   if (node && opened?.key === node.key) return null
   const close = () => setOpen(false)

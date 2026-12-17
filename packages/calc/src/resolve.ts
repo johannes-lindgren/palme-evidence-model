@@ -239,6 +239,8 @@ export function paramsOf(res: Resolved<unknown>, id: string, seen = new Set<stri
   for (const k of box.inputs) {
     if (k.startsWith('input:')) into.add(k.slice(6))
     else if (k.startsWith('ref:')) paramsOf(res, k.slice(4), seen, into)
+    // A list of data whose entries are parameters: each can be changed.
+    else if (k.startsWith('vector:')) for (const e of res.vectors[k.slice(7)]?.entries ?? []) if (e.input !== undefined) into.add(e.input)
   }
   return [...into]
 }

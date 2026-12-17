@@ -1,5 +1,6 @@
 import type { Vector } from '@repo/calc'
 import { tx, type Text } from '../i18n'
+import { witnessSlug } from './witnessAges'
 
 /** A scene witness's estimate of the gunman's height, from the police records transcribed on wpu.nu. */
 export interface WitnessHeight {
@@ -37,11 +38,25 @@ export const WITNESS_HEIGHTS: WitnessHeight[] = [
 /** What a witness said, as one number: "about 180" is 180, a range its middle. */
 export const heightCentre = (w: WitnessHeight) => (w.about !== undefined ? w.about : (w.from! + w.to!) / 2)
 
-/** What each witness said, as one number each, with the police record it comes from: a vector for the calculation trees. */
+/** The parameter that holds what a witness said: one per witness, so each can be changed. */
+export const witnessHeightId = (w: WitnessHeight) => `witness_height_${witnessSlug(w.name)}`
+
+/** What each witness said, as a parameter: named by the witness, its source what they said and where. */
+export const WITNESS_HEIGHT_INPUTS = WITNESS_HEIGHTS.map((w) => ({
+  id: witnessHeightId(w),
+  label: tx(`Height, according to ${w.name}`, `Längd enligt ${w.name}`),
+  value: heightCentre(w),
+  unit: 'cm',
+  status: 'sourced' as const,
+  source: tx(`”${w.said}” (${w.record}).`, `”${w.said}” (${w.record}).`),
+}))
+
+/** What each witness said, one entry each, labelled by the witness and read from their parameter: a vector for the calculation trees. */
 export const WITNESS_HEIGHT_VECTOR: Vector<Text> = {
   id: 'witness_heights',
-  title: tx('What each witness said', 'Vad varje vittne sa'),
+  title: tx('Witness heights', 'Vittnenas längder'),
   unit: 'cm',
   symbol: 'w',
-  entries: WITNESS_HEIGHTS.map((w) => ({ label: `${w.name} (”${w.said}”)`, value: heightCentre(w), source: w.url })),
+  description: tx('A range counts as its middle.', 'Ett spann räknas som dess mitt.'),
+  entries: WITNESS_HEIGHTS.map((w) => ({ label: w.name, value: heightCentre(w), input: witnessHeightId(w), source: w.url })),
 }

@@ -229,13 +229,13 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const itemId = pieceOf(r.node.id)
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
       if (open) return evidenceControls(switchable(r), open)
-      // Any other box: the pencil that opens the box itself, when it depends on a parameter (found by walking the
+      // Any other box: the pencil that opens the box itself, with the parameters it depends on (found by walking the
       // calculations it uses), and a switch: a group of evidence switches its pieces, any other box itself, when the
       // operator it goes into has an identity.
       const ids = graphInputs(r, full.trees)
       const pieces = switchable(r)
       const switchId = switchHere.has(r.node.id) ? r.node.id : undefined
-      const box = boxControls(switchId, ids, typeof r.node.title === 'string' ? r.node.title : '')
+      const box = boxControls(switchId, ids, typeof r.node.title === 'string' ? r.node.title : '', !!r.node.op)
       return pieces.length > 0 ? { leading: evidenceControls(pieces).leading, edit: box?.edit } : box
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.

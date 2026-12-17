@@ -197,6 +197,14 @@ describe('a division’s chip says what is divided by what', () => {
     expect(chipLatex({ kind: 'frac', num: [v('p')], den: [v('q'), v('p')] })).toBe('a \\div \\left(b \\cdot a\\right)')
   })
 
+  it('a product of one input and a constant says what it is multiplied by', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
+    const root: Expr = { kind: 'const', value: Math.sqrt(Math.PI / 2), tex: '\\sqrt{\\frac{\\pi}{2}}' }
+    expect(chipLatex({ kind: 'frac', num: [v('e'), root], den: [] })).toBe('\\times \\sqrt{\\frac{\\pi}{2}}')
+    // Two inputs: the product's own sign.
+    expect(chipLatex({ kind: 'frac', num: [v('e'), v('f')], den: [] })).toBeUndefined()
+  })
+
   it('brackets what the fraction bar grouped', () => {
     const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
     const sum: Expr = { kind: 'frac', num: [{ kind: 'sum', terms: [{ x: v('a') }, { x: v('b') }] }], den: [v('c'), v('d')] }

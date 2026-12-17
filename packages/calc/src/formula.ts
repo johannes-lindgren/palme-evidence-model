@@ -323,6 +323,13 @@ export function chipLatex(e: Expr, number?: (x: number) => string): string | und
   if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
   // The bell curve (normal distribution) at the value coming in.
   if (e.kind === 'normal') return '\\mathcal{N}'
+  // One input times numbers: the sign and the numbers (× √(π/2)).
+  if (e.kind === 'frac' && e.den.length === 0) {
+    const vars = e.num.filter((x) => x.kind === 'var')
+    const rest = e.num.filter((x) => x.kind === 'num' || x.kind === 'const')
+    if (vars.length !== 1 || rest.length === 0 || vars.length + rest.length !== e.num.length) return undefined
+    return `\\times ${rest.map((x) => toLatex(x, { variable: () => 'x', number, inline: true })).join(' \\cdot ')}`
+  }
   if (e.kind === 'frac' && e.den.length > 0) {
     const places = variablesOf(e).map(varKey)
     const [top, below] = [e.num[0], e.den[0]]

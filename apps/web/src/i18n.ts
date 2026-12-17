@@ -186,7 +186,7 @@ const en = {
   },
   frame: {
     inputs: 'Parameters',
-    inputsText: (who: string) => `The parameters that ${who}’s probability depends on, most of them through “all cases together”. Change them here, or where each is used.`,
+    inputsText: (who: string) => `The numbers that go into the model and decide ${who}’s probability.`,
   },
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Probability' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
@@ -206,6 +206,8 @@ const en = {
   people: (n: string) => (one(n) ? `${n} person` : `${n} people`),
   vectorRows: (rows: string, total: string) => `${rows} rows, ${total} in all`,
   years: (n: string) => `${n} years`,
+  /** The unit years, after a title: Witness ages (years). */
+  yearsUnit: 'years',
   guns: (n: string) => (one(n) ? `${n} gun` : `${n} guns`),
   handguns: (n: string) => (one(n) ? `${n} handgun` : `${n} handguns`),
   revolvers357: (n: string) => (one(n) ? `${n} .357` : `${n} .357s`),
@@ -480,7 +482,7 @@ const sv: Ui = {
   },
   frame: {
     inputs: 'Parametrar',
-    inputsText: (who: string) => `Parametrarna som sannolikheten för ${who} beror på, de flesta genom ”alla fall tillsammans”. Ändra dem här, eller där var och en används.`,
+    inputsText: (who: string) => `Siffrorna som går in i modellen och avgör sannolikheten för ${who}.`,
   },
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
   sumNote: 'Hans fall ihop: det var han, ensam eller i en konspiration.',
@@ -500,6 +502,7 @@ const sv: Ui = {
   people: (n: string) => (one(n) ? `${n} person` : `${n} personer`),
   vectorRows: (rows: string, total: string) => `${rows} rader, ${total} totalt`,
   years: (n: string) => `${n} år`,
+  yearsUnit: 'år',
   guns: (n: string) => `${n} vapen`,
   handguns: (n: string) => `${n} handeldvapen`,
   revolvers357: (n: string) => (one(n) ? `${n} .357` : `${n} .357:or`),

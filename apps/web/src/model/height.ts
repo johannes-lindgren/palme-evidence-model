@@ -16,7 +16,7 @@ export const suspectHeight = (v: Values, suspect: HeightSuspect): number => v[`$
  */
 export function heightCalc(suspect: HeightSuspect): ItemCalc {
   const n = WITNESS_HEIGHTS.length
-  const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm')
+  const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm', tx('Average witness height', 'Vittnenas medellängd'))
   const unsure = witnessUnsure({
     id: 'height_witness_sd',
     n,
@@ -70,7 +70,7 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },
     steps: [
-      { op: 'start', title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'), value: { ref: said.id }, unit: 'cm' },
+      { op: 'start', title: tx('Average witness height', 'Vittnenas medellängd'), value: { ref: said.id }, unit: 'cm' },
       { op: 'normal', title: tx('Around the mean height', 'Kring medellängden'), centre: { input: 'height_mean_cm' }, sd: { ref: spread.id }, unit: '' },
       { op: 'times', title: tx('Times the witnesses’ SD', 'Gånger vittnenas SD'), by: { ref: unsure.id }, unit: '' },
       { op: 'divide', title: tx('Divided by both SDs together', 'Delat med båda SD tillsammans'), by: { ref: spread.id }, unit: '' },

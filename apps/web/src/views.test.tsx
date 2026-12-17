@@ -254,6 +254,22 @@ describe('every view', () => {
     expect(html).toContain('data-node=')
   })
 
+  it('every box worked out from inputs has a pencil that opens it, fully open too', { timeout: 60_000 }, () => {
+    const pencil = (e: El) => e.tag === 'button' && ['Edit this box', 'Edit'].includes(val(e, 'aria-label') ?? '')
+    const found: string[] = []
+    let seen = 0
+    for (const [name, html, calcOnly] of drawAll()) {
+      if (!calcOnly) continue
+      for (const card of elements(parse(html))) {
+        if (val(card, 'data-calc-node') !== 'operation' && val(card, 'data-calc-node') !== 'bare') continue
+        seen++
+        if (!elements(card).some((b) => pencil(b) && ancestors(b).find((x) => has(x, 'data-calc-node')) === card)) found.push(`${name}: "${nameOf(card)}" (${val(card, 'data-node')})`)
+      }
+    }
+    expect(seen).toBeGreaterThan(500)
+    expect([...new Set(found)]).toEqual([])
+  })
+
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
     expect(found).toEqual([])

@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Expr, type Resolved, type ResolvedBox, type Result, type Var } from '@repo/calc'
+import { chipLatex, failed, paramsOf, resolve, toLatex, vectorInputs, type ChainResult, type Expr, type Resolved, type ResolvedBox, type Result, type Var } from '@repo/calc'
 import { FormulaBody, Tex } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
@@ -39,8 +39,10 @@ export function BoxChip({ box, number }: { box: ResolvedBox; number?: (x: number
   const chip = box.chip
   if (chip.kind === 'value') return null
   if (chip.kind === 'fn') return <Tex latex="f" />
-  if (chip.op === 'sum' || chip.op === 'product' || chip.op === 'share') return <GraphOpChip op={chip.op} />
-  const latex = chip.op === 'beta' || chip.op === 'normal' || chip.op === 'divide' ? chipLatex(box.expr, number) : OP_LATEX[chip.op]
+  // A product of one input and a constant says what it is multiplied by (× √(π/2)), as a division does.
+  const product = chip.op === 'product' ? chipLatex(box.expr, number) : undefined
+  if ((chip.op === 'product' && !product) || chip.op === 'sum' || chip.op === 'share') return <GraphOpChip op={chip.op} />
+  const latex = product ?? (chip.op === 'beta' || chip.op === 'normal' || chip.op === 'divide' ? chipLatex(box.expr, number) : OP_LATEX[chip.op])
   return latex ? (
     <Box component="span" sx={{ fontSize: '1rem' }}>
       <Tex latex={latex} />
@@ -158,8 +160,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     error: !!value && failed(value),
     folds: false,
     startOpen: true,
-    // A parameter's box holds that parameter and nothing else; a data list holds no parameter.
-    params: k.startsWith('input:') ? [k.slice(6)] : [],
+    // A parameter's box holds that parameter and nothing else; a data list holds the parameters its entries are.
+    params: k.startsWith('input:') ? [k.slice(6)] : k.startsWith('vector:') ? vectorInputs(res.vectors[k.slice(7)]) : [],
   })
   // A parameter in a box of its own: what it is (its symbol in the formula, and its name), and its number as the box's
   // value, on the badge under it, on a line of its own: where it is typed in.
@@ -214,10 +216,10 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
           ))}
         </>
       ),
-      // Evidence: its pencil (it opens the evidence) and switch. Any other box that depends on a parameter: a pencil
-      // that opens the box itself, with every parameter it depends on to change, those that go straight into it
-      // (params, below) first.
-      ...(box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? '')),
+      // Evidence: its pencil (it opens the evidence) and switch. Any other box worked out from inputs, or that depends
+      // on a parameter: a pencil that opens the box itself, with every parameter it depends on to change, those that go
+      // straight into it (params, below) first.
+      ...(box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? '', box.chip.kind !== 'value')),
       sx: box.off ? offStyle : undefined,
       ...card,
     },
