@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, SvgIcon, Typography } from '@mui/material'
-import { OperationChip } from './node'
-import { ValueBadge } from './parts'
+import { BADGE_OVERLAP, OperationChip } from './node'
+import { InlineField, ValueBadge } from './parts'
 import { Tex } from './Formula'
 
 /** One row: a small sample of the style in a fixed column, then what it means. */
@@ -42,7 +42,7 @@ export function Legend({
   sx,
 }: {
   title: ReactNode
-  labels: { value: ReactNode; operation: ReactNode; allOperators: ReactNode; close: ReactNode }
+  labels: { value: ReactNode; input?: ReactNode; operation: ReactNode; allOperators: ReactNode; close: ReactNode }
   /** Every operator a tree can use, listed in a dialog. */
   operators?: OperatorInfo[]
   sx?: object
@@ -57,12 +57,23 @@ export function Legend({
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Entry
           sample={
-            <Box sx={{ mt: '13px' }}>
-              <ValueBadge label={<Tex latex="y" />} />
+            <Box sx={{ mt: `${BADGE_OVERLAP}px` }}>
+              <ValueBadge label="y" />
             </Box>
           }
           text={<MathText text={labels.value} />}
         />
+        {labels.input && (
+          <Entry
+            sample={
+              // The same badge and field as in the tree, only not to be used here.
+              <Box inert sx={{ mt: `${BADGE_OVERLAP}px` }}>
+                <ValueBadge editable label={<InlineField value="y" readOnly tabIndex={-1} aria-hidden />} />
+              </Box>
+            }
+            text={<MathText text={labels.input} />}
+          />
+        )}
         <Entry sample={<OperationChip sx={{ fontSize: '0.9rem' }}><Tex latex="f" /></OperationChip>} text={<MathText text={labels.operation} />} />
       </Box>
       {operators && operators.length > 0 && (

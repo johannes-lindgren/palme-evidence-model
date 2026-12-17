@@ -100,7 +100,6 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   return {
     ...base,
     out: outOf(r, ctx, inputs, into),
-    between: true,
     card: {
       title,
       description,
@@ -117,9 +116,9 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   }
 }
 
-/** A graph drawn as one block: its root's card with everything above it, its value on the arrow below. */
+/** A graph drawn as one block: its root's card with everything above it, its value on its bottom edge. */
 export function graphBlock<L>(r: GraphResult<L>, ctx: GraphViewContext<L>): Block {
   if (!r.node.op) throw new Error(`graphBlock: "${r.node.id}" is a leaf, not an operation`)
   const root = graphNode(r, ctx)
-  return { node: <NodeTree key={r.node.id} root={root} folds={ctx.folds} />, out: root.out, between: true, error: failed(r) }
+  return { node: <NodeTree key={r.node.id} root={root} folds={ctx.folds} />, out: root.out, error: failed(r) }
 }

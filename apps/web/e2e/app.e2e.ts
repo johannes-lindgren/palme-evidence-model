@@ -102,6 +102,34 @@ test('every view shows the same probability for every suspect, and today’s hea
   expect(errs).toEqual([])
 })
 
+test('a number you can type in has a pencil on its badge: pressing the pencil puts the cursor in its field', async ({ page }) => {
+  await ready(page)
+  for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+  // In the tree (the legend's sample is the same badge and field, but inert, with no name).
+  const badge = page.locator('[data-value-badge][data-editable]').filter({ has: page.locator('input[aria-label]') }).first()
+  const sample = page.locator('[data-calc-legend] [data-value-badge][data-editable]').first()
+  await expect(sample.locator('[data-inline-field] input')).toHaveCount(1)
+  await expect(badge.locator('[data-inline-field] input')).toHaveCount(1)
+  await badge.scrollIntoViewIfNeeded()
+  const outline = () => badge.evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e).boxShadow].join(' '))
+  await page.mouse.move(0, 0)
+  const rest = await outline()
+  // A darker outline on hover, as a text field has.
+  await badge.hover()
+  const hover = await outline()
+  expect(hover).not.toBe(rest)
+  await badge.locator('[data-badge-pencil]').click()
+  await expect(badge.locator('input')).toBeFocused()
+  // While typing, a thicker outline in the field colour.
+  await page.mouse.move(0, 0)
+  expect(await outline()).not.toBe(rest)
+  expect(await badge.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none')
+  // A value that is worked out has neither.
+  const worked = page.locator('[data-value-badge]:not([data-editable])').filter({ hasNot: page.locator('input') })
+  expect(await worked.count()).toBeGreaterThan(5)
+  expect(await page.locator('[data-value-badge]:not([data-editable]) [data-badge-pencil]').count()).toBe(0)
+})
+
 test('a parameter edited in the tree reaches every view, the shared calculations and a reload', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
@@ -225,7 +253,7 @@ const insets = (page: Page) =>
       const c = card.getBoundingClientRect()
       if (r.width === 0) return []
       const right = b.classList.contains('node-switches')
-      return [{ node: card.getAttribute('data-node'), chip: !!card.querySelector(':scope > [data-op-chip]'), top: Math.round(r.top - c.top), side: Math.round(right ? c.right - r.right : r.left - c.left) }]
+      return [{ node: card.getAttribute('data-node'), row: !!b.closest('.node-row'), chip: !!card.querySelector(':scope > [data-op-chip]'), top: Math.round(r.top - c.top), side: Math.round(right ? c.right - r.right : r.left - c.left) }]
     }),
   )
 
@@ -258,24 +286,113 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
 }
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
-  test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
+  test(`every card's title sits right under its chip, its buttons together in its middle under the title and description (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
     await ready(page)
     // Open the first row of boxes too, so cards with and without a chip, wide and narrow, are all measured.
     for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
-    const all = await insets(page)
-    expect(all.length).toBeGreaterThan(5)
-    expect(all.some((x) => x.chip)).toBe(true)
-    expect(all.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
-    // And the left and right groups never run into each other.
-    const overlaps = await page.evaluate(() =>
-      [...document.querySelectorAll('.node-row')].filter((row) => {
-        const [a, b] = [...row.children].map((c) => c.getBoundingClientRect())
-        return a && b && a.width > 0 && b.width > 0 && a.right > b.left
-      }).length,
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-calc-node] > .node-row')].flatMap((row) => {
+        const card = row.parentElement!
+        const buttons = [...row.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0)
+        if (buttons.length === 0) return []
+        const c = card.getBoundingClientRect()
+        const [left, right] = [Math.min(...buttons.map((r) => r.left)), Math.max(...buttons.map((r) => r.right))]
+        const top = Math.min(...buttons.map((r) => r.top))
+        const chip = card.querySelector(':scope > [data-op-chip]')?.getBoundingClientRect()
+        const title = card.querySelector(':scope > * > [data-title]')?.getBoundingClientRect()
+        const text = [...card.querySelectorAll(':scope > * > [data-title], :scope > * > [data-description]')].map((t) => t.getBoundingClientRect().bottom)
+        return [{
+          node: card.getAttribute('data-node'),
+          chip: !!chip,
+          corner: !!card.querySelector(':scope > [data-side-corner]'),
+          off: Math.round(left - c.left - (c.right - right)),
+          // The title's top: how far under the chip (or the card's top, without one).
+          title: title ? Math.round(title.top - (chip ? chip.bottom : c.top)) : null,
+          // The buttons' top: how far under the title and the description.
+          buttons: text.length ? Math.round(top - Math.max(...text)) : null,
+        }]
+      }),
     )
-    expect(overlaps).toBe(0)
+    expect(rows.length).toBeGreaterThan(5)
+    expect(rows.some((x) => x.chip)).toBe(true)
+    // In the middle: as much room on the left of the buttons as on the right.
+    expect(rows.filter((x) => Math.abs(x.off) > 2)).toEqual([])
+    // The title right under the chip (at the top of a card without one), never pushed down by the buttons; only a value's
+    // badge in the corner keeps it lower.
+    expect(rows.filter((x) => !x.corner && x.title !== null && (x.title < 0 || x.title > 8))).toEqual([])
+    // The buttons under the title and the description, never on them.
+    expect(rows.filter((x) => x.buttons !== null && (x.buttons < 0 || x.buttons > 12))).toEqual([])
+    // A value card with its badge in the corner keeps its buttons in the corners, as far from the top as from the side.
+    const corners = (await insets(page)).filter((x) => !x.row)
+    expect(corners.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
+  })
+
+  test(`the tree scrolls across the whole width, and scrolled to either end its boxes keep a little room (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    const ends = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-calc-backdrop][data-bleed] [data-fork-edge]')].filter((f) => f.getBoundingClientRect().width > 0).map((fork) => {
+        const backdrop = fork.closest('[data-calc-backdrop]')!.getBoundingClientRect()
+        const f = fork.getBoundingClientRect()
+        // How far the boxes nearest the fork's sides are from them, scrolled all the way to one end and then the other.
+        const room = () => {
+          const cards = [...fork.querySelectorAll('[data-calc-node]')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0)
+          return { left: Math.min(...cards.map((r) => r.left)) - f.left, right: f.right - Math.max(...cards.map((r) => r.right)) }
+        }
+        fork.scrollLeft = 0
+        const atLeft = room().left
+        fork.scrollLeft = fork.scrollWidth
+        const atRight = room().right
+        fork.scrollLeft = 0
+        return { scrolls: fork.scrollWidth > fork.clientWidth, toEdges: Math.abs(f.left - backdrop.left) + Math.abs(f.right - backdrop.right), atLeft, atRight, screen: [backdrop.left, window.innerWidth - backdrop.right] }
+      }),
+    )
+    expect(ends.length).toBeGreaterThan(0)
+    // The scrolling reaches the backdrop's edges (on a phone, the screen's: no margin outside the tree).
+    expect(ends.filter((x) => x.toEdges > 1)).toEqual([])
+    if (name === 'phone') {
+      expect(ends.some((x) => x.scrolls)).toBe(true)
+      expect(ends.filter((x) => x.screen.some((d) => Math.abs(d) > 1))).toEqual([])
+    }
+    // Inside it, a little room at either end, however far it is scrolled.
+    expect(ends.filter((x) => x.atLeft < 6 || x.atRight < 6)).toEqual([])
+  })
+
+  test(`every chip and every value badge lies half on its card, half outside (${name})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    const { chips, badges } = await page.evaluate(() => {
+      const part = (on: number, height: number) => ({ on: Math.round(on * 10) / 10, height: Math.round(height * 10) / 10 })
+      // A chip on the top edge: how much of it lies on its card.
+      const chips = [...document.querySelectorAll('[data-calc-node] > [data-op-chip]')].map((chip) => {
+        const r = chip.getBoundingClientRect()
+        return { node: chip.parentElement!.getAttribute('data-node'), ...part(r.bottom - chip.parentElement!.getBoundingClientRect().top, r.height) }
+      })
+      // A value badge: the card right above it, if it sits on one (and not on an arrow), and how much of it lies on it.
+      const badges = [...document.querySelectorAll('[data-value-badge]')].flatMap((badge) => {
+        const r = badge.getBoundingClientRect()
+        if (r.width === 0) return []
+        if (badge.closest('[data-calc-legend]')) return []
+        const x = r.left + r.width / 2
+        const card = [...document.querySelectorAll('[data-calc-node]')]
+          .map((c) => ({ c, b: c.getBoundingClientRect() }))
+          .filter(({ b }) => b.width > 0 && b.left < x && x < b.right && r.top < b.bottom && b.bottom < r.bottom)
+          .sort((a, b) => a.b.width - b.b.width)[0]?.c
+        if (!card) return []
+        return [{ node: card.getAttribute('data-node'), ...part(card.getBoundingClientRect().bottom - r.top, r.height) }]
+      })
+      return { chips, badges }
+    })
+    expect(chips.length).toBeGreaterThan(5)
+    expect(badges.length).toBeGreaterThan(5)
+    // Half on the card (to the pixel), half above it or below it.
+    expect(chips.filter((x) => Math.abs(x.on - x.height / 2) > 1)).toEqual([])
+    expect(badges.filter((x) => Math.abs(x.on - x.height / 2) > 1)).toEqual([])
   })
 }
 

@@ -18,6 +18,8 @@ export interface GraphWords {
   person: (h: Hypothesis) => string
   /** A piece of evidence's or a group's title. */
   item: (id: string) => string
+  /** What a piece of evidence's box is: its likelihood ratio. */
+  ratioNote: string
   group: (m: Exclude<TreeMember, string>) => { title: string; description?: string }
   startOf: (name: string) => string
   startsNote: string
@@ -100,6 +102,7 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
       return {
         id: factorId(m, h),
         title: w.item(m),
+        description: w.ratioNote,
         unit: 'factor',
         op: 'ratio',
         fold: true,
@@ -231,6 +234,7 @@ export const plainWords = (model: Model): GraphWords => ({
   person: (h) => en(h.short)!,
   item: (id) => en(model.treeTitles?.[id] ?? model.items.find((i) => i.id === id)?.short) ?? id,
   group: (m) => ({ title: en(m.title)!, description: en(m.short ?? m.description) }),
+  ratioNote: 'Likelihood ratio.',
   startOf: (n) => `Starting probability: ${n}`,
   startsNote: 'His cases added up.',
   evidence: 'All evidence considered',

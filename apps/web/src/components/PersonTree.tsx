@@ -157,6 +157,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     name: (h) => (cases.length > 1 && cases.includes(h) ? t(h.name) : cases.includes(h) ? who(h, t) : t(h.name)),
     item: (id) => t(model.treeTitles?.[id] ?? model.items.find((i) => i.id === id)?.short ?? id),
     group: (m) => ({ title: t(m.title), description: (m.short ?? m.description) && t(m.short ?? m.description!) }),
+    ratioNote: ui.ratioNote,
     person: (h) => t(h.short),
     startOf: ui.startOf,
     startsNote: ui.startsNote,
@@ -265,7 +266,8 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // Every pencil in his tree opens these values, and changes them as an edit anywhere does.
     <ParamsEditContext value={{ inputs: model.inputs, values, onChange }}>
     <FoldsContext.Provider value={startFolds}>
-    <NestRoot>
+    {/* On a phone the tree takes the screen's whole width. */}
+    <NestRoot bleed>
       <Stack sx={{ alignItems: 'center' }}>
         {/* Its own box, apart from the cards, top left: not read as part of the tree. */}
         <Legend title={ui.legendTitle} labels={ui.legend} operators={ui.operators} sx={{ alignSelf: 'flex-start', mb: 3 }} />
@@ -280,7 +282,6 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               <Rolling>{root.out}</Rolling>
             </Box>
           }
-          between
           error={root.error}
         />
         <NodeTree

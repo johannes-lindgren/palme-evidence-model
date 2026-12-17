@@ -152,12 +152,12 @@ describe('a card opened on its own', () => {
     expect(screen.getByText('closed')).toBeTruthy()
   })
 
-  it('draws its controls in a row above its title, as every box does: the title has the whole width', () => {
+  it('draws its controls in a row under its title, as every box does: the title has the whole width, right under the chip', () => {
     const node: ViewNode = { key: 'n', card: { title: 'Narrow in its fork', stacked: true, leading: <button>ctl</button> }, inputs: [], folds: false, startOpen: true }
     render(<OpenedCard node={node} />)
     const row = screen.getByRole('button', { name: 'ctl' }).closest('.node-row')
     expect(row).not.toBeNull()
-    expect(row!.compareDocumentPosition(screen.getByText('Narrow in its fork')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(row!.compareDocumentPosition(screen.getByText('Narrow in its fork')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 })
 

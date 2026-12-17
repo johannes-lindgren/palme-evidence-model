@@ -39,23 +39,23 @@ const TREE: TreeMember[] = [
   'no_alibi',
   {
     id: 'description',
-    title: tx('Likelihood ratio: witness description', 'Rimlighetskvot: vittnenas signalement'),
+    title: tx('Witness description', 'Vittnenas signalement'),
     description: COMBINED('Age, height and clothing', 'Ålder, längd och klädsel'),
-    short: tx('Age, height and clothing.', 'Ålder, längd och klädsel.'),
+    short: tx('Likelihood ratio of age, height and clothing.', 'Rimlighetskvot för ålder, längd och klädsel.'),
     members: ['age', 'height', 'clothing'],
   },
   {
     id: 'gun',
-    title: tx('Likelihood ratio: gun evidence', 'Rimlighetskvot: vapenbevisningen'),
+    title: tx('Gun evidence', 'Vapenbevisningen'),
     description: COMBINED('The weapon type, the untested gun and the ammunition', 'Vapentypen, det oprovskjutna vapnet och ammunitionen'),
-    short: tx('The weapon type, the untested gun and the ammunition.', 'Vapentypen, det oprovskjutna vapnet och ammunitionen.'),
+    short: tx('Likelihood ratio of the weapon type, the untested gun and the ammunition.', 'Rimlighetskvot för vapentypen, det oprovskjutna vapnet och ammunitionen.'),
     members: ['weapon_type', 'a_untested_gun', 'a_ammo'],
   },
   {
     id: 'behaviour',
-    title: tx('Likelihood ratio: behaviour after the murder', 'Rimlighetskvot: beteendet efter mordet'),
+    title: tx('Behaviour after the murder', 'Beteendet efter mordet'),
     description: COMBINED('The board-meeting absence and the suicide', 'Frånvaron från styrelsemötena och självmordet'),
-    short: tx('The board-meeting absence and the suicide.', 'Frånvaron från styrelsemötena och självmordet.'),
+    short: tx('Likelihood ratio of the board-meeting absence and the suicide.', 'Rimlighetskvot för frånvaron från styrelsemötena och självmordet.'),
     members: ['a_board_absence', 'a_suicide'],
   },
 ]
@@ -87,12 +87,12 @@ const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[3], TREE[4]]
 function otherSuspects(s: string): TreeMember[] {
   const nodes: TreeMember[] = SUSPECTS.filter((t) => t !== s && ownItems(t).length > 0).map((t) => ({
     id: `about_${t}`,
-    title: tx(`Likelihood ratio: evidence about ${NAME[t]}`, `Rimlighetskvot: bevisningen om ${NAME[t]}`),
+    title: tx(`Evidence about ${NAME[t]}`, `Bevisningen om ${NAME[t]}`),
     description: tx(
       `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case).`,
       `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall).`,
     ),
-    short: tx(`Whatever points to ${NAME[t]} points away from him.`, `Det som pekar mot ${NAME[t]} pekar bort från honom.`),
+    short: tx(`Likelihood ratio. Whatever points to ${NAME[t]} points away from him.`, `Rimlighetskvot. Det som pekar mot ${NAME[t]} pekar bort från honom.`),
     members: ownItems(t),
     collapsed: true,
   }))
@@ -100,7 +100,8 @@ function otherSuspects(s: string): TreeMember[] {
   return [
     {
       id: 'other_suspects',
-      title: tx('Likelihood ratio: evidence about the other suspects', 'Rimlighetskvot: bevisningen om de andra misstänkta'),
+      title: tx('Evidence about the other suspects', 'Bevisningen om de andra misstänkta'),
+      short: tx('Likelihood ratio.', 'Rimlighetskvot.'),
             members: nodes,
       collapsed: true,
     },
@@ -148,17 +149,17 @@ function treeFor(hypId: string): TreeMember[] {
   return [POOL_OF[s] ?? TREE[0], TREE[1], TREE[2], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
 }
 
-/** Box titles in the tree: each says what the box's number is (the likelihood ratio of that evidence). */
+/** Box titles in the tree: the piece of evidence, short. That the number is its likelihood ratio is in the box's description (and its badge, "× likelier"). */
 const TREE_TITLES: Record<string, Text> = {
-  no_alibi: tx('Likelihood ratio: no alibi', 'Rimlighetskvot: inget alibi'),
-  age: tx('Likelihood ratio: age', 'Rimlighetskvot: ålder'),
-  height: tx('Likelihood ratio: height', 'Rimlighetskvot: längd'),
-  clothing: tx('Likelihood ratio: clothing', 'Rimlighetskvot: klädsel'),
-  weapon_type: tx('Likelihood ratio: .357 revolver', 'Rimlighetskvot: .357-revolver'),
-  a_untested_gun: tx('Likelihood ratio: untested gun', 'Rimlighetskvot: oprovskjutet vapen'),
-  a_ammo: tx('Likelihood ratio: Metal Piercing rounds', 'Rimlighetskvot: Metal Piercing-patroner'),
-  a_board_absence: tx('Likelihood ratio: board-meeting absence', 'Rimlighetskvot: frånvaro från styrelsemötena'),
-  a_suicide: tx('Likelihood ratio: suicide', 'Rimlighetskvot: självmord'),
+  no_alibi: tx('No alibi', 'Inget alibi'),
+  age: tx('Age', 'Ålder'),
+  height: tx('Height', 'Längd'),
+  clothing: tx('Clothing', 'Klädsel'),
+  weapon_type: tx('.357 revolver', '.357-revolver'),
+  a_untested_gun: tx('Untested gun', 'Oprovskjutet vapen'),
+  a_ammo: tx('Metal Piercing rounds', 'Metal Piercing-patroner'),
+  a_board_absence: tx('Board-meeting absence', 'Frånvaro från styrelsemötena'),
+  a_suicide: tx('Suicide', 'Självmord'),
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
 const LIKELIHOOD_TITLES: Record<string, Text> = {

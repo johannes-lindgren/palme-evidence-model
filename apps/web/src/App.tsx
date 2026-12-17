@@ -50,10 +50,11 @@ import EvidenceSection from './components/EvidenceSection'
  * A section of the page: its title, and under it, smaller and muted, an optional subtitle. An article (the text
  * sections at the top of the page) has its title in the centred text column, in line with its text.
  */
-function Section({ title, subtitle, level = 2, article, children }: { title?: string; subtitle?: string; level?: 2 | 3; article?: boolean; children: ReactNode }) {
+function Section({ title, subtitle, level = 2, article, bleed, children }: { title?: string; subtitle?: string; level?: 2 | 3; article?: boolean; /** On a phone, what it holds takes the screen's whole width: the section has no margin and no padding at its sides. */ bleed?: boolean; children: ReactNode }) {
   const column = article ? TEXT_COLUMN : {}
   return (
-    <Card variant="outlined">
+    // The page's and the card's padding at the sides (16px each on a phone) is undone for what bleeds.
+    <Card variant="outlined" sx={bleed ? { mx: { xs: -2, sm: 0 }, borderLeftWidth: { xs: 0, sm: 1 }, borderRightWidth: { xs: 0, sm: 1 }, borderRadius: { xs: 0, sm: 1 } } : undefined}>
       <CardContent>
         {title && (
           <Typography variant={`h${level}`} component={`h${level}`} sx={{ mb: subtitle ? 0.5 : 1.5, ...column }}>
@@ -65,7 +66,7 @@ function Section({ title, subtitle, level = 2, article, children }: { title?: st
             {subtitle}
           </Typography>
         )}
-        {children}
+        {bleed ? <Box sx={{ mx: { xs: -2, sm: 0 } }}>{children}</Box> : children}
       </CardContent>
     </Card>
   )
@@ -291,13 +292,14 @@ export default function App() {
             </Paper>
 
             <Container maxWidth="xl" sx={{ py: 3 }}>
-              <Stack spacing={3}>
+              {/* A gap, not margins, between the sections: a section that bleeds to the screen's edges on a phone sets its own. */}
+              <Stack spacing={3} useFlexGap>
                 {person && (
                   <Section>
                     <ProfileCard suspect={person} />
                   </Section>
                 )}
-                <Section title={ui.tree} level={3}>
+                <Section title={ui.tree} level={3} bleed>
                   <PersonTree
                     model={model}
                     result={result}

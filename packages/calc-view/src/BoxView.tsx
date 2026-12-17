@@ -157,6 +157,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     card: { value: true, body },
     inputs: [],
     out: field ?? (value && written(ctx, value, '')),
+    // Its number is typed in on its badge.
+    editable: !!field,
     error: !!value && failed(value),
     folds: false,
     startOpen: true,

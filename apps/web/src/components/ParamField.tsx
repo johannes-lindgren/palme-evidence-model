@@ -3,6 +3,7 @@ import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/materia
 import { inRange, totalOf, type Range } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
 import { parseNumber } from '@repo/format'
+import { InlineField } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
 import { TOTAL_RANGE } from '../data/ranges'
@@ -143,13 +144,13 @@ export function InlineNumber({ label, value, shown, onChange, range }: { label: 
   const current = editing ? text : shown
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
   return (
-    <Box
-      component="input"
+    <InlineField
+      value={current}
+      invalid={bad}
       inputMode="decimal"
       aria-label={label}
       aria-invalid={bad || undefined}
       title={outside ? ui.mustBe(range?.min === undefined ? undefined : f.typed(range.min), range?.max === undefined ? undefined : f.typed(range.max)) : undefined}
-      value={current}
       onFocus={() => setText(Number.isFinite(value) ? f.value(value) : '')}
       onBlur={() => setText(null)}
       onChange={(e: ChangeEvent<HTMLInputElement>) => {
@@ -162,23 +163,6 @@ export function InlineNumber({ label, value, shown, onChange, range }: { label: 
       onKeyDown={(e: KeyboardEvent) => {
         e.stopPropagation()
         if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur()
-      }}
-      sx={{
-        font: 'inherit',
-        fontWeight: 700,
-        color: bad ? 'error.main' : 'text.primary',
-        bgcolor: 'transparent',
-        border: 0,
-        borderBottom: '1px dotted',
-        borderColor: bad ? 'error.main' : 'text.disabled',
-        borderRadius: 0,
-        p: 0,
-        m: 0,
-        width: `calc(${Math.max(current.length, 1)}ch + 2px)`,
-        textAlign: 'left',
-        outline: 'none',
-        '&:hover': { borderColor: 'text.secondary' },
-        '&:focus': { borderBottom: '1px solid', borderColor: bad ? 'error.main' : 'primary.main', bgcolor: 'action.hover' },
       }}
     />
   )
