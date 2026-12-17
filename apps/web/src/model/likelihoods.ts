@@ -2,7 +2,7 @@ import type { CalcTree, Chain, Operand, Step } from '@repo/calc'
 import { tx, type Text } from '../i18n'
 import { ageCalc } from './age'
 import { ammoCalc } from './ammo'
-import { borrowed357, plotGunCalc, unlicensed357 } from './counts'
+import { borrowed357, handgunPerMan, plotGunCalc, plotHandgun, unlicensed357 } from './counts'
 import { heightCalc } from './height'
 import { holdoutStep } from './holdout'
 import type { ItemCalc } from './types'
@@ -109,6 +109,20 @@ const suicide = (year: string, door: string, title: Text): ItemCalc => ({
   ),
 })
 
+/** Of the men with a handgun, the share who had a .357 this way: the killer had a gun, so he was one of them. */
+const amongGunMen: Step<Text> = {
+  op: 'divide',
+  title: tx('Among men with a handgun', 'Bland män med ett handeldvapen'),
+  line: tx('The killer had a gun, so of the men who had one, this share had a .357 this way.', 'Gärningsmannen hade ett vapen, så av männen som hade ett hade den här andelen en .357 på det här sättet.'),
+  by: { ref: handgunPerMan.id },
+  unit: 'probability',
+}
+/** That it was a .357, then times a handgun at close range, as for a plot. */
+const closeRange = (...steps: Step<Text>[]): ItemCalc => ({
+  parts: [],
+  chain: chain(...steps, { op: 'times', title: plotHandgun.title, by: { ref: plotHandgun.id }, unit: 'probability' }),
+})
+
 /** Each counted item's likelihood for one case (by hypothesis id). */
 export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
   // No alibi at 23:21: if Andersson or Pettersson shot him, he had none, and neither did (Andersson's was false).
@@ -132,15 +146,18 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
 
   clothing: (h) => (SUSPECT_OF[h] ? clothing(`${SUSPECT_OF[h]}_wore_coat`) : fixed(tx('Unknown man: baseline', 'Okänd man: utgångsläge'), 1)),
 
+  // Every case: a handgun at close range (as often for a lone killer as for a plot), and that it was a .357. A lone
+  // killer is picked among the men with a gun (in his start), so for a man with no gun known it is the share of the men
+  // with a handgun who had a .357 his way.
   weapon_type: (h) => {
-    if (isAndersson(h)) return fixed(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1, 'probability')
-    if (h === 'other_local_owner') return fixed(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1, 'probability')
-    if (h === 'illegal_357_holder') return fixed(tx('Has an illegal .357', 'Har en illegal .357'), 1, 'probability')
+    if (isAndersson(h)) return closeRange(from(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1))
+    if (h === 'other_local_owner') return closeRange(from(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1))
+    if (h === 'illegal_357_holder') return closeRange(from(tx('Has an illegal .357', 'Har en illegal .357'), 1))
     // No licence: his own illegal .357 or a borrowed one. That he had no gun of his own is counted here.
     if (h === 'engstrom_alone' || h === 'pettersson_alone')
-      return { parts: [], chain: chain({ ...from(unlicensed357.title, { ref: unlicensed357.id }), countedHere: [NO_GUN_OF_HIS_OWN[h]] }) }
+      return closeRange({ ...from(unlicensed357.title, { ref: unlicensed357.id }), countedHere: [NO_GUN_OF_HIS_OWN[h]] }, amongGunMen)
     // Owners and illegal holders are their own cases: anyone else could only have borrowed one.
-    if (h === 'someone_else_lone') return { parts: [], chain: chain(from(borrowed357.title, { ref: borrowed357.id })) }
+    if (h === 'someone_else_lone') return closeRange(from(borrowed357.title, { ref: borrowed357.id }), amongGunMen)
     // A plot can use any weapon: a handgun at close range, and then a .357.
     return plotGunCalc()
   },

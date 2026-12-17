@@ -97,7 +97,7 @@ test('every view shows the same probability for every suspect, and today’s hea
   const errs = errors(page)
   await ready(page)
   const p = await agreed(page)
-  expect(p.Andersson).toBeCloseTo(0.9968, 4)
+  expect(p.Andersson).toBeCloseTo(0.9998, 4)
   expect(p.Andersson + p.Engström + p.Pettersson).toBeLessThanOrEqual(1)
   expect(errs).toEqual([])
 })
@@ -147,27 +147,28 @@ test('a parameter edited in the tree reaches every view, the shared calculations
   }
   const peopleBefore = await sharedPeople()
 
-  // Twice as many people within reach: the starting probabilities that count people move, and with them every result.
+  // Ten times as many people within reach: the starting probabilities that count people move, and with them every result.
+  // (Andersson is one of the men with a handgun, and the licensed ones within reach do not grow with it, so it takes a big change.)
   const reach = await reachField(page)
-  await reach.fill('200000')
+  await reach.fill('1000000')
   await reach.press('Enter')
-  await expect(page.locator('[data-node="result"]')).not.toContainText('99.58%')
+  await expect.poll(async () => (await agreed(page)).Andersson).not.toBe(before.Andersson)
   const after = await agreed(page)
   expect(after.Andersson).not.toBe(before.Andersson)
   expect(after.Engström).not.toBe(before.Engström)
   // The same count on the shared calculations page, worked out again from the same edit.
   const peopleAfter = await sharedPeople()
   expect(peopleAfter).not.toBe(peopleBefore)
-  expect(peopleAfter).toContain('200,000')
+  expect(peopleAfter).toContain('1,000,000')
 
   // The edit is a custom scenario, kept in this browser: after a reload the page starts on the built-in scenario,
   // and picking the custom one shows the edit again, in every view.
   await page.goto('/?lang=en')
   await expect(page.locator('[data-node="result"]')).toBeVisible()
-  await expect(await reachField(page)).not.toHaveValue(/200/)
+  await expect(await reachField(page)).not.toHaveValue(/^1,?000,?000$/)
   await page.getByRole('combobox').first().click()
   await page.getByRole('option', { name: /Custom 1/ }).click()
-  await expect(await reachField(page)).toHaveValue(/^200,?000$/)
+  await expect(await reachField(page)).toHaveValue(/^1,?000,?000$/)
   expect(await agreed(page)).toEqual(after)
   expect(errs).toEqual([])
 })
@@ -585,6 +586,8 @@ test('a saved scenario from before the model changed is marked, cannot be picked
 })
 
 test('every box with inputs has one arrow into it, ending in the middle of its chip, with the button that folds its inputs on it', async ({ page }) => {
+  // Opens every box on two pages, a few times over: slower than the default allows.
+  test.setTimeout(150_000)
   const errs = errors(page)
   /** Every arrow into a box, as drawn: where its head ends against the box's chip (or top edge), and its button. */
   const check = () =>
