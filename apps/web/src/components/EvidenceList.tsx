@@ -10,7 +10,7 @@ import { handoverModel } from '../model/handover'
 import { PRIOR } from '../model/evidenceUse'
 import { isCounted, type EvidenceItem, type Model, type Values } from '../model/types'
 import { explain, inputsFor, who } from './explain'
-import { InfoField, ParamRow } from './ParamField'
+import { InfoField, ParamRows } from './ParamField'
 import AgeChart from './AgeChart'
 
 interface Props {
@@ -117,11 +117,7 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.numbersYouCanChange}
       </Typography>
-      <Stack spacing={0.75}>
-        {params.map((i) => (
-          <ParamRow key={i.id} input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
-        ))}
-      </Stack>
+      <ParamRows inputs={params} values={values} onChange={onChange} />
       <Stack spacing={2} sx={{ mt: 2.5 }}>
         {params.map((i) => (
           <InfoField key={i.id} input={i} />

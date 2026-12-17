@@ -276,3 +276,24 @@ export function ParamRow({ input, value, onChange, values, onSet }: { input: Inp
     </Stack>
   )
 }
+
+/**
+ * Rows of numbers to change, as every dialog lists them: every other row on a light grey, so the eye keeps to one row
+ * from its label across to its field. `from`: how many rows come before these in the same list (a list in groups
+ * alternates across them), so the first of these is grey when that is odd.
+ */
+export function ParamRows({ inputs, values, onChange, from = 0 }: { inputs: Input[]; values: Values; onChange: (id: string, x: number) => void; from?: number }) {
+  return (
+    <Stack data-param-rows>
+      {inputs.map((i, n) => {
+        const shaded = (from + n) % 2 === 1
+        return (
+          // A field stays white on a grey row: it still reads as a field.
+          <Box key={i.id} data-param-row data-shaded={shaded ? '1' : '0'} sx={{ px: 1, py: 0.75, borderRadius: 1, bgcolor: shaded ? 'action.hover' : undefined, '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}>
+            <ParamRow input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
+          </Box>
+        )
+      })}
+    </Stack>
+  )
+}

@@ -6,7 +6,7 @@ import { OnOffToggle, OpenedCard, paramGroups, useCardNode, useOpenedCard, type 
 import { useI18n } from '../i18n'
 import EditButton from './EditButton'
 import type { Input, Values } from '../model/types'
-import { ParamRow } from './ParamField'
+import { ParamRows } from './ParamField'
 
 /** Which evidence is switched off, and how to switch it: the scenario's, the same for every view. */
 export const EvidenceSwitchContext = createContext<{ off: ReadonlySet<string>; switchOff: (ids: string[], off: boolean) => void; open?: (id: string) => void } | undefined>(undefined)
@@ -127,11 +127,13 @@ function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: str
     if (same) same.inputs.push(...inputs)
     else rows.push({ key: g.via?.key ?? '', title, inputs })
   }
+  // The rows alternate across the whole list, groups and all: how many come before each group.
+  const before = rows.map((_, n) => rows.slice(0, n).reduce((a, r) => a + r.inputs.length, 0))
   return (
     <Stack spacing={1.5} data-params-list>
-      {rows.map(({ key, title, inputs }) => (
+      {rows.map(({ key, title, inputs }, n) => (
         <Box key={key} data-param-group={key}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }} data-param-group-title>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }} data-param-group-title>
             {key ? (
               <>
                 {ui.paramsInto}{' '}
@@ -143,11 +145,7 @@ function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: str
               ui.paramsIntoThis
             )}
           </Typography>
-          <Stack spacing={0.75} data-param-rows>
-            {inputs.map((i) => (
-              <ParamRow key={i.id} input={i} value={p.values[i.id]} onChange={(x) => p.onChange(i.id, x)} values={p.values} onSet={p.onChange} />
-            ))}
-          </Stack>
+          <ParamRows inputs={inputs} values={p.values} onChange={p.onChange} from={before[n]} />
         </Box>
       ))}
     </Stack>

@@ -241,6 +241,14 @@ describe('the pencils of a suspect’s tree', () => {
     }
   })
 
+  it('alternate a light grey on every other row of numbers, across the groups', async () => {
+    tree()
+    const dialog = await open('bayes:andersson_alone')
+    const shades = [...dialog.querySelectorAll('[data-param-row]')].map((r) => r.getAttribute('data-shaded'))
+    expect(shades.length).toBeGreaterThan(20)
+    expect(shades).toEqual(shades.map((_, n) => (n % 2 === 1 ? '1' : '0')))
+  })
+
   it('list nothing as going straight into Bayes’ rule: it is worked out from the weights', async () => {
     tree()
     const dialog = await open('bayes:andersson_alone')
