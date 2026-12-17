@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import { TEXT_COLUMN } from '../layout'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities, type Demo, type DemoCase } from '../model/demo'
 import type { Input, Values } from '../model/types'
-import { EvidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
+import { evidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
 import ParamsCard from './ParamsCard'
 
 type Row = [label: string, value: string]
@@ -98,7 +98,7 @@ export default function ModelOverview() {
     // A piece of evidence: its on/off switch, as on a suspect's tree.
     controls: (r) => {
       const [kind, k] = r.node.id.split('/')
-      return kind === 'evidence' && r.node.op ? <EvidenceControls ids={[k as DemoCase]} /> : undefined
+      return kind === 'evidence' && r.node.op ? evidenceControls([k as DemoCase]) : undefined
     },
   }
   // The model: the demo graph down to Bayes' rule, A's weight over all cases' weight together; the output card
@@ -113,9 +113,10 @@ export default function ModelOverview() {
         <ControlsLegend
           title={o.marksTitle}
           rows={[
-            { sample: <PencilSample />, text: o.marks.pencil },
+            // As on a box, from left to right: the switch, the arrow in, then the pencil beside the formula button.
             { sample: <SwitchSample labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />, text: o.marks.switch },
             { sample: <InputsSample label={ui.expandNode} />, text: o.marks.inputs },
+            { sample: <PencilSample />, text: o.marks.pencil },
             { sample: <FormulaSample label={ui.showAsFormula} />, text: o.marks.formula },
           ]}
         />

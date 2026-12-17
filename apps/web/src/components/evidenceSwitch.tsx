@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, Stack, Typography } from '@mui/material'
 import { totalOf } from '@repo/calc'
 import { offKey } from '@repo/calc'
-import { OnOffToggle, OpenedCard, paramGroups, useCardNode, useOpenedCard, type ParamGroup } from '@repo/calc-view'
+import { OnOffToggle, OpenedCard, paramGroups, useCardNode, useOpenedCard, type CardControls, type ParamGroup } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import EditButton from './EditButton'
 import type { Input, Values } from '../model/types'
@@ -30,34 +30,30 @@ export function EvidenceSwitch({ ids, plain }: { ids: string[]; plain?: boolean 
 /** The values with the switched-off evidence marked, for calculations with evidence steps (see offKey). */
 export const withOff = (values: Values, off: ReadonlySet<string>): Values => ({ ...values, ...Object.fromEntries([...off].map((id) => [offKey(id), 1])) }) as Values
 
-/**
- * The controls of a box that stands for evidence: its on/off switch, then the pencil that opens it. Every view gives
- * them to its box, which puts them in its top left corner. open: the piece the pencil opens (default: the only one).
- */
-export function EvidenceControls({ ids, open = ids.length === 1 ? ids[0] : undefined }: { ids: string[]; open?: string }) {
+/** The pencil of a piece of evidence: it opens the evidence (what it is, its model, inputs, maths and sources). */
+function EvidencePencil({ id }: { id: string }) {
   const { ui } = useI18n()
   const s = useContext(EvidenceSwitchContext)
-  return (
-    <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      {ids.length > 0 && <EvidenceSwitch ids={ids} />}
-      {s?.open && open && <EditButton label={ui.editEvidence} onClick={() => s.open!(open)} />}
-    </Box>
-  )
+  return s?.open ? <EditButton label={ui.editEvidence} onClick={() => s.open!(id)} /> : null
 }
 
 /**
- * The controls of a box that is not evidence: its switch, then the pencil that opens the box itself.
- * It has a switch when the operator it goes into has an identity (switchId: what switches it off), and a pencil when
- * it depends on a parameter at all (params: its own and those of the boxes that go into it). Either may be missing.
+ * The controls of a box that stands for evidence: its on/off switch, and the pencil that opens it. Every view gives
+ * them to its box, which places them (the switch top left, the pencil top right). open: the piece the pencil opens
+ * (default: the only one).
  */
-export function BoxControls({ switchId, params, title }: { switchId?: string; params: string[]; title: string }) {
-  if (!switchId && params.length === 0) return null
-  return (
-    <Box className="node-actions" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      {switchId && <EvidenceSwitch ids={[switchId]} plain />}
-      {params.length > 0 && <EditParams ids={params} title={title} />}
-    </Box>
-  )
+export function evidenceControls(ids: string[], open: string | undefined = ids.length === 1 ? ids[0] : undefined): CardControls {
+  return { leading: ids.length > 0 ? <EvidenceSwitch ids={ids} /> : undefined, edit: open ? <EvidencePencil id={open} /> : undefined }
+}
+
+/**
+ * The controls of a box that is not evidence: its switch, and the pencil that opens the box itself. It has a switch
+ * when the operator it goes into has an identity (switchId: what switches it off), and a pencil when it depends on a
+ * parameter at all (params: its own and those of the boxes that go into it). Either may be missing.
+ */
+export function boxControls(switchId: string | undefined, params: string[], title: string): CardControls | undefined {
+  if (!switchId && params.length === 0) return undefined
+  return { leading: switchId ? <EvidenceSwitch ids={[switchId]} plain /> : undefined, edit: params.length > 0 ? <EditParams ids={params} title={title} /> : undefined }
 }
 
 /** The parameters, their values and how to change one: the scenario's, for every pencil that opens parameters. */

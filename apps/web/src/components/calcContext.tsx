@@ -7,7 +7,7 @@ import type { Folds, ViewContext } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Input, Model, Values } from '../model/types'
 import { ParamSummary, ValueEdit } from './ParamField'
-import { BoxControls, EvidenceControls } from './evidenceSwitch'
+import { boxControls, evidenceControls } from './evidenceSwitch'
 import VectorInfo from './VectorInfo'
 
 /**
@@ -76,8 +76,8 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
       const i = inputOf(id)
       return i ? (i.unit && i.unit !== '0/1' ? `${t(i.label)} (${i.unit})` : t(i.label)) : id
     },
-    evidenceControls: (ids) => <EvidenceControls ids={ids} />,
-    boxControls: (id, params, title) => <BoxControls switchId={switchableOf(model).has(id) ? id : undefined} params={params} title={title} />,
+    evidenceControls: (ids) => evidenceControls(ids),
+    boxControls: (id, params, title) => boxControls(switchableOf(model).has(id) ? id : undefined, params, title),
     onOpen,
     onRef,
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),

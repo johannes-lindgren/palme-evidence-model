@@ -311,8 +311,10 @@ test('a box that is not evidence can be switched off where its operator has an i
   const before = await treeResult(page)
   const all = page.locator('[data-node="evidence:andersson_alone"] [data-button="evidence"]').first()
   await expect(all).toHaveAttribute('aria-label', 'Switch off')
-  // The switch comes first, then the pencil.
-  expect(await page.locator('[data-node="evidence:andersson_alone"] .node-actions').first().getByRole('button').evaluateAll((bs) => bs.slice(0, 2).map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off', 'Edit this box'])
+  // The switch top left; the pencil top right, right before the formula button.
+  const card = page.locator('[data-node="evidence:andersson_alone"]').first()
+  expect(await card.locator('.node-actions:not(.node-switches):not(.node-row)').first().getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off'])
+  expect(await card.locator('.node-switches').first().getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).toEqual(['Edit this box', 'Show the formula'])
   await all.click()
   await expect(all).toHaveAttribute('aria-pressed', 'false')
   // His weight is then his start alone: far below what the evidence gives.

@@ -13,7 +13,7 @@ import { isRelative, who } from './explain'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { FoldsContext, useCalcContext } from './calcContext'
-import { BoxControls, EvidenceControls, ParamsEditContext } from './evidenceSwitch'
+import { boxControls, evidenceControls, ParamsEditContext } from './evidenceSwitch'
 
 /** The inputs a step reads, with those of its branches. */
 const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs))]
@@ -143,7 +143,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const joins = node.inputs.length > 0
       return named(
         node,
-        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && { leading: gctx.controls?.(r) }) },
+        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && gctx.controls?.(r)) },
         { key: `${scope}${group?.id ?? `${h.id}.start`}`, folds: joins, startOpen: false, formula: joins ? node.formula : undefined, ...labels },
       )
     }
@@ -228,12 +228,12 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     controls: (r) => {
       const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
-      if (open || switchable(r).length > 0) return <EvidenceControls ids={switchable(r)} open={open} />
+      if (open || switchable(r).length > 0) return evidenceControls(switchable(r), open)
       // Any other box: the pencil that opens the box itself, when it depends on a parameter (found by walking the
       // calculations it uses), and a switch when the operator it goes into has an identity.
       const ids = graphInputs(r, full.trees)
       const switchId = switchHere.has(r.node.id) ? r.node.id : undefined
-      return ids.length > 0 || switchId ? <BoxControls switchId={switchId} params={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined
+      return boxControls(switchId, ids, typeof r.node.title === 'string' ? r.node.title : '')
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
     // The same switch as every other box that stands for evidence.

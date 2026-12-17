@@ -47,7 +47,7 @@ const ctx: ViewContext<string> = {
   label: (s) => s,
   format: (x, unit) => `${Math.round(x * 1000) / 1000} ${unit}`,
   inputs: (ids) => <span>inputs:{ids.join(',')}</span>,
-  boxControls: () => <Pencil />,
+  boxControls: () => ({ edit: <Pencil /> }),
   toggleLabel: (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   displayLabel: (f) => (f ? 'Hide the formula' : 'Show the formula'),
 }

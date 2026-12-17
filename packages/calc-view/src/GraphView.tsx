@@ -4,7 +4,7 @@ import { failed, type CalcError, type GraphOp, type GraphResult } from '@repo/ca
 import type { Block } from './CalcView'
 import { offStyle } from './CalcView'
 import { GraphFormula } from './GraphFormula'
-import { named, NodeTree, passedOn, type GraphFolds, type ViewNode } from './view-node'
+import { named, NodeTree, passedOn, type CardControls, type GraphFolds, type ViewNode } from './view-node'
 
 export { useGraphFolds, type GraphFolds } from './view-node'
 /** What drawing a graph needs from the app. */
@@ -28,8 +28,8 @@ export interface GraphViewContext<L> {
   toggleLabel?: (open: boolean) => string
   /** Which folded nodes are open, kept by the caller (useGraphFolds), so a fork widens the branch that opens. */
   folds?: GraphFolds
-  /** A node's own controls (for evidence: the pencil that opens it, its on/off switch); the node puts them in its top left corner. */
-  controls?: (r: GraphResult<L>) => ReactNode
+  /** A node's own controls (its on/off switch; the pencil that opens it, or for evidence the evidence); the box places them. */
+  controls?: (r: GraphResult<L>) => CardControls | undefined
   /** Offer formulas on folded nodes (default). false: boxes only, with no boxes/formula switch. */
   formulas?: boolean
   /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
@@ -83,7 +83,7 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
   if (!n.op) {
-    const card = { title, description, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }
+    const card = { title, description, stacked: true, ...ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }
     // The calculation it names: the same node, named by the leaf (no card around it that would only pass its value on).
     const calc = n.ref !== undefined ? ctx.calc?.(n.ref, `${key}.calc`) : undefined
     if (!calc) return { ...base, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
@@ -105,7 +105,7 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
       title,
       description,
       corner: chip,
-      leading: ctx.controls?.(r),
+      ...ctx.controls?.(r),
       // In a fork the card may be narrow: its controls get a row of their own above the title.
       stacked: true,
       sx: offSx(r),

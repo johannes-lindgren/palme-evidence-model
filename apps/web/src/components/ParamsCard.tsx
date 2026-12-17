@@ -8,5 +8,5 @@ import { EditParams } from './evidenceSwitch'
  * it) under the scenario picker.
  */
 export default function ParamsCard({ title, description, ids, scenario, body }: { title: string; description: string; ids: string[]; scenario?: ReactNode; /** Shown on the card itself, under the description. */ body?: ReactNode }) {
-  return <NodeTree root={{ key: 'parameters', params: ids, card: { value: true, title, description, body, leading: <EditParams ids={ids} title={title} scenario={scenario} /> }, inputs: [], folds: false, startOpen: true }} />
+  return <NodeTree root={{ key: 'parameters', params: ids, card: { value: true, title, description, body, edit: <EditParams ids={ids} title={title} scenario={scenario} /> }, inputs: [], folds: false, startOpen: true }} />
 }

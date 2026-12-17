@@ -3,7 +3,7 @@ import { Box } from '@mui/material'
 import { COMBINE_OPS, failed, OPERATORS, operatorOf, VECTOR_OPS, resolve, type CalcError, type GraphOp, type Result, type ChainResult, type TreeResult, type Unit, type Vector } from '@repo/calc'
 import { Connector } from './parts'
 import { Tex } from './Formula'
-import { NodeTree, passedOn, type ViewNode } from './view-node'
+import { NodeTree, passedOn, type CardControls, type ViewNode } from './view-node'
 import { boxNode } from './BoxView'
 
 /** What the renderer needs from the app: how to write labels and values, show inputs, open links. */
@@ -52,17 +52,17 @@ export interface ViewContext<L> {
   /** The labels of a node's boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
   /**
-   * The controls of one or more pieces of evidence (a pencil that opens it, its on/off switch), the same everywhere a box stands for evidence:
-   * the suspect's tree and any calculation with a step that is evidence (step.evidence).
+   * The controls of one or more pieces of evidence (its on/off switch, a pencil that opens it), the same everywhere a box stands for evidence:
+   * the suspect's tree and any calculation with a step that is evidence (step.evidence). The box places them.
    */
-  evidenceControls?: (ids: string[]) => ReactNode
+  evidenceControls?: (ids: string[]) => CardControls | undefined
   /**
    * The controls of a box that is not evidence, by its id: the pencil that opens the box itself (it has one when it
    * depends on a parameter at all: `params`, its own and those of the boxes that go into it; the parameters that are
    * its own are the node's `params`), and its switch where it can be switched off (the app knows where: see
-   * switchable in @repo/calc).
+   * switchable in @repo/calc). The box places them.
    */
-  boxControls?: (id: string, params: string[], title: string) => ReactNode
+  boxControls?: (id: string, params: string[], title: string) => CardControls | undefined
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
   /** What an input is, in words (with its unit, if it has one): written in the box of its own that it is drawn as. */

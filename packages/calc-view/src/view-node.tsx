@@ -59,13 +59,22 @@ export interface CardProps {
   corner?: ReactNode
   value?: boolean
   body?: ReactNode
+  /** Its on/off switch, top left. */
   leading?: ReactNode
+  /** Its pencil, top right beside the boxes/formula switch. */
+  edit?: ReactNode
   stacked?: boolean
   /** Clicking the card (not its inputs) opens it elsewhere, e.g. its evidence; label names it for that. */
   onClick?: () => void
   label?: string
   sx?: object
 }
+
+/**
+ * A box's own controls, as an app gives them: its on/off switch (leading), and the pencil that opens it (edit). The
+ * box places them, the switch in its top left corner and the pencil in its top right, beside the boxes/formula switch.
+ */
+export type CardControls = Pick<CardProps, 'leading' | 'edit'>
 
 /**
  * A node named by what it stands for (a calculation, a piece of evidence): the same node, its card with the given
@@ -228,7 +237,7 @@ export function NodeView({ n }: { n: ViewNode }) {
   // them), or from outside the drawing. With no arrow into the card, there is nothing for it to join; the formula
   // still shows the operation.
   const chip = n.inputs.length > 0 || n.arrowIn ? n.card.corner : undefined
-  // A box whose inputs fold: the button on the arrow into it shows them (+) and hides them again (−).
+  // A box whose inputs fold: the chevron on the arrow into it shows them (pointing up) and hides them again (down).
   const open = folds.isOpen(n.key, n.startOpen)
   const label = n.toggleLabel ?? ((x: boolean) => (x ? 'Hide the inputs' : 'Show the inputs'))
   const toggle: InputsToggle | undefined = n.inputs.length > 0 && n.folds ? { open, set: (x) => folds.toggle(n.key, x), label: label(open), of: n.key } : undefined

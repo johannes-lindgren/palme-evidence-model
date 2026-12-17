@@ -221,7 +221,7 @@ describe('controls come from the box itself', () => {
     format: (x) => String(x),
     inputs: (ids) => <span>{ids.map((id) => `[input ${id}]`).join('')}</span>,
     editValue: (id) => <span>[edit {id}]</span>,
-    evidenceControls: (ids) => <span>[switch {ids.join(',')}]</span>,
+    evidenceControls: (ids) => ({ leading: <span>[switch {ids.join(',')}]</span>, edit: <span>[pencil {ids.join(',')}]</span> }),
   }
   const draw = (values: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], values).held} ctx={ctx} />)
 
@@ -234,13 +234,16 @@ describe('controls come from the box itself', () => {
     expect(html).toContain('[input guns]')
   })
 
-  it('places the evidence controls itself: in the box’s top left, apart from the fold and formula buttons', () => {
+  it('places the evidence controls itself: the switch in the box’s top left, the pencil top right beside the formula button', () => {
     const html = draw(v)
+    // The shared box puts the switch in its own top-left holder (node-actions), not the top-right one (node-switches).
     const at = html.indexOf('[switch untested]')
-    // The shared box puts them in its own top-left holder (node-actions), not the top-right one (node-switches).
     const holder = html.lastIndexOf('node-actions', at)
     expect(holder).toBeGreaterThan(-1)
     expect(html.slice(holder, at)).not.toContain('node-switches')
+    // The pencil in the top-right one.
+    const pencil = html.indexOf('[pencil untested]')
+    expect(html.slice(html.lastIndexOf('class="node-actions', pencil), pencil)).toContain('node-switches')
   })
 
   it('gives the tree its other title while its evidence is switched off', () => {
@@ -267,13 +270,22 @@ describe('every view places controls through the box, the same way', () => {
     return html.startsWith('class="node-actions node-switches', holder) ? 'top right' : 'top left'
   }
 
-  it('a box puts its own controls top left and its boxes/formula switch top right, never the other way round', () => {
-    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} inside={<span>boxes</span>} formula={<span>formula</span>} displayLabel={(f) => (f ? '[to boxes]' : '[to formula]')} />)
+  it('a box puts its switch top left, and its pencil and boxes/formula switch top right, never the other way round', () => {
+    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} edit={<span>[pencil]</span>} inside={<span>boxes</span>} formula={<span>formula</span>} displayLabel={(f) => (f ? '[to boxes]' : '[to formula]')} />)
     expect(holderOf(html, '[controls]')).toBe('top left')
+    expect(holderOf(html, '[pencil]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
+    // The pencil first, then the formula button: next to each other.
+    expect(html.indexOf('[pencil]')).toBeLessThan(html.indexOf('[to formula]'))
   })
 
-  it('a graph gives each node its controls through the box: folded or a leaf, top left', () => {
+  it('a box with a pencil and no formula still has it top right', () => {
+    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} edit={<span>[pencil]</span>} />)
+    expect(holderOf(html, '[controls]')).toBe('top left')
+    expect(holderOf(html, '[pencil]')).toBe('top right')
+  })
+
+  it('a graph gives each node its controls through the box: folded or a leaf, the switch top left and the pencil top right', () => {
     const graph = evaluateGraph<string>({
       id: 'all',
       op: 'product',
@@ -286,21 +298,24 @@ describe('every view places controls through the box, the same way', () => {
       label: (l) => l,
       format: (r) => String(must(r)),
       chip: () => 'x',
-      controls: (r) => <span>[controls {r.node.id}]</span>,
+      controls: (r) => ({ leading: <span>[controls {r.node.id}]</span>, edit: <span>[pencil {r.node.id}]</span> }),
       displayLabel: (f) => (f ? '[to boxes]' : '[to formula]'),
     }
     const html = renderToStaticMarkup(<>{graphBlock(graph, gctx).node}</>)
     expect(holderOf(html, '[controls a]')).toBe('top left')
     expect(holderOf(html, '[controls b]')).toBe('top left')
+    expect(holderOf(html, '[pencil a]')).toBe('top right')
+    expect(holderOf(html, '[pencil b]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 
-  it('a calculation’s evidence box gets the same: controls top left, the tree’s formula switch top right', () => {
+  it('a calculation’s evidence box gets the same: the switch top left, the pencil and the tree’s formula switch top right', () => {
     const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', evidence: 'e', count: 'k' }] }
-    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => <span>[controls {ids.join()}]</span>, displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
+    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => ({ leading: <span>[controls {ids.join()}]</span>, edit: <span>[pencil {ids.join()}]</span> }), displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
     const draw = (t: CalcTree<string>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([t], { k: 0, k_total: 4 }).t} ctx={ctx} />)
     const html = draw(tree) + renderToStaticMarkup(<NodeTree root={treeNode(evaluateTrees([tree], { k: 0, k_total: 4 }).t, ctx)} folds={showing('all')} />)
     expect(holderOf(html, '[controls e]')).toBe('top left')
+    expect(holderOf(html, '[pencil e]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 })
