@@ -160,6 +160,8 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     error: !!value && failed(value),
     folds: false,
     startOpen: true,
+    // A parameter's box holds that parameter and nothing else; a data list holds no parameter.
+    params: k.startsWith('input:') ? [k.slice(6)] : [],
   })
   // A parameter in a box of its own: what it is (its symbol in the formula, and its name), and its number as the box's
   // value, on the badge under it, on a line of its own: where it is typed in.

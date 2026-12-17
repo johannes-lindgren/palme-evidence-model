@@ -58,7 +58,11 @@ describe('a box’s own parameters', () => {
   it('are those written in the box, not those of the boxes that go into it', () => {
     const root = chainNode(results.share, ctx, 'share')
     expect(root.params).toEqual(['guns'])
-    expect(root.inputs.map((x) => x.params)).toEqual([['reach', 'men']])
+    // Its parameter is drawn as a box of its own above it, which holds that parameter alone.
+    expect(root.inputs.map((x) => [x.key, x.params])).toEqual([
+      ['share/input:guns', ['guns']],
+      ['share/people', ['reach', 'men']],
+    ])
   })
 
   it('are none for a box worked out from other boxes alone', () => {
