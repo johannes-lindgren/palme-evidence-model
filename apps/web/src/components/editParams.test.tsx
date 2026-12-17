@@ -184,9 +184,9 @@ describe('the pencil of a box', () => {
 })
 
 describe('the edit button of the Parameters card', () => {
-  it('is an outlined button with words under the title, not a pencil in the corner', () => {
+  it('is an outlined Edit button under the title, not a pencil in the corner', () => {
     render(<App>{() => <ParamsCard title="Parameters" description="What it depends on." ids={['share_men']} />}</App>)
-    const b = within(cardOf('parameters')).getByRole('button', { name: 'Edit parameters' })
+    const b = within(cardOf('parameters')).getByRole('button', { name: 'Edit' })
     expect(b.className).toContain('MuiButton-outlined')
     expect(b.closest('.node-actions')).toBeNull()
     expect(within(cardOf('parameters')).queryByRole('button', { name: PENCIL })).toBeNull()
@@ -197,7 +197,7 @@ describe('the edit button of the Parameters card', () => {
     const ids = ['people_within_reach', 'share_men', 'innocent_holdouts']
     expect(model.inputs.find((i) => i.id === 'innocent_holdouts')!.total).toBeDefined()
     render(<App>{() => <ParamsCard title="Parameters" description="What it depends on." ids={ids} scenario={<span>the scenario picker</span>} />}</App>)
-    const dialog = await open('parameters', 'Edit parameters')
+    const dialog = await open('parameters', 'Edit')
     expect(dialog.querySelector('[data-opened-card="parameters"] [data-node="parameters"]')).not.toBeNull()
     expect(within(dialog).getByText('the scenario picker')).toBeTruthy()
     expect(fields(dialog)).toEqual(fieldsFor(ids))

@@ -281,7 +281,7 @@ const en = {
   countOf: 'of',
   editEvidence: 'Edit',
   editParams: 'Edit this box',
-  editParamsButton: 'Edit parameters',
+  editParamsButton: 'Edit',
   /** Above the parameters that go straight into a box, in its pencil's dialog. */
   paramsIntoThis: 'Into this box',
   /** Before the title of a box above it, over the parameters that go into that box. */
@@ -571,7 +571,7 @@ const sv: Ui = {
   countOf: 'av',
   editEvidence: 'Redigera',
   editParams: 'Redigera rutan',
-  editParamsButton: 'Ändra parametrar',
+  editParamsButton: 'Ändra',
   paramsIntoThis: 'In i den här rutan',
   paramsInto: 'In i',
   totalOfShare: (share: string) => `${share}: alla`,

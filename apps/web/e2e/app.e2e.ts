@@ -86,7 +86,7 @@ function errors(page: Page) {
 }
 
 /** The pencil of the open tab's Parameters card: the last on the page (the demo above the tabs has one of its own). */
-const treeParams = (page: Page) => page.locator('[data-node="parameters"]').last().getByRole('button', { name: 'Edit parameters' })
+const treeParams = (page: Page) => page.locator('[data-node="parameters"]').last().getByRole('button', { name: 'Edit', exact: true })
 
 const ready = async (page: Page, url = '/?lang=en') => {
   await page.goto(url)
