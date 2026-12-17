@@ -89,16 +89,22 @@ describe('CalcTreeView', () => {
     expect(one).not.toContain('Show as a formula')
   })
 
-  it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
+  it('draws one arrowhead into every box with inputs, where their lines meet, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
-    // Its three parameters into the one box; two titled branches into the sum; another calculation into the box that uses it.
-    expect(heads(html('people'))).toBe(3)
-    // The arrows come in on its chip: the operation on what is above it.
+    // Its three parameters into the one box; two titled branches into the sum; another calculation into the box that
+    // uses it: each one arrow, where the lines from its inputs meet.
+    expect(heads(html('people'))).toBe(1)
+    expect(html('people').match(/data-fork-line/g)).toHaveLength(3)
+    // The arrow comes in on its chip: the operation on what is above it.
     expect(html('people')).toContain('data-op-chip')
     // A branch that is one parameter is that value's box, its number in it: nothing comes into it.
-    expect(heads(html('guns'))).toBe(2)
+    expect(heads(html('guns'))).toBe(1)
+    expect(html('guns').match(/data-fork-line/g)).toHaveLength(2)
     expect(html('guns')).toContain('inputs:k<')
-    expect(heads(html('one'))).toBe(1)
+    // Another calculation into the box that uses it; that calculation is reused, so it starts folded: the short arrow
+    // into it, with the button that shows its inputs at the tail.
+    expect(heads(html('one'))).toBe(2)
+    expect(html('one').match(/data-button="inputs"/g)).toHaveLength(2)
   })
 
   it('writes a probability with the app’s formatter, and the calculation it uses with its own value', () => {
@@ -350,7 +356,7 @@ describe('a reused calculation', () => {
     const s = draw(b)
     expect(s).toContain('Nearby guns')
     expect(s).not.toContain('Listed guns')
-    expect(s).toMatch(/aria-pressed="false" aria-label="Show the inputs"/)
+    expect(s).toMatch(/data-inputs-of="[^"]*nearby" aria-pressed="false" aria-label="Show the inputs"/)
     // Written inline, the same calculation starts open.
     expect(draw(a)).toContain('Listed guns')
   })
@@ -363,10 +369,9 @@ describe('a reused calculation', () => {
     expect(draw(a, { folded: ['nearby'] })).not.toContain('Listed guns')
   })
 
-  it('shows an operator’s chip only where arrows come into it: folded, the box has none; open, it has its own', () => {
+  it('shows an operator’s chip where the arrow comes into it: open, from its inputs; folded, from the button that shows them', () => {
     const chips = (s: string) => s.split('data-op-chip').length - 1
-    // Folded: only the outer product, whose two inputs are drawn.
-    expect(chips(draw(b))).toBe(1)
+    expect(chips(draw(b))).toBe(2)
     expect(chips(draw(b, { open: ['nearby'] }))).toBe(2)
   })
 
@@ -393,7 +398,7 @@ describe('two buttons, each on its own', () => {
     // The branch's own box (the formula's where list names it too).
     expect(s.includes('data-node="guns/guns.1"')).toBe(inputs)
     expect(s.includes('katex-display')).toBe(formula)
-    expect(s).toMatch(new RegExp(`data-button="inputs" aria-pressed="${inputs}"`))
+    expect(s).toMatch(new RegExp(`data-button="inputs" data-inputs-of="guns" aria-pressed="${inputs}"`))
     expect(s).toMatch(new RegExp(`data-button="formula" aria-pressed="${formula}"`))
   })
 })

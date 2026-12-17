@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import { Fork } from './Fork'
+import { InputsArrow, type InputsToggle } from './InputsButton'
 import { ExpandAllContext, TreeNode } from './node'
 import { DEF_ATTR, showBox } from './jump'
 import { Connector, NestRoot } from './parts'
@@ -223,21 +224,20 @@ export function NodeView({ n }: { n: ViewNode }) {
     setAsked(path[path.length - 1].key)
     return true
   }
-  // The operator's chip is where the arrows come in: with no arrow into the card, there is nothing for it to join.
-  // The formula still shows the operation.
-  const chip = inputs || n.arrowIn ? n.card.corner : undefined
+  // The operator's chip is where the arrow comes in: from its inputs, open or folded (then from the button that shows
+  // them), or from outside the drawing. With no arrow into the card, there is nothing for it to join; the formula
+  // still shows the operation.
+  const chip = n.inputs.length > 0 || n.arrowIn ? n.card.corner : undefined
+  // A box whose inputs fold: the button on the arrow into it shows them (+) and hides them again (−).
+  const open = folds.isOpen(n.key, n.startOpen)
+  const label = n.toggleLabel ?? ((x: boolean) => (x ? 'Hide the inputs' : 'Show the inputs'))
+  const toggle: InputsToggle | undefined = n.inputs.length > 0 && n.folds ? { open, set: (x) => folds.toggle(n.key, x), label: label(open), of: n.key } : undefined
   const card = (
     <TreeNode
       {...n.card}
       corner={chip}
       nodeKey={n.key}
-      {...(n.inputs.length > 0 &&
-        n.folds && {
-          inputsAbove: true,
-          open: folds.isOpen(n.key, n.startOpen),
-          onToggle: (x: boolean) => folds.toggle(n.key, x),
-          toggleLabel: n.toggleLabel,
-        })}
+      {...(toggle && { inputsAbove: true, open })}
       {...(n.formula && {
         // A link in the formula to one of the node's inputs opens the inputs and goes to its box.
         formula: <InputJumpContext.Provider value={showInput}>{n.formula}</InputJumpContext.Provider>,
@@ -253,7 +253,14 @@ export function NodeView({ n }: { n: ViewNode }) {
       weights={n.inputs.map((x) => nodeWidth(x, folds))}
       join={card}
       rootRef={fork}
+      toggle={toggle}
     />
+  ) : toggle ? (
+    // Folded: a short arrow into the card, the button that shows its inputs at its tail.
+    <Box ref={fork} sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <InputsArrow toggle={toggle} error={passedOn(n)} />
+      {card}
+    </Box>
   ) : (
     card
   )

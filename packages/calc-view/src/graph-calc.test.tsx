@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, within } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { evaluateGraph, evaluateTrees, refsFrom, type CalcTree, type GraphNode } from '@repo/calc'
 import { chainNode, graphBlock, GraphOpChip, type GraphViewContext, type ViewContext } from './index'
@@ -61,6 +61,8 @@ const gctx: GraphViewContext<string> = {
 }
 const drawn = (ctx: GraphViewContext<string>) => render(<>{graphBlock(evaluateGraph(graph, refsFrom(results)), ctx).node}</>)
 const box = (key: string) => document.querySelector(`[data-node="${key}"]`)
+/** The button on the arrow into a box, that shows its inputs and hides them again. */
+const inputsOf = (key: string) => document.querySelector<HTMLElement>(`[data-inputs-of="${key}"]`)!
 
 describe('a leaf of a graph that names a calculation', () => {
   it('is drawn as that calculation under its own name: closed at first, its boxes one press away', async () => {
@@ -70,7 +72,8 @@ describe('a leaf of a graph that names a calculation', () => {
     // It has inputs above it, not drawn until it is opened.
     expect(start.getAttribute('data-inputs')).toBe('above')
     expect(document.querySelectorAll('[data-node^="start.calc/"]')).toHaveLength(0)
-    await userEvent.click(within(start as HTMLElement).getByRole('button', { name: 'Show the inputs' }))
+    expect(inputsOf('start').getAttribute('aria-label')).toBe('Show the inputs')
+    await userEvent.click(inputsOf('start'))
     expect(document.querySelectorAll('[data-node^="start.calc/"]').length).toBeGreaterThan(0)
     // The graph's value is still what is written under it.
     expect(document.body.textContent).toContain(String(1 / 50000))
@@ -82,7 +85,7 @@ describe('a leaf of a graph that names a calculation', () => {
     expect(pool.textContent).toContain('The people it could have been')
     expect(pool.getAttribute('data-inputs')).toBe('above')
     expect(pool.textContent).not.toContain('inputs:')
-    await userEvent.click(within(pool as HTMLElement).getByRole('button', { name: 'Show the inputs' }))
+    await userEvent.click(inputsOf('pool'))
     for (const id of ['reach', 'men']) {
       const given = box(`pool.calc/input:${id}`)!
       expect(given.textContent).toBe(`inputs:${id}`)

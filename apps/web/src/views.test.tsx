@@ -158,20 +158,26 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
       found.push(`${name}: box drawn outside the one drawing: "${nameOf(e)}"`)
     // 2. Cards, formulas and buttons are the shared box's own.
     // The legend is calc-view's own key to the boxes, so its sample chips and button count as the shared box's.
-    const ours = (x: El) => isCard(x) || has(x, 'data-calc-legend')
+    // So is the arrow into a box, with the button on it that shows the box's inputs and hides them again.
+    const ours = (x: El) => isCard(x) || has(x, 'data-calc-legend') || has(x, 'data-inputs-arrow')
     const inBox = () => ours(e) || ancestors(e).some(ours)
     if (calcOnly && / class="[^"]*MuiPaper-root/.test(' ' + e.attrs) && !inBox() && !isCard(e)) found.push(`${name}: card drawn outside the shared box: "${text(e).slice(0, 70)}"`)
     if (calcOnly && / class="katex"/.test(' ' + e.attrs) && !inBox()) found.push(`${name}: maths drawn outside the shared box: "${text(e).slice(0, 40)}"`)
     if (calcOnly && e.tag === 'button' && !inBox()) found.push(`${name}: control drawn outside the shared box: "${val(e, 'aria-label') ?? text(e).slice(0, 40)}"`)
     // 3. A value is on the arrow below its box, never in the box's corner (where its controls go).
     if (has(e, 'data-side-corner')) found.push(`${name}: value in a box's corner, not on its arrow: "${text(e).slice(0, 40)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
-    // 5. A box's buttons: one on/off button for its inputs when it has inputs to hide, one for its formula when it
-    // offers one, each on its own; no chevron, no three-way switch.
+    // 5. A box's buttons: one on/off button for its formula when it offers one; no chevron, no three-way switch. Its
+    // inputs, drawn above it, fold by one button on the arrow into it (+ folded, − open), not on the box.
     if (isCard(e)) {
       const own = elements(e).filter((x) => x !== e && ancestors(x).find(isCard) === e && x.tag === 'button')
       const kinds = own.map((x) => val(x, 'data-button')).filter((k) => k === 'inputs' || k === 'formula')
-      const want = [...(val(e, 'data-fold') === '1' ? ['inputs'] : []), ...(val(e, 'data-switch') === '1' ? ['formula'] : [])]
-      if (kinds.join() !== want.join()) found.push(`${name}: box whose buttons are not one for its inputs and one for its formula: "${nameOf(e)}"`)
+      const want = [...(val(e, 'data-inputs') === 'inside' ? ['inputs'] : []), ...(val(e, 'data-switch') === '1' ? ['formula'] : [])]
+      if (kinds.join() !== want.join()) found.push(`${name}: box whose buttons are not one for its formula: "${nameOf(e)}"`)
+      if (val(e, 'data-inputs') === 'above') {
+        const toggles = els.filter((x) => val(x, 'data-inputs-of') === val(e, 'data-node'))
+        if (toggles.length !== 1) found.push(`${name}: box with inputs above it and ${toggles.length} buttons to fold them: "${nameOf(e)}"`)
+        else if (!ancestors(toggles[0]).some((x) => has(x, 'data-inputs-arrow'))) found.push(`${name}: box whose inputs button is not on the arrow into it: "${nameOf(e)}"`)
+      }
       // Every formula is off at first: a reader switches it on.
       if (own.some((x) => val(x, 'data-button') === 'formula' && val(x, 'aria-pressed') === 'true')) found.push(`${name}: formula shown at first: "${nameOf(e)}"`)
       if (own.some((x) => has(x, 'aria-expanded'))) found.push(`${name}: box with a chevron: "${nameOf(e)}"`)

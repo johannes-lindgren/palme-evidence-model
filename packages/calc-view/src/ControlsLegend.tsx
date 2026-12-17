@@ -2,11 +2,12 @@ import type { ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { DisplayToggle } from './DisplayToggle'
 import { OnOffToggle } from './OnOffToggle'
+import { InputsArrow } from './InputsButton'
 
 const noop = () => {}
 
-/** The inputs button, as drawn on every box that has inputs to show or hide. */
-export const InputsSample = ({ label }: { label: string }) => <DisplayToggle inputs={{ on: true, set: noop, label }} />
+/** The inputs button, as drawn on the arrow into every box that has inputs to show or hide: folded, at its tail. */
+export const InputsSample = ({ label }: { label: string }) => <InputsArrow toggle={{ open: false, set: noop, label }} />
 /** The formula button, as drawn on every box that offers its calculation as a formula. */
 export const FormulaSample = ({ label }: { label: string }) => <DisplayToggle formula={{ on: false, set: noop, label }} />
 /** The on/off switch, as drawn on every box that can be left out of the calculation. */

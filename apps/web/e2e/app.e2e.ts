@@ -436,8 +436,42 @@ test('a saved scenario from before the model changed is marked, cannot be picked
   expect(errs).toEqual([])
 })
 
-test('every arrow into a box ends on its top edge, or on its operation chip when it is over the chip, its head never cut', async ({ page }) => {
+test('every box with inputs has one arrow into it, ending in the middle of its chip, with the button that folds its inputs on it', async ({ page }) => {
   const errs = errors(page)
+  /** Every arrow into a box, as drawn: where its head ends against the box's chip (or top edge), and its button. */
+  const check = () =>
+    page.evaluate(() => {
+      const out: string[] = []
+      let arrows = 0
+      let open = 0
+      for (const arrow of document.querySelectorAll('[data-inputs-arrow]')) {
+        // In a legend it is a picture of the button, into nothing.
+        if (arrow.closest('[data-calc-legend]')) continue
+        // Open: the arrow under the fork's branches, into the box they join. Folded: the arrow right above the box.
+        const forkArrow = arrow.parentElement!.hasAttribute('data-fork-arrow') ? arrow.parentElement! : undefined
+        const card = forkArrow ? [...forkArrow.parentElement!.children].find((c) => c.hasAttribute('data-fork-join'))?.children[0] : arrow.nextElementSibling
+        if (!card?.hasAttribute('data-node')) {
+          out.push(`an arrow into no box (${card?.outerHTML.slice(0, 60)})`)
+          continue
+        }
+        arrows++
+        const name = card.getAttribute('data-node')
+        const head = arrow.lastElementChild!.getBoundingClientRect()
+        const chip = [...card.children].find((c) => c.hasAttribute('data-op-chip'))?.getBoundingClientRect()
+        const end = chip ? chip.top : card.getBoundingClientRect().top
+        if (Math.abs(head.bottom - end) > 1) out.push(`${name}: the arrow stops ${(end - head.bottom).toFixed(1)}px from ${chip ? 'its chip' : 'the box'}`)
+        if (chip && Math.abs(head.left + head.width / 2 - (chip.left + chip.width / 2)) > 1) out.push(`${name}: the arrow is not in the middle of its chip`)
+        const button = arrow.querySelector('[data-button="inputs"]')
+        if (!button) continue
+        if (button.getAttribute('data-inputs-of') !== name) out.push(`${name}: the button on its arrow folds ${button.getAttribute('data-inputs-of')}`)
+        const pressed = button.getAttribute('aria-pressed') === 'true'
+        if (pressed) open++
+        // Folded, the button is the arrow's tail; open, the inputs' lines come into it from above.
+        if (!pressed && arrow.firstElementChild !== button) out.push(`${name}: folded, its button is not at the arrow's tail`)
+        if (pressed !== !!forkArrow) out.push(`${name}: its button says ${pressed ? 'open' : 'folded'}, but its inputs are ${forkArrow ? 'shown' : 'not shown'}`)
+      }
+      return { arrows, open, out }
+    })
   for (const [width, url] of [
     [1400, '/?lang=en'],
     [400, '/?lang=en'],
@@ -446,6 +480,11 @@ test('every arrow into a box ends on its top edge, or on its operation chip when
     await page.setViewportSize({ width, height: 1000 })
     await page.goto(url)
     await expect(page.locator('[data-node]').first()).toBeVisible()
+    await page.waitForTimeout(500)
+    // As the page starts: some boxes open, some folded.
+    const start = await check()
+    expect(start.out, `${width} ${url}`).toEqual([])
+    expect(start.arrows).toBeGreaterThan(start.open)
     // Every box open, so every fork is drawn.
     for (let round = 0; round < 14; round++) {
       const opened = await page.evaluate(() => {
@@ -457,36 +496,12 @@ test('every arrow into a box ends on its top edge, or on its operation chip when
       await page.waitForTimeout(300)
     }
     await page.waitForTimeout(500)
-    const found = await page.evaluate(() => {
-      const child = (e: Element | undefined, attr: string) => [...(e?.children ?? [])].find((c) => c.hasAttribute(attr))
-      const out: string[] = []
-      let arrows = 0
-      for (const fork of document.querySelectorAll('[data-fork]')) {
-        const inner = fork.children[0]
-        const card = child(inner, 'data-fork-join')?.children[0]
-        if (!card || card.getAttribute('data-calc-node') === 'bare') continue
-        const top = card.getBoundingClientRect().top
-        const chip = child(card, 'data-op-chip')?.getBoundingClientRect()
-        const name = card.getAttribute('data-node')
-        for (const col of inner.children[0].children) {
-          const end = child(col, 'data-fork-arrow')
-          if (!end) continue
-          arrows++
-          const head = end.children[0].getBoundingClientRect()
-          const x = head.left + head.width / 2
-          if (end.getAttribute('data-fork-arrow') === 'chip' && chip) {
-            if (Math.abs(head.bottom - chip.top) > 1) out.push(`${name}: an arrow onto the chip stops ${(head.bottom - chip.top).toFixed(1)}px from it`)
-            if (head.left < chip.left - 0.5 || head.right > chip.right + 0.5) out.push(`${name}: an arrowhead hangs over the chip's side`)
-          } else {
-            if (Math.abs(head.bottom - top) > 1) out.push(`${name}: an arrow stops ${(top - head.bottom).toFixed(1)}px above the box`)
-            if (chip && head.right > chip.left - 1.5 && head.left < chip.right + 1.5) out.push(`${name}: an arrow runs in behind the chip (at ${x.toFixed(0)})`)
-          }
-        }
-      }
-      return { arrows, out }
-    })
-    expect(found.arrows, `${width} ${url}`).toBeGreaterThan(70)
-    expect(found.out, `${width} ${url}`).toEqual([])
+    const all = await check()
+    // One arrow into every box with inputs, each open now.
+    expect(all.arrows, `${width} ${url}`).toBeGreaterThan(20)
+    expect(all.arrows, `${width} ${url}`).toBe(await page.locator('[data-calc-node][data-inputs="above"]').count())
+    expect(all.open, `${width} ${url}`).toBe(all.arrows - (await page.locator('[data-fork-arrow]:not(:has([data-button="inputs"]))').count()))
+    expect(all.out, `${width} ${url}`).toEqual([])
   }
   expect(errs).toEqual([])
 })

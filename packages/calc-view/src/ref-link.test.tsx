@@ -192,7 +192,7 @@ describe('a symbol in a graph node’s formula', () => {
     await waitFor(() => expect(scrolledTo).toEqual(['start']))
     expect(box('weight')).not.toBeNull()
     // The weight's inputs closed by the reader: the link opens them again.
-    await userEvent.click(box('weight')!.querySelector<HTMLElement>('button[aria-label="Hide the inputs"]')!)
+    await userEvent.click(document.querySelector<HTMLElement>('[data-inputs-of="weight"]')!)
     expect(box('start')).toBeNull()
     await userEvent.click(link('start'))
     await waitFor(() => expect(scrolledTo).toEqual(['start', 'start']))

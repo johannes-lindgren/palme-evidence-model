@@ -95,7 +95,8 @@ describe('the pencil of a box', () => {
     // Its formula shows at first, its inputs are folded: one click away.
     expect(card.querySelector('.katex')).not.toBeNull()
     expect(within(card).getByRole('button', { name: 'Hide the formula' })).toBeTruthy()
-    expect(within(card).getByRole('button', { name: 'Show the inputs' })).toBeTruthy()
+    // At the tail of the short arrow into it.
+    expect(within(dialog).getByRole('button', { name: 'Show the inputs' }).getAttribute('data-inputs-of')).toBe('illegal_357_per_man')
     expect(dialog.querySelectorAll('[data-calc-node]').length).toBe(1)
   })
 

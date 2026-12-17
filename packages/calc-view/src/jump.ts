@@ -14,10 +14,14 @@ const filled = (alpha: number) => `inset 0 0 0 100vmax ${marker(alpha)}`
 const flash = (box: Element) =>
   (box as HTMLElement).animate?.([{ boxShadow: filled(0.5) }, { boxShadow: filled(0.5), offset: 0.45 }, { boxShadow: filled(0) }], { duration: 2200, easing: 'ease-out' })
 
-/** The box a definition is: with its inputs drawn above it, the box they go into (the last one drawn), not all of them. */
+/**
+ * The box a definition is: with its inputs drawn above it, the box they go into (the last one drawn), not all of
+ * them; with its inputs folded, the box under the arrow into it, not the arrow.
+ */
 function boxOf(def: Element): Element {
   const first = def.firstElementChild ?? def
-  if (!first.hasAttribute('data-fork')) return first
+  if (first.hasAttribute('data-node')) return first
+  if (!first.hasAttribute('data-fork')) return [...first.children].find((c) => c.hasAttribute('data-node')) ?? first
   const joins = first.querySelectorAll('[data-fork-join]')
   return joins[joins.length - 1]?.firstElementChild ?? first
 }

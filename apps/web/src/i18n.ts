@@ -147,7 +147,7 @@ const en = {
     marks: {
       pencil: 'Opens a box on its own: its formula and every number it is worked out from, those that go straight into it first, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
       switch: 'Leaves a piece of evidence out of the calculation, or takes it into account again.',
-      inputs: 'Shows or hides the numbers a box is worked out from.',
+      inputs: 'On the arrow into a box: + shows the boxes it is worked out from, − hides them again.',
       formula: 'Shows the same calculation as one formula.',
     },
     demo: {
@@ -443,7 +443,7 @@ const sv: Ui = {
     marks: {
       pencil: 'Öppnar en ruta för sig: dess formel och alla siffror den räknas fram ur, de som går rakt in i den först, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
       switch: 'Lämnar ett bevis utanför beräkningen, eller räknar med det igen.',
-      inputs: 'Visar eller döljer siffrorna som en ruta räknas fram ur.',
+      inputs: 'På pilen in i en ruta: + visar rutorna den räknas fram ur, − döljer dem igen.',
       formula: 'Visar samma beräkning som en formel.',
     },
     demo: {
