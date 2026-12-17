@@ -4,7 +4,7 @@ import { totalOf } from '@repo/calc'
 import { offKey } from '@repo/calc'
 import { OnOffToggle, OpenedCard, paramGroups, useCardNode, useOpenedCard, type CardControls, type ParamGroup } from '@repo/calc-view'
 import { useI18n } from '../i18n'
-import EditButton from './EditButton'
+import EditButton, { PencilIcon } from './EditButton'
 import type { Input, Values } from '../model/types'
 import { ParamRows } from './ParamField'
 
@@ -64,9 +64,10 @@ export const ParamsEditContext = createContext<{ inputs: Input[]; values: Values
  * its formula, and under it every parameter the box depends on, to change: first those that go straight into it,
  * then those of each box above it, the nearest first, each listed once (paramGroups). `ids`: every parameter the box
  * depends on; with none there is nothing to open, and no pencil. With `scenario`, the scenario picker comes before
- * the parameters: it sets every value below.
+ * the parameters: it sets every value below. `big`: an outlined button with words under the card's title (the
+ * Parameters card), instead of the small pencil in its corner.
  */
-export function EditParams({ ids, title, scenario }: { ids: string[]; title: string; scenario?: ReactNode }) {
+export function EditParams({ ids, title, scenario, big }: { ids: string[]; title: string; scenario?: ReactNode; big?: boolean }) {
   const { ui } = useI18n()
   const p = useContext(ParamsEditContext)
   const node = useCardNode()
@@ -84,8 +85,23 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
   if (node && opened?.key === node.key) return null
   const close = () => setOpen(false)
   return (
-    <Box className="node-actions" sx={{ display: 'flex' }}>
-      <EditButton label={ui.editParams} onClick={() => setOpen(true)} />
+    <Box className={big ? undefined : 'node-actions'} sx={{ display: 'flex' }}>
+      {big ? (
+        <Button
+          variant="outlined"
+          startIcon={<PencilIcon size={16} />}
+          // Sentence case, as the app's other buttons with words (All operators).
+          sx={{ textTransform: 'none' }}
+          onClick={(e) => {
+            e.stopPropagation()
+            setOpen(true)
+          }}
+        >
+          {ui.editParamsButton}
+        </Button>
+      ) : (
+        <EditButton label={ui.editParams} onClick={() => setOpen(true)} />
+      )}
       <Dialog open={open} onClose={close} onClick={(e) => e.stopPropagation()} maxWidth="md" fullWidth scroll="paper" aria-label={title}>
         <DialogContent>
           <Stack spacing={2}>

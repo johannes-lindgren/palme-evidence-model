@@ -61,8 +61,8 @@ function App({ children, seen = () => {} }: { children: (v: Values) => ReactNode
 
 const facts = (seen?: (v: Values) => void) => render(<App seen={seen}>{(v) => <FactsSection model={model} values={v} />}</App>)
 const cardOf = (key: string) => document.querySelector<HTMLElement>(`[data-node="${key}"]`)!
-const open = async (key: string) => {
-  await userEvent.click(within(cardOf(key)).getAllByRole('button', { name: PENCIL })[0])
+const open = async (key: string, name = PENCIL) => {
+  await userEvent.click(within(cardOf(key)).getAllByRole('button', { name })[0])
   return screen.getByRole('dialog')
 }
 /** Closes the open dialog, and waits until it is gone (the page behind it can be used again). */
@@ -183,13 +183,21 @@ describe('the pencil of a box', () => {
   })
 })
 
-describe('the pencil of the Parameters card', () => {
+describe('the edit button of the Parameters card', () => {
+  it('is an outlined button with words under the title, not a pencil in the corner', () => {
+    render(<App>{() => <ParamsCard title="Parameters" description="What it depends on." ids={['share_men']} />}</App>)
+    const b = within(cardOf('parameters')).getByRole('button', { name: 'Edit parameters' })
+    expect(b.className).toContain('MuiButton-outlined')
+    expect(b.closest('.node-actions')).toBeNull()
+    expect(within(cardOf('parameters')).queryByRole('button', { name: PENCIL })).toBeNull()
+  })
+
   it('opens the card with all of its parameters: they all go straight into it', async () => {
     // One of them a share counted as x of n: one row, its x and its n.
     const ids = ['people_within_reach', 'share_men', 'innocent_holdouts']
     expect(model.inputs.find((i) => i.id === 'innocent_holdouts')!.total).toBeDefined()
     render(<App>{() => <ParamsCard title="Parameters" description="What it depends on." ids={ids} scenario={<span>the scenario picker</span>} />}</App>)
-    const dialog = await open('parameters')
+    const dialog = await open('parameters', 'Edit parameters')
     expect(dialog.querySelector('[data-opened-card="parameters"] [data-node="parameters"]')).not.toBeNull()
     expect(within(dialog).getByText('the scenario picker')).toBeTruthy()
     expect(fields(dialog)).toEqual(fieldsFor(ids))

@@ -186,7 +186,7 @@ const en = {
   },
   frame: {
     inputs: 'Parameters',
-    inputsText: (who: string) => `The parameters that ${who}’s probability depends on, most of them through “all cases together”. Change one with the pencil, or where it is used.`,
+    inputsText: (who: string) => `The parameters that ${who}’s probability depends on, most of them through “all cases together”. Change them here, or where each is used.`,
   },
   shareCols: { case: 'Case', start: 'Start', factor: 'Evidence', share: 'Probability' },
   sumNote: 'His cases added up: it was him, alone or in a plot.',
@@ -281,6 +281,7 @@ const en = {
   countOf: 'of',
   editEvidence: 'Edit',
   editParams: 'Edit this box',
+  editParamsButton: 'Edit parameters',
   /** Above the parameters that go straight into a box, in its pencil's dialog. */
   paramsIntoThis: 'Into this box',
   /** Before the title of a box above it, over the parameters that go into that box. */
@@ -479,7 +480,7 @@ const sv: Ui = {
   },
   frame: {
     inputs: 'Parametrar',
-    inputsText: (who: string) => `Parametrarna som sannolikheten för ${who} beror på, de flesta genom ”alla fall tillsammans”. Ändra en med pennan, eller där den används.`,
+    inputsText: (who: string) => `Parametrarna som sannolikheten för ${who} beror på, de flesta genom ”alla fall tillsammans”. Ändra dem här, eller där var och en används.`,
   },
   shareCols: { case: 'Fall', start: 'Start', factor: 'Bevis', share: 'Sannolikhet' },
   sumNote: 'Hans fall ihop: det var han, ensam eller i en konspiration.',
@@ -570,6 +571,7 @@ const sv: Ui = {
   countOf: 'av',
   editEvidence: 'Redigera',
   editParams: 'Redigera rutan',
+  editParamsButton: 'Ändra parametrar',
   paramsIntoThis: 'In i den här rutan',
   paramsInto: 'In i',
   totalOfShare: (share: string) => `${share}: alla`,
