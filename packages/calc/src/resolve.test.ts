@@ -131,10 +131,10 @@ describe('chips', () => {
     expect(r.boxes.top.chip).toEqual({ kind: 'op', op: 'divide' })
   })
 
-  it('a compound box is a function of its inputs, f(a, b, c), or named by its own symbol', () => {
-    expect(run([abc(false)], 'top').boxes.top.chip).toEqual({ kind: 'fn', name: 'f', args: ['x_{1}', 'x_{2}', 'x_{3}'] })
-    const g = run([{ ...abc(false), symbol: 'g', symbols: { a: 'a', b: 'b', c: 'c' } }], 'top').boxes.top
-    expect(g.chip).toEqual({ kind: 'fn', name: 'g', args: ['a', 'b', 'c'] })
+  it('a compound box is a formula of its own, f, whatever its own symbol', () => {
+    expect(run([abc(false)], 'top').boxes.top.chip).toEqual({ kind: 'fn' })
+    const g = run([{ ...abc(false), symbol: 'G', symbols: { a: 'a', b: 'b', c: 'c' } }], 'top').boxes.top
+    expect(g.chip).toEqual({ kind: 'fn' })
   })
 
   it('a value is no operation', () => {

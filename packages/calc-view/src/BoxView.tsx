@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Chip, type Expr, type Resolved, type ResolvedBox, type Result, type Var } from '@repo/calc'
+import { chipLatex, failed, paramsOf, resolve, toLatex, type ChainResult, type Expr, type Resolved, type ResolvedBox, type Result, type Var } from '@repo/calc'
 import { FormulaBody, Tex } from './Formula'
 import { RefLink } from './RefLink'
 import { texNumber } from './tex'
@@ -30,18 +30,15 @@ const OP_LATEX: Partial<Record<string, string>> = {
   oneMinus: signOf({ kind: 'oneMinus', x }),
 }
 
-/** A function chip, f(a, b, c): its name applied to its inputs' symbols. */
-export const fnLatex = (chip: Extract<Chip, { kind: 'fn' }>) => `${chip.name}\\left(${chip.args.join(',\\ ')}\\right)`
-
 /**
  * The chip on a box's corner: an operator's sign; none for a value. A division says what is divided by what (see
- * chipLatex); `number` writes a number that is part of it. A box with a formula of its own, more than one operation,
- * shows only that formula's name (F, or f), small: what it does to its inputs is its formula, one press away.
+ * chipLatex); `number` writes a number that is part of it. A box with a formula of its own, not a standard operator,
+ * shows a plain lowercase f, whatever the box is called: what it does to its inputs is its formula, one press away.
  */
 export function BoxChip({ box, number }: { box: ResolvedBox; number?: (x: number) => string }) {
   const chip = box.chip
   if (chip.kind === 'value') return null
-  if (chip.kind === 'fn') return <Tex latex={chip.name} />
+  if (chip.kind === 'fn') return <Tex latex="f" />
   if (chip.op === 'sum' || chip.op === 'product' || chip.op === 'share') return <GraphOpChip op={chip.op} />
   const latex = chip.op === 'beta' || chip.op === 'normal' || chip.op === 'divide' ? chipLatex(box.expr, number) : OP_LATEX[chip.op]
   return latex ? (
@@ -66,11 +63,12 @@ function findVar(e: Expr, key: string): Var | undefined {
 
 const refId = (key: string) => (key.startsWith('ref:') ? key.slice(4) : undefined)
 
-/** A box's formula: its own expression over its inputs' symbols, and what each symbol stands for. A function box: f(a, b, c) = …. */
+/** A box's formula: its own expression over its inputs' symbols, and what each symbol stands for. A box with no symbol of its own whose formula is not a standard operator: f = …. */
 export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box: ResolvedBox; ctx: ViewContext<L>; /** The left of the formula, when the box has no symbol of its own. */ symbol?: string }) {
   const number = (x: number) => texNumber((ctx.formulaNumber ?? defaultNumber)(x))
   const sym = (v: Var) => box.symbols[`${v.source}:${v.id}`] ?? v.id
-  const left = box.chip.kind === 'fn' && !box.symbol ? `${fnLatex(box.chip)} = ` : (box.symbol ?? symbol) ? `${box.symbol ?? symbol} = ` : ''
+  const name = box.symbol ?? symbol ?? (box.chip.kind === 'fn' ? 'f' : undefined)
+  const left = name ? `${name} = ` : ''
   const latex = left + toLatex(box.expr, { variable: sym, number })
   const varOf = (key: string) => findVar(box.expr, key)
   return (
