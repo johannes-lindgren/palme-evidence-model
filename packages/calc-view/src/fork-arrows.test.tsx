@@ -124,6 +124,12 @@ describe('the edge of the backdrop', () => {
     expect(s.indexOf('data-fork-edge')).toBeLessThan(s.indexOf('Inner'))
   })
 
+  it('a backdrop inside a fork (a box opened in a dialog from a box in the tree) has an edge of its own', () => {
+    // React passes context on through a portal: the dialog's tree sits inside the page's fork as far as React knows.
+    const s = renderToStaticMarkup(<NestRoot><Fork branches={[block('a'), block('b', <NestRoot>{nested}</NestRoot>)]} join={<TreeNode title="Page" value />} /></NestRoot>)
+    expect(s.match(/data-fork-edge="true"/g)).toHaveLength(2)
+  })
+
   it('a fork that is not on a backdrop stays inside what holds it', () => {
     expect(renderToStaticMarkup(nested)).not.toContain('data-fork-edge')
   })

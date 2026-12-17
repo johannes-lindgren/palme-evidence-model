@@ -1,8 +1,8 @@
-import { createContext, isValidElement, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { isValidElement, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { Box, type Theme } from '@mui/material'
 import type { Block } from './CalcView'
 import { ArrowHead, BACKDROP_PAD, lineColor, ValueBadge } from './parts'
-import { Level } from './nest'
+import { InFork, Level } from './nest'
 import { CHIP_GROW_LEFT, CHIP_GROW_RIGHT, CHIP_REACH, CHIP_SHIFT, hasEdgeChip, isBareOperation } from './node'
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
@@ -75,9 +75,6 @@ function measured(fork: Element): Landings | undefined {
 
 /** Where the chip of the box a fork joins in is moved, and how far it grows, as the chip reads it (see OperationChip on a card's edge). */
 const chipPlace = (p: Landings) => ({ [CHIP_SHIFT]: `${p.shift}px`, [CHIP_GROW_LEFT]: `${p.grow[0]}px`, [CHIP_GROW_RIGHT]: `${p.grow[1]}px` }) as CSSProperties
-
-/** Inside a fork: a fork in one of its branches does not scroll on its own, the outermost one does. */
-const InFork = createContext(false)
 
 /**
  * The outermost fork on a backdrop scrolls sideways when the tree is wider than the page. It reaches out over the
