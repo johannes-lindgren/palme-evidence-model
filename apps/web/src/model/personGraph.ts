@@ -1,9 +1,9 @@
 import { err, evaluateGraph, graphNodes, inputsUsed as readsInputs, map, ok, refsFrom, resultOf, switchableIn, type ChainResult, type GraphNode, type GraphResult, type Result as Value } from '@repo/calc'
 import type { Text } from '../i18n'
 import { modelResults, withEnabled, type Result } from './bayes'
-import { likelihoodId, posteriorId, priorId, TOTAL_ID, weightId } from './ast'
+import { evidenceId, evidenceMembers, factorId, likelihoodId, posteriorId, priorId, TOTAL_ID, weightId } from './ast'
 import { scopeOf } from './likelihoods'
-import { flattenTree, PRIOR_STEPS, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
+import { flattenTree, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
 
 /** The fixed case every factor compares with: against one fixed case the factors multiply exactly, in any order. */
 export const REFERENCE = 'illegal_357_holder'
@@ -88,21 +88,17 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
   const enabled = new Set(model.counted)
   const reference = model.reference ?? REFERENCE
 
-  const members = (h: string): TreeMember[] => {
-    const layout = model.treeFor?.(h) ?? model.tree ?? []
-    const listed = new Set(flattenTree(layout))
-    // Items the layout doesn't list still count: each on its own.
-    const extra = model.counted.filter((id) => !listed.has(id))
-    return [...layout, ...extra]
-  }
-  const hasEvidence = (m: TreeMember) => flattenTree(typeof m === 'string' ? [m] : m.members).some((id) => enabled.has(id))
-  const isStart = (m: TreeMember) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS)
+  /** A case's counted evidence, grouped as the model groups it (the same list makes the model's calculations). */
+  const members = (h: string): TreeMember[] => evidenceMembers(model.treeFor?.(h) ?? model.tree ?? [], model.counted)
 
-  /** A piece of evidence or a group of them, for case h, as a factor against the reference. */
+  /**
+   * A piece of evidence or a group of them, for case h, as a factor against the reference: the model's own factor
+   * (factor:<piece>:<case>) or group (evidence:<case>/<group>), by its id.
+   */
   const factor = (m: TreeMember, h: string, path: string): GraphNode<string> => {
     if (typeof m === 'string') {
       return {
-        id: `${path}/${m}`,
+        id: factorId(m, h),
         title: w.item(m),
         unit: 'factor',
         op: 'ratio',
@@ -124,20 +120,18 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
       fold: true,
       // Every piece in it switched off: the group is off too.
       off: flattenTree(m.members).filter((id) => enabled.has(id)).every((id) => off.has(id)),
-      inputs: m.members.filter((x) => !isStart(x) && hasEvidence(x)).map((x) => factor(x, h, `${path}/${m.id}`)),
+      inputs: m.members.map((x) => factor(x, h, `${path}/${m.id}`)),
     }
   }
 
   const evidence = (h: string, fold: boolean): GraphNode<string> => ({
-    id: `evidence:${h}`,
+    id: evidenceId(h),
     title: w.evidence,
     description: w.evidenceNote,
     unit: 'factor',
     op: 'product',
     fold,
-    inputs: members(h)
-      .filter((m) => !isStart(m) && hasEvidence(m))
-      .map((m) => factor(m, h, `evidence:${h}`)),
+    inputs: members(h).map((m) => factor(m, h, evidenceId(h))),
   })
   const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.person(h)), ref: priorId(h.id), unit: 'probability', view: 'start' })
   /**
@@ -193,7 +187,8 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
             ],
           }
         : { id: `weights:${ids}`, title: w.weight(personName), description: w.sumNote, unit: 'weight', op: 'sum', inputs: cases.map((x) => weight(x, true)) }
-  return bayesRule(ids, { title: w.normalise, note: w.normaliseNote }, mine, all)
+  // His probability: the model's own posterior of his case; with several cases, his weights over all of them.
+  return bayesRule(cases.length === 1 ? posteriorId(cases[0].id) : `share:${ids}`, { title: w.normalise, note: w.normaliseNote }, mine, all)
 }
 
 /**
@@ -202,7 +197,7 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
  * is his own. The steps before it are his weight (prior times likelihood) and all cases together (their sum).
  */
 export function bayesRule(id: string, words: { title: string; note?: string }, mine: GraphNode<string>, all: GraphNode<string>): GraphNode<string> {
-  return { id: `share:${id}`, title: words.title, description: words.note, unit: 'probability', op: 'ratio', inputs: [{ ...mine, symbol: 'w' }, all] }
+  return { id, title: words.title, description: words.note, unit: 'probability', op: 'ratio', inputs: [{ ...mine, symbol: 'w' }, all] }
 }
 
 /** Every case's graph, as each tab draws it: together they are the shared model with each case's own last box. */
@@ -251,12 +246,13 @@ export const plainWords = (model: Model): GraphWords => ({
   sumNote: 'His cases added up.',
 })
 
+/** The piece of evidence a factor box stands for (factor:<piece>:<case>); none for any other box. */
+export const pieceOf = (id: string): string | undefined => (id.startsWith('factor:') ? id.split(':')[1] : undefined)
+
 /** The pieces of evidence a switchable node stands for (a piece, or a group of them); none for any other node. */
 export function switchable(r: GraphResult<string>): string[] {
-  if (r.node.unit !== 'factor' || !r.node.id.includes('/')) return []
-  return graphNodes(r)
-    .filter((x) => x.node.op === 'ratio')
-    .map((x) => x.node.id.split('/').pop()!)
+  if (r.node.unit !== 'factor' || !(pieceOf(r.node.id) || r.node.id.includes('/'))) return []
+  return graphNodes(r).flatMap((x) => pieceOf(x.node.id) ?? [])
 }
 
 /** The counted items a result leaves out: switched off in the graph. */

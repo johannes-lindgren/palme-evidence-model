@@ -69,7 +69,7 @@ const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 const NAME: Record<string, string> = { andersson: 'Andersson', engstrom: 'Engström', pettersson: 'Pettersson' }
 
 /** Counted evidence (its own factor in the tree), in the order it is computed. */
-const countedItems = () => items.filter((i) => i.counted)
+const countedItems = () => listed.filter((i) => counted.includes(i.id))
 /** A suspect's own counted evidence: items about him only. */
 const ownItems = (s: string) =>
   countedItems()
@@ -300,6 +300,8 @@ const trees = modelTrees({
   start: (h) => startChain(h, listed),
   likelihood: (item, h) => LIKELIHOODS[item](h),
   scope: scopeOf,
+  // Grouped as each tab groups it: the model's own groups of evidence (evidence:<case>/<group>).
+  layout: treeFor,
 })
 /** Each item with whether, and where, those calculations count it. */
 const use = evidenceUse({ trees, hypotheses, counted })

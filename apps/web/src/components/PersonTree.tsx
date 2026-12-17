@@ -6,7 +6,7 @@ import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
 import { PRIOR } from '../model/evidenceUse'
-import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, plainWords, REFERENCE, switchable, switchableBoxes, type GraphWords } from '../model/personGraph'
+import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, pieceOf, plainWords, REFERENCE, switchable, switchableBoxes, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
 import { isRelative, who } from './explain'
@@ -226,7 +226,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // A piece of evidence or a group of them: the same controls as every other box that stands for evidence, the pencil
     // that opens it (its model, inputs, maths and sources) and its switch, counted or off (x1).
     controls: (r) => {
-      const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
+      const itemId = pieceOf(r.node.id)
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
       if (open || switchable(r).length > 0) return evidenceControls(switchable(r), open)
       // Any other box: the pencil that opens the box itself, when it depends on a parameter (found by walking the

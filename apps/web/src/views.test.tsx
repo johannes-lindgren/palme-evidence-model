@@ -282,7 +282,7 @@ describe('every view', () => {
     // A suspect's page holds no drawing of its own: which case is asked about (the root, his weight over all cases
     // together), and which boxes start open. Every weight and all cases together are every tree's. His own weight is
     // drawn twice, on top of his fraction and again in all cases together: the same boxes, the second time under it.
-    const atRoot = /^share:/
+    const atRoot = /^posterior:/
     const again = /^total\//
     const boxes = (html: string) => elements(parse(html)).filter((e) => has(e, 'data-node')).map((e) => val(e, 'data-node')!)
     const [first, ...rest] = drawAll()

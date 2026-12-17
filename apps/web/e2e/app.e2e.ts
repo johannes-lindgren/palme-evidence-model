@@ -276,8 +276,8 @@ test('a box’s pencil opens the box itself, with its formula and every paramete
   expect(all.headings).toEqual(['Into this box'])
   // Bayes' rule is his weight over all cases together: nothing goes straight into it, and everything it depends on
   // is listed by the box it goes into, each number once.
-  const bayes = await opened(page.locator('[data-node^="share:"] button[aria-label="Edit this box"]').first())
-  expect(bayes.card).toMatch(/^share:/)
+  const bayes = await opened(page.locator('[data-node^="posterior:"] button[aria-label="Edit this box"]').first())
+  expect(bayes.card).toMatch(/^posterior:/)
   expect(bayes.formula).toBeGreaterThan(0)
   expect(bayes.straight).toBe(0)
   expect(bayes.rows).toBeGreaterThan(20)

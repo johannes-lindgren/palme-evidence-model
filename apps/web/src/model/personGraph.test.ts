@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canSwitch, evaluateGraph, graphNodes, refsFrom, must } from '@repo/calc'
+import { canSwitch, evaluateGraph, graphNodes, refsFrom, refsIn, must, type GraphResult } from '@repo/calc'
 import { priorId, TOTAL_ID, weightId } from './ast'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
@@ -82,6 +82,37 @@ describe('person graph', () => {
   it('has no vector and no picking in any tab', () => {
     const ops = new Set(m.hypotheses.flatMap((h) => graphNodes(personGraphResult(m, result, h.id, words)).map((x) => x.node.op)))
     for (const op of ['vector', 'normalise', 'select'] as const) expect(ops.has(op)).toBe(false)
+  })
+})
+
+describe('a tab draws the model, never a copy of it', () => {
+  // A copy gives the same numbers as the model, so comparing numbers never finds one (it did not find the tab's own
+  // Bayes' rule, nor its own evidence boxes). This compares what each box is.
+  const trees = new Map(m.trees.map((t) => [t.id, t]))
+  /** What a drawn box reads: each input by the calculation it names, or by its own id. */
+  const reads = (x: GraphResult<string>) => new Set(x.inputs.map((i) => i.node.ref ?? i.node.id))
+  const copies = (off: string[]) => {
+    const r = evaluate(m, valuesOf(m), new Set(m.counted.filter((id) => !off.includes(id))))
+    const found: string[] = []
+    for (const h of m.hypotheses)
+      for (const x of graphNodes(personGraphResult(m, r, h.id, words))) {
+        if (!x.node.op) continue
+        const t = trees.get(x.node.id)
+        const own = r.trees[x.node.id]
+        if (!t || !own) found.push(`${h.id}: ${x.node.id} is not a calculation of the model`)
+        else if ([...reads(x)].sort().join() !== [...refsIn(t)].sort().join()) found.push(`${h.id}: ${x.node.id} reads ${[...reads(x)].join(', ')}, the model's reads ${[...refsIn(t)].join(', ')}`)
+        // A box switched off counts as ×1 where it is used (that is tested above); the model's own value is unchanged.
+        else if (!x.node.off && Math.abs(must(x) - must(own)) > 1e-12 * Math.abs(must(own))) found.push(`${h.id}: ${x.node.id} is ${must(x)}, the model's is ${must(own)}`)
+      }
+    return [...new Set(found)]
+  }
+
+  it('every box with an operator in every tab is one of the model’s own calculations: the same id, the same inputs, the same value', () => {
+    expect(copies([])).toEqual([])
+  })
+
+  it('so it stays with a piece of evidence switched off', () => {
+    expect(copies(['a_suicide'])).toEqual([])
   })
 })
 
