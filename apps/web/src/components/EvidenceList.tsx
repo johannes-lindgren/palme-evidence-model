@@ -3,7 +3,7 @@ import { RefLinks } from './Library'
 import ItemCalcView from './ItemCalcView'
 import { useState, type ReactNode } from 'react'
 import { andThen, divide, type Result as Value } from '@repo/calc'
-import { Box, Button, Collapse, FormControlLabel, Paper, Stack, SvgIcon, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material'
+import { Box, Button, Collapse, Paper, Stack, SvgIcon, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, Typography } from '@mui/material'
 import { tx, useI18n, type Text } from '../i18n'
 import type { ItemResult, Result } from '../model/bayes'
 import { handoverModel } from '../model/handover'
@@ -19,8 +19,8 @@ interface Props {
   full: Result
   values: Values
   onChange: (id: string, x: number) => void
+  /** Evidence switched on; it is switched on or off on its box in the tree, and a card switched off is dimmed. */
   enabled: Set<string>
-  onToggle: (id: string) => void
   items: EvidenceItem[]
   /** The people this evidence is explained for. */
   hyps: string[]
@@ -95,7 +95,7 @@ export type CardProps = Omit<Props, 'items'>
 export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; props: CardProps; inList?: boolean }) {
   const { t, ui, f } = useI18n()
   const [mathOpen, setMathOpen] = useState(false)
-  const { model, full, values, onChange, enabled, onToggle, hyps } = props
+  const { model, full, values, onChange, enabled, hyps } = props
   const r = full.items.find((x) => x.id === item.id)
   const counts = !!item.counted
   const on = counts ? enabled.has(item.id) : true
@@ -132,10 +132,8 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
 
   return (
     <Paper variant="outlined" sx={{ p: 2 }} data-evidence={item.id}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <Typography sx={{ fontWeight: 600, flex: 1, pt: counts ? 0.75 : 0 }}>{t(item.title)}</Typography>
-        {counts && <FormControlLabel labelPlacement="start" control={<Switch size="small" checked={on} onChange={() => onToggle(item.id)} />} label={ui.include} />}
-      </Stack>
+      {/* No switch of its own: a piece of evidence is switched on or off only on its box in the tree. */}
+      <Typography sx={{ fontWeight: 600 }}>{t(item.title)}</Typography>
       <Stack spacing={1.5} sx={{ mt: 0.5, opacity: on ? 1 : 0.55 }}>
         <Typography variant="body2">{t(item.description)}</Typography>
         {!inList && chart}

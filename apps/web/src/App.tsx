@@ -163,12 +163,11 @@ export default function App() {
   const result = evaluate(model, calcValues, enabled)
   const full = evaluate(model, calcValues, ALL_A)
 
-  const toggle = scenarios.toggle
   const setValue = scenarios.setValue
   const tabLabel = (id: string) => t(model.hypotheses.find((h) => h.suspect === id)!.short)
   // The person the open tab is about.
   const person = model.hypotheses.find((h) => h.id === hypOf(tab))?.suspect
-  const listProps = { values, onChange: setValue, enabled, onToggle: toggle }
+  const listProps = { values, onChange: setValue, enabled }
   // The same picker in the top bar and in each Inputs box: a scenario is a set of values for the inputs.
   const scenario = <PresetBar builtIn={model.presets} custom={scenarios.custom} fits={scenarios.fits} current={scenarios.current} onSelect={scenarios.select} onDelete={scenarios.remove} values={scenarios.values} off={scenarios.off} />
 

@@ -91,7 +91,7 @@ const views: [string, ReactNode, boolean][] = [
   ['how the model works', <ModelOverview />, true],
   ...model.items
     .filter(counted)
-    .map((i): [string, ReactNode, boolean] => [`evidence dialog: ${i.id}`, <EvidenceCard item={i} props={{ model, full: result, hyps: ['andersson_alone'], values, onChange: noop, enabled: all, onToggle: noop }} />, false]),
+    .map((i): [string, ReactNode, boolean] => [`evidence dialog: ${i.id}`, <EvidenceCard item={i} props={{ model, full: result, hyps: ['andersson_alone'], values, onChange: noop, enabled: all}} />, false]),
 ]
 
 /** What breaks the rules in one view. `calcOnly`: the whole view is calculation, so every card, formula and button must be the shared box's. */

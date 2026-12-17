@@ -28,7 +28,7 @@ const title = (id: string) => en.t(model.items.find((i) => i.id === id)!.title)
 const show = (s: string) =>
   render(
     <I18nContext value={en}>
-      <EvidenceList model={model} full={full} items={evidenceFor(model, `${s}_alone`)} hyps={[`${s}_alone`]} values={values} onChange={noop} enabled={all} onToggle={noop} />
+      <EvidenceList model={model} full={full} items={evidenceFor(model, `${s}_alone`)} hyps={[`${s}_alone`]} values={values} onChange={noop} enabled={all} />
     </I18nContext>,
   )
 /** The titles of the cards in the open tab. */

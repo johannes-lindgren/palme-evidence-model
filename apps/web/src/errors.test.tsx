@@ -124,7 +124,7 @@ describe('the evidence’s numbers', () => {
   const numbers = (values: Values) => {
     cleanup()
     const item = model.items.find((i) => i.id === 'age')!
-    render(inApp(<EvidenceCard item={item} props={{ model, full: evaluate(model, values), hyps: SUSPECTS, values, onChange: noop, enabled: counted, onToggle: noop }} />))
+    render(inApp(<EvidenceCard item={item} props={{ model, full: evaluate(model, values), hyps: SUSPECTS, values, onChange: noop, enabled: counted}} />))
     fireEvent.click([...document.querySelectorAll('button')].at(-1)!)
     // His own numbers, not the witnesses' table in the same card.
     const table = [...document.querySelectorAll('table')].find((t) => t.textContent!.includes(UI.en.factorHead))!
