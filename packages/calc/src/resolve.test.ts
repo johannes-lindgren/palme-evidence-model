@@ -177,18 +177,21 @@ describe('a division’s chip says what is divided by what', () => {
     expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'divide', title: 'by b', by: { input: 'b' } }]))).toBe(OPERATORS.ratio.sign)
   })
 
-  it('names its inputs by their place, left to right as they are drawn, and writes its numbers out', () => {
+  it('one input and a number: the number and the sign, no letter for the input', () => {
+    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'divide', title: 'by 36', by: 36 }]))).toBe('\\div 36')
+    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'reciprocal', title: 'one of them', unit: '' }]))).toBe('1 \\div')
+  })
+
+  it('names its inputs by their place, left to right as they are drawn, only where the sign alone cannot say which is which', () => {
     const three = tree([
       { op: 'start', title: 'a', value: { input: 'a' }, unit: '' },
       { op: 'times', title: 'b', by: { input: 'b' } },
       { op: 'divide', title: 'by c', by: { input: 'c' } },
     ])
     expect(chipOfTree(three)).toBe('a \\cdot b \\div c')
-    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'divide', title: 'by 36', by: 36 }]))).toBe('x \\div 36')
-    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'reciprocal', title: 'one of them', unit: '' }]))).toBe('1 \\div x')
   })
 
-  it('anything else is written out, so a ÷ b always means the first over the second', () => {
+  it('anything else is written out, so ÷ alone always means the first over the second', () => {
     const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
     expect(chipLatex({ kind: 'frac', num: [v('p')], den: [v('q')] })).toBe(OPERATORS.ratio.sign)
     expect(chipLatex({ kind: 'frac', num: [v('p')], den: [v('q'), v('p')] })).toBe('a \\div \\left(b \\cdot a\\right)')

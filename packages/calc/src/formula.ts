@@ -313,10 +313,11 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
  * the chip gives the short name, the formula view the operator applied to its inputs, and only the operators
  * dialog its identity (what it equals).
  *
- * A division is the one operator whose inputs are not alike: which is divided by which has to be said. Its chip
- * names its inputs by their place, in the order they are drawn from left to right (a, b, c, …; x when there is
- * one), and writes a number that is part of it as that number: 1 ÷ x, a ÷ b, a · b ÷ c, x ÷ 36. Two inputs, the
- * first over the second, is the ratio operator (OPERATORS.ratio), and is written as its sign.
+ * A division is the one operator whose inputs are not alike: which is divided by which has to be said, and the
+ * chip says it with as little as it can. Two inputs, the first (left) over the second (right), is the ratio
+ * operator (OPERATORS.ratio): its sign alone, ÷. One input over a number, or a number over it: the number and the
+ * sign alone, ÷ 36 or 1 ÷ (the input is what comes in on the arrow). Only anything else names its inputs, by their
+ * place in the order they are drawn from left to right (a, b, c, …; x when there is one): a · b ÷ c.
  */
 export function chipLatex(e: Expr, number?: (x: number) => string): string | undefined {
   if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
@@ -326,6 +327,13 @@ export function chipLatex(e: Expr, number?: (x: number) => string): string | und
     const places = variablesOf(e).map(varKey)
     const [top, below] = [e.num[0], e.den[0]]
     if (places.length === 2 && e.num.length === 1 && e.den.length === 1 && top.kind === 'var' && below.kind === 'var' && varKey(top) === places[0]) return OPERATORS.ratio.sign
+    // One input and a number: the number and the sign, on the side where the number is.
+    if (places.length === 1 && e.num.length <= 1 && e.den.length === 1) {
+      const num = (x: Expr) => toLatex(x, { variable: () => 'x', number, inline: true })
+      // 1 over the input (a reciprocal has nothing on top).
+      if (below.kind === 'var' && (!top || top.kind !== 'var')) return `${top ? num(top) : '1'} \\div`
+      if (top?.kind === 'var' && below.kind !== 'var') return `\\div ${num(below)}`
+    }
     const name = (v: Var) => (places.length === 1 ? 'x' : String.fromCharCode(97 + places.indexOf(varKey(v))))
     return toLatex(e, { variable: name, number, inline: true })
   }
