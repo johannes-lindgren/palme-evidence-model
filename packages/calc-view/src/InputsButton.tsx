@@ -47,28 +47,38 @@ export function InputsButton({ open, set, label, of }: InputsToggle) {
         '&::after': { content: '""', position: 'absolute', inset: -10 },
       }}
     >
-      {/* One chevron, turned rather than redrawn, so it swings round as the inputs open or fold (not with reduced motion). */}
-      <Box
-        component="svg"
-        viewBox="0 0 10 10"
-        data-chevron={open ? 'down' : 'up'}
-        sx={{
-          width: 10,
-          height: 10,
-          display: 'block',
-          stroke: 'currentColor',
-          strokeWidth: 1.6,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-          fill: 'none',
-          transform: open ? 'rotate(180deg)' : 'none',
-          transition: 'transform 200ms',
-          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-        }}
-      >
-        <path d="M2,6.5 L5,3.5 L8,6.5" />
-      </Box>
+      <Chevron points={open ? 'down' : 'up'} />
     </ButtonBase>
+  )
+}
+
+/**
+ * The app's one chevron, 10 pixels: pointing up or down. It is turned rather than redrawn, so it swings round when it
+ * changes (not with reduced motion). In the inputs button on an arrow, and on a row that opens to show more.
+ */
+export function Chevron({ points }: { points: 'up' | 'down' }) {
+  return (
+    <Box
+      component="svg"
+      viewBox="0 0 10 10"
+      data-chevron={points}
+      aria-hidden
+      sx={{
+        width: 10,
+        height: 10,
+        display: 'block',
+        stroke: 'currentColor',
+        strokeWidth: 1.6,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        fill: 'none',
+        transform: points === 'down' ? 'rotate(180deg)' : 'none',
+        transition: 'transform 200ms',
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+      }}
+    >
+      <path d="M2,6.5 L5,3.5 L8,6.5" />
+    </Box>
   )
 }
 

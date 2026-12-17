@@ -142,6 +142,8 @@ function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: str
     if (same) same.inputs.push(...inputs)
     else rows.push({ key: g.via?.key ?? '', title, into, inputs })
   }
+  // A row with reasoning in any group: every row keeps the place of its button, so the fields line up across the groups.
+  const room = rows.some((r) => r.inputs.some((i) => i.reasoning !== undefined))
   const repeated = (title: ReactNode) => typeof title === 'string' && rows.filter((r) => r.title === title).length > 1
   // The rows alternate across the whole list, groups and all: how many come before each group.
   const before = rows.map((_, n) => rows.slice(0, n).reduce((a, r) => a + r.inputs.length, 0))
@@ -162,7 +164,7 @@ function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: str
               ui.paramsIntoThis
             )}
           </Typography>
-          <ParamRows inputs={inputs} values={p.values} onChange={p.onChange} from={before[n]} />
+          <ParamRows inputs={inputs} values={p.values} onChange={p.onChange} from={before[n]} room={room} />
         </Box>
       ))}
     </Stack>

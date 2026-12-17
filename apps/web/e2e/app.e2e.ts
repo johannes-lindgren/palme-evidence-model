@@ -451,6 +451,36 @@ test('a box’s pencil opens the box itself, with its formula and every paramete
   expect(errs).toEqual([])
 })
 
+test('in a box’s dialog, the reasoning behind a number opens under its row, and the fields line up across the groups', async ({ page }) => {
+  const errs = errors(page)
+  await ready(page)
+  await page.locator('[data-node^="posterior:"] button[aria-label="Edit this box"]').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  // Every row's last field ends at the same place, also in a group with no reasoning in it.
+  const ends = await dialog.locator('[data-param-row]').evaluateAll((rows) =>
+    rows.flatMap((r) => {
+      const fields = [...r.querySelectorAll('input[type="text"], input:not([type])')]
+      return fields.length ? [Math.round(fields[fields.length - 1].getBoundingClientRect().right)] : []
+    }),
+  )
+  expect(ends.length).toBeGreaterThan(20)
+  expect(new Set(ends).size).toBe(1)
+  // Folded at first; its chevron opens it under the row, and folds it again.
+  const row = dialog.locator('[data-param-row="licensed_357_stockholm"]')
+  const button = row.locator('[data-button="reasoning"]')
+  await expect(dialog.locator('[data-reasoning]')).toHaveCount(0)
+  await button.click()
+  const text = row.locator('[data-reasoning="licensed_357_stockholm"]')
+  await expect(text).toBeVisible()
+  await expect(text).toContainText('SOU 1999:88')
+  const [field, under] = await Promise.all([row.locator('input').first().boundingBox(), text.boundingBox()])
+  expect(under!.y).toBeGreaterThanOrEqual(field!.y + field!.height)
+  await button.click()
+  await expect(dialog.locator('[data-reasoning]')).toHaveCount(0)
+  expect(errs).toEqual([])
+})
+
 test('a box that is not evidence can be switched off where its operator has an identity: all his evidence, as 1 in his weight', async ({ page }) => {
   const errs = errors(page)
   await ready(page)

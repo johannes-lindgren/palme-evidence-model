@@ -1,10 +1,10 @@
 /**
- * The information field for each parameter: where the value comes from and why.
- * Read-only for now; once there is a backend, this becomes editable.
+ * The reasoning behind a parameter's value, where there is any: why this number, and where it comes from. Longer than
+ * its source line; shown when its row in a list of numbers to change is opened.
  */
 import { tx, type Text } from '../i18n'
 
-export const PARAM_INFO: Record<string, Text> = {
+export const PARAM_REASONING: Record<string, Text> = {
   illegal_guns_sweden: tx(
     `Background from SOU 1989:44. About 1,000 guns were reported stolen a year (1985: 1,118; 1986: 947; 1987: 969; 1988: 994 from homes), and few were found again: of those stolen in 1988, only 135 had been recovered by the end of the year (p. 182). There were 1,876 reported illegal-possession offences in 1988 (p. 195). Illegal guns come from theft or other crime, but also from guns forgotten after a death or a move (p. 19); those are technically illegal but rarely end up with a killer, so counting them inflates the number of usable illegal guns.
 

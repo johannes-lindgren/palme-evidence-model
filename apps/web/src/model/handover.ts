@@ -6,7 +6,7 @@
  */
 import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT } from '../data/texts'
-import { PARAM_INFO } from '../data/info'
+import { PARAM_REASONING } from '../data/reasoning'
 import { WITNESS_AGE_INPUTS } from '../data/witnessAges'
 import { WITNESS_HEIGHT_INPUTS } from '../data/witnessHeights'
 import { RANGES } from '../data/ranges'
@@ -206,7 +206,7 @@ const inputs: Input[] = [
   ...EXTRA_PARAMS,
   ...WITNESS_HEIGHT_INPUTS,
   ...WITNESS_AGE_INPUTS,
-].map((i) => ({ ...i, info: PARAM_INFO[i.id], range: RANGES[i.id] }))
+].map((i) => ({ ...i, reasoning: PARAM_REASONING[i.id], range: RANGES[i.id] }))
 
 const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
   id: h.id,

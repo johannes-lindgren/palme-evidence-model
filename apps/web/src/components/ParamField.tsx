@@ -1,13 +1,14 @@
-import { useContext, useState, type ChangeEvent, type KeyboardEvent } from 'react'
-import { Box, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
+import { useContext, useId, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { Box, Collapse, IconButton, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material'
 import { inRange, totalOf, type Range } from '@repo/calc'
 import { betaQuantile } from '@repo/math'
 import { parseNumber } from '@repo/format'
-import { InlineField } from '@repo/calc-view'
+import { Chevron, InlineField } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import type { Input, Values } from '../model/types'
 import { TOTAL_RANGE } from '../data/ranges'
 import { SetValueContext } from './setValue'
+import Markdown from './Markdown'
 
 /**
  * Number field bound to a shared value. While you type it shows what you typed ("0,", ""); otherwise the shared
@@ -224,24 +225,35 @@ export function ValueEdit({ id, label, values, range }: { id: string; label: str
   return <InlineNumber key={lang} label={label} value={v} shown={shown} onChange={(x) => setValue(id, x)} range={range} />
 }
 
-/** The parameter's information text. Read-only for now; editable once there is a backend. */
-export function InfoField({ input }: { input: Input }) {
-  const { t, ui } = useI18n()
+/** Whether a row's reasoning shows, how to change it, and the id of the text it shows. */
+interface ReasoningToggle {
+  open: boolean
+  set: (open: boolean) => void
+  shows: string
+}
+
+/** The width of the button that opens a row's reasoning, kept free on rows without any so the columns line up. */
+const REASONING_BUTTON = 28
+
+/**
+ * The button at the end of a row with reasoning behind its value: a chevron pointing down, turned up while it shows.
+ * At the row's right edge, also where a narrow screen wraps the row.
+ */
+function ReasoningButton({ label, open, set, shows }: { label: string } & ReasoningToggle) {
+  const { ui } = useI18n()
+  const name = open ? ui.hideReasoning(label) : ui.showReasoning(label)
   return (
-    <TextField
-      label={`${ui.info}: ${t(input.label)}`}
-      value={t(input.info) ?? ''}
-      placeholder={ui.noInfo}
-      multiline
-      fullWidth
-      size="small"
-      slotProps={{ input: { readOnly: true, sx: { fontSize: '0.875rem' } }, inputLabel: { shrink: true } }}
-    />
+    <IconButton data-button="reasoning" size="small" aria-expanded={open} aria-controls={shows} aria-label={name} title={name} onClick={() => set(!open)} sx={{ width: REASONING_BUTTON, height: REASONING_BUTTON, alignSelf: 'center', ml: 'auto', color: 'text.secondary' }}>
+      <Chevron points={open ? 'up' : 'down'} />
+    </IconButton>
   )
 }
 
-/** One parameter on one line: name (source on hover), field, unit, how sure. */
-export function ParamRow({ input, value, onChange, values, onSet }: { input: Input; value: number; onChange: (x: number) => void; values?: Values; onSet?: (id: string, x: number) => void }) {
+/**
+ * One parameter on one line: name (source on hover), field, unit, how sure. `reasoning`: the button that opens the
+ * reasoning behind its value, at the end of the line; `room`, with none, keeps that place free.
+ */
+export function ParamRow({ input, value, onChange, values, onSet, reasoning, room }: { input: Input; value: number; onChange: (x: number) => void; values?: Values; onSet?: (id: string, x: number) => void; reasoning?: ReasoningToggle; room?: boolean }) {
   const { t } = useI18n()
   return (
     // On a narrow screen the label has its own line, and the field, unit and status go on the next. All on the number's
@@ -257,27 +269,50 @@ export function ParamRow({ input, value, onChange, values, onSet }: { input: Inp
         {input.unit === '0/1' ? '' : (input.unit ?? '')}
       </Typography>
       <StatusLabel input={input} />
+      {reasoning ? <ReasoningButton label={t(input.label)} {...reasoning} /> : room && <Box sx={{ width: REASONING_BUTTON, flexShrink: 0 }} />}
     </Stack>
+  )
+}
+
+/**
+ * A row in a list of numbers to change, with the reasoning behind its value under it when there is any: folded at
+ * first, opened from the chevron at the end of the row.
+ */
+function ParamListRow({ input, values, onChange, shaded, room }: { input: Input; values: Values; onChange: (id: string, x: number) => void; shaded: boolean; room: boolean }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const shows = useId()
+  const reasoning = t(input.reasoning)
+  return (
+    // A field stays white on a grey row: it still reads as a field.
+    <Box data-param-row={input.id} data-shaded={shaded ? '1' : '0'} sx={{ px: 1, py: 0.75, borderRadius: 1, bgcolor: shaded ? 'action.hover' : undefined, '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}>
+      <ParamRow input={input} value={values[input.id]} onChange={(x) => onChange(input.id, x)} values={values} onSet={onChange} reasoning={reasoning ? { open, set: setOpen, shows } : undefined} room={room} />
+      {reasoning && (
+        <Collapse in={open} unmountOnExit>
+          <Box id={shows} data-reasoning={input.id} sx={{ pt: 1, maxWidth: '75ch', color: 'text.secondary', '& > * > :last-child': { mb: 0 } }}>
+            <Markdown source={reasoning} />
+          </Box>
+        </Collapse>
+      )}
+    </Box>
   )
 }
 
 /**
  * Rows of numbers to change, as every dialog lists them: every other row on a light grey, so the eye keeps to one row
  * from its label across to its field. `from`: how many rows come before these in the same list (a list in groups
- * alternates across them), so the first of these is grey when that is odd.
+ * alternates across them), so the first of these is grey when that is odd. A row with reasoning behind its value opens
+ * to it from a chevron at its end.
  */
-export function ParamRows({ inputs, values, onChange, from = 0 }: { inputs: Input[]; values: Values; onChange: (id: string, x: number) => void; from?: number }) {
+export function ParamRows({ inputs, values, onChange, from = 0, room: listRoom }: { inputs: Input[]; values: Values; onChange: (id: string, x: number) => void; from?: number; /** Keep the place of the reasoning button on every row: some row of the whole list has one. */ room?: boolean }) {
+  const { t } = useI18n()
+  // When any row opens to its reasoning, the others keep the place of its button, so the columns line up.
+  const room = listRoom ?? inputs.some((i) => !!t(i.reasoning))
   return (
     <Stack data-param-rows>
-      {inputs.map((i, n) => {
-        const shaded = (from + n) % 2 === 1
-        return (
-          // A field stays white on a grey row: it still reads as a field.
-          <Box key={i.id} data-param-row data-shaded={shaded ? '1' : '0'} sx={{ px: 1, py: 0.75, borderRadius: 1, bgcolor: shaded ? 'action.hover' : undefined, '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}>
-            <ParamRow input={i} value={values[i.id]} onChange={(x) => onChange(i.id, x)} values={values} onSet={onChange} />
-          </Box>
-        )
-      })}
+      {inputs.map((i, n) => (
+        <ParamListRow key={i.id} input={i} values={values} onChange={onChange} shaded={(from + n) % 2 === 1} room={room} />
+      ))}
     </Stack>
   )
 }

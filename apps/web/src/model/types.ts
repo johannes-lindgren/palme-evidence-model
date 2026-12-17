@@ -24,8 +24,8 @@ export interface Input {
    */
   total?: number
   source?: Text
-  /** Longer explanation of where the value comes from. Read-only for now; editable once there is a backend. */
-  info?: Text
+  /** Optional: the reasoning behind the value (why this number, from where), longer than `source`. Shown when its row is opened. */
+  reasoning?: Text
 }
 
 /** A branch of the hypothesis tree: lone gunman or plot. */

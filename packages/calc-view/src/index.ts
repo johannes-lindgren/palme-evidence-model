@@ -11,6 +11,7 @@ export { texNumber } from './tex'
 export { RefLink } from './RefLink'
 export { DEF_ATTR, jumpToDefinition } from './jump'
 
+export { Chevron } from './InputsButton'
 export { OnOffToggle } from './OnOffToggle'
 export { Rolling } from './Rolling'
 export { Fork, FORK_MIN_WIDTH } from './Fork'
