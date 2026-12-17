@@ -316,8 +316,8 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
  * A division is the one operator whose inputs are not alike: which is divided by which has to be said, and the
  * chip says it with as little as it can. Two inputs, the first (left) over the second (right), is the ratio
  * operator (OPERATORS.ratio): its sign alone, ÷. One input over a number, or a number over it: the number and the
- * sign alone, ÷ 36 or 1 ÷ (the input is what comes in on the arrow). Only anything else names its inputs, by their
- * place in the order they are drawn from left to right (a, b, c, …; x when there is one): a · b ÷ c.
+ * sign alone, ÷ 36 or 1 ÷ (the input is what comes in on the arrow). Anything else is not a standard operator: its
+ * chip is a plain f, as for any formula of its own, and never names its inputs by letters (no a · b ÷ c).
  */
 export function chipLatex(e: Expr, number?: (x: number) => string): string | undefined {
   if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
@@ -333,7 +333,8 @@ export function chipLatex(e: Expr, number?: (x: number) => string): string | und
   if (e.kind === 'frac' && e.den.length > 0) {
     const places = variablesOf(e).map(varKey)
     const [top, below] = [e.num[0], e.den[0]]
-    if (places.length === 2 && e.num.length === 1 && e.den.length === 1 && top.kind === 'var' && below.kind === 'var' && varKey(top) === places[0]) return OPERATORS.ratio.sign
+    // (A box over itself, as the reference compared with itself, is the same: its two arrows are the one box twice.)
+    if (e.num.length === 1 && e.den.length === 1 && top.kind === 'var' && below.kind === 'var' && varKey(top) === places[0]) return OPERATORS.ratio.sign
     // One input and a number: the number and the sign, on the side where the number is.
     if (places.length === 1 && e.num.length <= 1 && e.den.length === 1) {
       const num = (x: Expr) => toLatex(x, { variable: () => 'x', number, inline: true })
@@ -341,8 +342,9 @@ export function chipLatex(e: Expr, number?: (x: number) => string): string | und
       if (below.kind === 'var' && (!top || top.kind !== 'var')) return `${top ? num(top) : '1'} \\div`
       if (top?.kind === 'var' && below.kind !== 'var') return `\\div ${num(below)}`
     }
-    const name = (v: Var) => (places.length === 1 ? 'x' : String.fromCharCode(97 + places.indexOf(varKey(v))))
-    return toLatex(e, { variable: name, number, inline: true })
+    // Anything else is not a standard operator: a plain f, never its inputs named by letters (a · b ÷ c). Its formula
+    // says what it does.
+    return 'f'
   }
   return undefined
 }

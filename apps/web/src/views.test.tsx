@@ -270,6 +270,30 @@ describe('every view', () => {
     expect([...new Set(found)]).toEqual([])
   })
 
+  it('every chip is a standard operator or a plain f: none names its inputs by letters (a · b ÷ c)', { timeout: 60_000 }, () => {
+    // What a chip says, as its LaTeX (KaTeX keeps it in an annotation), or its text.
+    const said = (chip: El) => {
+      const tex = elements(chip).find((x) => x.tag === 'annotation')
+      return (tex ? text(tex) : text(chip)).replace(/&amp;/g, '&').trim()
+    }
+    const chips = new Map<string, string>()
+    for (const [name, html] of drawAll()) {
+      for (const chip of elements(parse(html)).filter((e) => has(e, 'data-op-chip'))) {
+        const s = said(chip)
+        if (!chips.has(s)) chips.set(s, `${name}: "${nameOf(ancestors(chip).find((x) => has(x, 'data-calc-node')) ?? chip)}"`)
+      }
+    }
+    // Drawn: standard operators and f, so the rule has something to check.
+    expect(chips.has('f')).toBe(true)
+    expect(chips.size).toBeGreaterThan(5)
+    // A letter for an input: what is left once operator names (\div, \mathrm{Beta}) are taken out. Only one x may
+    // stay, the one value coming in on the arrow (x̄, x²), as the legend says (never x ÷ x); a whole chip f is a formula
+    // of its own.
+    const letters = (tex: string) => tex.replace(/\\(mathrm|mathbb|operatorname)\{[^}]*\}/g, '').replace(/\\[a-zA-Z]+/g, '').match(/[a-zA-Z]/g) ?? []
+    const named = [...chips].filter(([tex]) => tex !== 'f' && (letters(tex).length > 1 || letters(tex).some((l) => l !== 'x')))
+    expect(named.map(([tex, at]) => `${tex}  (${at})`)).toEqual([])
+  })
+
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
     expect(found).toEqual([])
