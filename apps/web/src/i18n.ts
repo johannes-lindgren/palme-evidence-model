@@ -113,7 +113,7 @@ const en = {
   likHim: 'If it was him',
   opNames: { sum: 'Added up', product: 'Multiplied', ratio: 'Divided', share: 'Normalised', vector: 'Side by side', normalise: 'Normalised', select: 'Picked out' },
   /** The operator's name, shown when hovering its chip. */
-  opTitles: { sum: 'Sum (Σ)', product: 'Product (Π)', ratio: 'Ratio: one value divided by another', share: 'Normalisation (Bayes’ rule): a weight divided by the sum of all of them', vector: 'Side by side: one number per case', normalise: 'Normalisation (Bayes’ rule): each case’s weight divided by the sum of all of them', select: 'Picks one case out of the list' },
+  opTitles: { sum: 'Sum (Σ)', product: 'Product (Π)', ratio: 'Ratio (÷): the input on the left divided by the one on the right', share: 'Normalisation (Bayes’ rule): a weight divided by the sum of all of them', vector: 'Side by side: one number per case', normalise: 'Normalisation (Bayes’ rule): each case’s weight divided by the sum of all of them', select: 'Picks one case out of the list' },
   likRef: (who: string) => `If it was ${who}`,
   ifReference: (who: string, x: string) => `If it was ${who}: ${x}`,
   restNote: 'Someone else: everyone else who could have done it, weighted by the probability that each one did it, at this point.',
@@ -143,10 +143,10 @@ const en = {
     ] as [string, string][],
     marksTitle: 'The controls',
     marks: {
-      pencil: 'Opens a box on its own: its formula and every number it is worked out from, those that go straight into it first, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
-      switch: 'Leaves a piece of evidence out of the calculation, or takes it into account again.',
-      inputs: 'On the arrow into a box: pointing up, it shows the boxes the box is worked out from; pointing down, it hides them again.',
-      formula: 'Shows the same calculation as one formula.',
+      pencil: 'Change the numbers the box is worked out from.',
+      switch: 'Leave the box out of the calculation, or put it back.',
+      inputs: 'Show or hide the boxes above.',
+      formula: 'Show the box as a formula.',
     },
     demo: {
       label: 'Demo',
@@ -405,7 +405,7 @@ const sv: Ui = {
   ifHim: (x: string) => `Om han var gärningsmannen: ${x}`,
   likHim: 'Om det var han',
   opNames: { sum: 'Summerat', product: 'Multiplicerat', ratio: 'Delat', share: 'Normaliserat', vector: 'Sida vid sida', normalise: 'Normaliserat', select: 'Utvalt' },
-  opTitles: { sum: 'Summa (Σ)', product: 'Produkt (Π)', ratio: 'Kvot: ett värde delat med ett annat', share: 'Normalisering (Bayes sats): en vikt delad med summan av alla', vector: 'Sida vid sida: ett tal per fall', normalise: 'Normalisering (Bayes sats): varje falls vikt delad med summan av alla', select: 'Väljer ut ett fall ur listan' },
+  opTitles: { sum: 'Summa (Σ)', product: 'Produkt (Π)', ratio: 'Kvot (÷): värdet till vänster delat med det till höger', share: 'Normalisering (Bayes sats): en vikt delad med summan av alla', vector: 'Sida vid sida: ett tal per fall', normalise: 'Normalisering (Bayes sats): varje falls vikt delad med summan av alla', select: 'Väljer ut ett fall ur listan' },
   likRef: (who: string) => `Om det var ${who}`,
   ifReference: (who: string, x: string) => `Om det var ${who}: ${x}`,
   restNote: 'Någon annan: alla andra som kan ha gjort det, viktade efter sannolikheten att var och en gjorde det, vid det här laget.',
@@ -436,10 +436,10 @@ const sv: Ui = {
     ],
     marksTitle: 'Kontrollerna',
     marks: {
-      pencil: 'Öppnar en ruta för sig: dess formel och alla siffror den räknas fram ur, de som går rakt in i den först, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
-      switch: 'Lämnar ett bevis utanför beräkningen, eller räknar med det igen.',
-      inputs: 'På pilen in i en ruta: uppåt visar den rutorna som rutan räknas fram ur, nedåt döljer den dem igen.',
-      formula: 'Visar samma beräkning som en formel.',
+      pencil: 'Ändra siffrorna som rutan räknas fram ur.',
+      switch: 'Lämna rutan utanför beräkningen, eller ta med den igen.',
+      inputs: 'Visa eller dölj rutorna ovanför.',
+      formula: 'Visa rutan som en formel.',
     },
     demo: {
       label: 'Demo',

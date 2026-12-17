@@ -230,6 +230,34 @@ const insets = (page: Page) =>
   )
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
+  test(`every button in the tree can be pressed: nothing lies over it (${name})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    // The first row of boxes open too, as in the test below.
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    // Each button brought into view, then what a tap on its middle would hit: the button itself, or nothing counts.
+    const covered = await page.evaluate(() => {
+      const out: string[] = []
+      const buttons = [...document.querySelectorAll<HTMLElement>('[data-calc-backdrop] button')]
+      for (const b of buttons) {
+        b.scrollIntoView({ block: 'center', inline: 'center' })
+        const r = b.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        if (!hit || !(hit === b || b.contains(hit))) {
+          const box = b.closest('[data-node]')?.getAttribute('data-node') ?? b.getAttribute('data-inputs-of')
+          out.push(`${b.getAttribute('aria-label')} on ${box}: under ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}` : 'nothing'}`)
+        }
+      }
+      return { n: buttons.length, out }
+    })
+    expect(covered.n).toBeGreaterThan(20)
+    expect(covered.out).toEqual([])
+  })
+}
+
+for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
