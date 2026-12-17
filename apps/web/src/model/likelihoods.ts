@@ -33,7 +33,8 @@ const chain = (...steps: Step<Text>[]): Chain<Text> => ({ steps })
 const CLOTHING_PARTS: CalcTree<Text>[] = [
   {
     id: 'coat_k',
-    title: tx('Likelihood ratio: coat vs jacket', 'Rimlighetskvot: rock mot jacka'),
+    title: tx('Coat vs jacket', 'Rock mot jacka'),
+    description: tx('Likelihood ratio.', 'Rimlighetskvot.'),
     steps: [from(tx('Chance he wore the coat, from the witnesses', 'Sannolikhet att han bar rocken, enligt vittnena'), input('coat_prob')), { op: 'divide', title: tx('Over the chance he did not', 'Delat med sannolikheten att han inte gjorde det'), by: input('coat_prob', true), unit: 'ratio' }],
   },
   {
