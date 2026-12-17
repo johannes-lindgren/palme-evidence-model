@@ -70,6 +70,8 @@ const clothing = (wore: string): ItemCalc => ({
   }),
 })
 
+/** A suspect with no gun of his own: that he had none is evidence of its own in the list, counted here, in the weapon type. */
+const NO_GUN_OF_HIS_OWN: Record<string, string> = { engstrom_alone: 'e_gun', pettersson_alone: 'p_gun' }
 
 /** Board absence: if the reports are right, guilty he stays away as expected; not guilty, his only break starts at that very meeting. */
 const BOARD_ONE_MEETING: CalcTree<Text> = {
@@ -133,8 +135,9 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
     if (isAndersson(h)) return fixed(tx('Owns a Smith & Wesson .357', 'Äger en Smith & Wesson .357'), 1, 'probability')
     if (h === 'other_local_owner') return fixed(tx('Owns a licensed .357', 'Äger en licensierad .357'), 1, 'probability')
     if (h === 'illegal_357_holder') return fixed(tx('Has an illegal .357', 'Har en illegal .357'), 1, 'probability')
-    // No licence: his own illegal .357 or a borrowed one.
-    if (h === 'engstrom_alone' || h === 'pettersson_alone') return { parts: [], chain: chain(from(unlicensed357.title, { ref: unlicensed357.id })) }
+    // No licence: his own illegal .357 or a borrowed one. That he had no gun of his own is counted here.
+    if (h === 'engstrom_alone' || h === 'pettersson_alone')
+      return { parts: [], chain: chain({ ...from(unlicensed357.title, { ref: unlicensed357.id }), countedHere: [NO_GUN_OF_HIS_OWN[h]] }) }
     // Owners and illegal holders are their own cases: anyone else could only have borrowed one.
     if (h === 'someone_else_lone') return { parts: [], chain: chain(from(borrowed357.title, { ref: borrowed357.id })) }
     // A plot can use any weapon: a handgun at close range, and then a .357.
@@ -163,8 +166,6 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
     }
     return { parts: [past], chain: chain(holdoutStep(), { op: 'times', title: past.title, by: { ref: past.id } }) }
   },
-
-  a_range_quit: (h) => (isAndersson(h) ? fixed(tx('If guilty: expected', 'Om skyldig: väntat'), 1, 'probability') : { parts: [], chain: chain(from(tx('Timing by coincidence', 'Tidpunkten är en slump'), input('range_quit_timing'))) }),
 
   a_board_absence: (h) =>
     isAndersson(h)

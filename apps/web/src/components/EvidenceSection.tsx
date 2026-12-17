@@ -1,6 +1,6 @@
 import { Box, Link, Stack, Typography } from '@mui/material'
 import { useI18n } from '../i18n'
-import type { EvidenceItem, Model } from '../model/types'
+import { isCounted, type EvidenceItem, type Model } from '../model/types'
 import { whomOf } from './OpenQuestions'
 
 /** One group of evidence: each piece a link that opens it (what it is, how its number is worked out, its sources), and whom it is about. */
@@ -32,15 +32,18 @@ function Group({ model, title, note, items, onOpen }: { model: Model; title: str
   )
 }
 
-/** The evidence: every piece the model knows of, counted or only listed, each opening the piece itself. Read from the model. */
+/**
+ * The evidence: every piece the model knows of, counted or only listed, each opening the piece itself. Which of the
+ * two a piece is comes from the model's calculations (isCounted), not from a list kept here.
+ */
 export default function EvidenceSection({ model, onOpen }: { model: Model; onOpen: (id: string) => void }) {
   const { ui } = useI18n()
   const e = ui.evidenceSection
   return (
     <Stack spacing={2} sx={{ maxWidth: 900 }}>
       <Typography variant="body2">{e.intro}</Typography>
-      <Group model={model} title={e.counted} note={e.countedNote} items={model.items.filter((i) => i.set === 'A')} onOpen={onOpen} />
-      <Group model={model} title={e.notCounted} note={e.notCountedNote} items={model.items.filter((i) => i.set === 'B')} onOpen={onOpen} />
+      <Group model={model} title={e.counted} note={e.countedNote} items={model.items.filter(isCounted)} onOpen={onOpen} />
+      <Group model={model} title={e.notCounted} note={e.notCountedNote} items={model.items.filter((i) => !isCounted(i))} onOpen={onOpen} />
     </Stack>
   )
 }

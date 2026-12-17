@@ -52,6 +52,18 @@ async function everywhere(page: Page) {
   return Object.fromEntries(SUSPECTS.map((s) => [s, { chart: h[s], table: t[s], tree: tree[s] }]))
 }
 
+/**
+ * The "People within reach" field under the open tab's tree: in the pool's card in the evidence list, whose numbers
+ * open with its math (the cards in the list are short).
+ */
+async function reachField(page: Page) {
+  const card = page.locator('[data-evidence="pool"]')
+  const field = card.getByRole('textbox', { name: 'People within reach', exact: true })
+  if (!(await field.isVisible())) await card.getByRole('button', { name: 'Numbers, math and sources' }).click()
+  await expect(field).toBeVisible()
+  return field
+}
+
 /** The same number written with any kind of space (the chart and the table may use different ones). */
 const same = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ')
 
@@ -108,7 +120,7 @@ test('a parameter edited in the tree reaches every view, the shared calculations
   const peopleBefore = await sharedPeople()
 
   // Twice as many people within reach: the starting probabilities that count people move, and with them every result.
-  const reach = page.getByRole('textbox', { name: 'People within reach' }).first()
+  const reach = await reachField(page)
   await reach.fill('200000')
   await reach.press('Enter')
   await expect(page.locator('[data-node="result"]')).not.toContainText('99.58%')
@@ -124,10 +136,10 @@ test('a parameter edited in the tree reaches every view, the shared calculations
   // and picking the custom one shows the edit again, in every view.
   await page.goto('/?lang=en')
   await expect(page.locator('[data-node="result"]')).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'People within reach' }).first()).not.toHaveValue(/200/)
+  await expect(await reachField(page)).not.toHaveValue(/200/)
   await page.getByRole('combobox').first().click()
   await page.getByRole('option', { name: /Custom 1/ }).click()
-  await expect(page.getByRole('textbox', { name: 'People within reach' }).first()).toHaveValue(/^200,?000$/)
+  await expect(await reachField(page)).toHaveValue(/^200,?000$/)
   expect(await agreed(page)).toEqual(after)
   expect(errs).toEqual([])
 })
@@ -362,7 +374,7 @@ test('the scenario, with an edited value and a switch off, can be copied and dow
   expect(before.switchedOff).toEqual([])
 
   await page.locator('[data-node="evidence:andersson_alone/gun"] [data-button="evidence"]').click()
-  const reach = page.getByRole('textbox', { name: 'People within reach' }).first()
+  const reach = await reachField(page)
   await reach.fill('200000')
   await reach.press('Enter')
   await expect(page.getByRole('combobox').first()).toContainText('Custom 1')

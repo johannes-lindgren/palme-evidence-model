@@ -5,6 +5,7 @@ import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot,
 import { useI18n, type Text } from '../i18n'
 import { chainOf, treesOf, type Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
+import { PRIOR } from '../model/evidenceUse'
 import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
@@ -66,7 +67,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // prior that shares most inputs with their prior (the pool; for Engström, being at the scene).
     const priorInputs = inputsUsed(result.trees[priorId(h.id)])
     const priorItem = model.items
-      .filter((i) => i.countedIn === 'prior')
+      .filter((i) => i.countedIn?.includes(PRIOR))
       .map((i) => ({ i, n: i.inputs.filter((x) => priorInputs.has(x)).length }))
       .filter((x) => x.n > 0)
       .sort((a, b) => b.n - a.n)[0]?.i

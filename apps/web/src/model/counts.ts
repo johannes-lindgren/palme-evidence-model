@@ -77,7 +77,8 @@ const people: CalcTree<Text> = {
       value: { input: 'people_within_reach' },
       unit: 'people',
     },
-    { op: 'times', title: tx('Male', 'Manlig'), line: tx('Witnesses described a man.', 'Vittnena beskrev en man.'), by: { input: 'share_men' } },
+    // The count is the evidence "Pool of possible lone gunmen": this is where the model counts it.
+    { op: 'times', title: tx('Male', 'Manlig'), line: tx('Witnesses described a man.', 'Vittnena beskrev en man.'), by: { input: 'share_men' }, countedHere: ['pool'] },
   ],
 }
 
@@ -238,6 +239,8 @@ export const plot: CalcTree<Text> = {
       ),
       by: { input: 'leader_attacks' },
       unit: 'probability',
+      // The share is the evidence "How often attacks like Palme's were plots": this is where the model counts it.
+      countedHere: ['plot_base_rate'],
     },
   ],
 }

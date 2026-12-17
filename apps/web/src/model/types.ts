@@ -50,10 +50,12 @@ export type Values = Record<string, number>
 export type PerHypothesis = Record<string, Result>
 
 /**
- * One piece of evidence, as in evidence.json.
- * Counted set A items have a likelihood calculation per hypothesis (likelihoods.ts) and multiply into the result.
- * Other set A items are already counted elsewhere (`countedIn`: "prior" or another item's id).
- * Set B items are listed but locked at ratio 1 and never enter the result.
+ * One piece of evidence, as in evidence.json, with whether the model counts it.
+ *
+ * Whether it counts is not written down anywhere: it is read off the model's calculations (evidenceUse.ts). A piece
+ * is counted as a factor of its own (`counted`: a likelihood per hypothesis in likelihoods.ts, multiplied into the
+ * result) or inside another number (`countedIn`: a starting probability, or another piece's factor). A piece that no
+ * calculation carries is only listed: it never enters the result.
  */
 export interface EvidenceItem {
   id: string
@@ -68,17 +70,18 @@ export interface EvidenceItem {
   comment: Text
   /** "shared", or the suspects it is about. */
   appliesTo: 'shared' | string[]
-  set: 'A' | 'B'
   overlaps: string[]
   sources: string[]
-  /** Status as written in evidence.json, e.g. "computed (provisional)". */
-  status: Text
-  /** Parameters listed with the item in evidence.json. */
+  /** Parameters listed with the item: each is read by the calculations that count it. */
   inputs: string[]
-  countedIn?: string
-  /** Multiplies into the result, with its own likelihood calculation. */
+  /** From the calculations: what it is counted inside, PRIOR (a starting probability) or another piece's id. */
+  countedIn?: string[]
+  /** From the calculations: it multiplies into the result, with its own likelihood calculation. */
   counted?: boolean
 }
+
+/** Whether the model counts a piece of evidence at all: as a factor of its own, or inside another number. */
+export const isCounted = (i: EvidenceItem) => !!i.counted || (i.countedIn?.length ?? 0) > 0
 
 /** A named set of parameter values; anything not listed keeps its default. */
 export interface Preset {

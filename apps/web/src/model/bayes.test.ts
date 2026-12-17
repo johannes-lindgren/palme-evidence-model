@@ -6,7 +6,7 @@ import { modelTrees } from './ast'
 import type { EvidenceItem, Hypothesis, Model } from './types'
 
 const fixed = (x: number): Chain<Text> => ({ steps: [{ op: 'start', title: String(x), value: x, unit: 'probability' }] })
-const item = (id: string, set: 'A' | 'B' = 'A'): EvidenceItem => ({ id, short: id, title: id, description: '', formula: '', comment: '', appliesTo: 'shared', overlaps: [], sources: [], status: '', inputs: [], set, counted: set === 'A' })
+const item = (id: string, counted = true): EvidenceItem => ({ id, short: id, title: id, description: '', formula: '', comment: '', appliesTo: 'shared', overlaps: [], sources: [], inputs: [], counted })
 
 const hypotheses: Hypothesis[] = [
   { id: 'a', name: 'A', short: 'A', branch: 'x' },
@@ -19,7 +19,7 @@ const branches = [
 ]
 const PRIOR: Record<string, number> = { a: 0.2, b: 0.3, c: 0.5 }
 const LIK: Record<string, Record<string, number>> = { e1: { a: 0.9, b: 0.5, c: 0.1 }, e2: { a: 0.5, b: 0.4, c: 0.2 } }
-const items = [item('e1'), item('e2'), item('locked', 'B')]
+const items = [item('e1'), item('e2'), item('locked', false)]
 const build = (start: (h: string) => Chain<Text>, counted = ['e1', 'e2']) =>
   modelTrees({ hypotheses, branches, items, counted, reference: 'c', shared: [], start, likelihood: (i, h) => ({ parts: [], chain: fixed(LIK[i][h]) }) })
 
@@ -36,7 +36,7 @@ describe('evaluate (hand-computed toy model)', () => {
     expect(r.total).toBeCloseTo(0.16, 12)
   })
 
-  it('ignores set-B items and disabled items', () => {
+  it('ignores items that are only listed and disabled items', () => {
     const r = numbersOf(toy, {}, new Set(['e1']))
     // After E1 only: a = 0.18, b = 0.15, c = 0.05 over 0.38.
     expect(r.posterior.a).toBeCloseTo(0.18 / 0.38, 12)
