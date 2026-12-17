@@ -103,11 +103,11 @@ export function modelTrees({ hypotheses, branches, items, counted, reference, sh
         return ref(id, m.title, 'factor')
       })
     const all = factors(evidenceMembers(layout(h.id), counted), evidenceId(h.id))
-    trees.push({ id: evidenceId(h.id), title: tx('All evidence considered', 'All bevisning sammantagen'), steps: [{ op: 'product', title: tx('All evidence considered', 'All bevisning sammantagen'), unit: 'factor', branches: all }] })
+    trees.push({ id: evidenceId(h.id), title: tx('Likelihood ratio: all evidence', 'Rimlighetskvot: all bevisning'), steps: [{ op: 'product', title: tx('Likelihood ratio: all evidence', 'Rimlighetskvot: all bevisning'), unit: 'factor', branches: all }] })
     trees.push({
       id: weightId(h.id),
       title: name(h),
-      steps: [{ op: 'product', title: name(h), unit: 'weight', branches: [ref(priorId(h.id), tx('Start', 'Start'), 'probability'), ref(evidenceId(h.id), tx('All evidence considered', 'All bevisning sammantagen'), 'factor')] }],
+      steps: [{ op: 'product', title: name(h), unit: 'weight', branches: [ref(priorId(h.id), tx('Start', 'Start'), 'probability'), ref(evidenceId(h.id), tx('Likelihood ratio: all evidence', 'Rimlighetskvot: all bevisning'), 'factor')] }],
     })
   }
   trees.push({ id: TOTAL_ID, title: tx('All cases together', 'Alla fall tillsammans'), steps: [{ op: 'sum', title: tx('All cases together', 'Alla fall tillsammans'), unit: 'weight', branches: hypotheses.map((h) => ref(weightId(h.id), name(h), 'weight')) }] })

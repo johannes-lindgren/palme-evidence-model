@@ -150,6 +150,8 @@ export function pathToInput(n: ViewNode, id: string): ViewNode[] | undefined {
 export interface ParamGroup {
   /** The box they go straight into, on the way to the node; undefined: the node itself. */
   via?: ViewNode
+  /** The titled box that one goes into, on the way to the node; undefined: the node itself. */
+  into?: ViewNode
   /** Their ids, in the order the box reads them. */
   params: string[]
 }
@@ -181,7 +183,7 @@ export function paramGroups(n: ViewNode): ParamGroup[] {
       for (const x of node.inputs) if (x.inputs.length === 0) add(group, x.params)
       for (const x of node.inputs) {
         if (x.inputs.length === 0) continue
-        const named = hasTitle(x) ? { via: x, params: [] } : group
+        const named: ParamGroup = hasTitle(x) ? { via: x, into: group.via, params: [] } : group
         if (named !== group) groups.push(named)
         next.push({ node: x, group: named })
       }

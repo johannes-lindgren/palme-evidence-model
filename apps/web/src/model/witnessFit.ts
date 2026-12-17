@@ -35,12 +35,14 @@ export function witnessUnsure(o: {
   errorSdId: string
   symbols: Record<string, string>
   backTo: Record<'en' | 'sv', string>
+  /** The unit, written after a title: cm, years. */
+  units: Record<'en' | 'sv', string>
 }): CalcTree<Text> {
   const { n, unit } = o
   const sd = constantOf(SD_PER_MISS)
   return {
     id: o.id,
-    title: tx('Witnesses’ joint error (SD)', 'Vittnenas samlade fel (SD)'),
+    title: tx(`Witnesses’ joint standard error (${o.units.en})`, `Vittnenas samlade standardfel (${o.units.sv})`),
     description: tx(
       `Their own errors average out, shared ones don’t: ${o.shared.en}.`,
       `Egna fel jämnas ut, delade inte: ${o.shared.sv}.`,
@@ -56,12 +58,12 @@ export function witnessUnsure(o: {
         unit: '',
         branches: [
           {
-            title: tx('Witness variance', 'Vittnenas varians'),
+            title: tx(`Witness variance (${o.units.en}²)`, `Vittnenas varians (${o.units.sv}²)`),
             steps: [
               { op: 'start', title: tx('Witness average miss', 'Vittnenas snittfel'), value: { input: o.meanError }, unit },
               {
                 op: 'times',
-                title: tx('Witness standard error', 'Vittnenas standardfel'),
+                title: tx(`Witness standard error (${o.units.en})`, `Vittnenas standardfel (${o.units.sv})`),
                 line: tx('The average miss as a bell curve’s width.', 'Snittfelet som en klockkurvas bredd.'),
                 by: sd,
                 unit,
@@ -71,7 +73,7 @@ export function witnessUnsure(o: {
             ],
           },
           {
-            title: tx('What averages out', 'Det som jämnas ut'),
+            title: tx(`Variance that averages out (${o.units.en}²)`, `Varians som jämnas ut (${o.units.sv}²)`),
             negate: true,
             steps: [
               {

@@ -167,7 +167,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // A case's weight and all cases together are the same boxes in every tab: named the same in each.
     caseName: (h) => t(h.name),
     all: ui.allTitle,
-    allNote: ui.allNote(refName),
+    allNote: ui.allNote,
     normalise: ui.normalisation,
     normaliseNote: ui.normalisationNote,
     weight: ui.weightOf,

@@ -16,7 +16,7 @@ export const suspectHeight = (v: Values, suspect: HeightSuspect): number => v[`$
  */
 export function heightCalc(suspect: HeightSuspect): ItemCalc {
   const n = WITNESS_HEIGHTS.length
-  const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm', tx('Average witness height', 'Vittnenas medellängd'))
+  const said = witnessSaid('height_witness_centre', WITNESS_HEIGHT_VECTOR, n, 'cm', tx('Average witness height (cm)', 'Vittnenas medellängd (cm)'))
   const unsure = witnessUnsure({
     id: 'height_witness_sd',
     n,
@@ -27,11 +27,12 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
     errorSdId: 'height_witness_error_sd',
     symbols: { meanError: 'e', disagreement: 's_w', errorSd: 'T' },
     backTo: tx('cm', 'cm'),
+    units: tx('cm', 'cm'),
   })
   // How spread out a given male's fit is: the witnesses' uncertainty and men's heights together.
   const spread: CalcTree<Text> = {
     id: 'height_men_spread',
-    title: tx('Total spread (SD)', 'Total spridning (SD)'),
+    title: tx('Total standard deviation (cm)', 'Total standardavvikelse (cm)'),
     description: tx('Witness error and men’s heights, combined.', 'Vittnesfelet och mäns längder, sammanlagt.'),
     symbol: '\\tau',
     symbols: { height_sd_cm: 's' },
@@ -42,14 +43,14 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
         unit: '',
         branches: [
           {
-            title: tx('The witnesses’ SD, squared', 'Vittnenas SD, i kvadrat'),
+            title: tx('Witness joint variance (cm²)', 'Vittnenas samlade varians (cm²)'),
             steps: [
               { op: 'start', title: tx('How unsure the witnesses are', 'Hur osäkra vittnena är'), value: { ref: unsure.id }, unit: 'cm' },
               { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
             ],
           },
           {
-            title: tx('Men’s height SD, squared', 'SD för mäns längd, i kvadrat'),
+            title: tx('Variance of men’s heights (cm²)', 'Variansen i mäns längd (cm²)'),
             steps: [
               { op: 'start', title: tx('How much men’s heights vary', 'Hur mycket mäns längd varierar'), value: { input: 'height_sd_cm' }, unit: 'cm' },
               { op: 'square', title: tx('Squared', 'I kvadrat'), unit: '' },
@@ -62,7 +63,7 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
   }
   const menAverage: CalcTree<Text> = {
     id: 'height_men_fit_average',
-    title: tx('How well another man fits', 'Hur väl en annan man passar'),
+    title: tx('Likelihood if it was another man', 'Rimlighet om det var en annan man'),
     description: tx('The same curve, averaged over men’s heights.', 'Samma kurva, i snitt över mäns längder.'),
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },

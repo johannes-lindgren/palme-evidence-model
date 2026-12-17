@@ -37,7 +37,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
         ]
   return {
     id: 'apparent_age',
-    title: tx('Apparent age at the murder', 'Hur gammal han såg ut vid mordet'),
+    title: tx('Apparent age at the murder (years)', 'Hur gammal han såg ut vid mordet (år)'),
     description: tx('What the witnesses judged.', 'Det vittnena bedömde.'),
     steps,
   }
@@ -51,7 +51,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
  */
 export function ageCalc(suspect: Suspect): ItemCalc {
   const n = WITNESS_AGES.length
-  const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years', tx('Average witness age', 'Vittnenas medelålder'))
+  const said = witnessSaid('witness_centre', WITNESS_AGE_VECTOR, n, 'years', tx('Average witness age (years)', 'Vittnenas medelålder (år)'))
   const unsure = witnessUnsure({
     id: 'witness_sd',
     n,
@@ -62,12 +62,13 @@ export function ageCalc(suspect: Suspect): ItemCalc {
     errorSdId: 'witness_error_sd',
     symbols: { meanError: 'e', disagreement: 's', errorSd: 'T' },
     backTo: tx('years', 'år'),
+    units: tx('years', 'år'),
   })
   // How well an age fits the witnesses: the bell curve around what they said, as wide as how unsure they are.
   const curve = { centre: { ref: said.id }, sd: { ref: unsure.id } } as const
   const menAverage: CalcTree<Text> = {
     id: 'men_fit_average',
-    title: tx('How well another man fits', 'Hur väl en annan man passar'),
+    title: tx('Likelihood if it was another man', 'Rimlighet om det var en annan man'),
     description: tx('The same curve, averaged over Stockholm’s men by age.', 'Samma kurva, i snitt över Stockholms män efter ålder.'),
     symbol: '\\bar{f}',
     steps: [

@@ -122,24 +122,27 @@ export function EditParams({ ids, title, scenario, big }: { ids: string[]; title
 
 /**
  * The parameters a box depends on, by the box they go straight into: under "Into this box" those that go into the
- * box itself, then under each box above it (by its title) those that go into that one. Boxes with the same title (the
- * same step for another case) are one group: a reader could not tell them apart. A share counted as x of n is one
- * row, listed where the first of the two is.
+ * box itself, then under each box above it (by its title) those that go into that one. Boxes with the same title that
+ * go into boxes with the same title (the same step for another case) are one group: a reader could not tell them apart.
+ * A title that still stands for more than one group (Likelihood if he did it, for age and for height) says which box it
+ * goes into. A share counted as x of n is one row, listed where the first of the two is.
  */
 function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: string[]) => Input[] }) {
   const { ui } = useI18n()
   const p = useContext(ParamsEditContext)!
   const shown = new Set<string>()
-  const rows: { key: string; title?: ReactNode; inputs: Input[] }[] = []
+  const rows: { key: string; title?: ReactNode; into?: ReactNode; inputs: Input[] }[] = []
   for (const g of groups) {
     const inputs = fields(g.params).filter((i) => !shown.has(i.id))
     for (const i of inputs) shown.add(i.id)
     if (inputs.length === 0) continue
     const title = g.via?.card.title
-    const same = typeof title === 'string' ? rows.find((r) => r.title === title) : undefined
+    const into = g.into?.card.title
+    const same = typeof title === 'string' ? rows.find((r) => r.title === title && r.into === into) : undefined
     if (same) same.inputs.push(...inputs)
-    else rows.push({ key: g.via?.key ?? '', title, inputs })
+    else rows.push({ key: g.via?.key ?? '', title, into, inputs })
   }
+  const repeated = (title: ReactNode) => typeof title === 'string' && rows.filter((r) => r.title === title).length > 1
   // The rows alternate across the whole list, groups and all: how many come before each group.
   const before = rows.map((_, n) => rows.slice(0, n).reduce((a, r) => a + r.inputs.length, 0))
   return (
@@ -153,6 +156,7 @@ function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: str
                 <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
                   {title}
                 </Box>
+                {repeated(title) && rows[n].into && <> ({rows[n].into})</>}
               </>
             ) : (
               ui.paramsIntoThis
