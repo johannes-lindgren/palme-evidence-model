@@ -14,8 +14,8 @@ const w: DemoWords = {
   weight: (x) => `weight ${x}`,
   all: 'all',
   allNote: 'T',
-  probability: (x) => `P ${x}`,
-  bayes: 'Bayes',
+  normalise: 'Normalisation',
+  normaliseNote: 'last step',
 }
 
 describe('demo model', () => {

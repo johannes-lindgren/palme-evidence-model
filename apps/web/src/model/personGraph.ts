@@ -28,9 +28,9 @@ export interface GraphWords {
   /** Every case's weight added up: the bottom of every case's fraction. */
   all: string
   allNote: string
-  /** The title of the last step, his weight over all cases' weight together. */
-  bayes: string
-  shareNote: string
+  /** The title of the last step of Bayes' rule, his weight over all cases' weight together. */
+  normalise: string
+  normaliseNote: string
   /** A case's weight among all cases (its start times its evidence), by name ("Weight: Andersson shot him"). */
   weight: (name: string) => string
   weightNote: string
@@ -193,12 +193,13 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
             ],
           }
         : { id: `weights:${ids}`, title: w.weight(personName), description: w.sumNote, unit: 'weight', op: 'sum', inputs: cases.map((x) => weight(x, true)) }
-  return bayesRule(ids, { title: w.bayes, note: w.shareNote }, mine, all)
+  return bayesRule(ids, { title: w.normalise, note: w.normaliseNote }, mine, all)
 }
 
 /**
- * Bayes' rule, as every view draws it (a suspect's tab, the demo): his weight as a part of all cases' weight
- * together, w ÷ T. Both are named calculations shared by every view; only this last box is his own.
+ * The last step of Bayes' rule, as every view draws it (a suspect's tab, the demo): normalisation, his weight as a
+ * part of all cases' weight together, w ÷ T. Both are named calculations shared by every view; only this last box
+ * is his own. The steps before it are his weight (prior times likelihood) and all cases together (their sum).
  */
 export function bayesRule(id: string, words: { title: string; note?: string }, mine: GraphNode<string>, all: GraphNode<string>): GraphNode<string> {
   return { id: `share:${id}`, title: words.title, description: words.note, unit: 'probability', op: 'ratio', inputs: [{ ...mine, symbol: 'w' }, all] }
@@ -243,8 +244,8 @@ export const plainWords = (model: Model): GraphWords => ({
   ifReference: 'If it was the reference case',
   all: 'All cases together',
   allNote: 'Every case’s weight added up, his own included.',
-  bayes: 'Bayes’ rule',
-  shareNote: 'His weight as a part of all cases’ weight together.',
+  normalise: 'Normalisation',
+  normaliseNote: 'The last step of Bayes’ rule: his weight as a part of all cases’ weight together.',
   weight: (n) => `Weight: ${n}`,
   weightNote: 'The case’s starting probability times all its evidence.',
   sumNote: 'His cases added up.',

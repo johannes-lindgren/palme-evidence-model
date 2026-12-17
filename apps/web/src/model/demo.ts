@@ -36,8 +36,8 @@ export interface DemoWords {
   weight: (who: string) => string
   all: string
   allNote: string
-  probability: (who: string) => string
-  bayes: string
+  normalise: string
+  normaliseNote: string
 }
 
 /** A case's starting probability: one person among everyone who could have done it (for everyone else: all the rest). */
@@ -97,7 +97,7 @@ function all(w: DemoWords, d = DEMO): GraphNode<string> {
  * times evidence) over all cases' weight together.
  */
 export function demoGraph(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string> {
-  return bayesRule(`demo/${k}`, { title: w.probability(w.name[k]), note: w.bayes }, weight(k, w, d, true), all(w, d))
+  return bayesRule(`demo/${k}`, { title: w.normalise, note: w.normaliseNote }, weight(k, w, d, true), all(w, d))
 }
 /** Every case's probability in the demo, each worked out by its own graph. They add up to 1. */
 export function demoProbabilities(w: DemoWords, d = DEMO): Record<DemoCase, number> {

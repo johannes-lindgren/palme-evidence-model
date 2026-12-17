@@ -250,7 +250,7 @@ describe('the pencils of a suspect’s tree', () => {
     expect(shades).toEqual(shades.map((_, n) => (n % 2 === 1 ? '1' : '0')))
   })
 
-  it('list nothing as going straight into Bayes’ rule: it is worked out from the weights', async () => {
+  it('list nothing as going straight into the normalisation: it is worked out from the weights', async () => {
     tree()
     const dialog = await open('share:andersson_alone')
     expect(straightIn(dialog)).toEqual([])
