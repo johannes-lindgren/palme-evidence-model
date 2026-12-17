@@ -63,8 +63,8 @@ const people: CalcTree<Text> = {
   id: 'people',
   title: tx('People who could have planned it within a couple of hours', 'Personer som kan ha planerat det inom ett par timmar'),
   description: tx(
-    'A killer who saw Palme by chance that evening, for example at the Grand cinema, and planned the murder in the couple of hours before Palme walked home. Any man within walking distance could have done that. Where they lived does not matter: someone from Gothenburg who was in Stockholm that evening is in the pool. Whether he had an alibi is counted as evidence of its own.',
-    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade mordet under de par timmar innan Palme gick hem. Vilken man som helst inom gångavstånd kunde ha gjort det. Var de bodde spelar ingen roll: någon från Göteborg som var i Stockholm den kvällen ingår i urvalet. Om han hade alibi räknas som ett eget bevis.',
+    'A killer who saw Palme by chance that evening, say at the Grand cinema, and planned it before Palme walked home: any man within walking distance then, wherever he lived.',
+    'En gärningsman som såg Palme av en slump den kvällen, till exempel på biografen Grand, och planerade det innan Palme gick hem: vilken man som helst inom gångavstånd då, var han än bodde.',
   ),
   // Symbols for when it is shown as a formula.
   symbol: 'N',
@@ -160,8 +160,8 @@ export const borrowed357: CalcTree<Text> = {
   id: 'borrowed_357_per_man',
   title: tx('Probability a given male borrowed a .357', 'Sannolikhet att en given man lånade en .357'),
   description: tx(
-    'A man with no .357 of his own could still borrow one, from a friend or a relative, legal or not. No one counted that, so it is scaled from the illegal .357s by how prison inmates who had a gun during their crime said they got it: borrowed or rented, against owned without buying it in a shop (off the street, stolen, bought from or given by someone they knew). A US survey, not Sweden at the time.',
-    'En man utan egen .357 kunde ändå låna en, av en vän eller en släkting, laglig eller inte. Ingen räknade det, så det skalas från de illegala .357:orna efter hur fångar som hade ett vapen vid sitt brott sa att de fick tag i det: lånat eller hyrt, mot ägt utan att ha köpts i butik (på gatan, stulet, köpt av eller fått av någon de kände). En amerikansk undersökning, inte Sverige vid den tiden.',
+    'A man with no .357 could borrow one from a friend or a relative. No one counted that, so it is scaled from the illegal ones by how US prison inmates got their guns.',
+    'En man utan .357 kunde låna en av en vän eller en släkting. Ingen räknade det, så det skalas från de illegala efter hur fångar i USA fick tag i sina vapen.',
   ),
   symbol: 'p_{\\text{borrow}}',
   symbols: { crime_guns_borrowed: 'b', crime_guns_owned_unlicensed: 'o' },
@@ -213,8 +213,8 @@ export const plot: CalcTree<Text> = {
   id: 'plot',
   title: tx('Probability it was a plot', 'Sannolikhet att det var en konspiration'),
   description: tx(
-    'How often attacks like Palme’s were planned by more than one person, rather than by one person alone: attacks since 1900 on well-known people in Western democracies, on foot in a public place, with little or no guard, with a gun. Counted from a list of attacks on well-known people worldwide; see the write-up for the list, the other subsets and the disputed cases.',
-    'Hur ofta attacker som den mot Palme planerades av fler än en person, snarare än av en person ensam: attacker sedan 1900 mot välkända personer i västerländska demokratier, till fots på allmän plats, med lite eller inget skydd, med skjutvapen. Räknat ur en lista över attacker mot välkända personer i hela världen; se utredningen för listan, de andra urvalen och de omstridda fallen.',
+    'How often attacks like Palme’s were planned by more than one person. The write-up has the full list, the other subsets and the disputed cases.',
+    'Hur ofta attacker som den mot Palme planerades av fler än en person. Utredningen har hela listan, de andra urvalen och de omstridda fallen.',
   ),
   // A ratio of two counts: a formula reads faster than two boxes.
   symbol: 'P_{\\text{plot}}',
@@ -374,8 +374,8 @@ export const gunWithHoldout: CalcTree<Text> = {
   title: tx('Probability the murder weapon was Andersson’s gun, given he never had it test-fired', 'Sannolikhet att mordvapnet var Anderssons vapen, givet att han aldrig lät provskjuta det'),
   titleOff: tx('Probability the murder weapon was Andersson’s gun, counting every gun as equal', 'Sannolikhet att mordvapnet var Anderssons vapen, om alla vapen räknas som lika'),
   description: tx(
-    'If one of the competing guns was used, Andersson must also, innocent, be the rare owner who kept his gun from the test. So each competing gun counts only that much. Before the witness description, the ammunition and his behaviour.',
-    'Om ett av de konkurrerande vapnen användes måste Andersson dessutom, oskyldig, vara den ovanliga ägaren som höll sitt vapen borta från provet. Så varje konkurrerande vapen räknas bara så mycket. Före signalementet, ammunitionen och hans beteende.',
+    'If a competing gun was used, Andersson must also be an innocent owner who kept his gun from the test, which is rare. So each counts only that much, before the other evidence.',
+    'Om ett konkurrerande vapen användes måste Andersson dessutom vara en oskyldig ägare som höll sitt vapen borta från provet, vilket är ovanligt. Så vart och ett räknas bara så mycket, före de andra bevisen.',
   ),
   steps: [
     {

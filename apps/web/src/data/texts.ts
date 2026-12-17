@@ -527,6 +527,11 @@ export const ITEM_SUMMARY: Record<string, Text> = {
     'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet, resten av 1986.',
   ),
   a_suicide: tx('Andersson killed himself in 2008 during a police welfare check.', 'Andersson tog sitt liv 2008 under ett polisbesök för att kontrollera hur han mådde.'),
+  no_alibi: tx('The killer had no alibi. None of the suspects has a confirmed one.', 'Gärningsmannen hade inget alibi. Ingen av de misstänkta har ett bekräftat.'),
+  a_ammo: tx(
+    'The bullets were a rare type, .357 Metal Piercing. Andersson’s club bought a box around 1983–84; lead tests show that box was from another melt.',
+    'Kulorna var en ovanlig typ, .357 Metal Piercing. Anderssons klubb köpte en ask omkring 1983–84; blyanalyser visar att den asken kom från en annan smälta.',
+  ),
 }
 
 /** One sentence per tree box: what the evidence means for this suspect. */
@@ -534,6 +539,7 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
   no_alibi: {
     andersson: tx('Home with flu, unconfirmed; contradictions found.', 'Hemma med influensa, obekräftat; motsägelser funna.'),
     pettersson: tx('“Around town”, unconfirmed.', '”Runt stan”, obekräftat.'),
+    engstrom: tx('Admits he was at the scene.', 'Medger att han var på platsen.'),
   },
   age: {
     andersson: tx(
@@ -557,8 +563,8 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     andersson: tx('The bullets were fired from a .357 Magnum revolver. He owned one.', 'Kulorna avfyrades med en .357 Magnum-revolver. Han ägde en.'),
     engstrom: tx('The bullets were fired from a .357 Magnum revolver. He had no licence for one.', 'Kulorna avfyrades med en .357 Magnum-revolver. Han hade ingen licens för en sådan.'),
     pettersson: tx(
-      'The bullets were fired from a .357 Magnum revolver. Nothing ties him to one: he had no licence, so he could only have used one he had illegally (below) or borrowed. Most men had no .357 either, so this lowers him only compared with the men who had one, like Andersson.',
-      'Kulorna avfyrades med en .357 Magnum-revolver. Inget knyter honom till en sådan: han hade ingen licens, så han kan bara ha använt en som han hade illegalt (nedan) eller lånade. De flesta män hade inte heller någon .357, så det sänker honom bara jämfört med männen som hade en, som Andersson.',
+      'The bullets were fired from a .357 Magnum revolver. He had no licence, so only an illegal or a borrowed one, as for most men.',
+      'Kulorna avfyrades med en .357 Magnum-revolver. Han hade ingen licens, så bara en illegal eller en lånad, som för de flesta män.',
     ),
   },
   a_untested_gun: {
@@ -595,6 +601,12 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     pettersson: tx(
       'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder. That points to Andersson, not to him.',
       'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet. Det pekar mot Andersson, inte mot honom.',
+    ),
+  },
+  a_ammo: {
+    andersson: tx(
+      'The bullets were a rare type, .357 Metal Piercing. His club bought a box around 1983–84; lead tests show that box was from another melt.',
+      'Kulorna var en ovanlig typ, .357 Metal Piercing. Hans klubb köpte en ask omkring 1983–84; blyanalyser visar att den asken kom från en annan smälta.',
     ),
   },
   a_suicide: {

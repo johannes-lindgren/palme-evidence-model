@@ -64,8 +64,8 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
     id: 'height_men_fit_average',
     title: tx('How well a given male fits, on average', 'Hur väl en given man stämmer, i snitt'),
     description: tx(
-      'The same curve, averaged over men’s heights, which follow a bell curve around the mean height. Two bell curves make this average exact, with no table of men needed: what someone else scores.',
-      'Samma kurva, i snitt över mäns längder, som följer en klockkurva kring medellängden. Två klockkurvor gör snittet exakt, utan någon tabell över män: vad någon annan får.',
+      'The same curve, averaged over men’s heights (a bell curve around the mean): what someone else scores. Two bell curves make the average exact.',
+      'Samma kurva, i snitt över mäns längder (en klockkurva kring medellängden): vad någon annan får. Två klockkurvor gör snittet exakt.',
     ),
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },
