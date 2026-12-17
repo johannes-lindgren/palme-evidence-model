@@ -272,14 +272,15 @@ export default function App() {
             <Container maxWidth="xl" sx={{ pt: 3 }}>
               {/* The start page's text up to the suspects, section by section, with the boxes, the demo and the headline chart in place. */}
               {startSections()}
-              {/* A heading above the tabs; only the tab bar below it sticks. */}
+              {/* A heading above the tabs. */}
               {/* Same look as the section titles above. */}
               <Typography variant="h2" sx={{ mt: 3, mb: 1 }}>
                 {ui.suspectsTitle}
               </Typography>
             </Container>
 
-            <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider' }}>
+            {/* The tab bar scrolls away with the page: it does not stick to the top of the screen (Johannes, 17 Dec 2026). */}
+            <Paper ref={tabsRef} square elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
               <Container maxWidth="xl">
                 <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
                   {SUSPECTS.map((id) => (

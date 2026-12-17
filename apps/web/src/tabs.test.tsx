@@ -18,6 +18,17 @@ afterEach(() => {
 })
 
 describe('switching between the suspects’ tabs', () => {
+  it('has a tab bar that scrolls away with the page: nothing around it sticks to the top of the screen', () => {
+    window.history.replaceState(null, '', '/?lang=en')
+    render(<Root />)
+    const stuck: string[] = []
+    for (let e: HTMLElement | null = screen.getByRole('tab', { name: 'Andersson' }); e; e = e.parentElement) {
+      const p = getComputedStyle(e).position
+      if (p === 'sticky' || p === 'fixed') stuck.push(`${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}: ${p}`)
+    }
+    expect(stuck).toEqual([])
+  })
+
   it('shows the other suspect and does not scroll the page', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     const scrollIntoView = vi.fn()
