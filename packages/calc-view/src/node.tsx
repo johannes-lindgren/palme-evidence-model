@@ -217,6 +217,11 @@ function CardNode({
     return () => ro.disconnect()
   }, [sideCorner, !!title])
   const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation()
+  // A key pressed on a control is not a key pressed on the card (Enter there opens it). Escape is neither's: it goes on
+  // to what the card is drawn in, so a dialog holding the card still closes with the focus on one of its controls.
+  const stopKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') e.stopPropagation()
+  }
   const lead = leading && !sideCorner
   // A narrow (stacked) node has its controls in a row of their own above the title, one line, so each group keeps
   // the same inset from the top as from its side. A wide node keeps them in its corners, beside the title.
@@ -226,13 +231,13 @@ function CardNode({
   const top = onEdge ? EDGE_TOP : PLAIN_TOP
   const rowSide = { xs: `${top - PX.xs}px`, sm: `${top - PX.sm}px` }
   const leadBox = lead && (
-    <Box className="node-actions" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex' } : { position: 'absolute', top: INSET, left: INSET, display: 'flex' }}>
+    <Box className="node-actions" onClick={stop} onKeyDown={stopKey} sx={row ? { display: 'flex' } : { position: 'absolute', top: INSET, left: INSET, display: 'flex' }}>
       {leading}
     </Box>
   )
   // Two on/off buttons, each on its own: the inputs coming in (or the inside), and the formula.
   const formulaBox = (folds || formula) && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stop} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET, display: 'flex' }}>
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stopKey} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET, display: 'flex' }}>
       <DisplayToggle
         inputs={folds ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
         formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
@@ -274,7 +279,7 @@ function CardNode({
       }}
     >
       {row && (
-        <Box className="node-actions node-row" onClick={stop} onKeyDown={stop} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 0.5, mx: rowSide }}>
+        <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 0.5, mx: rowSide }}>
           {leadBox || <span />}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
             {formulaBox}
@@ -299,7 +304,7 @@ function CardNode({
       {/* The inside slides open and shut (none with reduced motion); it is only drawn while open or closing. */}
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
-          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+          <Box onClick={stop} onKeyDown={stopKey} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
             {nest.inside(inside)}
           </Box>
         </Collapse>
@@ -307,7 +312,7 @@ function CardNode({
       {/* The formula, on its own switch: shown with or without the inputs. */}
       {!!formula && (
         <Collapse in={!!asFormula} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
-          <Box onClick={stop} onKeyDown={stop} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
+          <Box onClick={stop} onKeyDown={stopKey} sx={{ width: '100%', mt: 0.75, textAlign: 'left', cursor: 'auto' }}>
             {nest.inside(formula)}
           </Box>
         </Collapse>

@@ -73,6 +73,9 @@ function errors(page: Page) {
   return found
 }
 
+/** The pencil of the open tab's Parameters card: the last on the page (the demo above the tabs has one of its own). */
+const treeParams = (page: Page) => page.locator('[data-node="parameters"] button[aria-label="Edit this box"]').last()
+
 const ready = async (page: Page, url = '/?lang=en') => {
   await page.goto(url)
   await expect(page.locator('[data-node="result"]')).toBeVisible()
@@ -236,25 +239,49 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   })
 }
 
-test('every box with parameters has a pencil that opens only those; the Parameters card’s opens them all', async ({ page }) => {
+test('a box’s pencil opens the box itself, with its formula and only its own parameters; the Parameters card’s opens them all', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
-  const pencils = page.locator('[data-calc-node] button[aria-label="Edit its parameters"]')
+  const pencils = page.locator('[data-calc-node] button[aria-label="Edit this box"]')
   expect(await pencils.count()).toBeGreaterThan(3)
-  const rowsIn = async (pencil: ReturnType<typeof page.locator>) => {
+  /** Opens a box by its pencil: the card drawn in the dialog, and how many parameters are listed under it. */
+  const opened = async (pencil: ReturnType<typeof page.locator>) => {
     await pencil.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
-    const n = await dialog.locator('[data-params-list] > *').count()
+    const card = await dialog.locator('[data-opened-card]').getAttribute('data-opened-card')
+    const formula = await dialog.locator('[data-opened-card] .katex').count()
+    const rows = await dialog.locator('[data-params-list] > *').count()
+    const none = await dialog.locator('[data-no-own-params]').count()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toHaveCount(0)
-    return n
+    return { card, formula, rows, none }
   }
-  const all = await rowsIn(page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]'))
-  // The starting probability's pencil: fewer, all among his.
-  const start = await rowsIn(page.locator('[data-node^="start:"] button[aria-label="Edit its parameters"]').first())
-  expect(start).toBeGreaterThan(0)
-  expect(start).toBeLessThan(all)
+  const all = await opened(treeParams(page))
+  expect(all.card).toBe('parameters')
+  expect(all.rows).toBeGreaterThan(20)
+  // Bayes' rule is worked out from the boxes that go into it: its own card with its formula, and no parameters of its own.
+  const bayes = await opened(page.locator('[data-node^="bayes:"] button[aria-label="Edit this box"]').first())
+  expect(bayes.card).toMatch(/^bayes:/)
+  expect(bayes.formula).toBeGreaterThan(0)
+  expect(bayes).toMatchObject({ rows: 0, none: 1 })
+  // A shared calculation with a parameter written in it: that one, not those of the calculation it uses.
+  await page.goto('/?lang=en&view=calculations')
+  const box = page.locator('[data-node="illegal_357_per_man"]').first()
+  await expect(box).toBeVisible()
+  const share = await opened(box.locator('button[aria-label="Edit this box"]').first())
+  expect(share).toMatchObject({ card: 'illegal_357_per_man', rows: 1, none: 0 })
+  expect(share.formula).toBeGreaterThan(0)
+  // Inside the opened box, its inputs are one click away, each with a pencil of its own; Escape closes it.
+  await box.locator('button[aria-label="Edit this box"]').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('button[aria-label="Edit this box"]')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Show the inputs' }).click()
+  await expect(dialog.locator('[data-node="illegal_357_per_man/illegal_357s"] button[aria-label="Edit this box"]')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // The page's own card is as it was: its formula off.
+  await expect(box.locator('[data-button="formula"]').first()).toHaveAttribute('aria-pressed', 'false')
   expect(errs).toEqual([])
 })
 
@@ -265,7 +292,7 @@ test('a box that is not evidence can be switched off where its operator has an i
   const all = page.locator('[data-node="evidence:andersson_alone"] [data-button="evidence"]').first()
   await expect(all).toHaveAttribute('aria-label', 'Switch off')
   // The switch comes first, then the pencil.
-  expect(await page.locator('[data-node="evidence:andersson_alone"] .node-actions').first().getByRole('button').evaluateAll((bs) => bs.slice(0, 2).map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off', 'Edit its parameters'])
+  expect(await page.locator('[data-node="evidence:andersson_alone"] .node-actions').first().getByRole('button').evaluateAll((bs) => bs.slice(0, 2).map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off', 'Edit this box'])
   await all.click()
   await expect(all).toHaveAttribute('aria-pressed', 'false')
   // His weight is then his start alone: far below what the evidence gives.
@@ -282,7 +309,7 @@ test('a value a parameter cannot have: its field is marked, what depends on it s
   const errs = errors(page)
   await ready(page)
   const before = await agreed(page)
-  await page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]').click()
+  await treeParams(page).click()
   const dialog = page.getByRole('dialog')
   const field = dialog.getByRole('textbox', { name: 'Engström’s age', exact: false })
   const was = await field.inputValue()
@@ -309,7 +336,7 @@ test('a value a parameter cannot have: its field is marked, what depends on it s
 test('a chance typed through 0 (0, 0., 0.0, 0.05) never stops the page', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
-  await page.locator('[data-node="parameters"] button[aria-label="Edit its parameters"]').click()
+  await treeParams(page).click()
   const field = page.getByRole('dialog').getByRole('textbox', { name: /Metal Piercing/ }).first()
   await field.fill('')
   await field.pressSequentially('0.05', { delay: 50 })
