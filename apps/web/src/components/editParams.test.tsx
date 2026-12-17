@@ -7,6 +7,8 @@ import { paramsOf, resolve, totalOf } from '@repo/calc'
 import { I18nContext, makeI18n } from '../i18n'
 import { handoverModel as model } from '../model/handover'
 import { evaluate, modelResults, valuesOf } from '../model/bayes'
+import { personGraphResult, plainWords } from '../model/personGraph'
+import { graphNodes, type ChainResult, type GraphResult } from '@repo/calc'
 import { EditParams, ParamsEditContext } from './evidenceSwitch'
 import FactsSection from './FactsSection'
 import ParamsCard from './ParamsCard'
@@ -15,8 +17,9 @@ import { SetValueContext } from './setValue'
 import type { Values } from '../model/types'
 
 /**
- * A box's pencil opens the box itself: the same card, with its formula, and under it the parameters that are the
- * box's own (those written in it), not those of the boxes that go into it. An edit there changes the value everywhere.
+ * A box's pencil opens the box itself: the same card, with its formula, and under it every parameter the box depends
+ * on: first those that go straight into it, then those of each box above it, the nearest first, each listed once. An
+ * edit there changes the value everywhere.
  */
 
 afterEach(cleanup)
@@ -68,11 +71,17 @@ const close = async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
 /** The fields under the opened card, top to bottom: the numbers that can be changed there. */
-const fieldOrder = (dialog: HTMLElement) => {
-  const list = dialog.querySelector<HTMLElement>('[data-params-list]')
+const fieldOrder = (dialog: HTMLElement, within_ = '[data-params-list]') => {
+  const list = dialog.querySelector<HTMLElement>(within_)
   return list ? within(list).getAllByRole('textbox').map((x) => x.getAttribute('aria-label')!) : []
 }
 const fields = (dialog: HTMLElement) => fieldOrder(dialog).sort()
+/** Those that go straight into the box itself, listed first under "Into this box". */
+const straightIn = (dialog: HTMLElement) => fieldOrder(dialog, '[data-param-group=""]')
+/** The headings over the groups, top to bottom. */
+const headings = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-param-group-title]')].map((h) => h.textContent!)
+/** No number is listed twice. */
+const once = (xs: string[]) => expect(xs.filter((x, i) => xs.indexOf(x) !== i)).toEqual([])
 
 describe('the pencil of a box', () => {
   it('opens the box itself: its card, with its formula', async () => {
@@ -90,41 +99,53 @@ describe('the pencil of a box', () => {
     expect(dialog.querySelectorAll('[data-calc-node]').length).toBe(1)
   })
 
-  it('lists only the box’s own parameters, not those of the boxes that go into it', async () => {
+  it('lists every parameter the box depends on: those that go straight into it first, then by the box they go into', async () => {
     facts()
     const { own, all } = boxOf('illegal_357_per_man')
     // The box reads one parameter itself, and depends on more through the calculation it uses.
     expect(own).toEqual(['men_stockholm'])
     expect(all.length).toBeGreaterThan(own.length)
-    expect(fields(await open('illegal_357_per_man'))).toEqual(fieldsFor(own))
+    const dialog = await open('illegal_357_per_man')
+    expect(fields(dialog)).toEqual(fieldsFor(all))
+    expect(straightIn(dialog).sort()).toEqual(fieldsFor(own))
+    const [first, ...rest] = headings(dialog)
+    expect(first).toBe('Into this box')
+    // The others are under the box they go into, by its title.
+    expect(rest.length).toBeGreaterThan(0)
+    for (const h of rest) expect(h).toMatch(/^Into \S/)
+    expect(rest).toContain(`Into ${boxOf('illegal_357_per_man', 'illegal_357s').title}`)
   })
 
-  it('does so for every box of the shared calculations', { timeout: 60_000 }, async () => {
+  it('does so for every box of the shared calculations, each number once', { timeout: 60_000 }, async () => {
     facts()
     const boxes = model.facts!.flatMap((s) => s.trees).map((t) => t.id)
-    let withOwn = 0
+    let deep = 0
     for (const id of boxes) {
       const pencil = within(cardOf(id)).queryAllByRole('button', { name: PENCIL })[0]
       if (!pencil) continue
-      const { own } = boxOf(id)
+      const { own, all } = boxOf(id)
       const dialog = await open(id)
       expect(dialog.querySelector(`[data-opened-card="${id}"]`), id).not.toBeNull()
-      expect(fields(dialog), id).toEqual(fieldsFor(own))
-      // With none of its own, it says so, and points to its inputs.
-      expect(!!dialog.querySelector('[data-no-own-params]'), id).toBe(own.length === 0)
-      if (own.length > 0) withOwn++
+      // Every parameter the calculation says it depends on, and no other.
+      expect(fields(dialog), id).toEqual(fieldsFor(all))
+      once(fieldOrder(dialog))
+      // Those that go straight in come first; a box with none starts with the boxes above it.
+      expect(straightIn(dialog).sort(), id).toEqual(fieldsFor(own))
+      expect(headings(dialog)[0] === 'Into this box', id).toBe(own.length > 0)
+      once(headings(dialog))
+      if (headings(dialog).length > 1) deep++
       await close()
     }
-    expect(withOwn).toBeGreaterThan(3)
+    expect(deep).toBeGreaterThan(3)
   })
 
-  it('lists them in the order the box’s formula reads them', async () => {
+  it('lists those that go straight in in the order the box’s formula reads them', async () => {
     facts()
     const { own } = boxOf('plot')
     // Not the order of the model's list of parameters, which has the plots after all the attacks.
     expect(own).toEqual(['leader_attacks_plots', 'leader_attacks'])
     expect(model.inputs.findIndex((i) => i.id === own[0])).toBeGreaterThan(model.inputs.findIndex((i) => i.id === own[1]))
-    expect(fieldOrder(await open('plot'))).toEqual(own.map((id) => label(model.inputs.find((i) => i.id === id)!.label)))
+    expect(straightIn(await open('plot'))).toEqual(own.map((id) => label(model.inputs.find((i) => i.id === id)!.label)))
   })
 
   it('has no pencil of its own once opened; its inputs, shown, have theirs', async () => {
@@ -134,10 +155,12 @@ describe('the pencil of a box', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Show the inputs' }))
     const input = dialog.querySelector<HTMLElement>('[data-node="illegal_357_per_man/illegal_357s"]')!
     expect(input).not.toBeNull()
-    // The input's pencil opens the input, with its own parameters.
+    // The input's pencil opens the input, with what it depends on.
     await userEvent.click(within(input).getByRole('button', { name: PENCIL }))
     const inner = document.querySelector<HTMLElement>('[data-opened-card="illegal_357_per_man/illegal_357s"]')!.closest<HTMLElement>('[role="dialog"]')!
-    expect(fields(inner)).toEqual(fieldsFor(boxOf('illegal_357_per_man', 'illegal_357s').own))
+    const { own, all } = boxOf('illegal_357_per_man', 'illegal_357s')
+    expect(fields(inner)).toEqual(fieldsFor(all))
+    expect(straightIn(inner).sort()).toEqual(fieldsFor(own))
   })
 
   it('changes the value everywhere when one is typed in', async () => {
@@ -160,7 +183,7 @@ describe('the pencil of a box', () => {
 })
 
 describe('the pencil of the Parameters card', () => {
-  it('opens the card with all of its parameters: they are its own', async () => {
+  it('opens the card with all of its parameters: they all go straight into it', async () => {
     // One of them a share counted as x of n: one row, its x and its n.
     const ids = ['people_within_reach', 'share_men', 'innocent_holdouts']
     expect(model.inputs.find((i) => i.id === 'innocent_holdouts')!.total).toBeDefined()
@@ -169,6 +192,7 @@ describe('the pencil of the Parameters card', () => {
     expect(dialog.querySelector('[data-opened-card="parameters"] [data-node="parameters"]')).not.toBeNull()
     expect(within(dialog).getByText('the scenario picker')).toBeTruthy()
     expect(fields(dialog)).toEqual(fieldsFor(ids))
+    expect(headings(dialog)).toEqual(['Into this box'])
   })
 })
 
@@ -183,27 +207,44 @@ describe('the pencils of a suspect’s tree', () => {
         }}
       </App>,
     )
-  const total = () => fields(screen.getByRole('dialog')).length
 
-  it('open their own box: only the Parameters card lists every parameter', { timeout: 60_000 }, async () => {
+  it('list every parameter the box depends on, each once, by the box it goes into', { timeout: 60_000 }, async () => {
     tree()
-    await userEvent.click(within(cardOf('parameters')).getByRole('button', { name: PENCIL }))
-    const every = total()
-    expect(every).toBeGreaterThan(20)
-    await close()
+    // What each node of his graph depends on: every parameter of each calculation it and its inputs use, resolved
+    // into boxes as they are drawn (a guard that counts a piece as ×1 until all its numbers are set is not a box).
+    const result = evaluate(model, values, all)
+    const graph = personGraphResult(model, result, 'andersson_alone', plainWords(model))
+    const nodes = new Map(graphNodes(graph).map((r) => [r.node.id, r]))
+    const dependsOn = (r: GraphResult<unknown>) =>
+      graphNodes(r).flatMap((x) => {
+        const t = x.node.ref !== undefined ? (result.trees[x.node.ref] as ChainResult<unknown> | undefined) : undefined
+        if (!t) return []
+        const res = resolve(t, label, t.chain.id ?? x.node.ref)
+        return paramsOf(res, res.root)
+      })
     const keys = [...document.querySelectorAll<HTMLElement>('[data-node]')]
-      .filter((c) => c.dataset.node !== 'parameters' && within(c).queryAllByRole('button', { name: PENCIL }).length > 0)
+      .filter((c) => nodes.has(c.dataset.node!) && within(c).queryAllByRole('button', { name: PENCIL }).length > 0)
       .map((c) => c.dataset.node!)
-    // Bayes' rule, his weight, all the evidence, everyone else, his starting probability.
+    // His starting probability, his weight, everyone else, Bayes' rule.
     expect(keys.length).toBeGreaterThan(3)
+    expect(keys).toContain('bayes:andersson_alone')
     for (const key of keys) {
       const dialog = await open(key)
       const card = dialog.querySelector<HTMLElement>(`[data-opened-card="${key}"] [data-node="${key}"]`)!
       expect(card, key).not.toBeNull()
-      // Each is worked out from the boxes that go into it: its formula, and no long list of everyone's parameters.
       expect(card.querySelector('.katex'), key).not.toBeNull()
-      expect(fields(dialog).length, key).toBeLessThan(every)
+      expect(fields(dialog), key).toEqual(fieldsFor(dependsOn(nodes.get(key)!)))
+      once(fieldOrder(dialog))
+      once(headings(dialog))
       await close()
     }
+  })
+
+  it('list nothing as going straight into Bayes’ rule: it is worked out from the weights', async () => {
+    tree()
+    const dialog = await open('bayes:andersson_alone')
+    expect(straightIn(dialog)).toEqual([])
+    expect(headings(dialog).length).toBeGreaterThan(10)
+    expect(headings(dialog)[0]).not.toBe('Into this box')
   })
 })

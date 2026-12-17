@@ -34,8 +34,8 @@ export interface ViewNode {
   /** Its formula shows at first (a card opened on its own); everywhere else a reader switches it on. */
   startFormula?: boolean
   /**
-   * The parameters the card reads itself, by id: the numbers that are its own, not those of the boxes that go into
-   * it. Its pencil opens the card with these to change.
+   * The parameters that go straight into it, by id, in the order it reads them: not those of the boxes above it. Its
+   * pencil lists these first, then those of each box above it (paramGroups).
    */
   params?: string[]
   /** Marks where a named calculation is defined, so others can link to it. */
@@ -99,7 +99,7 @@ export function useGraphFolds(): GraphFolds {
 
 const FoldsContext = createContext<GraphFolds | undefined>(undefined)
 
-/** The node a card is drawn for. Its controls read it: a pencil opens this card, with the parameters that are its own. */
+/** The node a card is drawn for. Its controls read it: a pencil opens this card, with every parameter it depends on. */
 const CardNodeContext = createContext<ViewNode | undefined>(undefined)
 export const useCardNode = (): ViewNode | undefined => useContext(CardNodeContext)
 
@@ -135,6 +135,53 @@ export function pathToInput(n: ViewNode, id: string): ViewNode[] | undefined {
   }
   return undefined
 }
+
+/** Parameters that a node depends on, all going into the same box. */
+export interface ParamGroup {
+  /** The box they go straight into, on the way to the node; undefined: the node itself. */
+  via?: ViewNode
+  /** Their ids, in the order the box reads them. */
+  params: string[]
+}
+
+/**
+ * Every parameter a node depends on, each once, by the box it goes straight into: first the node's own inputs, then
+ * the boxes above it, the nearest first (a box at the same distance in the order it is drawn, left to right). A
+ * parameter that goes into more than one box is listed with the nearest. A box with no title of its own has nothing
+ * to be named by: what goes into it is listed with the nearest box above it that has one, or with the node itself.
+ * Boxes with nothing new are left out. It reads the drawing, which is made from the calculation itself, box for box.
+ */
+export function paramGroups(n: ViewNode): ParamGroup[] {
+  const groups: ParamGroup[] = [{ params: [] }]
+  const seen = new Set<string>()
+  const add = (g: ParamGroup, ids: readonly string[] | undefined) => {
+    for (const id of ids ?? []) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      g.params.push(id)
+    }
+  }
+  // A value that is given (it has no inputs) goes straight into the box it is drawn above; any other box is a step of
+  // its own, visited a level further up.
+  let level: { node: ViewNode; group: ParamGroup }[] = [{ node: n, group: groups[0] }]
+  while (level.length > 0) {
+    const next: typeof level = []
+    for (const { node, group } of level) {
+      add(group, node.params)
+      for (const x of node.inputs) if (x.inputs.length === 0) add(group, x.params)
+      for (const x of node.inputs) {
+        if (x.inputs.length === 0) continue
+        const named = hasTitle(x) ? { via: x, params: [] } : group
+        if (named !== group) groups.push(named)
+        next.push({ node: x, group: named })
+      }
+    }
+    level = next
+  }
+  return groups.filter((g) => g.params.length > 0)
+}
+
+const hasTitle = (n: ViewNode) => n.card.title !== undefined && n.card.title !== null && n.card.title !== false && n.card.title !== ''
 
 /** Whether a node's inputs are drawn: it has some, and they are shown (whether its formula shows or not). */
 const showsInputs = (n: ViewNode, folds: GraphFolds) =>

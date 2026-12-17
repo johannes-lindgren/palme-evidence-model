@@ -145,7 +145,7 @@ const en = {
     ] as [string, string][],
     marksTitle: 'The controls',
     marks: {
-      pencil: 'Opens a box on its own: its formula and the numbers that are its own, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
+      pencil: 'Opens a box on its own: its formula and every number it is worked out from, those that go straight into it first, to change them; every box below is worked out again at once. On a piece of evidence it also shows what it is and its sources. In the suspects’ tabs, your changes are kept in this browser as your own scenario.',
       switch: 'Leaves a piece of evidence out of the calculation, or takes it into account again.',
       inputs: 'Shows or hides the numbers a box is worked out from.',
       formula: 'Shows the same calculation as one formula.',
@@ -285,7 +285,10 @@ const en = {
   countOf: 'of',
   editEvidence: 'Edit',
   editParams: 'Edit this box',
-  noOwnNumbers: 'This box has no numbers of its own. It is worked out from the boxes that go into it: show its inputs to open them.',
+  /** Above the parameters that go straight into a box, in its pencil's dialog. */
+  paramsIntoThis: 'Into this box',
+  /** Before the title of a box above it, over the parameters that go into that box. */
+  paramsInto: 'Into',
   totalOfShare: (share: string) => `${share}: all of them`,
   shareRange: (mean: string, lo: string, hi: string) => `about ${mean}, likely between ${lo} and ${hi}`,
   info: 'Information',
@@ -438,7 +441,7 @@ const sv: Ui = {
     ],
     marksTitle: 'Kontrollerna',
     marks: {
-      pencil: 'Öppnar en ruta för sig: dess formel och de siffror som är dess egna, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
+      pencil: 'Öppnar en ruta för sig: dess formel och alla siffror den räknas fram ur, de som går rakt in i den först, så att du kan ändra dem; alla rutor nedanför räknas om direkt. På ett bevis visar den också vad det är och dess källor. I de misstänktas flikar sparas dina ändringar i den här webbläsaren som ditt eget scenario.',
       switch: 'Lämnar ett bevis utanför beräkningen, eller räknar med det igen.',
       inputs: 'Visar eller döljer siffrorna som en ruta räknas fram ur.',
       formula: 'Visar samma beräkning som en formel.',
@@ -574,7 +577,8 @@ const sv: Ui = {
   countOf: 'av',
   editEvidence: 'Redigera',
   editParams: 'Redigera rutan',
-  noOwnNumbers: 'Den här rutan har inga egna siffror. Den räknas fram ur rutorna som går in i den: visa det som går in för att öppna dem.',
+  paramsIntoThis: 'In i den här rutan',
+  paramsInto: 'In i',
   totalOfShare: (share: string) => `${share}: alla`,
   shareRange: (mean: string, lo: string, hi: string) => `omkring ${mean}, troligen mellan ${lo} och ${hi}`,
   info: 'Information',

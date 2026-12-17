@@ -251,38 +251,46 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   })
 }
 
-test('a box’s pencil opens the box itself, with its formula and only its own parameters; the Parameters card’s opens them all', async ({ page }) => {
+test('a box’s pencil opens the box itself, with its formula and every parameter it depends on, those that go straight into it first', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
   const pencils = page.locator('[data-calc-node] button[aria-label="Edit this box"]')
   expect(await pencils.count()).toBeGreaterThan(3)
-  /** Opens a box by its pencil: the card drawn in the dialog, and how many parameters are listed under it. */
+  /** Opens a box by its pencil: the card drawn in the dialog, the parameters listed under it and their headings. */
   const opened = async (pencil: ReturnType<typeof page.locator>) => {
     await pencil.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const card = await dialog.locator('[data-opened-card]').getAttribute('data-opened-card')
     const formula = await dialog.locator('[data-opened-card] .katex').count()
-    const rows = await dialog.locator('[data-params-list] > *').count()
-    const none = await dialog.locator('[data-no-own-params]').count()
+    const rows = await dialog.locator('[data-params-list] [data-param-rows] > *').count()
+    const straight = await dialog.locator('[data-param-group=""] [data-param-rows] > *').count()
+    const headings = await dialog.locator('[data-param-group-title]').allTextContents()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toHaveCount(0)
-    return { card, formula, rows, none }
+    return { card, formula, rows, straight, headings }
   }
   const all = await opened(treeParams(page))
   expect(all.card).toBe('parameters')
   expect(all.rows).toBeGreaterThan(20)
-  // Bayes' rule is worked out from the boxes that go into it: its own card with its formula, and no parameters of its own.
+  expect(all.headings).toEqual(['Into this box'])
+  // Bayes' rule is worked out from the weights: nothing goes straight into it, and everything it depends on is
+  // listed by the box it goes into, each number once.
   const bayes = await opened(page.locator('[data-node^="bayes:"] button[aria-label="Edit this box"]').first())
   expect(bayes.card).toMatch(/^bayes:/)
   expect(bayes.formula).toBeGreaterThan(0)
-  expect(bayes).toMatchObject({ rows: 0, none: 1 })
-  // A shared calculation with a parameter written in it: that one, not those of the calculation it uses.
+  expect(bayes.straight).toBe(0)
+  expect(bayes.rows).toBeGreaterThan(20)
+  expect(bayes.headings.length).toBeGreaterThan(10)
+  expect(new Set(bayes.headings).size).toBe(bayes.headings.length)
+  // A shared calculation with a parameter that goes straight into it: that one first, then those of the calculation it uses.
   await page.goto('/?lang=en&view=calculations')
   const box = page.locator('[data-node="illegal_357_per_man"]').first()
   await expect(box).toBeVisible()
   const share = await opened(box.locator('button[aria-label="Edit this box"]').first())
-  expect(share).toMatchObject({ card: 'illegal_357_per_man', rows: 1, none: 0 })
+  expect(share).toMatchObject({ card: 'illegal_357_per_man', straight: 1 })
+  expect(share.headings[0]).toBe('Into this box')
+  expect(share.rows).toBeGreaterThan(1)
   expect(share.formula).toBeGreaterThan(0)
   // Inside the opened box, its inputs are one click away, each with a pencil of its own; Escape closes it.
   await box.locator('button[aria-label="Edit this box"]').first().click()

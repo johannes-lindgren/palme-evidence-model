@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, Stack, Typography } from '@mui/material'
 import { totalOf } from '@repo/calc'
 import { offKey } from '@repo/calc'
-import { OnOffToggle, OpenedCard, useCardNode, useOpenedCard } from '@repo/calc-view'
+import { OnOffToggle, OpenedCard, paramGroups, useCardNode, useOpenedCard, type ParamGroup } from '@repo/calc-view'
 import { useI18n } from '../i18n'
 import EditButton from './EditButton'
 import type { Input, Values } from '../model/types'
@@ -65,10 +65,10 @@ export const ParamsEditContext = createContext<{ inputs: Input[]; values: Values
 
 /**
  * The pencil of a box that is not evidence: it opens the box itself, the same card drawn by the same drawing, with
- * its formula, and under it the parameters that are the box's own (the node's `params`: those written in it, not
- * those of the boxes that go into it) to change. `ids`: every parameter the box depends on; with none there is
- * nothing to open, and no pencil. With `scenario`, the scenario picker comes before the parameters: it sets every
- * value below.
+ * its formula, and under it every parameter the box depends on, to change: first those that go straight into it,
+ * then those of each box above it, the nearest first, each listed once (paramGroups). `ids`: every parameter the box
+ * depends on; with none there is nothing to open, and no pencil. With `scenario`, the scenario picker comes before
+ * the parameters: it sets every value below.
  */
 export function EditParams({ ids, title, scenario }: { ids: string[]; title: string; scenario?: ReactNode }) {
   const { ui } = useI18n()
@@ -77,7 +77,7 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
   const opened = useOpenedCard()
   const [open, setOpen] = useState(false)
   if (!p) return null
-  // The parameters among these ids, in the ids' order (a card's: as its formula reads them). The n of a share counted
+  // The parameters among these ids, in the ids' order (a box's: as its formula reads them). The n of a share counted
   // as x of n is edited with its share.
   const fields = (wanted: string[]) => {
     const at = (i: Input) => (wanted.includes(i.id) ? wanted.indexOf(i.id) : i.total !== undefined ? wanted.indexOf(totalOf(i.id)) : -1)
@@ -86,8 +86,6 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
   if (fields(ids).length === 0) return null
   // The card is already opened on its own: its pencil has nothing more to open.
   if (node && opened?.key === node.key) return null
-  // On a card, the parameters that are its own; the pencil on its own (no card around it) opens those it was given.
-  const own = fields(node ? (node.params ?? []) : ids)
   const close = () => setOpen(false)
   return (
     <Box className="node-actions" sx={{ display: 'flex' }}>
@@ -98,22 +96,7 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
             {/* The card itself: its title, text, formula and switches, and its inputs one click away. */}
             {node && <OpenedCard node={node} onClose={close} />}
             {scenario && <Box sx={{ display: 'flex', justifyContent: 'center' }}>{scenario}</Box>}
-            {own.length > 0 ? (
-              <Box>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-                  {ui.numbersYouCanChange}
-                </Typography>
-                <Stack spacing={0.75} data-params-list>
-                  {own.map((i) => (
-                    <ParamRow key={i.id} input={i} value={p.values[i.id]} onChange={(x) => p.onChange(i.id, x)} values={p.values} onSet={p.onChange} />
-                  ))}
-                </Stack>
-              </Box>
-            ) : (
-              <Typography variant="body2" color="text.secondary" data-no-own-params>
-                {ui.noOwnNumbers}
-              </Typography>
-            )}
+            {open && <ParamList groups={node ? paramGroups(node) : [{ params: ids }]} fields={fields} />}
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -121,6 +104,53 @@ export function EditParams({ ids, title, scenario }: { ids: string[]; title: str
         </DialogActions>
       </Dialog>
     </Box>
+  )
+}
+
+/**
+ * The parameters a box depends on, by the box they go straight into: under "Into this box" those that go into the
+ * box itself, then under each box above it (by its title) those that go into that one. Boxes with the same title (the
+ * same step for another case) are one group: a reader could not tell them apart. A share counted as x of n is one
+ * row, listed where the first of the two is.
+ */
+function ParamList({ groups, fields }: { groups: ParamGroup[]; fields: (ids: string[]) => Input[] }) {
+  const { ui } = useI18n()
+  const p = useContext(ParamsEditContext)!
+  const shown = new Set<string>()
+  const rows: { key: string; title?: ReactNode; inputs: Input[] }[] = []
+  for (const g of groups) {
+    const inputs = fields(g.params).filter((i) => !shown.has(i.id))
+    for (const i of inputs) shown.add(i.id)
+    if (inputs.length === 0) continue
+    const title = g.via?.card.title
+    const same = typeof title === 'string' ? rows.find((r) => r.title === title) : undefined
+    if (same) same.inputs.push(...inputs)
+    else rows.push({ key: g.via?.key ?? '', title, inputs })
+  }
+  return (
+    <Stack spacing={1.5} data-params-list>
+      {rows.map(({ key, title, inputs }) => (
+        <Box key={key} data-param-group={key}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }} data-param-group-title>
+            {key ? (
+              <>
+                {ui.paramsInto}{' '}
+                <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
+                  {title}
+                </Box>
+              </>
+            ) : (
+              ui.paramsIntoThis
+            )}
+          </Typography>
+          <Stack spacing={0.75} data-param-rows>
+            {inputs.map((i) => (
+              <ParamRow key={i.id} input={i} value={p.values[i.id]} onChange={(x) => p.onChange(i.id, x)} values={p.values} onSet={p.onChange} />
+            ))}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
   )
 }
 
