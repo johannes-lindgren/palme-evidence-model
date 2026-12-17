@@ -8,7 +8,7 @@ const EDGE_CHIP_HEIGHT = 28
 /** How far an operation's chip sticks out above its card, in pixels: the arrow into the card ends on the chip, this far above the card. */
 export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
 
-/** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 6px on top (16px with a chip on the edge) and 6px (8px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
+/** A value card with its badge in the corner has its buttons in the corners, this far (px) from its edges. Every other card has them together in its middle, at the top, right under its chip. Its padding is 6px on top (16px under a chip on the edge) and 6px (8px from sm) at the sides. */
 const INSET = 6
 /** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
 const PX = { xs: 6, sm: 8 }
@@ -231,14 +231,14 @@ function CardNode({
     if (e.key !== 'Escape') e.stopPropagation()
   }
   const lead = leading && !sideCorner
-  // The controls go in a row of their own above the title, one line, so each group keeps the same inset from the top
-  // as from its side, and the title has the card's whole width: beside them it was squeezed into a thin column. Only a
-  // value with its badge in the corner keeps its controls in the corners, beside the title.
+  // The controls go in a row of their own above the title, one line, together in the middle, and the title has the
+  // card's whole width: beside them it was squeezed into a thin column. Only a value with its badge in the corner keeps
+  // its controls in the corners, beside the title.
   const row = (stacked || !sideCorner) && (lead || inner || !!formula || has(edit))
-  // The row starts at the card's top padding (below an operation's chip, which reaches into the card): its buttons sit
-  // as far from the side as from the top, so the row is moved in (or out) by the difference.
+  // The row starts at the card's top padding: right under an operation's chip, which reaches into the card. Its
+  // buttons sit together in the middle, under the chip (Johannes, 17 Dec 2026): in the corners, beside the chip, they
+  // did not fit in a narrow card, and stood apart from the chip they belong with.
   const top = onEdge ? EDGE_TOP : PLAIN_TOP
-  const rowSide = { xs: `${top - PX.xs}px`, sm: `${top - PX.sm}px` }
   const leadBox = lead && (
     <Box className="node-actions" onClick={stop} onKeyDown={stopKey} sx={row ? { display: 'flex' } : { position: 'absolute', top: INSET, left: INSET, display: 'flex' }}>
       {leading}
@@ -247,7 +247,7 @@ function CardNode({
   // The pencil, then two on/off buttons, each on its own: the inside, and the formula. Inputs above the card have
   // theirs on the arrow into it, not on the card.
   const formulaBox = (inner || formula || has(edit)) && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ...(row ? { ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET }) }}>
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ...(row ? {} : { position: 'absolute', top: INSET, right: INSET }) }}>
       {edit}
       {(inner || formula) && (
         <DisplayToggle
@@ -277,13 +277,12 @@ function CardNode({
         // chip (dashed: an operation) or badge (solid: a value), as in the legend, not on the card's own edge.
         bgcolor: nest.bg,
         px: { xs: `${PX.xs}px`, sm: `${PX.sm}px` },
-        pt: `${onEdge ? EDGE_TOP : PLAIN_TOP}px`,
+        pt: `${top}px`,
         // The operation chip sticks out above the card: room for it, so an arrow coming in over it ends on the chip.
         // An arrow beside the chip goes on through this room to the card's top edge (see Fork).
         ...(onEdge && { mt: `${CHIP_REACH}px` }),
-        // Room at the bottom for a value's badge, which sits half over the edge; an operation's value is on the arrow
-        // below, clear of the card.
-        pb: showInside && exit && !shown && !body ? 0 : value ? 2 : 1,
+        // Room at the bottom for the value badge, which sits half over the edge.
+        pb: showInside && exit && !shown && !body ? 0 : 2,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },
@@ -294,11 +293,9 @@ function CardNode({
       }}
     >
       {row && (
-        <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 0.5, mx: rowSide }}>
-          {leadBox || <span />}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto' }}>
-            {formulaBox}
-          </Box>
+        <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+          {leadBox}
+          {formulaBox}
         </Box>
       )}
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}

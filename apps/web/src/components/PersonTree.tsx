@@ -281,7 +281,6 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
               <Rolling>{root.out}</Rolling>
             </Box>
           }
-          between
           error={root.error}
         />
         <NodeTree

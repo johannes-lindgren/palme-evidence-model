@@ -225,7 +225,7 @@ const insets = (page: Page) =>
       const c = card.getBoundingClientRect()
       if (r.width === 0) return []
       const right = b.classList.contains('node-switches')
-      return [{ node: card.getAttribute('data-node'), chip: !!card.querySelector(':scope > [data-op-chip]'), top: Math.round(r.top - c.top), side: Math.round(right ? c.right - r.right : r.left - c.left) }]
+      return [{ node: card.getAttribute('data-node'), row: !!b.closest('.node-row'), chip: !!card.querySelector(':scope > [data-op-chip]'), top: Math.round(r.top - c.top), side: Math.round(right ? c.right - r.right : r.left - c.left) }]
     }),
   )
 
@@ -258,24 +258,33 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
 }
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
-  test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
+  test(`every card's buttons sit together in its middle, right under its chip (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
     await ready(page)
     // Open the first row of boxes too, so cards with and without a chip, wide and narrow, are all measured.
     for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
-    const all = await insets(page)
-    expect(all.length).toBeGreaterThan(5)
-    expect(all.some((x) => x.chip)).toBe(true)
-    expect(all.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
-    // And the left and right groups never run into each other.
-    const overlaps = await page.evaluate(() =>
-      [...document.querySelectorAll('.node-row')].filter((row) => {
-        const [a, b] = [...row.children].map((c) => c.getBoundingClientRect())
-        return a && b && a.width > 0 && b.width > 0 && a.right > b.left
-      }).length,
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-calc-node] > .node-row')].flatMap((row) => {
+        const card = row.parentElement!
+        const buttons = [...row.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0)
+        if (buttons.length === 0) return []
+        const c = card.getBoundingClientRect()
+        const [left, right] = [Math.min(...buttons.map((r) => r.left)), Math.max(...buttons.map((r) => r.right))]
+        const top = Math.min(...buttons.map((r) => r.top))
+        const chip = card.querySelector(':scope > [data-op-chip]')?.getBoundingClientRect()
+        return [{ node: card.getAttribute('data-node'), chip: !!chip, off: Math.round(left - c.left - (c.right - right)), below: chip ? Math.round(top - chip.bottom) : Math.round(top - c.top) }]
+      }),
     )
-    expect(overlaps).toBe(0)
+    expect(rows.length).toBeGreaterThan(5)
+    expect(rows.some((x) => x.chip)).toBe(true)
+    // In the middle: as much room on the left of the buttons as on the right.
+    expect(rows.filter((x) => Math.abs(x.off) > 2)).toEqual([])
+    // Right under the chip, never on it; at the top of a card without one.
+    expect(rows.filter((x) => x.below < 0 || x.below > 8)).toEqual([])
+    // A value card with its badge in the corner keeps its buttons in the corners, as far from the top as from the side.
+    const corners = (await insets(page)).filter((x) => !x.row)
+    expect(corners.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
   })
 }
 
