@@ -1,5 +1,5 @@
 import { createContext, type KeyboardEvent, type ReactNode } from 'react'
-import { Box, Paper, Typography } from '@mui/material'
+import { Box, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
 import { BADGE_HEIGHT, BADGE_OVERLAP, BADGE_SIDE } from './node'
@@ -7,15 +7,38 @@ import { BADGE_HEIGHT, BADGE_OVERLAP, BADGE_SIDE } from './node'
 /** The colour of a line or an arrow: red where the value it carries is an error. */
 export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
 
+/** The pencil, as drawn on every edit button and on every number you can type in. */
+export function PencilIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+    </svg>
+  )
+}
+
 /**
  * A value, as a badge. On the bottom edge of the value card it comes from (half over the card, half
  * below), so you see where the value originates; or, with `between`, on the arrow, clear of the card:
  * a value an operation computed.
  */
-export function ValueBadge({ label, between, error }: { label: ReactNode; between?: boolean; /** There is no value: the label says what went wrong. */ error?: boolean }) {
+export function ValueBadge({
+  label,
+  between,
+  error,
+  editable,
+}: {
+  label: ReactNode
+  between?: boolean
+  /** There is no value: the label says what went wrong. */
+  error?: boolean
+  /** It is a number you can type in (the label is its field): the badge as any value's, with a pencil in it, and the
+   * hover and focus of the app's text fields (Johannes, 17 Dec 2026). Pressed anywhere, the cursor goes into the field. */
+  editable?: boolean
+}) {
   return (
     <Typography
-      component="div"
+      component={editable ? 'label' : 'div'}
+      data-editable={editable || undefined}
       // Marked for checks over a whole view: a value, on the bottom edge of the card it comes from (or on an arrow).
       data-value-badge
       data-error={error || undefined}
@@ -41,9 +64,25 @@ export function ValueBadge({ label, between, error }: { label: ReactNode; betwee
         fontSize: { xs: '0.85rem', sm: '0.95rem' },
         lineHeight: 1,
         whiteSpace: 'nowrap',
+        ...(editable && {
+          gap: 0.5,
+          cursor: 'text',
+          // The badge is the field: it shows hover and focus as a text field does (darker outline on hover, a thicker
+          // one in the field colour while typing), so the field's own underline and focus fill are not needed.
+          '& input, & input:hover, & input:focus': { borderBottomColor: 'transparent', backgroundColor: 'transparent' },
+          ...(!error && {
+            '&:hover': { borderColor: 'text.primary' },
+            '&:focus-within': { borderColor: 'primary.main', boxShadow: (t: Theme) => `inset 0 0 0 1px ${t.palette.primary.main}` },
+          }),
+        }),
       }}
     >
       <Rolling>{label}</Rolling>
+      {editable && (
+        <Box component="span" data-badge-pencil sx={{ display: 'inline-flex', color: error ? 'inherit' : 'text.secondary' }}>
+          <PencilIcon size={12} />
+        </Box>
+      )}
     </Typography>
   )
 }
@@ -63,12 +102,12 @@ export function ArrowHead({ error }: { error?: boolean }) {
  * badge sits on the line instead, clear of the box. Without a head it ends at the badge: a result that
  * goes nowhere further.
  */
-export function Connector({ label, head = true, between, error }: { label?: ReactNode; head?: boolean; between?: boolean; /** It carries an error, not a value: red. */ error?: boolean }) {
+export function Connector({ label, head = true, between, error, editable }: { label?: ReactNode; head?: boolean; between?: boolean; /** It carries an error, not a value: red. */ error?: boolean; /** The value can be typed in on its badge. */ editable?: boolean }) {
   const bgcolor = lineColor(error)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       {label && between && <Box sx={{ width: 2, height: 14, bgcolor }} />}
-      {label ? <ValueBadge label={label} between={between} error={error} /> : <Box sx={{ width: 2, height: 28, bgcolor }} />}
+      {label ? <ValueBadge label={label} between={between} error={error} editable={editable} /> : <Box sx={{ width: 2, height: 28, bgcolor }} />}
       {label && head && <Box sx={{ width: 2, height: between ? 14 : 22, bgcolor }} />}
       {head && <ArrowHead error={error} />}
       {/* Room under a badge that ends the tree. */}

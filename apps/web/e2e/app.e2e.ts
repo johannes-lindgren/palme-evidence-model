@@ -102,6 +102,30 @@ test('every view shows the same probability for every suspect, and today’s hea
   expect(errs).toEqual([])
 })
 
+test('a number you can type in has a pencil on its badge: pressing the pencil puts the cursor in its field', async ({ page }) => {
+  await ready(page)
+  for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+  const badge = page.locator('[data-value-badge][data-editable]').filter({ has: page.locator('input') }).first()
+  await badge.scrollIntoViewIfNeeded()
+  const outline = () => badge.evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e).boxShadow].join(' '))
+  await page.mouse.move(0, 0)
+  const rest = await outline()
+  // A darker outline on hover, as a text field has.
+  await badge.hover()
+  const hover = await outline()
+  expect(hover).not.toBe(rest)
+  await badge.locator('[data-badge-pencil]').click()
+  await expect(badge.locator('input')).toBeFocused()
+  // While typing, a thicker outline in the field colour.
+  await page.mouse.move(0, 0)
+  expect(await outline()).not.toBe(rest)
+  expect(await badge.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe('none')
+  // A value that is worked out has neither.
+  const worked = page.locator('[data-value-badge]:not([data-editable])').filter({ hasNot: page.locator('input') })
+  expect(await worked.count()).toBeGreaterThan(5)
+  expect(await page.locator('[data-value-badge]:not([data-editable]) [data-badge-pencil]').count()).toBe(0)
+})
+
 test('a parameter edited in the tree reaches every view, the shared calculations and a reload', async ({ page }) => {
   const errs = errors(page)
   await ready(page)

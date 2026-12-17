@@ -63,7 +63,7 @@ export function Fork({ branches, join, weights, rootRef, toggle }: { branches: B
                 {/* The value on its own box's bottom edge. */}
                 {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
                 {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: lineColor(b.error) }} />}
-                {b.out && <ValueBadge label={b.out} between={b.between} error={b.error} />}
+                {b.out && <ValueBadge label={b.out} between={b.between} error={b.error} editable={b.editable} />}
                 <Box data-fork-line sx={{ height: 22, width: 2, bgcolor: lineColor(b.error) }} />
                 {/* Where the lines meet: one segment each. An outer branch's ends at its own line's outer edge (the centre
                     ± 1px, under the whole 2px line), so the corner is square; an inner side runs on across half the gap to

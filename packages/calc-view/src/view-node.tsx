@@ -26,6 +26,8 @@ export interface ViewNode {
   error?: boolean
   /** The value is worked out (an operation): its badge sits on the arrow, clear of the card. */
   between?: boolean
+  /** The value is a number you can type in: `out` is its field. */
+  editable?: boolean
   /** It closes (its inputs go) and switches to its formula. A step in a chain does not: its chain does. */
   folds: boolean
   /** Open at first. */
@@ -260,7 +262,7 @@ export function NodeView({ n }: { n: ViewNode }) {
   )
   const drawn = inputs ? (
     <Fork
-      branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between, error: x.error }))}
+      branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between, error: x.error, editable: x.editable }))}
       weights={n.inputs.map((x) => nodeWidth(x, folds))}
       join={card}
       rootRef={fork}
@@ -302,7 +304,7 @@ export function OpenedCard({ node, onClose }: { node: ViewNode; /** Closes it: a
         <Box data-opened-card={node.key} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <NodeTree root={root} folds={folds} />
           {/* Its value: on the line out of its card, with no arrow into nothing. */}
-          {root.out !== undefined && root.out !== null && root.out !== false && <Connector label={root.out} head={false} between={root.between} error={root.error} />}
+          {root.out !== undefined && root.out !== null && root.out !== false && <Connector label={root.out} head={false} between={root.between} error={root.error} editable={root.editable} />}
         </Box>
       </NestRoot>
     </OpenedContext.Provider>

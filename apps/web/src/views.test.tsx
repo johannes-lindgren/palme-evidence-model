@@ -294,6 +294,22 @@ describe('every view', () => {
     expect(named.map(([tex, at]) => `${tex}  (${at})`)).toEqual([])
   })
 
+  it('a number you can type in looks it: its badge, and only such a badge, has a pencil', { timeout: 60_000 }, () => {
+    let typed = 0
+    const wrong: string[] = []
+    for (const [name, html] of drawAll()) {
+      // The legend's sample of one is only a picture of it.
+      for (const badge of elements(parse(html)).filter((e) => has(e, 'data-value-badge') && !ancestors(e).some((x) => has(x, 'data-calc-legend')))) {
+        const field = elements(badge).some((x) => x !== badge && x.tag === 'input')
+        const marked = has(badge, 'data-editable') && elements(badge).some((x) => has(x, 'data-badge-pencil'))
+        if (field) typed++
+        if (field !== marked) wrong.push(`${name}: "${text(badge).trim()}" ${field ? 'can be typed in but is not marked' : 'is marked but cannot be typed in'}`)
+      }
+    }
+    expect(typed).toBeGreaterThan(50)
+    expect([...new Set(wrong)]).toEqual([])
+  })
+
   it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
     expect(found).toEqual([])

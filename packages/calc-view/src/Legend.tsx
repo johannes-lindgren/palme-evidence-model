@@ -42,7 +42,7 @@ export function Legend({
   sx,
 }: {
   title: ReactNode
-  labels: { value: ReactNode; operation: ReactNode; allOperators: ReactNode; close: ReactNode }
+  labels: { value: ReactNode; input?: ReactNode; operation: ReactNode; allOperators: ReactNode; close: ReactNode }
   /** Every operator a tree can use, listed in a dialog. */
   operators?: OperatorInfo[]
   sx?: object
@@ -63,6 +63,16 @@ export function Legend({
           }
           text={<MathText text={labels.value} />}
         />
+        {labels.input && (
+          <Entry
+            sample={
+              <Box sx={{ mt: `${BADGE_OVERLAP}px` }}>
+                <ValueBadge editable label={<Tex latex="y" />} />
+              </Box>
+            }
+            text={<MathText text={labels.input} />}
+          />
+        )}
         <Entry sample={<OperationChip sx={{ fontSize: '0.9rem' }}><Tex latex="f" /></OperationChip>} text={<MathText text={labels.operation} />} />
       </Box>
       {operators && operators.length > 0 && (

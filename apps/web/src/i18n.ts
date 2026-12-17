@@ -262,7 +262,7 @@ const en = {
   numbersMathAndSources: 'Numbers, math and sources',
   howWorkedOut: 'How it is worked out',
   legendTitle: 'How to read it',
-  legend: { value: 'A value $y$', operation: 'An operation $f(x)$ on the incoming value $x$', allOperators: 'All operators', close: 'Close' },
+  legend: { value: 'A value $y$', input: 'A value $y$ you can type in', operation: 'An operation $f(x)$ on the incoming value $x$', allOperators: 'All operators', close: 'Close' },
   operators: [
     { sign: '× a', tex: 'x \\cdot a' },
     { sign: '÷ a', tex: 'x / a' },
@@ -554,7 +554,7 @@ const sv: Ui = {
   numbersMathAndSources: 'Siffror, matematik och källor',
   howWorkedOut: 'Så räknas det ut',
   legendTitle: 'Så läser du det',
-  legend: { value: 'Ett värde $y$', operation: 'En operation $f(x)$ på det inkommande värdet $x$', allOperators: 'Alla operatorer', close: 'Stäng' },
+  legend: { value: 'Ett värde $y$', input: 'Ett värde $y$ som du kan skriva in', operation: 'En operation $f(x)$ på det inkommande värdet $x$', allOperators: 'Alla operatorer', close: 'Stäng' },
   operators: [
     { sign: '× a', tex: 'x \\cdot a' },
     { sign: '÷ a', tex: 'x / a' },

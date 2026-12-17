@@ -113,6 +113,8 @@ export interface Block {
   between?: boolean
   /** What comes out is an error: its arrow is red. */
   error?: boolean
+  /** What comes out can be typed in, on its badge. */
+  editable?: boolean
 }
 
 

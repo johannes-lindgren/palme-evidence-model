@@ -46,7 +46,7 @@ export default function VectorInfo({ v, format, edit }: { v: Vector<Text>; forma
               </Typography>
               {e.source && source(e.source)}
             </Box>
-            <ValueBadge between label={e.input !== undefined && edit ? edit(e.input) : format(e.value, v.unit)} />
+            <ValueBadge between editable={e.input !== undefined && !!edit} label={e.input !== undefined && edit ? edit(e.input) : format(e.value, v.unit)} />
           </Box>
         ))
       ) : (
