@@ -8,7 +8,7 @@ import { BADGE_HEIGHT, BADGE_OVERLAP, BADGE_SIDE } from './node'
 export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
 
 /** The pencil, as drawn on every edit button and on every number you can type in. */
-export function PencilIcon({ size = 14 }: { size?: number }) {
+export function PencilIcon({ size = 14 }: { size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
@@ -65,13 +65,19 @@ export function ValueBadge({
         lineHeight: 1,
         whiteSpace: 'nowrap',
         ...(editable && {
-          gap: 0.5,
+          gap: 0.25,
           cursor: 'text',
-          // The badge is the field: it shows hover and focus as a text field does (darker outline on hover, a thicker
-          // one in the field colour while typing), so the field's own underline and focus fill are not needed.
+          // The badge is the field: it shows hover and focus as a text field does (a grey fill and darker outline on
+          // hover, a thicker outline in the field colour while typing), so the field's own underline and focus fill are
+          // not needed.
           '& input, & input:hover, & input:focus': { borderBottomColor: 'transparent', backgroundColor: 'transparent' },
           ...(!error && {
-            '&:hover': { borderColor: 'text.primary' },
+            // The hover fill of the app's buttons, laid over the badge's own white (the fill alone is see-through).
+            '&:hover': {
+              borderColor: 'text.primary',
+              backgroundImage: (t: Theme) => `linear-gradient(${t.palette.action.selected}, ${t.palette.action.selected})`,
+              '& [data-badge-pencil]': { color: 'text.primary' },
+            },
             '&:focus-within': { borderColor: 'primary.main', boxShadow: (t: Theme) => `inset 0 0 0 1px ${t.palette.primary.main}` },
           }),
         }),
@@ -79,8 +85,10 @@ export function ValueBadge({
     >
       <Rolling>{label}</Rolling>
       {editable && (
-        <Box component="span" data-badge-pencil sx={{ display: 'inline-flex', color: error ? 'inherit' : 'text.secondary' }}>
-          <PencilIcon size={12} />
+        // As tall as the digits, and centred on them (not on the badge: the plain centre sat it a pixel low). In em, so it
+        // follows the badge's font size on a phone too.
+        <Box component="span" data-badge-pencil sx={{ display: 'inline-flex', position: 'relative', top: '-0.07em', color: error ? 'inherit' : 'text.secondary' }}>
+          <PencilIcon size="0.8em" />
         </Box>
       )}
     </Typography>
