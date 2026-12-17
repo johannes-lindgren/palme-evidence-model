@@ -167,7 +167,7 @@ function check(name: string, html: string, calcOnly: boolean): string[] {
     // 3. A value is on the arrow below its box, never in the box's corner (where its controls go).
     if (has(e, 'data-side-corner')) found.push(`${name}: value in a box's corner, not on its arrow: "${text(e).slice(0, 40)}" in "${nameOf(ancestors(e).find(isCard) ?? e)}"`)
     // 5. A box's buttons: one on/off button for its formula when it offers one; no chevron, no three-way switch. Its
-    // inputs, drawn above it, fold by one button on the arrow into it (+ folded, − open), not on the box.
+    // inputs, drawn above it, fold by one button on the arrow into it (a chevron, up folded, down open), not on the box.
     if (isCard(e)) {
       const own = elements(e).filter((x) => x !== e && ancestors(x).find(isCard) === e && x.tag === 'button')
       const kinds = own.map((x) => val(x, 'data-button')).filter((k) => k === 'inputs' || k === 'formula')

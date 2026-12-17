@@ -53,11 +53,14 @@ describe('the buttons of a box', () => {
     expect(screen.getByText('counted')).toBeTruthy()
   })
 
-  it('inputs: − hides the boxes above, and + at the tail of the short arrow left shows them again', async () => {
+  it('inputs: the chevron pointing down hides the boxes above; pointing up, at the tail of the short arrow left, it shows them again', async () => {
     render(<Box />)
+    const chevron = (name: string) => screen.getByRole('button', { name }).querySelector('[data-chevron]')?.getAttribute('data-chevron')
     expect(screen.queryByText('Input box')).not.toBeNull()
+    expect(chevron('Hide the inputs')).toBe('down')
     await userEvent.click(screen.getByRole('button', { name: 'Hide the inputs' }))
     expect(screen.queryByText('Input box')).toBeNull()
+    expect(chevron('Show the inputs')).toBe('up')
     // The card is still there, under the short arrow with the button.
     expect(card()).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Show the inputs' }).closest('[data-inputs-arrow]')).not.toBeNull()

@@ -16,8 +16,9 @@ export interface InputsToggle {
 }
 
 /**
- * The small round button on the arrow into a box that has inputs: a plus while they are folded (it shows them), a
- * minus while they show (it hides them again). Switching only changes how the box is drawn, never the model.
+ * The small round button on the arrow into a box that has inputs: a chevron pointing up while they are folded (it
+ * opens them, above the box), turned to point down while they show (it folds them back into the box). Switching only
+ * changes how the box is drawn, never the model.
  */
 export function InputsButton({ open, set, label, of }: InputsToggle) {
   return (
@@ -46,8 +47,26 @@ export function InputsButton({ open, set, label, of }: InputsToggle) {
         '&::after': { content: '""', position: 'absolute', inset: -10 },
       }}
     >
-      <Box component="svg" viewBox="0 0 10 10" sx={{ width: 10, height: 10, display: 'block', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', fill: 'none' }}>
-        <path d={open ? 'M1.5,5 H8.5' : 'M1.5,5 H8.5 M5,1.5 V8.5'} />
+      {/* One chevron, turned rather than redrawn, so it swings round as the inputs open or fold (not with reduced motion). */}
+      <Box
+        component="svg"
+        viewBox="0 0 10 10"
+        data-chevron={open ? 'down' : 'up'}
+        sx={{
+          width: 10,
+          height: 10,
+          display: 'block',
+          stroke: 'currentColor',
+          strokeWidth: 1.6,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          fill: 'none',
+          transform: open ? 'rotate(180deg)' : 'none',
+          transition: 'transform 200ms',
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}
+      >
+        <path d="M2,6.5 L5,3.5 L8,6.5" />
       </Box>
     </ButtonBase>
   )
