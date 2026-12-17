@@ -12,6 +12,10 @@ export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
 const INSET = 6
 /** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
 const PX = { xs: 6, sm: 8 }
+/** The least room (px) between a card's side and its chip or its value badge, beyond the card's padding: a card is always a little wider than either. */
+const SIDE_ROOM = 8
+/** The room (px) on either side of a value badge on a card's bottom edge: the card's padding and a little more. */
+export const BADGE_SIDE = PX.xs + SIDE_ROOM
 const EDGE_TOP = 16
 const PLAIN_TOP = 6
 
@@ -292,6 +296,23 @@ function CardNode({
         ...sx,
       }}
     >
+      {onEdge && (
+        // Half over the top edge, where the arrow comes in. In the flow of the card, not laid over it, so the card is
+        // never narrower than its chip: it keeps a little room on either side (as for the value badge under it).
+        <OperationChip
+          sx={{
+            position: 'relative',
+            zIndex: 1,
+            alignSelf: 'center',
+            flexShrink: 0,
+            mt: `${-(top + CHIP_REACH)}px`,
+            mb: `${top - CHIP_REACH}px`,
+            mx: `${SIDE_ROOM}px`,
+          }}
+        >
+          {corner}
+        </OperationChip>
+      )}
       {row && (
         <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
           {leadBox}
@@ -336,19 +357,6 @@ function CardNode({
         <Box component="span" ref={cornerRef} data-side-corner sx={{ ...cornerSx, top: 8, left: 8, px: 0.75, lineHeight: 1.4, border: 1, borderColor: 'text.secondary', borderRadius: 1 }}>
           {corner}
         </Box>
-      )}
-      {onEdge && (
-        <OperationChip
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: 1,
-          }}
-        >
-          {corner}
-        </OperationChip>
       )}
       {!row && (
         <>

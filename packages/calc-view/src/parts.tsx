@@ -2,6 +2,7 @@ import { createContext, type KeyboardEvent, type ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
+import { BADGE_SIDE } from './node'
 
 /** The colour of a line or an arrow: red where the value it carries is an error. */
 export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
@@ -23,6 +24,8 @@ export function ValueBadge({ label, between, error }: { label: ReactNode; betwee
         position: 'relative',
         zIndex: 1,
         mt: between ? 0 : `${-BADGE_HEIGHT / 2}px`,
+        // Room on either side: the box it sits on is never just as wide as the badge, but a little wider.
+        mx: `${BADGE_SIDE}px`,
         height: BADGE_HEIGHT,
         boxSizing: 'border-box',
         display: 'flex',
