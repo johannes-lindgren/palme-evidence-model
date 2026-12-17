@@ -8,12 +8,12 @@ const EDGE_CHIP_HEIGHT = 28
 /** How far an operation's chip sticks out above its card, in pixels: the arrow into the card ends on the chip, this far above the card. */
 export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
 
-/** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 10px on top (16px with a chip on the edge) and 8px (12px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
+/** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 6px on top (16px with a chip on the edge) and 6px (8px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
 const INSET = 6
 /** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
-const PX = { xs: 8, sm: 12 }
+const PX = { xs: 6, sm: 8 }
 const EDGE_TOP = 16
-const PLAIN_TOP = 10
+const PLAIN_TOP = 6
 
 /**
  * An operation (× 33, 1 ÷, Π) as a small chip with a dashed dark outline on white, the same at every
