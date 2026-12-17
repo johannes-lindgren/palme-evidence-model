@@ -34,13 +34,14 @@ const OP_LATEX: Partial<Record<string, string>> = {
 export const fnLatex = (chip: Extract<Chip, { kind: 'fn' }>) => `${chip.name}\\left(${chip.args.join(',\\ ')}\\right)`
 
 /**
- * The chip on a box's corner: an operator's sign, or f(a, b, c); none for a value. A division says what is divided by
- * what (see chipLatex); `number` writes a number that is part of it.
+ * The chip on a box's corner: an operator's sign; none for a value. A division says what is divided by what (see
+ * chipLatex); `number` writes a number that is part of it. A box with a formula of its own, more than one operation,
+ * shows only that formula's name (F, or f), small: what it does to its inputs is its formula, one press away.
  */
 export function BoxChip({ box, number }: { box: ResolvedBox; number?: (x: number) => string }) {
   const chip = box.chip
   if (chip.kind === 'value') return null
-  if (chip.kind === 'fn') return <Tex latex={fnLatex(chip)} />
+  if (chip.kind === 'fn') return <Tex latex={chip.name} />
   if (chip.op === 'sum' || chip.op === 'product' || chip.op === 'share') return <GraphOpChip op={chip.op} />
   const latex = chip.op === 'beta' || chip.op === 'normal' || chip.op === 'divide' ? chipLatex(box.expr, number) : OP_LATEX[chip.op]
   return latex ? (
