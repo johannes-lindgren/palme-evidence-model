@@ -231,9 +231,10 @@ function CardNode({
     if (e.key !== 'Escape') e.stopPropagation()
   }
   const lead = leading && !sideCorner
-  // A narrow (stacked) node has its controls in a row of their own above the title, one line, so each group keeps
-  // the same inset from the top as from its side. A wide node keeps them in its corners, beside the title.
-  const row = stacked && (lead || inner || !!formula || has(edit))
+  // The controls go in a row of their own above the title, one line, so each group keeps the same inset from the top
+  // as from its side, and the title has the card's whole width: beside them it was squeezed into a thin column. Only a
+  // value with its badge in the corner keeps its controls in the corners, beside the title.
+  const row = (stacked || !sideCorner) && (lead || inner || !!formula || has(edit))
   // The row starts at the card's top padding (below an operation's chip, which reaches into the card): its buttons sit
   // as far from the side as from the top, so the row is moved in (or out) by the difference.
   const top = onEdge ? EDGE_TOP : PLAIN_TOP
@@ -302,7 +303,7 @@ function CardNode({
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
         {title && (
-          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
+          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: row || stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
             {title}
           </Typography>
         )}
