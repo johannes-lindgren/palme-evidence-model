@@ -2,13 +2,10 @@ import { createContext, type KeyboardEvent, type ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
-import { BADGE_SIDE } from './node'
+import { BADGE_HEIGHT, BADGE_OVERLAP, BADGE_SIDE } from './node'
 
 /** The colour of a line or an arrow: red where the value it carries is an error. */
 export const lineColor = (error?: boolean) => (error ? 'error.main' : 'text.secondary')
-
-/** A badge's height, in pixels; it sits half over the bottom edge of the box its value comes from. */
-const BADGE_HEIGHT = 26
 
 /**
  * A value, as a badge. On the bottom edge of the value card it comes from (half over the card, half
@@ -19,11 +16,13 @@ export function ValueBadge({ label, between, error }: { label: ReactNode; betwee
   return (
     <Typography
       component="div"
+      // Marked for checks over a whole view: a value, on the bottom edge of the card it comes from (or on an arrow).
+      data-value-badge
       data-error={error || undefined}
       sx={{
         position: 'relative',
         zIndex: 1,
-        mt: between ? 0 : `${-BADGE_HEIGHT / 2}px`,
+        mt: between ? 0 : `${-BADGE_OVERLAP}px`,
         // Room on either side: the box it sits on is never just as wide as the badge, but a little wider.
         mx: `${BADGE_SIDE}px`,
         height: BADGE_HEIGHT,

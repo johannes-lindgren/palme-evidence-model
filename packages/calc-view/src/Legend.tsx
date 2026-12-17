@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, SvgIcon, Typography } from '@mui/material'
-import { OperationChip } from './node'
+import { BADGE_OVERLAP, OperationChip } from './node'
 import { ValueBadge } from './parts'
 import { Tex } from './Formula'
 
@@ -57,7 +57,7 @@ export function Legend({
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Entry
           sample={
-            <Box sx={{ mt: '13px' }}>
+            <Box sx={{ mt: `${BADGE_OVERLAP}px` }}>
               <ValueBadge label={<Tex latex="y" />} />
             </Box>
           }

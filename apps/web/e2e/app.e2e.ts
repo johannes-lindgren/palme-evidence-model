@@ -286,6 +286,40 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
     const corners = (await insets(page)).filter((x) => !x.row)
     expect(corners.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
   })
+
+  test(`every chip and every value badge lies half on its card, half outside (${name})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    const { chips, badges } = await page.evaluate(() => {
+      const part = (on: number, height: number) => ({ on: Math.round(on * 10) / 10, height: Math.round(height * 10) / 10 })
+      // A chip on the top edge: how much of it lies on its card.
+      const chips = [...document.querySelectorAll('[data-calc-node] > [data-op-chip]')].map((chip) => {
+        const r = chip.getBoundingClientRect()
+        return { node: chip.parentElement!.getAttribute('data-node'), ...part(r.bottom - chip.parentElement!.getBoundingClientRect().top, r.height) }
+      })
+      // A value badge: the card right above it, if it sits on one (and not on an arrow), and how much of it lies on it.
+      const badges = [...document.querySelectorAll('[data-value-badge]')].flatMap((badge) => {
+        const r = badge.getBoundingClientRect()
+        if (r.width === 0) return []
+        if (badge.closest('[data-calc-legend]')) return []
+        const x = r.left + r.width / 2
+        const card = [...document.querySelectorAll('[data-calc-node]')]
+          .map((c) => ({ c, b: c.getBoundingClientRect() }))
+          .filter(({ b }) => b.width > 0 && b.left < x && x < b.right && r.top < b.bottom && b.bottom < r.bottom)
+          .sort((a, b) => a.b.width - b.b.width)[0]?.c
+        if (!card) return []
+        return [{ node: card.getAttribute('data-node'), ...part(card.getBoundingClientRect().bottom - r.top, r.height) }]
+      })
+      return { chips, badges }
+    })
+    expect(chips.length).toBeGreaterThan(5)
+    expect(badges.length).toBeGreaterThan(5)
+    // Half on the card (to the pixel), half above it or below it.
+    expect(chips.filter((x) => Math.abs(x.on - x.height / 2) > 1)).toEqual([])
+    expect(badges.filter((x) => Math.abs(x.on - x.height / 2) > 1)).toEqual([])
+  })
 }
 
 test('a box’s pencil opens the box itself, with its formula and every parameter it depends on, those that go straight into it first', async ({ page }) => {

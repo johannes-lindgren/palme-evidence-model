@@ -3,12 +3,20 @@ import { Box, Collapse, Paper, Typography } from '@mui/material'
 import { cornerSx, useNest } from './nest'
 import { DisplayToggle } from './DisplayToggle'
 
-/** The operation chip's height, in pixels; half of it sticks out above the card. */
+/** The operation chip's height, in pixels; half of it sticks out above the card, half lies on it. */
 const EDGE_CHIP_HEIGHT = 28
-/** How far an operation's chip sticks out above its card, in pixels: the arrow into the card ends on the chip, this far above the card. */
+/** How far an operation's chip sticks out above its card, in pixels: the arrow into the card ends on the chip, this far above the card. Half of the chip lies on the card (Johannes tried a third, 17 Dec 2026, and kept a half). */
 export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
+/** A value badge's height, in pixels. */
+export const BADGE_HEIGHT = 26
+/** How far a value badge reaches up into the card its value comes from, on the card's bottom edge: half of it; the other half hangs below. */
+export const BADGE_OVERLAP = BADGE_HEIGHT / 2
+/** The room (px) between a card's content and the chip above it. */
+const CLEAR = 2
+/** A card's outline (px): the chip's and the badge's halves are measured from its outer edge. */
+const BORDER = 1
 
-/** A value card with its badge in the corner has its buttons in the corners, this far (px) from its edges. Every other card has them together in its middle, at the top, right under its chip. Its padding is 6px on top (16px under a chip on the edge) and 6px (8px from sm) at the sides. */
+/** A value card with its badge in the corner has its buttons in the corners, this far (px) from its edges. Every other card has them together in its middle, at the top, right under its chip. Its padding is 6px on top (just under the chip, where it has one) and 6px (8px from sm) at the sides. */
 const INSET = 6
 /** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
 const PX = { xs: 6, sm: 8 }
@@ -16,8 +24,11 @@ const PX = { xs: 6, sm: 8 }
 const SIDE_ROOM = 8
 /** The room (px) on either side of a value badge on a card's bottom edge: the card's padding and a little more. */
 export const BADGE_SIDE = PX.xs + SIDE_ROOM
-const EDGE_TOP = 16
+/** The top padding under an operation's chip: the half of the chip on the card, and a little room. */
+const EDGE_TOP = EDGE_CHIP_HEIGHT - CHIP_REACH - BORDER + CLEAR
 const PLAIN_TOP = 6
+/** The bottom padding: room for the half of the value badge that lies on the card, and a little more. */
+const BOTTOM = BADGE_OVERLAP + 3
 
 /**
  * An operation (× 33, 1 ÷, Π) as a small chip with a dashed dark outline on white, the same at every
@@ -285,8 +296,8 @@ function CardNode({
         // The operation chip sticks out above the card: room for it, so an arrow coming in over it ends on the chip.
         // An arrow beside the chip goes on through this room to the card's top edge (see Fork).
         ...(onEdge && { mt: `${CHIP_REACH}px` }),
-        // Room at the bottom for the value badge, which sits half over the edge.
-        pb: showInside && exit && !shown && !body ? 0 : 2,
+        // Room at the bottom for the value badge, half of which lies on the card.
+        pb: showInside && exit && !shown && !body ? 0 : `${BOTTOM}px`,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },
@@ -305,8 +316,9 @@ function CardNode({
             zIndex: 1,
             alignSelf: 'center',
             flexShrink: 0,
-            mt: `${-(top + CHIP_REACH)}px`,
-            mb: `${top - CHIP_REACH}px`,
+            mt: `${-(BORDER + top + CHIP_REACH)}px`,
+            // What follows starts at the card's top padding, whatever part of the chip lies on the card.
+            mb: `${BORDER + top + CHIP_REACH - EDGE_CHIP_HEIGHT}px`,
             mx: `${SIDE_ROOM}px`,
           }}
         >
