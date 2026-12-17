@@ -87,8 +87,6 @@ export default function ModelOverview() {
       if (!r.ok) return ui.errors[r.error.kind]
       const unit = r.node.unit
       if (unit === 'factor') return f.likelier(r.value)
-      // Every case's probability: a list, which adds up to 100%.
-      if (unit === 'probabilities') return ui.casesInAll(r.entries?.length ?? 0)
       // Counts and weights as decimals (0.999), so a weight just under 1 does not read as 1.
       if (unit === 'count' || unit === 'weight') return f.count(r.value)
       return f.chance(r.value)
@@ -103,8 +101,9 @@ export default function ModelOverview() {
       return kind === 'evidence' && r.node.op ? <EvidenceControls ids={[k as DemoCase]} /> : undefined
     },
   }
-  // The model: the demo graph up to Bayes' rule, every case's probability; the output card lists them all.
-  const model = graphNode(graph.inputs[0], gctx)
+  // The model: the demo graph down to Bayes' rule, A's weight over all cases' weight together; the output card
+  // lists every case's probability, each worked out the same way.
+  const model = graphNode(graph, gctx)
 
   return (
     <Box>

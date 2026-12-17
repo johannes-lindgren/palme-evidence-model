@@ -1,7 +1,7 @@
-import { err, evaluateGraph, graphNodes, inputsUsed as readsInputs, map, ok, refsFrom, resultOf, type ChainResult, type GraphNode, type GraphResult, type Result as Value } from '@repo/calc'
+import { err, evaluateGraph, graphNodes, inputsUsed as readsInputs, map, ok, refsFrom, resultOf, switchableIn, type ChainResult, type GraphNode, type GraphResult, type Result as Value } from '@repo/calc'
 import type { Text } from '../i18n'
 import { modelResults, withEnabled, type Result } from './bayes'
-import { likelihoodId, posteriorId, priorId } from './ast'
+import { likelihoodId, posteriorId, priorId, TOTAL_ID, weightId } from './ast'
 import { scopeOf } from './likelihoods'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Input, type Model, type TreeMember, type Values } from './types'
 
@@ -10,8 +10,10 @@ export const REFERENCE = 'illegal_357_holder'
 
 /** The words of a person's graph, in the language shown. */
 export interface GraphWords {
-  /** A case's name ("Andersson alone"). */
+  /** A case's name as this tab says it ("Andersson" in his own tab). */
   name: (h: Hypothesis) => string
+  /** A case's full name, the same in every tab ("Andersson shot him", "Pettersson alone"). */
+  caseName: (h: Hypothesis) => string
   /** A person with several cases, by name alone ("Andersson"). */
   person: (h: Hypothesis) => string
   /** A piece of evidence's or a group's title. */
@@ -23,13 +25,13 @@ export interface GraphWords {
   evidenceNote: string
   ifHim: string
   ifReference: string
-  others: string
-  othersNote: string
-  chanceItWas: (name: string) => string
-  /** The title of the step that weighs his case against everyone else's, where the box under it already names him. */
+  /** Every case's weight added up: the bottom of every case's fraction. */
+  all: string
+  allNote: string
+  /** The title of the last step, his weight over all cases' weight together. */
   bayes: string
   shareNote: string
-  /** A case's weight among all cases (its start times its evidence), by name ("Andersson's weight"). */
+  /** A case's weight among all cases (its start times its evidence), by name ("Weight: Andersson shot him"). */
   weight: (name: string) => string
   weightNote: string
   sumNote: string
@@ -46,14 +48,15 @@ export const nodeId = {
  * One person's probability as a graph, every input named, down to the starting probabilities and each piece of
  * evidence's likelihoods (which the app's own cards break down further):
  *
- *   P(him) = share(his weight, everyone else), his weight = Π(start, evidence): p·F / (p·F + W)
+ *   P(him) = w ÷ T, his weight w = p · F, all cases together T = Σ of every case's weight
  *
  * - start p: his case's starting probability; with several cases that share all evidence (Andersson alone and
  *   hired), their starting probabilities added up (Σ), so the evidence is counted once.
  * - evidence F: Π of the pieces of evidence; each is how much likelier it is if it was him than if it was the
  *   reference case, a ratio of the two likelihoods.
- * - everyone else W: Σ over every other case of its own start × evidence.
+ * - all cases together T: Σ over every case, his own included, of its own weight p · F.
  *
+ * Every case's weight and T are the same nodes in every tab (the shared model); only the last box, w ÷ T, is his.
  * Cases whose evidence differs are each worked out this way and added up.
  *
  * `result` should hold every piece of evidence; those in `off` stay in the graph switched off (×1), so the graph
@@ -65,7 +68,7 @@ export function personGraph(model: Model, hypId: string, w: GraphWords, off: Rea
 
 /**
  * Any other node switched off by its own id: one whose operator has an identity at its place (a start in a sum of
- * starts, a case's weight among everyone else's, all the evidence in a weight). It then counts as that identity.
+ * starts, all the evidence in a weight, all cases together under his weight). It then counts as that identity.
  */
 const switchedOff = (n: GraphNode<string>, off: ReadonlySet<string>): GraphNode<string> => ({
   ...n,
@@ -73,9 +76,15 @@ const switchedOff = (n: GraphNode<string>, off: ReadonlySet<string>): GraphNode<
   ...(n.inputs && { inputs: n.inputs.map((x) => switchedOff(x, off)) }),
 })
 
+/** A person's cases: every case with him as the suspect (Andersson alone, hired), or the one case shown. */
+export function casesOf(model: Model, hypId: string): Hypothesis[] {
+  const shown = model.hypotheses.find((x) => x.id === hypId)!
+  return shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
+}
+
 function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<string>): GraphNode<string> {
   const shown = model.hypotheses.find((x) => x.id === hypId)!
-  const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
+  const cases = casesOf(model, hypId)
   const enabled = new Set(model.counted)
   const reference = model.reference ?? REFERENCE
 
@@ -130,86 +139,90 @@ function graphOf(model: Model, hypId: string, w: GraphWords, off: ReadonlySet<st
       .filter((m) => !isStart(m) && hasEvidence(m))
       .map((m) => factor(m, h, `evidence:${h}`)),
   })
-  const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.name(h)), ref: priorId(h.id), unit: 'probability', view: 'start' })
-  /** A case's weight among all cases: its start × its evidence, its entry named by the case. */
-  const weight = (h: Hypothesis): GraphNode<string> => ({ id: `weight:${h.id}`, key: h.id, title: w.name(h), unit: 'weight', op: 'product', fold: true, inputs: [start(h), evidence(h.id, true)] })
-  /** Every other case's weight, side by side (a vector): one box, folded, one line per case. Its value is their sum. */
-  const everyoneElse = (except: Hypothesis[]): GraphNode<string> => ({
-    id: `others:${except.map((x) => x.id).join('+')}`,
-    symbol: 'W',
-    title: w.others,
-    description: w.othersNote,
-    unit: 'weight',
-    op: 'vector',
-    fold: true,
-    inputs: model.hypotheses.filter((x) => !except.includes(x)).map(weight),
-  })
-  /** His weight: his start times his evidence, its own Π, drawn as such. With several cases, their starts added up. */
-  const weightOf = (group: Hypothesis[], name: string): GraphNode<string> => ({
-    id: `weight-of:${group.map((x) => x.id).join('+')}`,
-    key: group.map((x) => x.id).join('+'),
-    title: w.weight(name),
+  const start = (h: Hypothesis): GraphNode<string> => ({ id: nodeId.start(h.id), title: w.startOf(w.person(h)), ref: priorId(h.id), unit: 'probability', view: 'start' })
+  /**
+   * A case's weight among all cases: its start (p) times its evidence (F). One node per case, the model's own
+   * weight:<case>, the same in every tab: drawn open on top of his fraction, and folded in all cases together.
+   */
+  const weight = (h: Hypothesis, open = false): GraphNode<string> => ({
+    id: weightId(h.id),
+    key: h.id,
+    title: w.weight(w.caseName(h)),
     description: w.weightNote,
     unit: 'weight',
     op: 'product',
+    fold: !open,
     inputs: [
-      { ...(group.length === 1 ? start(group[0]) : { id: `starts:${group.map((x) => x.id).join('+')}`, title: w.startOf(name), description: w.startsNote, unit: 'probability', op: 'sum', inputs: group.map(start) }), symbol: 'p' },
-      { ...evidence(group[0].id, false), symbol: 'F' },
+      { ...start(h), symbol: 'p' },
+      { ...evidence(h.id, !open), symbol: 'F' },
     ],
   })
-  /**
-   * Bayes' rule over every case at once: his weight (or his cases' weights) and everyone else's side by side,
-   * normalised (each a part of them all, so all cases add up to 100%), then his entries picked out.
-   */
-  const bayes = (mine: GraphNode<string>[], group: Hypothesis[], name: string): GraphNode<string> =>
-    bayesRule(group.map((x) => x.id).join('+'), { title: w.chanceItWas(name), bayes: w.bayes, bayesNote: w.shareNote }, mine, everyoneElse(group))
+  /** All cases together: every case's weight added up, his own included. The model's own total, the same in every tab. */
+  const all: GraphNode<string> = {
+    id: TOTAL_ID,
+    symbol: 'T',
+    title: w.all,
+    description: w.allNote,
+    unit: 'weight',
+    op: 'sum',
+    fold: true,
+    inputs: model.hypotheses.map((x) => weight(x)),
+  }
 
   const personName = cases.length > 1 ? w.person(cases.find((x) => x.branch === 'lone') ?? shown) : w.name(shown)
   // His cases share every likelihood (same gun, same witnesses, same behaviour): one evidence for all of them.
   // Read off the calculations: every piece of evidence worked out the same way in each of his cases.
   const steps = (item: string, h: string) => JSON.stringify(model.trees.find((t) => t.id === likelihoodId(item, h))?.steps)
   const same = cases.every((x) => scopeOf(x.id) === scopeOf(cases[0].id) && model.counted.every((item) => steps(item, x.id) === steps(item, cases[0].id)))
-  // Otherwise each case's weight is its own entry, and his probability adds up the entries picked.
-  return bayes(same ? [weightOf(cases, personName)] : cases.map((x) => weightOf([x], w.name(x))), cases, personName)
+  const ids = cases.map((x) => x.id).join('+')
+  // His weight: his case's own weight. With several cases, their starts added up times the evidence they share, or
+  // each case's weight added up where their evidence differs.
+  const mine: GraphNode<string> =
+    cases.length === 1
+      ? weight(cases[0], true)
+      : same
+        ? {
+            id: `weight-of:${ids}`,
+            title: w.weight(personName),
+            description: w.weightNote,
+            unit: 'weight',
+            op: 'product',
+            inputs: [
+              { id: `starts:${ids}`, symbol: 'p', title: w.startOf(personName), description: w.startsNote, unit: 'probability', op: 'sum', inputs: cases.map(start) },
+              { ...evidence(cases[0].id, false), symbol: 'F' },
+            ],
+          }
+        : { id: `weights:${ids}`, title: w.weight(personName), description: w.sumNote, unit: 'weight', op: 'sum', inputs: cases.map((x) => weight(x, true)) }
+  return bayesRule(ids, { title: w.bayes, note: w.shareNote }, mine, all)
 }
 
 /**
- * Bayes' rule over every case at once, as every view draws it (a suspect's tab, the demo): his weights and everyone
- * else's (a vector) side by side, normalised (each a part of them all, so all cases add up to 100%), then his
- * entries picked out by name. The one definition of the tail of every graph.
+ * Bayes' rule, as every view draws it (a suspect's tab, the demo): his weight as a part of all cases' weight
+ * together, w ÷ T. Both are named calculations shared by every view; only this last box is his own.
  */
-export function bayesRule(id: string, words: { title: string; bayes: string; bayesNote?: string }, mine: GraphNode<string>[], others: GraphNode<string>): GraphNode<string> {
-  return {
-    id: `share:${id}`,
-    title: words.title,
-    unit: 'probability',
-    op: 'select',
-    pick: mine.map((x) => x.key ?? x.id),
-    inputs: [{ id: `bayes:${id}`, title: words.bayes, description: words.bayesNote, unit: 'probabilities', op: 'normalise', inputs: [...mine, others] }],
-  }
+export function bayesRule(id: string, words: { title: string; note?: string }, mine: GraphNode<string>, all: GraphNode<string>): GraphNode<string> {
+  return { id: `share:${id}`, title: words.title, description: words.note, unit: 'probability', op: 'ratio', inputs: [{ ...mine, symbol: 'w' }, all] }
 }
 
-/**
- * Every case's probability: every case's weight side by side, normalised. Each tab's Bayes' rule is this vector,
- * with his weight drawn apart from everyone else's; a test checks they agree entry by entry.
- */
-export function everyCase(model: Model, w: GraphWords, off: ReadonlySet<string> = new Set()): GraphNode<string> {
-  const first = model.hypotheses[0]
-  const tab = graphOf(model, first.id, w, off).inputs![0]
-  const mine = tab.inputs!.slice(0, -1)
-  const others = tab.inputs!.at(-1)!
-  return switchedOff({ ...tab, id: 'every-case', inputs: [{ id: 'every-weight', unit: 'weight', op: 'vector', inputs: [...mine, ...others.inputs!] }] }, off)
-}
+/** Every case's graph, as each tab draws it: together they are the shared model with each case's own last box. */
+export const everyGraph = (model: Model, w: GraphWords): GraphNode<string>[] => model.hypotheses.map((h) => graphOf(model, h.id, w, new Set()))
 
 /**
- * The probability it was not him, from the graph: the entries not picked, added up, W / (p·F + W), so a tiny
- * doubt keeps its digits (1 − 99.9999% would not).
+ * The boxes of a person's graph that can be switched off: where every operator the box goes into, in every case's
+ * graph, has an identity. A case's weight is the top of its own case's fraction, so none has a switch.
  */
-export function doubtOf(r: GraphResult<string>): Value {
+export const switchableBoxes = (model: Model, w: GraphWords): Set<string> => switchableIn(everyGraph(model, w))
+
+/**
+ * The probability it was not him, from the graph: every other case's weight in all cases together, added up, over
+ * all of them, (T − w) / T, so a tiny doubt keeps its digits (1 − 99.9999% would not). `cases`: his cases.
+ */
+export function doubtOf(r: GraphResult<string>, cases: string[]): Value {
   if (!r.ok) return err(r.error)
-  if (r.node.op === 'select') {
-    const picked = new Set(r.node.pick)
-    return ok(r.inputs[0].entries!.filter((x) => !picked.has(x.key)).reduce((a, x) => a + x.value, 0))
+  const all = r.node.op === 'ratio' ? r.inputs[1] : undefined
+  if (all?.ok && all.node.op === 'sum' && !all.node.off) {
+    const others = all.inputs.filter((x) => !cases.includes(x.node.key ?? x.node.id))
+    if (others.every((x) => x.ok)) return ok(others.reduce((a, x) => a + (x.ok ? x.value : 0), 0) / all.value)
   }
   return map(r, (p) => 1 - p)
 }
@@ -218,6 +231,7 @@ export function doubtOf(r: GraphResult<string>): Value {
 const en = (x: Text | undefined) => (x === undefined ? undefined : typeof x === 'string' ? x : x.en)
 export const plainWords = (model: Model): GraphWords => ({
   name: (h) => en(h.name)!,
+  caseName: (h) => en(h.name)!,
   person: (h) => en(h.short)!,
   item: (id) => en(model.treeTitles?.[id] ?? model.items.find((i) => i.id === id)?.short) ?? id,
   group: (m) => ({ title: en(m.title)!, description: en(m.short ?? m.description) }),
@@ -227,13 +241,12 @@ export const plainWords = (model: Model): GraphWords => ({
   evidenceNote: 'Every piece of evidence multiplied.',
   ifHim: 'If it was him',
   ifReference: 'If it was the reference case',
-  others: 'Everyone else',
-  othersNote: 'Every other case’s start × evidence, added up.',
-  chanceItWas: (n) => `Probability it was ${n}`,
+  all: 'All cases together',
+  allNote: 'Every case’s weight added up, his own included.',
   bayes: 'Bayes’ rule',
-  shareNote: 'His weight as a part of all the weight.',
-  weight: (n) => `${n}’s weight`,
-  weightNote: 'His starting probability times all the evidence.',
+  shareNote: 'His weight as a part of all cases’ weight together.',
+  weight: (n) => `Weight: ${n}`,
+  weightNote: 'The case’s starting probability times all its evidence.',
   sumNote: 'His cases added up.',
 })
 
@@ -255,7 +268,7 @@ export const personGraphResult = (model: Model, result: Result, hypId: string, w
 /** A person's probability and the doubt left, worked out from the graph; `off`: what is switched off, as his tab has it. */
 export function personResult(model: Model, result: Result, hypId: string, off?: ReadonlySet<string>): { p: Value; doubt: Value } {
   const r = personGraphResult(model, result, hypId, plainWords(model), off)
-  return { p: resultOf(r), doubt: doubtOf(r) }
+  return { p: resultOf(r), doubt: doubtOf(r, casesOf(model, hypId).map((x) => x.id)) }
 }
 
 /**
@@ -265,8 +278,7 @@ export function personResult(model: Model, result: Result, hypId: string, off?: 
  */
 export function inputsUsed(model: Model, values: Values, enabled: Set<string>, hypId: string): Input[] {
   const trees = modelResults(model, withEnabled(model, values, enabled))
-  const shown = model.hypotheses.find((x) => x.id === hypId)!
-  const cases = shown.suspect ? model.hypotheses.filter((x) => x.suspect === shown.suspect) : [shown]
+  const cases = casesOf(model, hypId)
   const used = new Set<string>()
   for (const h of cases) readsInputs(trees[posteriorId(h.id)], used)
   return model.inputs.filter((i) => used.has(i.id) && Number.isFinite(values[i.id]))

@@ -20,8 +20,11 @@ export interface GraphViewContext<L> {
   opName?: (op: GraphOp) => string
   /** The operator's name, shown when hovering its chip (Product, Sum, Normalisation). */
   opTitle?: (op: GraphOp) => string
-  /** The app's own card for a node that names one (node.view). Its value is still the graph's. */
-  custom?: (r: GraphResult<L>, into: GraphResult<L>) => ViewNode | undefined
+  /**
+   * The app's own card for a node that names one (node.view). Its value is still the graph's. `scope` goes before
+   * every key the card gives its boxes: empty, except where the same node is drawn a second time (see graphNode).
+   */
+  custom?: (r: GraphResult<L>, into: GraphResult<L>, scope: string) => ViewNode | undefined
   toggleLabel?: (open: boolean) => string
   /** Which folded nodes are open, kept by the caller (useGraphFolds), so a fork widens the branch that opens. */
   folds?: GraphFolds
@@ -54,20 +57,37 @@ const outOf = <L,>(r: GraphResult<L>, ctx: GraphViewContext<L>, inputs: ViewNode
  * A graph as nodes for the one drawing (view-node.tsx): every node with its inputs, nothing that is not in the graph.
  * `into`: the node it goes into, for how its value is written.
  */
-export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>): ViewNode {
+/** The keys of one drawing of a graph: those given so far, the scope of the boxes being drawn, and each node's key. */
+interface Keys {
+  scope: string
+  /** The key of the box the node goes into. */
+  into?: string
+  seen: Set<string>
+  of: Map<GraphResult<unknown>, string>
+}
+
+export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?: GraphResult<L>, keys: Keys = { scope: '', seen: new Set(), of: new Map() }): ViewNode {
   const n = r.node
-  const base = { key: n.id, out: ctx.format(r, into), error: failed(r), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
+  // A box's key is its node's id. A node used in two places (a case's weight on top of the fraction and again in all
+  // cases together) is drawn in both, the second time with keys under the box it goes into, so each drawing of it
+  // folds, and is linked to, on its own.
+  const scope = keys.seen.has(keys.scope + n.id) && keys.into !== undefined ? `${keys.into}/` : keys.scope
+  const key = scope + n.id
+  keys.seen.add(key)
+  keys.of.set(r, key)
+  const above: Keys = { ...keys, scope, into: key }
+  const base = { key, out: ctx.format(r, into), error: failed(r), toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
   // The app's own node for it (a piece of evidence, with how it was worked out above it), its value the graph's.
-  const own = into && n.view ? ctx.custom?.(r, into) : undefined
-  if (own) return { ...own, key: n.id, out: outOf(r, ctx, own.inputs, into), error: base.error }
+  const own = into && n.view ? ctx.custom?.(r, into, scope) : undefined
+  if (own) return { ...own, key, out: outOf(r, ctx, own.inputs, into), error: base.error }
   const title = n.title !== undefined ? ctx.label(n.title) : undefined
   const description = n.description !== undefined ? ctx.label(n.description) : undefined
   if (!n.op) {
     const card = { title, description, stacked: true, leading: ctx.controls?.(r), sx: { flex: 1, ...offSx(r) } }
     // The calculation it names: the same node, named by the leaf (no card around it that would only pass its value on).
-    const calc = n.ref !== undefined ? ctx.calc?.(n.ref, `${n.id}.calc`) : undefined
+    const calc = n.ref !== undefined ? ctx.calc?.(n.ref, `${key}.calc`) : undefined
     if (!calc) return { ...base, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
-    return { ...named(calc, card, { folds: calc.inputs.length > 0, startOpen: false, toggleLabel: ctx.toggleLabel ?? calc.toggleLabel, displayLabel: ctx.displayLabel ?? calc.displayLabel }), key: n.id, out: outOf(r, ctx, calc.inputs, into), error: base.error }
+    return { ...named(calc, card, { folds: calc.inputs.length > 0, startOpen: false, toggleLabel: ctx.toggleLabel ?? calc.toggleLabel, displayLabel: ctx.displayLabel ?? calc.displayLabel }), key, out: outOf(r, ctx, calc.inputs, into), error: base.error }
   }
   const chip = ctx.opTitle ? (
     <Tooltip title={ctx.opTitle(n.op)} arrow>
@@ -76,7 +96,7 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
   ) : (
     ctx.chip(n.op)
   )
-  const inputs = r.inputs.map((x) => graphNode(x, ctx, r))
+  const inputs = r.inputs.map((x) => graphNode(x, ctx, r, above))
   return {
     ...base,
     out: outOf(r, ctx, inputs, into),
@@ -93,7 +113,7 @@ export function graphNode<L>(r: GraphResult<L>, ctx: GraphViewContext<L>, into?:
     inputs,
     folds: true,
     startOpen: !n.fold,
-    formula: ctx.formulas !== false ? <GraphFormula r={r} ctx={ctx} /> : undefined,
+    formula: ctx.formulas !== false ? <GraphFormula r={r} ctx={ctx} keyOf={(x) => keys.of.get(x) ?? x.node.id} /> : undefined,
   }
 }
 

@@ -226,9 +226,10 @@ describe('the pencils of a suspect’s tree', () => {
     const keys = [...document.querySelectorAll<HTMLElement>('[data-node]')]
       .filter((c) => nodes.has(c.dataset.node!) && within(c).queryAllByRole('button', { name: PENCIL }).length > 0)
       .map((c) => c.dataset.node!)
-    // His starting probability, his weight, everyone else, Bayes' rule.
+    // His starting probability, his weight, all cases together, Bayes' rule (his weight over all cases together).
     expect(keys.length).toBeGreaterThan(3)
-    expect(keys).toContain('bayes:andersson_alone')
+    expect(keys).toContain('share:andersson_alone')
+    expect(keys).toContain('total')
     for (const key of keys) {
       const dialog = await open(key)
       const card = dialog.querySelector<HTMLElement>(`[data-opened-card="${key}"] [data-node="${key}"]`)!
@@ -243,7 +244,7 @@ describe('the pencils of a suspect’s tree', () => {
 
   it('alternate a light grey on every other row of numbers, across the groups', async () => {
     tree()
-    const dialog = await open('bayes:andersson_alone')
+    const dialog = await open('share:andersson_alone')
     const shades = [...dialog.querySelectorAll('[data-param-row]')].map((r) => r.getAttribute('data-shaded'))
     expect(shades.length).toBeGreaterThan(20)
     expect(shades).toEqual(shades.map((_, n) => (n % 2 === 1 ? '1' : '0')))
@@ -251,7 +252,7 @@ describe('the pencils of a suspect’s tree', () => {
 
   it('list nothing as going straight into Bayes’ rule: it is worked out from the weights', async () => {
     tree()
-    const dialog = await open('bayes:andersson_alone')
+    const dialog = await open('share:andersson_alone')
     expect(straightIn(dialog)).toEqual([])
     expect(headings(dialog).length).toBeGreaterThan(10)
     expect(headings(dialog)[0]).not.toBe('Into this box')

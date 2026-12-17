@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, canSwitch, evaluateGraph, findNode, graphNodes, opLatex, type GraphNode, err, must, ok } from './index'
+import { applyOp, canSwitch, switchableIn, evaluateGraph, findNode, graphNodes, opLatex, type GraphNode, err, must, ok } from './index'
 
 const leaf = (id: string, value: number): GraphNode<string> => ({ id, value })
 
@@ -93,6 +93,18 @@ describe('switched-off nodes', () => {
   it('offers a switch exactly where the operator has an identity', () => {
     expect([canSwitch('product', 0), canSwitch('sum', 3), canSwitch('ratio', 1)]).toEqual([true, true, true])
     expect([canSwitch('ratio', 0), canSwitch('share', 0), canSwitch('share', 1), canSwitch(undefined, 0)]).toEqual([false, false, false, false])
+  })
+
+  it('gives a node used in several places one switch, only when every place it goes into has an identity', () => {
+    // Each case's weight over all cases together: a weight is in the sum and on top of its own case's fraction.
+    const w = (k: string): GraphNode<string> => ({ id: `w:${k}`, op: 'product', inputs: [leaf(`p:${k}`, 0.5), leaf(`F:${k}`, 2)] })
+    const all: GraphNode<string> = { id: 'all', op: 'sum', inputs: [w('a'), w('b')] }
+    const graphs = ['a', 'b'].map((k): GraphNode<string> => ({ id: `P:${k}`, op: 'ratio', inputs: [w(k), all] }))
+    const can = switchableIn(graphs)
+    expect([...can].sort()).toEqual(['F:a', 'F:b', 'all', 'p:a', 'p:b'])
+    // Drawn from one case alone, the other case's weight is only in the sum: one graph does not know it is on top elsewhere.
+    expect(switchableIn([graphs[0]]).has('w:b')).toBe(true)
+    expect(switchableIn([graphs[0]]).has('w:a')).toBe(false)
   })
 })
 describe('graph checks', () => {

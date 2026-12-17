@@ -69,8 +69,10 @@ export function modelTrees({ hypotheses, branches, items, counted, reference, sh
       })
     }
 
-  // Bayes' rule: each case's weight is its start times every likelihood (switched-off evidence counts as 1),
-  // and its probability is its weight's share of them all.
+  // Bayes' rule: each case's weight is its start times every factor (how much likelier each piece of evidence is
+  // if it was this case than if it was the reference case; switched-off evidence counts as 1), all cases together
+  // are their sum, and a case's probability is its weight over all cases together. Each tab draws these same
+  // calculations; its own last box is the weight over the total.
   for (const h of hypotheses)
     trees.push({
       id: weightId(h.id),
@@ -80,7 +82,7 @@ export function modelTrees({ hypotheses, branches, items, counted, reference, sh
           op: 'product',
           title: name(h),
           unit: 'weight',
-          branches: [ref(priorId(h.id), tx('Start', 'Start'), 'probability'), ...counted.map((i) => ref(likelihoodId(i, h.id), short(i), 'ratio', i))],
+          branches: [ref(priorId(h.id), tx('Start', 'Start'), 'probability'), ...counted.map((i) => ref(factorId(i, h.id), short(i), 'factor', i))],
         },
       ],
     })
@@ -89,7 +91,10 @@ export function modelTrees({ hypotheses, branches, items, counted, reference, sh
     trees.push({
       id: posteriorId(h.id),
       title: name(h),
-      steps: [{ op: 'share', title: name(h), unit: 'probability', branches: [h, ...hypotheses.filter((x) => x !== h)].map((x) => ref(weightId(x.id), name(x), 'weight')) }],
+      steps: [
+        { op: 'start', title: name(h), value: { ref: weightId(h.id) }, unit: 'weight' },
+        { op: 'divide', title: tx('All cases together', 'Alla fall tillsammans'), by: { ref: TOTAL_ID }, unit: 'probability' },
+      ],
     })
   // Each branch (lone gunman, plot): the sum of its cases' probabilities.
   for (const b of branches)

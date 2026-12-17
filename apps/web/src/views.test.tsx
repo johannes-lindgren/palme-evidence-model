@@ -279,20 +279,28 @@ describe('every view', () => {
   })
 
   it('every suspect’s tree is the same calculation: fully open they draw the same boxes, and differ only at the root', { timeout: 60_000 }, () => {
-    // A suspect's page holds no drawing of its own: which case is asked about (the root), and which boxes start open.
-    // The root is his own weight, everyone else's, and Bayes' rule over the two; every other box is every tree's.
-    const atRoot = /^(weight-of|weight|others|bayes):/
+    // A suspect's page holds no drawing of its own: which case is asked about (the root, his weight over all cases
+    // together), and which boxes start open. Every weight and all cases together are every tree's. His own weight is
+    // drawn twice, on top of his fraction and again in all cases together: the same boxes, the second time under it.
+    const atRoot = /^share:/
+    const again = /^total\//
     const boxes = (html: string) => elements(parse(html)).filter((e) => has(e, 'data-node')).map((e) => val(e, 'data-node')!)
     const [first, ...rest] = drawAll()
       .slice(0, suspects.length)
       .map(([, html]) => boxes(html))
-    const shared = (keys: string[]) => keys.filter((k) => !atRoot.test(k)).sort()
+    const shared = (keys: string[]) => [...new Set(keys.filter((k) => !atRoot.test(k)).map((k) => k.replace(again, '')))].sort()
     expect(shared(first).length).toBeGreaterThan(300)
-    // No box is drawn twice in a tree, so a box's key is its place in the one calculation.
+    // No key is used twice in a tree, so a box's key is its place in the drawing.
     expect(new Set(first).size).toBe(first.length)
     for (const other of rest) expect(shared(other)).toEqual(shared(first))
-    // What differs is one weight written as his own, one sum of the others and one Bayes' rule.
-    for (const keys of [first, ...rest]) expect(keys.filter((k) => /^(weight-of|others|bayes):/.test(k))).toHaveLength(3)
+    for (const keys of [first, ...rest]) {
+      // What differs is the root alone: his weight over all cases together.
+      expect(keys.filter((k) => atRoot.test(k))).toHaveLength(1)
+      // The second drawing of his weight is the first one's boxes, no more.
+      const second = keys.filter((k) => again.test(k)).map((k) => k.replace(again, ''))
+      expect(second.length).toBeGreaterThan(10)
+      expect(second.filter((k) => !keys.includes(k))).toEqual([])
+    }
   })
 
   it('every parameter a suspect’s probability depends on can be typed in somewhere in his tree', { timeout: 60_000 }, () => {

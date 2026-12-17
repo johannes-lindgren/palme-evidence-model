@@ -274,10 +274,10 @@ test('a box’s pencil opens the box itself, with its formula and every paramete
   expect(all.card).toBe('parameters')
   expect(all.rows).toBeGreaterThan(20)
   expect(all.headings).toEqual(['Into this box'])
-  // Bayes' rule is worked out from the weights: nothing goes straight into it, and everything it depends on is
-  // listed by the box it goes into, each number once.
-  const bayes = await opened(page.locator('[data-node^="bayes:"] button[aria-label="Edit this box"]').first())
-  expect(bayes.card).toMatch(/^bayes:/)
+  // Bayes' rule is his weight over all cases together: nothing goes straight into it, and everything it depends on
+  // is listed by the box it goes into, each number once.
+  const bayes = await opened(page.locator('[data-node^="share:"] button[aria-label="Edit this box"]').first())
+  expect(bayes.card).toMatch(/^share:/)
   expect(bayes.formula).toBeGreaterThan(0)
   expect(bayes.straight).toBe(0)
   expect(bayes.rows).toBeGreaterThan(20)
@@ -320,8 +320,9 @@ test('a box that is not evidence can be switched off where its operator has an i
   expect(off).not.toBe(before)
   await all.click()
   expect(await treeResult(page)).toBe(before)
-  // Boxes that go into a share (Bayes' rule) get no switch.
-  await expect(page.locator('[data-node^="weight-of:"] > * [data-button="evidence"]')).toHaveCount(0)
+  // His weight is also the top of his fraction (Bayes' rule), where nothing leaves it as it is: it gets no switch.
+  await expect(page.locator('[data-node="weight:andersson_alone"]').first()).toBeVisible()
+  await expect(page.locator('[data-node="weight:andersson_alone"] > * [data-button="evidence"]')).toHaveCount(0)
   expect(errs).toEqual([])
 })
 

@@ -3,7 +3,7 @@ import { evaluateTrees, resultOf } from '@repo/calc'
 import { valuesOf } from './bayes'
 import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m } from './handover'
-import { posteriorId } from './ast'
+import { posteriorId, TOTAL_ID } from './ast'
 import { PHOTO_TO_MURDER_YEARS } from './age'
 
 /**
@@ -68,7 +68,8 @@ describe('the model follows an edit by itself', () => {
   it('every result reads its parameters through the model: each case’s probability names the inputs it depends on', () => {
     const r = numbersOf(m, valuesOf(m))
     const reads = (id: string) => new Set(r.trees[id].steps.flatMap((s) => s.inputs))
-    expect(reads(posteriorId('andersson_alone')).size).toBe(0) // a share of weights: its inputs are further down
-    expect(r.trees[posteriorId('andersson_alone')].steps[0].branches!.length).toBe(m.hypotheses.length)
+    expect(reads(posteriorId('andersson_alone')).size).toBe(0) // his weight over all cases together: its inputs are further down
+    expect(reads(TOTAL_ID).size).toBe(0)
+    expect(r.trees[TOTAL_ID].steps[0].branches!.length).toBe(m.hypotheses.length)
   })
 })

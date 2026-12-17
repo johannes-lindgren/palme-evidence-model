@@ -56,8 +56,8 @@ const demoWords: DemoWords = {
   start: (x) => `start ${x}`,
   evidence: (x) => `evidence ${x}`,
   weight: (x) => `weight ${x}`,
-  others: 'others',
-  othersNote: 'W',
+  all: 'all',
+  allNote: 'T',
   probability: (x) => `P ${x}`,
   bayes: 'Bayes',
 }
@@ -65,9 +65,9 @@ const demoWords: DemoWords = {
 describe('every operation', () => {
   it('in the suspects’ graphs has its operator’s value', () => {
     const graphs = cases.map((h) => [h, personGraphResult(m, result, h, words)] as const)
-    // Something to check: the graphs multiply evidence and share it out by Bayes' rule.
+    // Something to check: the graphs multiply evidence, add up every case's weight and divide by it (Bayes' rule).
     const ops = new Set(graphs.flatMap(([, g]) => graphNodes(g).map((x) => x.node.op)))
-    expect(['product', 'vector', 'normalise', 'select'].every((op) => ops.has(op as never))).toBe(true)
+    expect(['product', 'sum', 'ratio'].every((op) => ops.has(op as never))).toBe(true)
     expect(graphs.flatMap(([h, g]) => graphMismatches(h, g))).toEqual([])
   })
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { evaluateGraph, evaluateTrees, refsFrom, type CalcTree, type GraphNode } from '@repo/calc'
 import { chainNode, graphBlock, GraphOpChip, type GraphViewContext, type ViewContext } from './index'
@@ -104,5 +104,46 @@ describe('a leaf of a graph that names a calculation', () => {
     drawn({ ...gctx, calc: undefined })
     expect(box('start')!.getAttribute('data-inputs')).toBe('none')
     expect(box('pool')!.textContent).not.toContain('inputs:')
+  })
+})
+
+describe('a node used in two places', () => {
+  // His weight on top of the fraction, and again in all cases together: the same node, drawn in both places.
+  const mine: GraphNode<string> = { id: 'w:a', title: 'His weight', op: 'product', inputs: [{ id: 'p:a', title: 'Start', value: 0.5 }, { id: 'pool', title: 'The people it could have been', ref: 'people' }] }
+  const theirs: GraphNode<string> = { id: 'w:b', title: 'Their weight', op: 'product', fold: true, inputs: [{ id: 'p:b', title: 'Start', value: 0.25 }] }
+  const fraction: GraphNode<string> = {
+    id: 'P',
+    title: 'Bayes’ rule',
+    op: 'ratio',
+    inputs: [
+      { ...mine, symbol: 'w' },
+      { id: 'all', title: 'All cases together', symbol: 'T', op: 'sum', fold: true, inputs: [{ ...mine, fold: true }, theirs] },
+    ],
+  }
+  const draw = () => render(<>{graphBlock(evaluateGraph(fraction, refsFrom(results)), gctx).node}</>)
+
+  it('is drawn the second time with keys of its own, under the box it goes into, so no key is used twice', async () => {
+    draw()
+    await userEvent.click(inputsOf('all'))
+    await userEvent.click(inputsOf('all/w:a'))
+    await userEvent.click(inputsOf('all/pool'))
+    const keys = [...document.querySelectorAll('[data-node]')].map((e) => e.getAttribute('data-node')!)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const k of ['w:a', 'p:a', 'pool', 'all', 'all/w:a', 'all/p:a', 'all/pool', 'w:b']) expect(keys, k).toContain(k)
+    // The calculation a leaf names is drawn under the leaf's own key in each place.
+    expect(keys.some((k) => k.startsWith('all/pool.calc/'))).toBe(true)
+    expect(keys.some((k) => k.startsWith('pool.calc/'))).toBe(false)
+    // Opening the second drawing does not open the first.
+    expect(box('w:a')!.getAttribute('data-inputs')).toBe('above')
+    expect(document.querySelectorAll('[data-node^="pool.calc/"]')).toHaveLength(0)
+  })
+
+  it('links its symbols in a formula to the drawing of the box in that place', async () => {
+    draw()
+    await userEvent.click(inputsOf('all'))
+    const formula = within(box('all') as HTMLElement).getByRole('button', { name: 'Show the formula' })
+    await userEvent.click(formula)
+    const refs = [...box('all')!.querySelectorAll('[data-ref]')].map((e) => e.getAttribute('data-ref'))
+    expect(refs).toEqual(['all/w:a', 'w:b'])
   })
 })
