@@ -225,6 +225,9 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     },
     inputs: children,
     out: written(ctx, box.value, box.unit, passedOn({ inputs: children })),
+    // A value an operation works out sits on the arrow, clear of the box, as in every other tree; a given value's
+    // badge sits on its box's bottom edge.
+    between: box.chip.kind !== 'value',
     error: failed(box.value),
     folds: joins,
     startOpen: !folded(ctx, box),

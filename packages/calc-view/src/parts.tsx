@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { createContext, type KeyboardEvent, type ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
@@ -78,14 +78,24 @@ export function Connector({ label, head = true, between, error }: { label?: Reac
 /** The backdrop's padding, in theme spacing: the room between its edge and the boxes on it. */
 export const BACKDROP_PAD = { xs: 1, sm: 2 } as const
 
-/** Where a calculation is drawn: white boxes on a grey backdrop. */
-export function NestRoot({ children }: { children: ReactNode }) {
+/** The padding at the backdrop's sides, in theme spacing, on a phone and from sm: the outermost fork reaches over it. */
+export type SidePad = { xs: number; sm: number }
+export const BackdropSide = createContext<SidePad>(BACKDROP_PAD)
+
+/**
+ * Where a calculation is drawn: white boxes on a grey backdrop. `bleed`: on a phone it takes the screen's whole width,
+ * with no padding at its sides and no rounded corners (what it is drawn in gives it that width).
+ */
+export function NestRoot({ children, bleed }: { children: ReactNode; bleed?: boolean }) {
+  const side: SidePad = bleed ? { xs: 0, sm: BACKDROP_PAD.sm } : BACKDROP_PAD
   return (
     <Level.Provider value={0}>
       <InFork.Provider value={false}>
-        <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: BACKDROP_PAD }}>
-          {children}
-        </Box>
+        <BackdropSide.Provider value={side}>
+          <Box data-calc-backdrop data-bleed={bleed || undefined} sx={{ bgcolor: 'action.hover', borderRadius: bleed ? { xs: 0, sm: 1 } : 1, py: BACKDROP_PAD, px: side }}>
+            {children}
+          </Box>
+        </BackdropSide.Provider>
       </InFork.Provider>
     </Level.Provider>
   )

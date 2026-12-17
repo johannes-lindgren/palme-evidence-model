@@ -281,8 +281,9 @@ function CardNode({
         // The operation chip sticks out above the card: room for it, so an arrow coming in over it ends on the chip.
         // An arrow beside the chip goes on through this room to the card's top edge (see Fork).
         ...(onEdge && { mt: `${CHIP_REACH}px` }),
-        // Room at the bottom for the value badge that may sit half over the edge.
-        pb: showInside && exit && !shown && !body ? 0 : 2,
+        // Room at the bottom for a value's badge, which sits half over the edge; an operation's value is on the arrow
+        // below, clear of the card.
+        pb: showInside && exit && !shown && !body ? 0 : value ? 2 : 1,
         ...(onClick && {
           cursor: 'pointer',
           '&:hover': { borderColor: 'primary.main' },

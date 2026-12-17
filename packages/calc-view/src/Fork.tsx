@@ -1,7 +1,7 @@
 import { useContext, type ReactNode, type Ref } from 'react'
 import { Box, type Theme } from '@mui/material'
 import type { Block } from './CalcView'
-import { BACKDROP_PAD, lineColor, ValueBadge } from './parts'
+import { BackdropSide, lineColor, ValueBadge, type SidePad } from './parts'
 import { InputsArrow, type InputsToggle } from './InputsButton'
 import { InFork, Level } from './nest'
 
@@ -14,10 +14,10 @@ export const FORK_MIN_WIDTH = 135
  * was. Scrolled, the boxes pass under that padding and fade out in it, rather than being cut off at a hard line
  * short of the edge.
  */
-const edgeFade = (t: Theme) => {
+const edgeFade = (side: SidePad) => (t: Theme) => {
   const at = (pad: number) => ({ width: `calc(100% + ${t.spacing(2 * pad)})`, mx: -pad, '--edge': t.spacing(pad) })
   const fade = 'linear-gradient(to right, transparent, #000 var(--edge), #000 calc(100% - var(--edge)), transparent)'
-  return { ...at(BACKDROP_PAD.xs), [t.breakpoints.up('sm')]: at(BACKDROP_PAD.sm), maskImage: fade, WebkitMaskImage: fade }
+  return { ...at(side.xs), [t.breakpoints.up('sm')]: at(side.sm), maskImage: fade, WebkitMaskImage: fade }
 }
 
 /**
@@ -35,13 +35,13 @@ export function Fork({ branches, join, weights, rootRef, toggle }: { branches: B
   const halfGap = { xs: '-3px', sm: '-5px' }
   const error = branches.some((b) => b.error)
   // The outermost fork on a backdrop: it is the one that scrolls, and it fades out at the backdrop's edges.
-  const [nested, level] = [useContext(InFork), useContext(Level)]
+  const [nested, level, side] = [useContext(InFork), useContext(Level), useContext(BackdropSide)]
   const outermost = !nested && level === 0
   return (
     // Marked for checks over a whole view: a box's inputs (the branches) and the box they go into (the join).
-    <Box ref={rootRef} data-fork data-fork-edge={outermost || undefined} sx={[{ width: '100%', overflowX: 'auto' }, outermost && edgeFade]}>
+    <Box ref={rootRef} data-fork data-fork-edge={outermost || undefined} sx={[{ width: '100%', overflowX: 'auto' }, outermost && edgeFade(side)]}>
       <InFork.Provider value={true}>
-        <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH, ...(outermost && { px: BACKDROP_PAD }) }}>
+        <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH, ...(outermost && { px: side }) }}>
           <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
             {branches.map((b, n) => (
               // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the
