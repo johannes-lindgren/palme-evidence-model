@@ -150,17 +150,39 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     )
   }
   // A value that is given (a parameter, a list of data) is where the arrows end: a box of its own above the operation
-  // that reads it, holding the number to type in. Only a box that is nothing but that value holds it itself.
+  // that reads it. Only a box that is nothing but that value holds it itself.
   const isValue = box.chip.kind === 'value'
-  const leaf = (k: string, body: ReactNode, value?: Result): ViewNode => ({
+  const leaf = (k: string, body: ReactNode, value?: Result, field?: ReactNode): ViewNode => ({
     key: `${key}/${k}`,
     card: { value: true, body },
     inputs: [],
-    out: value && written(ctx, value, ''),
+    out: field ?? (value && written(ctx, value, '')),
     error: !!value && failed(value),
     folds: false,
     startOpen: true,
   })
+  // A parameter in a box of its own: what it is (its symbol in the formula, and its name), and its number as the box's
+  // value, on the badge under it, on a line of its own: where it is typed in.
+  const parameter = (id: string): ViewNode => {
+    const k = `input:${id}`
+    const v = findVar(box.expr, k)
+    const name = typeof v?.title === 'string' ? v.title : ctx.inputLabel?.(id)
+    if (name === undefined || !ctx.editValue) return leaf(k, given(id), v?.value)
+    const symbol = box.symbols[k]
+    return leaf(
+      k,
+      <Typography variant="body2" color="text.secondary" component="div" data-given={id} sx={{ lineHeight: 1.4 }}>
+        {symbol && !/^x_\{\d+\}$/.test(symbol) && (
+          <>
+            <Tex latex={symbol} />{' '}
+          </>
+        )}
+        {name}
+      </Typography>,
+      v?.value,
+      ctx.editValue(id),
+    )
+  }
   const children = box.inputs.flatMap((k): ViewNode[] => {
     const rid = refId(k)
     if (rid) {
@@ -170,7 +192,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
     }
     if (isValue) return []
     if (k.startsWith('vector:')) return [leaf(k, <VectorInfo v={res.vectors[k.slice(7)]} ctx={ctx} />)]
-    return [leaf(k, given(k.slice(6)), findVar(box.expr, k)?.value)]
+    return [parameter(k.slice(6))]
   })
   const joins = children.length > 0
   const offered = ctx.formulas !== false && box.chip.kind !== 'value'

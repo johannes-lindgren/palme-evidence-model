@@ -65,6 +65,8 @@ export interface ViewContext<L> {
   boxControls?: (id: string, params: string[], title: string) => ReactNode
   /** An input's value as written in a box, editable where the app allows it (e.g. the 0 and the 482 of 0 of 482). */
   editValue?: (id: string) => ReactNode
+  /** What an input is, in words (with its unit, if it has one): written in the box of its own that it is drawn as. */
+  inputLabel?: (id: string) => string
 }
 
 /** A value as written on an arrow or in a list, or in its place why there is none. `passed`: an error in it came from another box. */

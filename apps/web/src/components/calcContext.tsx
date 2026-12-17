@@ -72,6 +72,10 @@ export function useCalcContext(model: Model, values: Values, onOpen?: (id: strin
     vector: (v) => <VectorInfo v={v} format={format} />,
     inputs: (ids, prefix) => <ParamSummary inputs={ids.map(inputOf).filter((i) => !!i)} values={values} prefix={prefix} />,
     editValue: (id) => <ValueEdit id={id} label={t(inputOf(id)?.label ?? id)} values={values} range={rangesOf(model)[id]} />,
+    inputLabel: (id) => {
+      const i = inputOf(id)
+      return i ? (i.unit && i.unit !== '0/1' ? `${t(i.label)} (${i.unit})` : t(i.label)) : id
+    },
     evidenceControls: (ids) => <EvidenceControls ids={ids} />,
     boxControls: (id, params, title) => <BoxControls switchId={switchableOf(model).has(id) ? id : undefined} params={params} title={title} />,
     onOpen,
