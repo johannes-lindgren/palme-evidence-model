@@ -31,8 +31,8 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
   // How spread out a given male's fit is: the witnesses' uncertainty and men's heights together.
   const spread: CalcTree<Text> = {
     id: 'height_men_spread',
-    title: tx('Witnesses’ uncertainty and men’s heights together (SD)', 'Vittnenas osäkerhet och mäns längder tillsammans (SD)'),
-    description: tx('The two spreads together: they add up as variances.', 'De två spridningarna tillsammans: de adderas som varianser.'),
+    title: tx('Total spread (SD)', 'Total spridning (SD)'),
+    description: tx('Witness error and men’s heights, combined.', 'Vittnesfelet och mäns längder, sammanlagt.'),
     symbol: '\\tau',
     symbols: { height_sd_cm: 's' },
     steps: [
@@ -62,11 +62,8 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
   }
   const menAverage: CalcTree<Text> = {
     id: 'height_men_fit_average',
-    title: tx('How well a given male fits, on average', 'Hur väl en given man stämmer, i snitt'),
-    description: tx(
-      'The same curve, averaged over men’s heights (a bell curve around the mean): what someone else scores. Two bell curves make the average exact.',
-      'Samma kurva, i snitt över mäns längder (en klockkurva kring medellängden): vad någon annan får. Två klockkurvor gör snittet exakt.',
-    ),
+    title: tx('How well another man fits', 'Hur väl en annan man passar'),
+    description: tx('The same curve, averaged over men’s heights.', 'Samma kurva, i snitt över mäns längder.'),
     symbol: '\\bar{f}',
     symbols: { height_mean_cm: 'm' },
     steps: [
@@ -89,14 +86,13 @@ export function heightCalc(suspect: HeightSuspect): ItemCalc {
       {
         op: 'normal',
         title: tx('How well his height fits', 'Hur väl hans längd stämmer'),
-        line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
+        line: tx('1 at what they said, lower further out.', '1 vid vad de sa, lägre längre bort.'),
         ...curve,
         unit: '',
       },
       {
         op: 'divide',
-        title: tx('Compared with a given male', 'Jämfört med en given man'),
-        line: tx('Divided by how well a given male fits, on average.', 'Delat med hur väl en given man stämmer, i snitt.'),
+        title: tx('Compared with another man', 'Jämfört med en annan man'),
         by: { ref: menAverage.id },
         unit: 'ratio',
       },

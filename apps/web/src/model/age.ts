@@ -38,7 +38,7 @@ function apparentAge(suspect: Suspect): CalcTree<Text> {
   return {
     id: 'apparent_age',
     title: tx('Apparent age at the murder', 'Hur gammal han såg ut vid mordet'),
-    description: tx('How old he looked, which is what the witnesses judged.', 'Hur gammal han såg ut, vilket är vad vittnena bedömde.'),
+    description: tx('What the witnesses judged.', 'Det vittnena bedömde.'),
     steps,
   }
 }
@@ -67,17 +67,14 @@ export function ageCalc(suspect: Suspect): ItemCalc {
   const curve = { centre: { ref: said.id }, sd: { ref: unsure.id } } as const
   const menAverage: CalcTree<Text> = {
     id: 'men_fit_average',
-    title: tx('How well a given male fits, on average', 'Hur väl en given man stämmer, i snitt'),
-    description: tx(
-      'The same curve, averaged over Stockholm’s men by age: what “someone else” scores.',
-      'Samma kurva, i snitt över Stockholms män efter ålder: vad ”någon annan” får.',
-    ),
+    title: tx('How well another man fits', 'Hur väl en annan man passar'),
+    description: tx('The same curve, averaged over Stockholm’s men by age.', 'Samma kurva, i snitt över Stockholms män efter ålder.'),
     symbol: '\\bar{f}',
     steps: [
       {
         op: 'average',
         title: tx('Averaged over Stockholm’s men (SCB, 1985)', 'I snitt över Stockholms män (SCB, 1985)'),
-        line: tx('Each year of age counted at its middle, weighted by how many men had it.', 'Varje ålder räknad vid sin mitt, vägd med hur många män som hade den.'),
+        line: tx('Weighted by how many men had each age.', 'Vägt med hur många män som hade varje ålder.'),
         over: MEN_BY_AGE_VECTOR,
         unit: '',
         of: {
@@ -96,14 +93,13 @@ export function ageCalc(suspect: Suspect): ItemCalc {
       {
         op: 'normal',
         title: tx('How well his apparent age fits', 'Hur väl hans skenbara ålder stämmer'),
-        line: tx('A bell curve around what they said, as wide as how unsure they are: 1 at its centre, lower further out.', 'En klockkurva kring vad de sa, så bred som deras osäkerhet: 1 i mitten, lägre längre ut.'),
+        line: tx('1 at what they said, lower further out.', '1 vid vad de sa, lägre längre bort.'),
         ...curve,
         unit: '',
       },
       {
         op: 'divide',
-        title: tx('Compared with a given male', 'Jämfört med en given man'),
-        line: tx('Divided by how well a given male fits, on average.', 'Delat med hur väl en given man stämmer, i snitt.'),
+        title: tx('Compared with another man', 'Jämfört med en annan man'),
         by: { ref: menAverage.id },
         unit: 'ratio',
       },

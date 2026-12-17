@@ -338,7 +338,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'height_witness_mean_error',
-    label: tx('How far off a witness is about height, on average', 'Hur fel ett vittne har om längd, i snitt'),
+    label: tx('Witness average miss, height', 'Vittnenas snittfel, längd'),
     value: 6,
     unit: 'cm',
     status: 'rough',
@@ -349,7 +349,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'height_witness_disagreement_sd',
-    label: tx('How much the witnesses disagree with each other about height (SD)', 'Hur mycket vittnena skiljer sig från varandra om längd (SD)'),
+    label: tx('Witness disagreement, height (SD)', 'Vittnenas oenighet, längd (SD)'),
     value: Math.round(sampleSd(WITNESS_HEIGHTS.map(heightCentre)) * 100) / 100,
     unit: 'cm',
     status: 'sourced',
@@ -429,7 +429,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'age_witness_mean_error',
-    label: tx('How far off a witness is about age, on average', 'Hur fel ett vittne har om ålder, i snitt'),
+    label: tx('Witness average miss, age', 'Vittnenas snittfel, ålder'),
     value: 4.78,
     unit: 'years',
     status: 'sourced',
@@ -440,7 +440,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'age_witness_disagreement_sd',
-    label: tx('How much the witnesses disagree with each other about age (SD)', 'Hur mycket vittnena skiljer sig från varandra om ålder (SD)'),
+    label: tx('Witness disagreement, age (SD)', 'Vittnenas oenighet, ålder (SD)'),
     value: Math.round(sampleSd(WITNESS_AGES.map(witnessCentre)) * 100) / 100,
     unit: 'years',
     status: 'check',
