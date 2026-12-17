@@ -1,4 +1,6 @@
 import type { Range } from '@repo/calc'
+import { WITNESS_AGE_INPUTS } from './witnessAges'
+import { WITNESS_HEIGHT_INPUTS } from './witnessHeights'
 
 /**
  * What each parameter can be, both ends included. A value outside its range is kept, but its field is marked and
@@ -68,4 +70,6 @@ export const RANGES: Record<string, Range> = {
   andersson_looked_age_photo: AGE,
   engstrom_age: AGE,
   pettersson_age: AGE,
+  ...Object.fromEntries(WITNESS_HEIGHT_INPUTS.map((i) => [i.id, HEIGHT_CM])),
+  ...Object.fromEntries(WITNESS_AGE_INPUTS.map((i) => [i.id, AGE])),
 }

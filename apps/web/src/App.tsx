@@ -108,10 +108,11 @@ export default function App() {
     const hash = window.location.hash.slice(1)
     return SUSPECTS.includes(hash) ? hash : SUSPECTS[0]
   })
+  // The page stays where it is: the tabs are far down the page, and the same place in the next suspect's tab is what
+  // the reader is comparing with.
   const setTab = (next: string) => {
     setTabState(next)
     window.history.replaceState(null, '', next === SUSPECTS[0] ? window.location.pathname + window.location.search : `#${next}`)
-    window.scrollTo({ top: 0 })
   }
   // From a link above the tabs (the intro, the headline): open his tab and scroll down to it.
   const tabsRef = useRef<HTMLDivElement>(null)
@@ -141,22 +142,20 @@ export default function App() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  // A link to where something is calculated. From the model page, a shared calculation's definition is on its own
-  // page (the trees only draw it again), so look there first, then on the model page.
+  // A link to where something is calculated, from a formula that is not in a box of a tree (in a box, the link opens
+  // the box's own input: see RefLink). On this page if it is drawn here, else on the shared calculations' page, which
+  // defines them. Found nowhere, the reader is put back where they were, not left at the top of another page.
   const afterRender = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn))
   const onRef = (id: string) => {
-    if (view === 'calculations' && jumpToDefinition(id)) return
-    if (view !== 'calculations') {
-      setView('calculations')
-      afterRender(() => {
-        if (jumpToDefinition(id)) return
-        setView('model')
-        afterRender(() => jumpToDefinition(id))
-      })
-    } else {
-      setView('model')
-      afterRender(() => jumpToDefinition(id))
-    }
+    if (jumpToDefinition(id)) return
+    const [from, y] = [view, window.scrollY]
+    const other: View = view === 'calculations' ? 'model' : 'calculations'
+    setView(other)
+    afterRender(() => {
+      if (jumpToDefinition(id)) return
+      setView(from)
+      afterRender(() => window.scrollTo({ top: y }))
+    })
   }
 
   // What cannot be worked out is an error in its own place: the rest of the page keeps its numbers.
@@ -205,6 +204,9 @@ export default function App() {
     <OpenRefContext value={library.open}>
       <EvidenceSwitchContext value={{ off, switchOff: scenarios.switchOff, open: setOpen }}>
       <ParamsEditContext value={{ inputs: model.inputs, values, onChange: setValue }}>
+      {/* Wherever a parameter's value is written in a box or under a formula, it can be typed in: in the trees, the
+          shared calculations and an opened piece of evidence alike. */}
+      <SetValueContext value={setValue}>
       <RefJumpContext value={onRef}>
         <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Toolbar sx={{ columnGap: { xs: 1, sm: 2 }, rowGap: 1, flexWrap: 'wrap', py: 1 }}>
@@ -238,10 +240,7 @@ export default function App() {
             </Button>
             {/* The counts the suspect trees build on: who and what could have been involved. */}
             <Section title={ui.factsTitle}>
-              {/* Inside the trees, input values can be typed in where they are written. */}
-              <SetValueContext value={setValue}>
-                <FactsSection model={model} values={withOff(values, off)} onOpen={setOpen} />
-              </SetValueContext>
+              <FactsSection model={model} values={withOff(values, off)} onOpen={setOpen} />
             </Section>
           </Container>
         )}
@@ -273,14 +272,15 @@ export default function App() {
             <Container maxWidth="xl" sx={{ pt: 3 }}>
               {/* The start page's text up to the suspects, section by section, with the boxes, the demo and the headline chart in place. */}
               {startSections()}
-              {/* A heading above the tabs; only the tab bar below it sticks. */}
+              {/* A heading above the tabs. */}
               {/* Same look as the section titles above. */}
               <Typography variant="h2" sx={{ mt: 3, mb: 1 }}>
                 {ui.suspectsTitle}
               </Typography>
             </Container>
 
-            <Paper ref={tabsRef} square elevation={0} sx={{ position: 'sticky', top: 0, zIndex: 10, borderBottom: 1, borderColor: 'divider' }}>
+            {/* The tab bar scrolls away with the page: it does not stick to the top of the screen (Johannes, 17 Dec 2026). */}
+            <Paper ref={tabsRef} square elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
               <Container maxWidth="xl">
                 <Tabs value={tab} onChange={(_, next: string) => setTab(next)} variant="scrollable" scrollButtons="auto">
                   {SUSPECTS.map((id) => (
@@ -298,19 +298,17 @@ export default function App() {
                   </Section>
                 )}
                 <Section title={ui.tree} level={3}>
-                  <SetValueContext value={setValue}>
-                    <PersonTree
-                      model={model}
-                      result={result}
-                      full={full}
-                      off={off}
-                      hypId={hypOf(tab)}
-                      values={calcValues}
-                      onChange={setValue}
-                      onOpen={setOpen}
-                      scenario={scenario}
-                    />
-                  </SetValueContext>
+                  <PersonTree
+                    model={model}
+                    result={result}
+                    full={full}
+                    off={off}
+                    hypId={hypOf(tab)}
+                    values={calcValues}
+                    onChange={setValue}
+                    onOpen={setOpen}
+                    scenario={scenario}
+                  />
                 </Section>
                 {/* Every piece of evidence that bears on him, in two tabs: what the model counts (all that the tree above
                     counts, and what is counted inside its starting probability) and what it only lists. */}
@@ -357,6 +355,7 @@ export default function App() {
           })()}
         {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
       </RefJumpContext>
+      </SetValueContext>
       </ParamsEditContext>
       </EvidenceSwitchContext>
     </OpenRefContext>

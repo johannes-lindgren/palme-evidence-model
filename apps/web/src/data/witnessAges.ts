@@ -55,11 +55,36 @@ export const WITNESS_AGES: WitnessAge[] = [
 /** What a witness said, as one number: "about 40" is 40, a range its middle. */
 export const witnessCentre = (w: WitnessAge) => (w.about !== undefined ? w.about : (w.from! + w.to!) / 2)
 
-/** What each witness said, as one number each, with the police record it comes from: a vector for the calculation trees. */
+const lang = (t: Text, l: 'en' | 'sv') => (typeof t === 'string' ? t : t[l])
+
+/** A witness's name as part of a parameter's id: "Anders Delsborn" → anders_delsborn. */
+export const witnessSlug = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z]+/g, '_')
+    .replace(/^_|_$/g, '')
+
+/** The parameter that holds what a witness said: one per witness, so each can be changed. */
+export const witnessAgeId = (w: WitnessAge) => `witness_age_${witnessSlug(w.name)}`
+
+/** What each witness said, as a parameter: named by the witness, its source what they said, what they saw and where. */
+export const WITNESS_AGE_INPUTS = WITNESS_AGES.map((w) => ({
+  id: witnessAgeId(w),
+  label: tx(`Age, according to ${w.name}`, `Ålder enligt ${w.name}`),
+  value: witnessCentre(w),
+  unit: 'years',
+  status: 'sourced' as const,
+  source: tx(`”${w.said}” (${w.record}). Saw: ${lang(w.saw, 'en')}.`, `”${w.said}” (${w.record}). Såg: ${lang(w.saw, 'sv')}.`),
+}))
+
+/** What each witness said, one entry each, labelled by the witness and read from their parameter: a vector for the calculation trees. */
 export const WITNESS_AGE_VECTOR: Vector<Text> = {
   id: 'witness_ages',
-  title: tx('What each witness said', 'Vad varje vittne sa'),
+  title: tx('Witness ages', 'Vittnenas åldrar'),
   unit: 'years',
   symbol: 'w',
-  entries: WITNESS_AGES.map((w) => ({ label: `${w.name} (”${w.said}”)`, value: witnessCentre(w), source: w.url })),
+  description: tx('A range counts as its middle.', 'Ett spann räknas som dess mitt.'),
+  entries: WITNESS_AGES.map((w) => ({ label: w.name, value: witnessCentre(w), input: witnessAgeId(w), source: w.url })),
 }

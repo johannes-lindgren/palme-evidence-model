@@ -54,7 +54,8 @@ export const OPERATORS: Record<Combine, Operator> = {
     takes: (n) => n === 2,
     apply: (xs) => divide(xs[0], xs[1]),
     expr: (xs) => ({ kind: 'frac', num: [xs[0]], den: [xs[1]] }),
-    sign: 'a \\div b',
+    // The sign alone: the input on the left over the one on the right, as they are drawn.
+    sign: '\\div',
     // Dividing by 1 leaves the first as it is; nothing leaves the second as it is.
     identity: (place) => (place === 1 ? 1 : undefined),
   },

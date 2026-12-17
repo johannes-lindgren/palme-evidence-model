@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
-import { cornerSx, Level, useNest } from './nest'
+import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
 
 /** The colour of a line or an arrow: red where the value it carries is an error. */
@@ -75,13 +75,18 @@ export function Connector({ label, head = true, between, error }: { label?: Reac
   )
 }
 
+/** The backdrop's padding, in theme spacing: the room between its edge and the boxes on it. */
+export const BACKDROP_PAD = { xs: 1, sm: 2 } as const
+
 /** Where a calculation is drawn: white boxes on a grey backdrop. */
 export function NestRoot({ children }: { children: ReactNode }) {
   return (
     <Level.Provider value={0}>
-      <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: { xs: 1, sm: 2 } }}>
-        {children}
-      </Box>
+      <InFork.Provider value={false}>
+        <Box data-calc-backdrop sx={{ bgcolor: 'action.hover', borderRadius: 1, p: BACKDROP_PAD }}>
+          {children}
+        </Box>
+      </InFork.Provider>
     </Level.Provider>
   )
 }

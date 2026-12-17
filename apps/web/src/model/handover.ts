@@ -7,13 +7,13 @@
 import data from '../../../../docs/evidence.json'
 import { BRANCH_NAME, EXTRA_PARAMS, HYPOTHESIS_NAME, HYPOTHESIS_SHORT, ITEM_SHORT, ITEM_SUMMARY, ITEM_SV, PARAM_TEXT } from '../data/texts'
 import { PARAM_INFO } from '../data/info'
+import { WITNESS_AGE_INPUTS } from '../data/witnessAges'
+import { WITNESS_HEIGHT_INPUTS } from '../data/witnessHeights'
 import { RANGES } from '../data/ranges'
-import { ageCalc } from './age'
 import { tx, type Text } from '../i18n'
-import { FACTS, plotGunCalc, startChain } from './counts'
-import { AMMO_RANGE, ammoCalc } from './ammo'
-import { HOLDOUT_RANGE, holdoutCalc } from './holdout'
-import { heightCalc, suspectHeight } from './height'
+import { FACTS, startChain } from './counts'
+import { AMMO_RANGE } from './ammo'
+import { HOLDOUT_RANGE } from './holdout'
 import { modelTrees } from './ast'
 import { evidenceUse } from './evidenceUse'
 import { LIKELIHOODS, scopeOf } from './likelihoods'
@@ -32,34 +32,28 @@ const COMBINED = (what: string, vad: string) =>
 const TREE: TreeMember[] = [
   {
     id: 'pool',
-    title: tx(
-      'Probability it was the suspect, out of all the people who could have planned the murder within a couple of hours',
-      'Sannolikhet att det var den misstänkte, av alla som kan ha planerat mordet inom ett par timmar',
-    ),
-    description: tx(
-      'Before any evidence: 1 divided by the number of people who could have planned the murder within a couple of hours.',
-      'Före all bevisning: 1 delat med antalet personer som kan ha planerat mordet inom ett par timmar.',
-    ),
+    title: tx('Prior probability: one of the possible planners', 'A priori-sannolikhet: en av de möjliga planerarna'),
+    description: tx('Before any evidence, each possible planner counts the same.', 'Före all bevisning räknas varje möjlig planerare lika.'),
     members: [PRIOR_STEPS],
   },
   'no_alibi',
   {
     id: 'description',
-    title: tx('How well the witness description fits him', 'Hur väl vittnenas signalement stämmer på honom'),
+    title: tx('Likelihood ratio: witness description', 'Rimlighetskvot: vittnenas signalement'),
     description: COMBINED('Age, height and clothing', 'Ålder, längd och klädsel'),
     short: tx('Age, height and clothing.', 'Ålder, längd och klädsel.'),
     members: ['age', 'height', 'clothing'],
   },
   {
     id: 'gun',
-    title: tx('How well the gun evidence fits him', 'Hur väl vapenbevisningen stämmer på honom'),
+    title: tx('Likelihood ratio: gun evidence', 'Rimlighetskvot: vapenbevisningen'),
     description: COMBINED('The weapon type, the untested gun and the ammunition', 'Vapentypen, det oprovskjutna vapnet och ammunitionen'),
     short: tx('The weapon type, the untested gun and the ammunition.', 'Vapentypen, det oprovskjutna vapnet och ammunitionen.'),
     members: ['weapon_type', 'a_untested_gun', 'a_ammo'],
   },
   {
     id: 'behaviour',
-    title: tx('How well the behaviour after the murder fits him', 'Hur väl beteendet efter mordet stämmer på honom'),
+    title: tx('Likelihood ratio: behaviour after the murder', 'Rimlighetskvot: beteendet efter mordet'),
     description: COMBINED('The board-meeting absence and the suicide', 'Frånvaron från styrelsemötena och självmordet'),
     short: tx('The board-meeting absence and the suicide.', 'Frånvaron från styrelsemötena och självmordet.'),
     members: ['a_board_absence', 'a_suicide'],
@@ -71,7 +65,7 @@ const SUSPECTS = ['andersson', 'engstrom', 'pettersson']
 const NAME: Record<string, string> = { andersson: 'Andersson', engstrom: 'Engström', pettersson: 'Pettersson' }
 
 /** Counted evidence (its own factor in the tree), in the order it is computed. */
-const countedItems = () => items.filter((i) => i.counted)
+const countedItems = () => listed.filter((i) => counted.includes(i.id))
 /** A suspect's own counted evidence: items about him only. */
 const ownItems = (s: string) =>
   countedItems()
@@ -93,7 +87,7 @@ const OWN_LAYOUT: Record<string, TreeMember[]> = { andersson: [TREE[3], TREE[4]]
 function otherSuspects(s: string): TreeMember[] {
   const nodes: TreeMember[] = SUSPECTS.filter((t) => t !== s && ownItems(t).length > 0).map((t) => ({
     id: `about_${t}`,
-    title: tx(`How well the evidence about ${NAME[t]} fits him`, `Hur väl bevisningen om ${NAME[t]} stämmer på honom`),
+    title: tx(`Likelihood ratio: evidence about ${NAME[t]}`, `Rimlighetskvot: bevisningen om ${NAME[t]}`),
     description: tx(
       `The evidence that is about ${NAME[t]} only. Whatever points to ${NAME[t]} points away from him: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case).`,
       `Bevisningen som bara gäller ${NAME[t]}. Det som pekar mot ${NAME[t]} pekar bort från honom: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall).`,
@@ -106,13 +100,8 @@ function otherSuspects(s: string): TreeMember[] {
   return [
     {
       id: 'other_suspects',
-      title: tx('How well the evidence about the other suspects fits him', 'Hur väl bevisningen om de andra misstänkta stämmer på honom'),
-      description: tx(
-        'The evidence about each of the other suspects, together: how many times likelier (×) or less likely (÷) all of it is if he was the killer than if it was someone with an illegal .357 (every factor compares with that same case). The probability is multiplied by it.',
-        'Bevisningen om var och en av de andra misstänkta, tillsammans: hur många gånger troligare (×) eller mindre troligt (÷) allt detta är om han var gärningsmannen än om det var någon med en illegal .357 (varje faktor jämförs med samma fall). Sannolikheten multipliceras med det.',
-      ),
-      short: tx('Evidence about each of the others.', 'Bevisning om var och en av de andra.'),
-      members: nodes,
+      title: tx('Likelihood ratio: evidence about the other suspects', 'Rimlighetskvot: bevisningen om de andra misstänkta'),
+            members: nodes,
       collapsed: true,
     },
   ]
@@ -122,14 +111,8 @@ function otherSuspects(s: string): TreeMember[] {
 /** Engström's starting probability: his pool is the people who could have shot Palme on first sight, not those who planned it. */
 const STREET_POOL: TreeMember = {
   id: 'pool',
-  title: tx(
-    'Probability it was the suspect, out of all the people who could have shot him on first sight',
-    'Sannolikhet att det var den misstänkte, av alla som kan ha skjutit honom när de först såg honom',
-  ),
-  description: tx(
-    'Before any evidence: 1 divided by the number of people who could have shot him on first sight.',
-    'Före all bevisning: 1 delat med antalet personer som kan ha skjutit honom när de först såg honom.',
-  ),
+  title: tx('Prior probability: one of the possible street shooters', 'A priori-sannolikhet: en av de möjliga gatuskyttarna'),
+  description: tx('Before any evidence, each possible street shooter counts the same.', 'Före all bevisning räknas varje möjlig gatuskytt lika.'),
   members: [PRIOR_STEPS],
 }
 /**
@@ -138,10 +121,10 @@ const STREET_POOL: TreeMember = {
  */
 const ANDERSSON_START: TreeMember = {
   id: 'pool',
-  title: tx('Probability it was Andersson, before any evidence', 'Sannolikhet att det var Andersson, före all bevisning'),
+  title: tx('Prior probability: Andersson', 'A priori-sannolikhet: Andersson'),
   description: tx(
-    'Alone, as one of the people who could have planned it within a couple of hours, or in a plot that used his gun, with him as the shooter.',
-    'Ensam, som en av dem som kan ha planerat det inom ett par timmar, eller i en konspiration som använde hans vapen, med honom som skytt.',
+    'Alone, as one of the possible planners, or as the shooter in a plot that used his gun.',
+    'Ensam, som en av de möjliga planerarna, eller som skytt i en konspiration som använde hans vapen.',
   ),
   members: [PRIOR_STEPS],
 }
@@ -150,10 +133,10 @@ const POOL_OF: Partial<Record<string, TreeMember>> = { engstrom: STREET_POOL, an
 /** The unknown assassin's starting probability: that it was a plot, with someone other than Andersson as the shooter. */
 const PLOT_START: TreeMember = {
   id: 'pool',
-  title: tx('Probability it was a plot, with an unknown assassin', 'Sannolikhet att det var en konspiration, med en okänd lönnmördare'),
+  title: tx('Prior probability: plot, unknown assassin', 'A priori-sannolikhet: konspiration, okänd lönnmördare'),
   description: tx(
-    'Before any evidence: how often attacks on well-known leaders were plots, and that the shooter was not Andersson.',
-    'Före all bevisning: hur ofta attacker mot välkända ledare var konspirationer, och att skytten inte var Andersson.',
+    'How often such attacks were plots, with someone other than Andersson shooting.',
+    'Hur ofta sådana attacker var konspirationer, med någon annan än Andersson som skytt.',
   ),
   members: [PRIOR_STEPS],
 }
@@ -165,29 +148,29 @@ function treeFor(hypId: string): TreeMember[] {
   return [POOL_OF[s] ?? TREE[0], TREE[1], TREE[2], ...(OWN_LAYOUT[s] ?? [...sharedRest(), ...ownItems(s)]), ...otherSuspects(s)]
 }
 
-/** Box titles in the tree: each says what the box's number is (how well that evidence fits him). */
+/** Box titles in the tree: each says what the box's number is (the likelihood ratio of that evidence). */
 const TREE_TITLES: Record<string, Text> = {
-  no_alibi: tx('How well having no alibi fits him', 'Hur väl att han saknar alibi stämmer på honom'),
-  age: tx('How well his age fits', 'Hur väl hans ålder stämmer'),
-  height: tx('How well his height fits', 'Hur väl hans längd stämmer'),
-  clothing: tx('How well his clothing fits', 'Hur väl hans klädsel stämmer'),
-  weapon_type: tx('How well a .357 fits him', 'Hur väl en .357 stämmer på honom'),
-  a_untested_gun: tx('How well Andersson’s untested gun fits him', 'Hur väl Anderssons oprovskjutna vapen stämmer på honom'),
-  a_ammo: tx('How well the Metal Piercing ammunition fits Andersson', 'Hur väl Metal Piercing-ammunitionen stämmer på Andersson'),
-  a_board_absence: tx('How well Andersson’s absence from the board meetings fits him', 'Hur väl Anderssons frånvaro från styrelsemötena stämmer på honom'),
-  a_suicide: tx('How well Andersson’s suicide fits him', 'Hur väl Anderssons självmord stämmer på honom'),
+  no_alibi: tx('Likelihood ratio: no alibi', 'Rimlighetskvot: inget alibi'),
+  age: tx('Likelihood ratio: age', 'Rimlighetskvot: ålder'),
+  height: tx('Likelihood ratio: height', 'Rimlighetskvot: längd'),
+  clothing: tx('Likelihood ratio: clothing', 'Rimlighetskvot: klädsel'),
+  weapon_type: tx('Likelihood ratio: .357 revolver', 'Rimlighetskvot: .357-revolver'),
+  a_untested_gun: tx('Likelihood ratio: untested gun', 'Rimlighetskvot: oprovskjutet vapen'),
+  a_ammo: tx('Likelihood ratio: Metal Piercing rounds', 'Rimlighetskvot: Metal Piercing-patroner'),
+  a_board_absence: tx('Likelihood ratio: board-meeting absence', 'Rimlighetskvot: frånvaro från styrelsemötena'),
+  a_suicide: tx('Likelihood ratio: suicide', 'Rimlighetskvot: självmord'),
 }
 /** Titles of the box before each comparison: how likely the evidence is if he was the killer. */
 const LIKELIHOOD_TITLES: Record<string, Text> = {
-  no_alibi: tx('Likelihood of no alibi at 23:21, if he did it', 'Rimlighet för inget alibi kl. 23.21, om han gjorde det'),
-  age: tx('Likelihood of the described age, if he did it', 'Rimlighet för den beskrivna åldern, om han gjorde det'),
-  height: tx('Likelihood of the described height, if he did it', 'Rimlighet för den beskrivna längden, om han gjorde det'),
-  clothing: tx('Likelihood of the described clothing, if he did it', 'Rimlighet för den beskrivna klädseln, om han gjorde det'),
+  no_alibi: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  age: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  height: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  clothing: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
   weapon_type: tx('Likelihood he had a .357', 'Rimlighet för att han hade en .357'),
-  a_untested_gun: tx('Likelihood of Andersson’s gun going untested, if he did it', 'Rimlighet för att Anderssons vapen förblev oprovskjutet, om han gjorde det'),
-  a_ammo: tx('Likelihood the killer had Metal Piercing rounds, if it was Andersson', 'Rimlighet för att gärningsmannen hade Metal Piercing-patroner, om det var Andersson'),
-  a_board_absence: tx('Likelihood of Andersson’s absence from the board meetings, if he did it', 'Rimlighet för Anderssons frånvaro från styrelsemötena, om han gjorde det'),
-  a_suicide: tx('Likelihood of Andersson’s suicide, if he did it', 'Rimlighet för Anderssons självmord, om han gjorde det'),
+  a_untested_gun: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  a_ammo: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  a_board_absence: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
+  a_suicide: tx('Likelihood if he did it', 'Rimlighet om han gjorde det'),
 }
 const STATUS_OF: Record<string, Status> = {
   sourced: 'sourced',
@@ -220,6 +203,8 @@ const inputs: Input[] = [
       source: tx(p.source, PARAM_TEXT[p.name]?.sourceSv ?? p.source),
     })),
   ...EXTRA_PARAMS,
+  ...WITNESS_HEIGHT_INPUTS,
+  ...WITNESS_AGE_INPUTS,
 ].map((i) => ({ ...i, info: PARAM_INFO[i.id], range: RANGES[i.id] }))
 
 const hypotheses: Hypothesis[] = data.hypotheses.map((h) => ({
@@ -240,8 +225,9 @@ const EXTRA_ITEM_INPUTS: Record<string, string[]> = {
   pool: POOL_INPUTS,
   plot_base_rate: PLOT_INPUTS,
   no_alibi: ['share_living_alone'],
-  age: ['age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
+  age: [...WITNESS_AGE_INPUTS.map((i) => i.id), 'age_witness_mean_error', 'age_witness_disagreement_sd', 'andersson_looked_age_photo', 'engstrom_age', 'pettersson_age'],
   height: [
+    ...WITNESS_HEIGHT_INPUTS.map((i) => i.id),
     'height_witness_mean_error',
     'height_witness_disagreement_sd',
     'height_mean_cm',
@@ -302,12 +288,12 @@ const trees = modelTrees({
   start: (h) => startChain(h, listed),
   likelihood: (item, h) => LIKELIHOODS[item](h),
   scope: scopeOf,
+  // Grouped as each tab groups it: the model's own groups of evidence (evidence:<case>/<group>).
+  layout: treeFor,
 })
 /** Each item with whether, and where, those calculations count it. */
 const use = evidenceUse({ trees, hypotheses, counted })
 const items: EvidenceItem[] = listed.map((i) => ({ ...i, counted: use[i.id]?.factor ?? false, countedIn: use[i.id]?.within ?? [] }))
-/** The cases whose start is drawn as its own calculation; the others show one box for it. */
-const DRAWN_STARTS = new Set(['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot'])
 
 export const handoverModel: Model = {
   reference: REFERENCE,
@@ -325,19 +311,8 @@ export const handoverModel: Model = {
   facts: FACTS,
   trees,
   counted,
-  start: (hypId) => (DRAWN_STARTS.has(hypId) ? startChain(hypId, items) : undefined),
   tree: TREE,
   treeFor,
-  formulaCards: ['a_untested_gun', 'a_ammo'],
-  itemCalc: (itemId, who, v) => {
-    if (itemId === 'age' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return ageCalc(who)
-    // Drawn only once his height is known; until then the item counts him as a given male.
-    if (itemId === 'height' && (who === 'andersson' || who === 'engstrom' || who === 'pettersson')) return Number.isFinite(suspectHeight(v, who)) ? heightCalc(who) : undefined
-    if (itemId === 'a_ammo' && who === 'andersson') return ammoCalc()
-    if (itemId === 'a_untested_gun' && who === 'andersson') return holdoutCalc()
-    if (itemId === 'weapon_type' && who === 'other_plot') return plotGunCalc()
-    return undefined
-  },
   treeTitles: TREE_TITLES,
   likelihoodTitles: LIKELIHOOD_TITLES,
   items,

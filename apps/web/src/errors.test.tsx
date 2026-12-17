@@ -71,10 +71,14 @@ describe('a suspect’s tree', () => {
     expect(document.body.textContent).not.toContain(UI.en.passedOn.outOfRange)
   })
 
-  it.each(['en', 'sv'] as const)('%s: the reason once in his own tree, at his age; "No result" on the way down and in the answer', (lang) => {
+  it.each(['en', 'sv'] as const)('%s: the reason at one box of his own tree, his age; "No result" on the way down and in the answer', (lang) => {
     tree({ ...v, engstrom_age: -5 }, 'engstrom_alone', lang)
     const texts = badges().map((b) => b.textContent)
-    expect(texts.filter((t) => t === UI[lang].errors.outOfRange)).toHaveLength(1)
+    // His weight is drawn twice, on top of his fraction and again in all cases together: the same boxes, so the
+    // same box gives the reason in both, and no other box does.
+    const reasons = badges().filter((b) => b.textContent === UI[lang].errors.outOfRange)
+    expect(reasons).toHaveLength(2)
+    expect(new Set(reasons.map((b) => b.closest('[data-calc-def]')?.getAttribute('data-calc-def')))).toEqual(new Set(['likelihood:age:engstrom_alone']))
     expect(texts.filter((t) => t !== UI[lang].errors.outOfRange).every((t) => t === UI[lang].passedOn.outOfRange)).toBe(true)
     expect(texts.length).toBeGreaterThan(4)
     expect(answer()).toContain(UI[lang].passedOn.outOfRange)

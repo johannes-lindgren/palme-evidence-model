@@ -4,6 +4,12 @@ import { createContext, useContext, type ReactNode } from 'react'
 export const Level = createContext<number | undefined>(undefined)
 
 /**
+ * Inside a fork: a fork in one of its branches does not scroll on its own, the outermost one on a backdrop does. A
+ * backdrop starts afresh: one drawn in a dialog that was opened from a box inside a fork is a tree of its own.
+ */
+export const InFork = createContext(false)
+
+/**
  * The background of a frame or box one level deeper than its parent (grey on odd levels, white on
  * even ones), and a wrapper that puts its contents one level deeper still. Outside a NestRoot: the fallback.
  */

@@ -1,8 +1,9 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Box } from '@mui/material'
 import { Fork } from './Fork'
+import { InputsArrow, type InputsToggle } from './InputsButton'
 import { ExpandAllContext, TreeNode } from './node'
-import { DEF_ATTR } from './jump'
+import { DEF_ATTR, showBox } from './jump'
 import { Connector, NestRoot } from './parts'
 
 /**
@@ -34,8 +35,8 @@ export interface ViewNode {
   /** Its formula shows at first (a card opened on its own); everywhere else a reader switches it on. */
   startFormula?: boolean
   /**
-   * The parameters the card reads itself, by id: the numbers that are its own, not those of the boxes that go into
-   * it. Its pencil opens the card with these to change.
+   * The parameters that go straight into it, by id, in the order it reads them: not those of the boxes above it. Its
+   * pencil lists these first, then those of each box above it (paramGroups).
    */
   params?: string[]
   /** Marks where a named calculation is defined, so others can link to it. */
@@ -58,15 +59,22 @@ export interface CardProps {
   corner?: ReactNode
   value?: boolean
   body?: ReactNode
+  /** Its on/off switch, top left. */
   leading?: ReactNode
-  /** The inputs come in beside its chip (an operator joining several), not onto it. */
-  arrowsBeside?: boolean
+  /** Its pencil, top right beside the boxes/formula switch. */
+  edit?: ReactNode
   stacked?: boolean
   /** Clicking the card (not its inputs) opens it elsewhere, e.g. its evidence; label names it for that. */
   onClick?: () => void
   label?: string
   sx?: object
 }
+
+/**
+ * A box's own controls, as an app gives them: its on/off switch (leading), and the pencil that opens it (edit). The
+ * box places them, the switch in its top left corner and the pencil in its top right, beside the boxes/formula switch.
+ */
+export type CardControls = Pick<CardProps, 'leading' | 'edit'>
 
 /**
  * A node named by what it stands for (a calculation, a piece of evidence): the same node, its card with the given
@@ -101,7 +109,7 @@ export function useGraphFolds(): GraphFolds {
 
 const FoldsContext = createContext<GraphFolds | undefined>(undefined)
 
-/** The node a card is drawn for. Its controls read it: a pencil opens this card, with the parameters that are its own. */
+/** The node a card is drawn for. Its controls read it: a pencil opens this card, with every parameter it depends on. */
 const CardNodeContext = createContext<ViewNode | undefined>(undefined)
 export const useCardNode = (): ViewNode | undefined => useContext(CardNodeContext)
 
@@ -113,6 +121,79 @@ export interface Opened {
 const OpenedContext = createContext<Opened | undefined>(undefined)
 /** The card opened on its own that this is drawn in, if any: its own pencil has nothing more to open, and a link out of it closes it. */
 export const useOpenedCard = (): Opened | undefined => useContext(OpenedContext)
+
+/**
+ * Shows a box that a node is worked out from, for a link in the node's formula: the boxes on the way to it are opened
+ * if they were closed, and the box is scrolled to and flashed. The box is named by the calculation it is (its `def`)
+ * or by its key. False when no box above the node is named so, so the link can look for it elsewhere.
+ */
+const InputJumpContext = createContext<((id: string) => boolean) | undefined>(undefined)
+/** How a link in a node's formula shows the box it names; undefined outside a node of the one drawing. */
+export const useInputJump = () => useContext(InputJumpContext)
+
+/**
+ * The way from a node up to the box a link names: the boxes passed, the named one last. Usually it is one of the
+ * node's own inputs; a formula that writes out an input's own formula (Bayes' rule: its weight as p times F) names an
+ * input's input. The nearest is taken, an input before an input's input. Undefined when there is none.
+ */
+export function pathToInput(n: ViewNode, id: string): ViewNode[] | undefined {
+  let level = n.inputs.map((x) => [x])
+  while (level.length > 0) {
+    const hit = level.find((p) => p[p.length - 1].def === id) ?? level.find((p) => p[p.length - 1].key === id)
+    if (hit) return hit
+    level = level.flatMap((p) => p[p.length - 1].inputs.map((x) => [...p, x]))
+  }
+  return undefined
+}
+
+/** Parameters that a node depends on, all going into the same box. */
+export interface ParamGroup {
+  /** The box they go straight into, on the way to the node; undefined: the node itself. */
+  via?: ViewNode
+  /** The titled box that one goes into, on the way to the node; undefined: the node itself. */
+  into?: ViewNode
+  /** Their ids, in the order the box reads them. */
+  params: string[]
+}
+
+/**
+ * Every parameter a node depends on, each once, by the box it goes straight into: first the node's own inputs, then
+ * the boxes above it, the nearest first (a box at the same distance in the order it is drawn, left to right). A
+ * parameter that goes into more than one box is listed with the nearest. A box with no title of its own has nothing
+ * to be named by: what goes into it is listed with the nearest box above it that has one, or with the node itself.
+ * Boxes with nothing new are left out. It reads the drawing, which is made from the calculation itself, box for box.
+ */
+export function paramGroups(n: ViewNode): ParamGroup[] {
+  const groups: ParamGroup[] = [{ params: [] }]
+  const seen = new Set<string>()
+  const add = (g: ParamGroup, ids: readonly string[] | undefined) => {
+    for (const id of ids ?? []) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      g.params.push(id)
+    }
+  }
+  // A value that is given (it has no inputs) goes straight into the box it is drawn above; any other box is a step of
+  // its own, visited a level further up.
+  let level: { node: ViewNode; group: ParamGroup }[] = [{ node: n, group: groups[0] }]
+  while (level.length > 0) {
+    const next: typeof level = []
+    for (const { node, group } of level) {
+      add(group, node.params)
+      for (const x of node.inputs) if (x.inputs.length === 0) add(group, x.params)
+      for (const x of node.inputs) {
+        if (x.inputs.length === 0) continue
+        const named: ParamGroup = hasTitle(x) ? { via: x, into: group.via, params: [] } : group
+        if (named !== group) groups.push(named)
+        next.push({ node: x, group: named })
+      }
+    }
+    level = next
+  }
+  return groups.filter((g) => g.params.length > 0)
+}
+
+const hasTitle = (n: ViewNode) => n.card.title !== undefined && n.card.title !== null && n.card.title !== false && n.card.title !== ''
 
 /** Whether a node's inputs are drawn: it has some, and they are shown (whether its formula shows or not). */
 const showsInputs = (n: ViewNode, folds: GraphFolds) =>
@@ -137,24 +218,40 @@ export function NodeTree({ root, folds }: { root: ViewNode; folds?: GraphFolds }
 export function NodeView({ n }: { n: ViewNode }) {
   const folds = useContext(FoldsContext)!
   const inputs = showsInputs(n, folds)
-  // The operator's chip is where the arrows come in: with no arrow into the card, there is nothing for it to join.
-  // The formula still shows the operation.
-  const chip = inputs || n.arrowIn ? n.card.corner : undefined
+  // An input asked for by a link in the formula: its box is looked up once it is drawn (the inputs may just have opened).
+  const fork = useRef<HTMLDivElement>(null)
+  const [asked, setAsked] = useState<string>()
+  useEffect(() => {
+    if (asked === undefined) return
+    const box = [...(fork.current?.querySelectorAll('[data-node]') ?? [])].find((e) => e.getAttribute('data-node') === asked)
+    if (box) showBox(box)
+    setAsked(undefined)
+  }, [asked])
+  const showInput = (id: string): boolean => {
+    const path = pathToInput(n, id)
+    if (!path) return false
+    // Every box on the way shows its inputs, so the named box is drawn.
+    for (const x of [n, ...path.slice(0, -1)]) if (x.folds && !folds.isOpen(x.key, x.startOpen)) folds.toggle(x.key, true)
+    setAsked(path[path.length - 1].key)
+    return true
+  }
+  // The operator's chip is where the arrow comes in: from its inputs, open or folded (then from the button that shows
+  // them), or from outside the drawing. With no arrow into the card, there is nothing for it to join; the formula
+  // still shows the operation.
+  const chip = n.inputs.length > 0 || n.arrowIn ? n.card.corner : undefined
+  // A box whose inputs fold: the chevron on the arrow into it shows them (pointing up) and hides them again (down).
+  const open = folds.isOpen(n.key, n.startOpen)
+  const label = n.toggleLabel ?? ((x: boolean) => (x ? 'Hide the inputs' : 'Show the inputs'))
+  const toggle: InputsToggle | undefined = n.inputs.length > 0 && n.folds ? { open, set: (x) => folds.toggle(n.key, x), label: label(open), of: n.key } : undefined
   const card = (
     <TreeNode
       {...n.card}
       corner={chip}
       nodeKey={n.key}
-      arrowsBeside={!!n.card.arrowsBeside && inputs}
-      {...(n.inputs.length > 0 &&
-        n.folds && {
-          inputsAbove: true,
-          open: folds.isOpen(n.key, n.startOpen),
-          onToggle: (x: boolean) => folds.toggle(n.key, x),
-          toggleLabel: n.toggleLabel,
-        })}
+      {...(toggle && { inputsAbove: true, open })}
       {...(n.formula && {
-        formula: n.formula,
+        // A link in the formula to one of the node's inputs opens the inputs and goes to its box.
+        formula: <InputJumpContext.Provider value={showInput}>{n.formula}</InputJumpContext.Provider>,
         asFormula: folds.isFormula(n.key, n.startFormula),
         onFormula: (x: boolean) => folds.setFormula(n.key, x),
         displayLabel: n.displayLabel,
@@ -166,7 +263,15 @@ export function NodeView({ n }: { n: ViewNode }) {
       branches={n.inputs.map((x) => ({ node: <NodeView key={x.key} n={x} />, out: x.out, between: x.between, error: x.error }))}
       weights={n.inputs.map((x) => nodeWidth(x, folds))}
       join={card}
+      rootRef={fork}
+      toggle={toggle}
     />
+  ) : toggle ? (
+    // Folded: a short arrow into the card, the button that shows its inputs at its tail.
+    <Box ref={fork} sx={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <InputsArrow toggle={toggle} error={passedOn(n)} />
+      {card}
+    </Box>
   ) : (
     card
   )

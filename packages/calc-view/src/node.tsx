@@ -5,6 +5,8 @@ import { DisplayToggle } from './DisplayToggle'
 
 /** The operation chip's height, in pixels; half of it sticks out above the card. */
 const EDGE_CHIP_HEIGHT = 28
+/** How far an operation's chip sticks out above its card, in pixels: the arrow into the card ends on the chip, this far above the card. */
+export const CHIP_REACH = EDGE_CHIP_HEIGHT / 2
 
 /** A card's buttons sit this far (px) from its edges, the same from the top as from the side. Its padding is 10px on top (16px with a chip on the edge) and 8px (12px from sm) at the sides, so a row of buttons moves out by the difference; below a chip on the edge, the row keeps clear of it. */
 const INSET = 6
@@ -50,10 +52,11 @@ export function OperationChip({ children, sx }: { children: ReactNode; sx?: obje
   )
 }
 
+const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
+
 /** Whether a node is only an operation: a chip and nothing of its own, so it is drawn without a card. */
-export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; onClick?: unknown }): boolean {
-  const has = (x: unknown) => x !== undefined && x !== null && x !== false && x !== ''
-  return has(p.corner) && !p.value && ![p.title, p.description, p.links, p.body, p.inside, p.formula, p.leading, p.onClick].some(has)
+export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?: ReactNode; description?: ReactNode; links?: ReactNode; body?: ReactNode; inside?: ReactNode; formula?: ReactNode; leading?: ReactNode; edit?: ReactNode; onClick?: unknown }): boolean {
+  return has(p.corner) && !p.value && ![p.title, p.description, p.links, p.body, p.inside, p.formula, p.leading, p.edit, p.onClick].some(has)
 }
 
 /**
@@ -64,6 +67,8 @@ export function isBareOperation(p: { corner?: ReactNode; value?: boolean; title?
  */
 /** Every box starts open, whatever it says: for drawing a whole view at once (e.g. to check every box in it). */
 export const ExpandAllContext = createContext(false)
+/** Every box that has a formula shows it, whatever it says: for drawing a whole view at once (e.g. to check every formula in it). */
+export const ShowFormulasContext = createContext(false)
 
 export function TreeNode(props: Parameters<typeof CardNode>[0]) {
   // An operation with nothing of its own (no title, text, inside or controls) is no card: only its chip, where the arrows meet.
@@ -91,7 +96,6 @@ function CardNode({
   onToggle,
   stacked,
   value,
-  arrowsBeside,
   toggleLabel = (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   formula,
   asFormula: asFormulaProp,
@@ -99,6 +103,7 @@ function CardNode({
   inputsAbove,
   displayLabel = (f) => (f ? 'Hide the formula' : 'Show the formula'),
   leading,
+  edit,
   onClick,
   label,
   fallback = 'background.paper',
@@ -116,8 +121,6 @@ function CardNode({
   corner?: ReactNode
   /** The node is a value, not an operation: its value is a badge on its bottom edge, not a chip on its top. */
   value?: boolean
-  /** The arrows come in beside the operation chip, not onto it (e.g. a fork's branches into Π): no room kept above it. */
-  arrowsBeside?: boolean
   /** The boxes the node is made of. Without it, the node is a leaf. */
   inside?: ReactNode
   /** Shown under the description, and under the inside when it is open: the inputs, notes. */
@@ -140,17 +143,22 @@ function CardNode({
   asFormula?: boolean
   onFormula?: (formula: boolean) => void
   /**
-   * The node's inputs are drawn above it (it joins a fork), not inside it. It folds and switches like a node with
-   * an inside: the caller takes the inputs away when it is folded or shows the formula, which then opens inside it.
+   * The node's inputs are drawn above it (it joins a fork), not inside it. It folds, but not by a button of its own:
+   * the button is on the arrow into it, and the caller takes the inputs away when it is folded (see NodeView).
    */
   inputsAbove?: boolean
   /** The labels of the boxes/formula switch: displayLabel(true) shows it as boxes, displayLabel(false) as a formula. */
   displayLabel?: (formula: boolean) => string
   /**
-   * The node's own controls (for evidence: the pencil that opens it and its on/off switch), always in its top
-   * left corner, where a value node has no badge. Every view gives them here; none places a button itself.
+   * The node's on/off switch, always in its top left corner, where a value node has no badge. Every view gives it
+   * here; none places a button itself.
    */
   leading?: ReactNode
+  /**
+   * The pencil that opens the node (the box on its own, or the evidence it stands for): in its top right corner,
+   * beside the boxes/formula switch. Every view gives it here; none places a button itself.
+   */
+  edit?: ReactNode
   /** Clicking the node (not its inside) opens it elsewhere, e.g. its evidence. */
   onClick?: () => void
   label?: string
@@ -164,13 +172,15 @@ function CardNode({
   const [ownOpen, setOwnOpen] = useState(expandAll || !startCollapsed)
   const open = expandAll || (openProp ?? ownOpen)
   const [ownFormula, setOwnFormula] = useState(false)
-  const asFormula = asFormulaProp ?? ownFormula
+  const asFormula = useContext(ShowFormulasContext) || (asFormulaProp ?? ownFormula)
   const setAsFormula = (x: boolean) => (onFormula ? onFormula(x) : setOwnFormula(x))
   const shown = formula && asFormula
   const setOpen = (x: boolean) => (onToggle ? onToggle(x) : setOwnOpen(x))
   // Inputs above the card: they are the fork above, shown or hidden by the caller; nothing opens inside the card.
   if (inputsAbove) inside = undefined
   const folds = !!inside || !!inputsAbove
+  // Only an inside folds by a button on the card; inputs above it fold by the button on the arrow into it.
+  const inner = !!inside
   const nest = useNest(fallback)
   const hasCorner = corner !== undefined && corner !== null && corner !== false
   // An operation sits on the top edge, where the arrow comes in; only a value's badge needs room beside the title.
@@ -192,14 +202,12 @@ function CardNode({
         },
       }
     : {}
-  // Room for the corner value and the toggle, on both sides of the title so it stays centred.
-  // With the boxes/formula switch beside the toggle, a little more on narrow screens.
+  // Room for the corner value and the buttons, on both sides of the title so it stays centred: as much as the wider
+  // of the two corners takes, the switch on the left or the pencil and the inside's and formula buttons on the right.
+  const buttons = Math.max(leading ? 1 : 0, [edit, inner, formula].filter(has).length)
   const side = sideCorner
-    ? { xs: formula ? 10.5 : 8, sm: 11.5 }
-    : folds || formula || leading
-      ? // Only the toggle (and the switch) on the right to keep clear of; the same on the left keeps the title centred.
-        { xs: leading ? 9.5 : formula ? 9 : 3.5, sm: leading ? 10 : formula ? 9.5 : 4 }
-      : { xs: 0, sm: 0.5 }
+    ? { xs: formula || edit ? 10.5 : 8, sm: 11.5 }
+    : [{ xs: 0, sm: 0.5 }, { xs: 4.5, sm: 5 }, { xs: 9, sm: 9.5 }, { xs: 12, sm: 12.5 }][buttons]
   // A corner value wider than that room (÷ 14,000 handguns) would lie on the title: then the title goes below it.
   const cornerRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLElement>(null)
@@ -223,9 +231,10 @@ function CardNode({
     if (e.key !== 'Escape') e.stopPropagation()
   }
   const lead = leading && !sideCorner
-  // A narrow (stacked) node has its controls in a row of their own above the title, one line, so each group keeps
-  // the same inset from the top as from its side. A wide node keeps them in its corners, beside the title.
-  const row = stacked && (lead || folds)
+  // The controls go in a row of their own above the title, one line, so each group keeps the same inset from the top
+  // as from its side, and the title has the card's whole width: beside them it was squeezed into a thin column. Only a
+  // value with its badge in the corner keeps its controls in the corners, beside the title.
+  const row = (stacked || !sideCorner) && (lead || inner || !!formula || has(edit))
   // The row starts at the card's top padding (below an operation's chip, which reaches into the card): its buttons sit
   // as far from the side as from the top, so the row is moved in (or out) by the difference.
   const top = onEdge ? EDGE_TOP : PLAIN_TOP
@@ -235,13 +244,17 @@ function CardNode({
       {leading}
     </Box>
   )
-  // Two on/off buttons, each on its own: the inputs coming in (or the inside), and the formula.
-  const formulaBox = (folds || formula) && (
-    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stopKey} sx={row ? { display: 'flex', ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET, display: 'flex' }}>
-      <DisplayToggle
-        inputs={folds ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
-        formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
-      />
+  // The pencil, then two on/off buttons, each on its own: the inside, and the formula. Inputs above the card have
+  // theirs on the arrow into it, not on the card.
+  const formulaBox = (inner || formula || has(edit)) && (
+    <Box className="node-actions node-switches" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ...(row ? { ml: 'auto' } : { position: 'absolute', top: INSET, right: INSET }) }}>
+      {edit}
+      {(inner || formula) && (
+        <DisplayToggle
+          inputs={inner ? { on: open, set: setOpen, label: toggleLabel(open) } : undefined}
+          formula={formula ? { on: !!asFormula, set: setAsFormula, label: displayLabel(!!asFormula) } : undefined}
+        />
+      )}
     </Box>
   )
   return (
@@ -265,8 +278,9 @@ function CardNode({
         bgcolor: nest.bg,
         px: { xs: `${PX.xs}px`, sm: `${PX.sm}px` },
         pt: `${onEdge ? EDGE_TOP : PLAIN_TOP}px`,
-        // The operation chip sticks out above the card: keep the arrow coming in clear of it, so it ends on the chip.
-        ...(onEdge && !arrowsBeside && { mt: `${EDGE_CHIP_HEIGHT / 2}px` }),
+        // The operation chip sticks out above the card: room for it, so an arrow coming in over it ends on the chip.
+        // An arrow beside the chip goes on through this room to the card's top edge (see Fork).
+        ...(onEdge && { mt: `${CHIP_REACH}px` }),
         // Room at the bottom for the value badge that may sit half over the edge.
         pb: showInside && exit && !shown && !body ? 0 : 2,
         ...(onClick && {
@@ -289,7 +303,7 @@ function CardNode({
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
         {title && (
-          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
+          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: row || stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
             {title}
           </Typography>
         )}
@@ -326,7 +340,15 @@ function CardNode({
         </Box>
       )}
       {onEdge && (
-        <OperationChip sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translate(-50%, -50%)', zIndex: 1 }}>
+        <OperationChip
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            zIndex: 1,
+          }}
+        >
           {corner}
         </OperationChip>
       )}

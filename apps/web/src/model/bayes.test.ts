@@ -28,12 +28,15 @@ const toy: Model = { branches, hypotheses, inputs: [], presets: [], items, count
 
 describe('evaluate (hand-computed toy model)', () => {
   // Unnormalised: a = 0.2·0.9·0.5 = 0.09, b = 0.3·0.5·0.4 = 0.06, c = 0.5·0.1·0.2 = 0.01. Total 0.16.
+  // The model's weights compare each likelihood with the reference case's (c): a = 0.2·9·2.5 = 4.5, b = 0.3·5·2 = 3,
+  // c = 0.5·1·1 = 0.5, total 8: the same shares.
   it('multiplies and normalises', () => {
     const r = numbersOf(toy, {})
     expect(r.posterior.a).toBeCloseTo(0.09 / 0.16, 12)
     expect(r.posterior.b).toBeCloseTo(0.06 / 0.16, 12)
     expect(r.posterior.c).toBeCloseTo(0.01 / 0.16, 12)
-    expect(r.total).toBeCloseTo(0.16, 12)
+    expect(r.total).toBeCloseTo(8, 12)
+    expect(r.product.a).toBeCloseTo(4.5, 12)
   })
 
   it('ignores items that are only listed and disabled items', () => {

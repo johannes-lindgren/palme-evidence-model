@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { modelResults, valuesOf } from './bayes'
 import { numbersOf } from './numbers.test-helpers'
 import { handoverModel as m, leavesOf } from './handover'
-import { likelihoodId } from './ast'
+import { likelihoodId, priorId } from './ast'
 import { flattenTree, isCounted, PRIOR_STEPS } from './types'
 import { evidenceFor } from './about'
 import { evidenceNamed, evidenceUse, PRIOR } from './evidenceUse'
@@ -12,6 +12,7 @@ import { ageLikelihood, heightFit, heightLikelihood, heightWitnessesCombined, me
 import { evaluateChain, evaluateTrees, inputsUsed, offKey, refsFrom, must } from '@repo/calc'
 import { normalPdf } from '@repo/math'
 import { heightCalc } from './height'
+import { plotGunCalc } from './counts'
 
 const v = valuesOf(m)
 /** An item's likelihood for every case, from the model's calculations. */
@@ -31,11 +32,12 @@ describe('handover model', () => {
       m.facts!.flatMap((s) => s.trees),
       vals,
     )
-  const start = (h: string, vals: Record<string, number>) => evaluateChain(m.start!(h)!, vals, refsFrom(facts(vals)))
+  // A case's starting probability: the model's own calculation of it, which is what its box draws.
+  const start = (h: string, vals: Record<string, number>) => modelResults(m, vals)[priorId(h)]
 
   it('each suspect’s start (the count above, then "one of them") ends at his prior', () => {
     for (const vals of [v, { ...v, leader_attacks_plots: 0 }])
-      for (const h of ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_plot']) expect(must(start(h, vals))).toBeCloseTo(prior(vals)[h], 12)
+      for (const h of m.hypotheses.map((x) => x.id)) expect(must(start(h, vals))).toBeCloseTo(prior(vals)[h], 12)
   })
 
   it('counts people: 100,000 within reach, 50,000 men; 750 men out near the scene, alone', () => {
@@ -45,7 +47,7 @@ describe('handover model', () => {
     // The people first, then the suspect is the one among them.
     expect(must(start('pettersson_alone', v).steps[0].operand!)).toBeCloseTo(50000, 9)
     expect(must(start('engstrom_alone', v).steps[0].operand!)).toBeCloseTo(750, 9)
-    expect(m.start!('pettersson_alone')!.steps[1].lines!.map((l) => l.link)).toEqual(['p_presence'])
+    expect(m.trees.find((t) => t.id === priorId('pettersson_alone'))!.steps[1].lines!.map((l) => l.link)).toEqual(['p_presence'])
   })
 
   it('the shared gun calculation is the probability a given male in Stockholm had an illegal .357', () => {
@@ -256,7 +258,6 @@ describe('handover model', () => {
         expect(must(evaluateChain(own.chain, x, refsFrom(parts)))).toBeCloseTo(heightLikelihood(x, s), 10)
       }
     }
-    expect(m.itemCalc!('height', 'pettersson', v)).toBeUndefined()
   })
 
   it('Andersson comes out on top, and more innocent owners holding out lower him', () => {
@@ -311,7 +312,7 @@ describe('the model, more', () => {
     expect(prior().illegal_357_holder).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
   })
   it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
-    const own = m.itemCalc!('weapon_type', 'other_plot', v)!
+    const own = plotGunCalc()
     const shared = evaluateTrees(
       m.facts!.flatMap((s) => s.trees),
       v,

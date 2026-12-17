@@ -1,22 +1,19 @@
 import { useMemo, type ReactNode } from 'react'
-import { Box, Stack, Tooltip, Typography } from '@mui/material'
-import { canSwitch, failed, graphNodes, inputsUsed, map, refsFrom, refsIn, type Chain, type GraphResult, type Result as Value, type StepResult, type TreeResult } from '@repo/calc'
-import { ChainFormula, chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, treeNode, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
+import { Box, Stack, Typography } from '@mui/material'
+import { failed, inputsUsed, map, type GraphResult, type Result as Value, type StepResult } from '@repo/calc'
+import { chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
-import { chainOf, treesOf, type Result } from '../model/bayes'
+import type { Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
 import { PRIOR } from '../model/evidenceUse'
-import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, REFERENCE, switchable, type GraphWords } from '../model/personGraph'
+import { doubtOf, graphInputs, inputsUsed as personInputs, personGraphResult, pieceOf, plainWords, REFERENCE, switchable, switchableBoxes, type GraphWords } from '../model/personGraph'
 import { flattenTree, PRIOR_STEPS, type Hypothesis, type Model, type TreeMember, type Values } from '../model/types'
 import { evidenceCard } from './EvidenceNode'
-import { inputsFor, isRelative, who } from './explain'
-import { ParamSummary } from './ParamField'
+import { isRelative, who } from './explain'
 import ParamsCard from './ParamsCard'
 import { ITEM_ARGUMENT } from '../data/texts'
 import { FoldsContext, useCalcContext } from './calcContext'
-import { BoxControls, EvidenceControls, ParamsEditContext } from './evidenceSwitch'
-import { sharedResults } from './sharedCalcs'
-import { sharedInputs } from './sharedCalcs'
+import { boxControls, evidenceControls, ParamsEditContext } from './evidenceSwitch'
 
 /** The inputs a step reads, with those of its branches. */
 const stepInputs = (s: StepResult<Text>): string[] => [...s.inputs, ...(s.branches ?? []).flatMap((b) => b.steps.flatMap(stepInputs))]
@@ -79,84 +76,28 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     const listed = new Set(flattenTree(layout))
     const top: TreeMember[] = [...(listed.has(PRIOR_STEPS) ? [] : [PRIOR_STEPS]), ...layout, ...treeItems.filter((i) => !listed.has(i.id)).map((i) => i.id)]
 
-    // The shared calculations (counts above the tabs), which a chain here can build on.
-    const facts: Record<string, TreeResult<Text>> = model.facts
-      ? treesOf(
-          model,
-          model.facts.flatMap((s) => s.trees),
-          values,
-        )
-      : {}
     // The words on every card's switch.
     const labels = { toggleLabel: ctx.toggleLabel, displayLabel: ctx.displayLabel }
-    // A chain as nodes. A step that uses a shared calculation has it as an input above it, in full (closed at first).
-    const chainWithFacts = (chain: Chain<Text>, key: string, own: Record<string, TreeResult<Text>> = {}): ViewNode =>
-      chainNode(chainOf(model, chain, values, refsFrom({ ...facts, ...own })), ctx, key)
+    // The starting probability: the model's own calculation of it, whichever case this is, with every calculation it
+    // uses above it (closed at first).
+    const prior = full.trees[priorId(h.id)]
+    const priorInput = (scope: string): ViewNode => chainNode(prior, ctx, `${scope}${h.id}.prior`, { onClick: openPrior }, prior.tree.symbol)
 
-    // The same as one formula; a single value has none.
-    const priorFormula = (): ReactNode => {
-      const chain = model.start?.(h.id)
-      return chain && model.facts && <ChainFormula r={chainOf(model, chain, values, refsFrom(facts))} ctx={ctx} />
-    }
-
-    // The starting probability: the count above (people), then why this person is one of them; else the value alone.
-    const priorInput = (): ViewNode => {
-      const chain = model.start?.(h.id)
-      if (chain && model.facts) return chainWithFacts(chain, `${h.id}.prior`)
-      return {
-        key: `${h.id}.prior`,
-        card: {
-          onClick: openPrior,
-          label: ui.probBefore(name),
-          title: ui.probBefore(name),
-          description: priorItem && t(priorItem.summary ?? priorItem.description),
-          value: true,
-          body: priorItem && <ParamSummary inputs={model.inputs.filter((i) => priorItem.inputs.includes(i.id))} values={values} />,
-        },
-        inputs: [],
-        out: chance(result.prior[h.id]),
-        folds: false,
-        startOpen: true,
-      }
-    }
-
-    // His likelihood for a piece of evidence: its own card, with how it was worked out (its own calculation, or the
-    // shared ones it uses) above it, closed at first.
-    const likelihood = (id: string): ViewNode | undefined => {
+    // His likelihood for a piece of evidence: the model's own calculation of it, whichever piece and whoever he is,
+    // under the evidence's name, with how it is worked out above it, closed at first. Nothing here picks which
+    // likelihoods get their calculation drawn: one that is a single given number is the only kind that ends the arrow.
+    // `scope`: before every key, where the same case's boxes are drawn a second time (in all cases together).
+    const likelihood = (id: string, scope = ''): ViewNode | undefined => {
       const item = treeItems.find((i) => i.id === id)
       if (!item) return undefined
       const r = full.items.find((x) => x.id === item.id)
-      // The shared calculations its likelihood uses.
-      const lt = model.trees.find((x) => x.id === likelihoodId(item.id, h.id))
-      const calcIds = lt ? [...refsIn(lt)].filter((x) => facts[x]) : []
-      const own = model.itemCalc?.(item.id, h.suspect ?? h.id, values)
-      const parts = own ? treesOf(model, own.parts, values) : {}
-      const ownInputs = own
-        ? [
-            ...Object.values(parts).flatMap((p) => p.steps),
-            ...chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts })).steps,
-            // Inputs of the shared calculations it draws.
-            ...own.chain.steps.flatMap((s) => {
-              const o = s.op === 'start' ? s.value : 'by' in s ? s.by : undefined
-              return typeof o === 'object' && 'ref' in o && facts[o.ref] ? facts[o.ref].steps : []
-            }),
-          ].flatMap(stepInputs)
-        : []
-      const lik = r?.likelihood[h.id]
-      // The same value, or the same error where neither has one.
-      const sameAs = (x: Value) => !!lik && (lik.ok && x.ok ? Math.abs(x.value - lik.value) <= 1e-9 * Math.max(1, Math.abs(lik.value)) : !lik.ok && !x.ok && x.error.kind === lik.error.kind)
-      const shared = sharedResults(model, values)
-      const single = calcIds.length === 1 ? shared[calcIds[0]] : undefined
-      const formula = own
-        ? <ChainFormula r={chainOf(model, own.chain, values, refsFrom({ ...facts, ...parts }))} ctx={ctx} />
-        : single && sameAs(single)
-          ? <ChainFormula r={single} ctx={ctx} symbol={single.tree.symbol} />
-          : undefined
-      const shown = new Set([...calcIds.flatMap((c) => [...sharedInputs(model, values, c)]), ...ownInputs])
+      const calc = full.trees[likelihoodId(item.id, h.id)]
+      const on = !!r
+      const key = `${scope}${id}:${h.id}`
+      const source = chainNode(calc, ctx, `${key}.calc`, {}, calc.tree.symbol)
+      const joins = source.inputs.length > 0
       // Likelihoods are probabilities, unless they are densities or ratios to a given male (some above 1).
       const relative = !!r && isRelative(r)
-      const on = !!r
-      const key = `${id}:${h.id}`
       const { value: _value, ...card } = evidenceCard({
         item,
         model,
@@ -165,8 +106,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         onOpen,
         title: model.likelihoodTitles?.[item.id] ?? model.treeTitles?.[item.id],
         line: h.suspect ? ITEM_ARGUMENT[item.id]?.[h.suspect] : undefined,
-        inputs: inputsFor(model, item, values, h.id).filter((x) => !shown.has(x)),
-        factor: relative && !own && (
+        // A parameter is a box above the calculation that reads it: his own likelihood's above this card, the
+        // reference case's and every other case's above theirs. None is listed here on top of that.
+        inputs: [],
+        factor: relative && !joins && (
           <Typography variant="caption" color="text.secondary">
             {ui.relativeNote}
           </Typography>
@@ -174,11 +117,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         t,
         ui,
       })
-      // How it was worked out: its own calculation, or the one shared calculation it is. That calculation's last box is
-      // this card, named by the evidence; no card around it that would only pass its value on.
-      const source = own ? chainWithFacts(own.chain, `${key}.own`, parts) : single && sameAs(single) ? treeNode(single, ctx) : undefined
-      if (!source) return { key, card: { ...card, value: true }, inputs: [], folds: false, startOpen: true }
-      const joins = source.inputs.length > 0
+      // The calculation's last box is this card, named by the evidence; no card around it that would only pass its value on.
       return named(
         source,
         { ...card, body: (source.card.body || card.body) && <>{source.card.body}{card.body}</> },
@@ -187,7 +126,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
           // Closed at first: the tree reads as its pieces of evidence and their values.
           startOpen: false,
           folds: joins,
-          formula: joins && formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{formula}</Box> : undefined,
+          formula: joins && source.formula ? <Box sx={{ opacity: on ? 1 : 0.55 }}>{source.formula}</Box> : undefined,
           ...labels,
         },
       )
@@ -196,32 +135,19 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     // The starting probability, closed at first: the count above, then why this person is one of them; its last box
     // named by the start.
     const startMember = top.find((m) => flattenTree(typeof m === 'string' ? [m] : m.members).includes(PRIOR_STEPS))
-    const start = (r?: GraphResult<string>): ViewNode => {
+    const start = (r?: GraphResult<string>, scope = ''): ViewNode => {
       // Its group's title and text when the start is one, else "Starting probability: <name>".
       const group = startMember && typeof startMember !== 'string' ? startMember : undefined
       const text = group && (group.short ?? group.description)
-      const prior = priorInput()
-      const joins = prior.inputs.length > 0
+      const node = priorInput(scope)
+      const joins = node.inputs.length > 0
       return named(
-        prior,
-        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && { leading: gctx.controls?.(r) }) },
-        { key: group?.id ?? `${h.id}.start`, folds: joins, startOpen: false, formula: joins ? priorFormula() : undefined, ...labels },
+        node,
+        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && gctx.controls?.(r)) },
+        { key: `${scope}${group?.id ?? `${h.id}.start`}`, folds: joins, startOpen: false, formula: joins ? node.formula : undefined, ...labels },
       )
     }
-    // A piece of evidence worked out by its own calculation, shown first as one formula: the calculation's last box,
-    // named by the evidence.
-    const formulaCard = (id: string, r: GraphResult<string>): ViewNode | undefined => {
-      const own = model.itemCalc?.(id, h.suspect ?? h.id, values)
-      const part = own?.parts[own.parts.length - 1]
-      if (!own || !part) return undefined
-      const parts = treesOf(model, own.parts, values)
-      return named(
-        chainNode(parts[part.id], ctx, `${r.node.id}.c`),
-        { title: r.node.title, stacked: true, leading: gctx.controls?.(r), sx: { flex: 1 } },
-        { key: r.node.id, folds: true, startOpen: false, formula: <ChainFormula r={parts[part.id]} ctx={ctx} symbol={parts[part.id].tree.symbol} />, ...labels },
-      )
-    }
-    return { start, likelihood, formulaCard }
+    return { start, likelihood }
   }
 
   // The whole calculation as one graph: every value the tree shows is a node of it, every node names all its inputs.
@@ -238,18 +164,19 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     evidenceNote: ui.forkJoinNote(refName),
     ifHim: ui.likHim,
     ifReference: ui.likRef(refName),
-    others: ui.othersTitle,
-    othersNote: ui.othersNote(refName),
-    chanceItWas: ui.chanceItWas,
-    bayes: ui.overview.result,
-    shareNote: ui.shareNote,
+    // A case's weight and all cases together are the same boxes in every tab: named the same in each.
+    caseName: (h) => t(h.name),
+    all: ui.allTitle,
+    allNote: ui.allNote,
+    normalise: ui.normalisation,
+    normaliseNote: ui.normalisationNote,
     weight: ui.weightOf,
     weightNote: ui.weightNote,
     sumNote: ui.sumNote,
   }
   const graph = personGraphResult(model, full, hypId, words, off)
-  // The nodes that can be switched off: each input whose operator has an identity at its place.
-  const switchHere = new Set(graphNodes(graph).flatMap((x) => x.inputs.filter((_, n) => canSwitch(x.node.op, n)).map((c) => c.node.id)))
+  // The boxes that can be switched off: where every operator the box goes into, in every tab, has an identity there.
+  const switchHere = useMemo(() => switchableBoxes(model, plainWords(model)), [model])
   const personName = cases.length > 1 ? t(cases.find((x) => x.branch === 'lone')?.short ?? shown.short) : who(shown, t)
 
   // The app's own cards for the graph's leaves: a starting probability, his likelihood for a piece of evidence.
@@ -270,15 +197,13 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     toggleLabel: ctx.toggleLabel,
     displayLabel: ctx.displayLabel,
     formulaWhere: ctx.formulaWhere,
+    refLabel: ctx.refLabel,
     format: (r) => {
       if (!r.ok) return ui.errors[r.error.kind]
       const x = r.value
       switch (r.node.unit) {
         case 'factor':
           return x === 0 ? '0' : f.likelier(x)
-        case 'probabilities':
-          // Every case's probability: a list, which adds up to 100%.
-          return ui.casesInAll(r.entries?.length ?? 0)
         case 'weight':
           // Rounded for display only ("1/320"); the graph keeps the exact number.
           return f.frac(x)
@@ -292,40 +217,44 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
-    // A piece of evidence or a group of them: the same controls as every other box that stands for evidence, the pencil
-    // that opens it (its model, inputs, maths and sources) and its switch, counted or off (x1).
+    // A leaf of the graph that names one of the model's calculations (the reference case's likelihood) is drawn as
+    // that calculation, whichever it is: nothing here picks which ones.
+    calc: (ref, key) => {
+      const tr = full.trees[ref]
+      return tr && chainNode(tr, ctx, key, {}, tr.tree.symbol)
+    },
+    // A piece of evidence: the same controls as every other box that stands for evidence, the pencil that opens it
+    // (its model, inputs, maths and sources) and its switch, counted or off (x1).
     controls: (r) => {
-      const itemId = r.node.op === 'ratio' ? r.node.id.split('/').at(-1) : undefined
+      const itemId = pieceOf(r.node.id)
       const open = itemId && model.items.some((i) => i.id === itemId) ? itemId : undefined
-      if (open || switchable(r).length > 0) return <EvidenceControls ids={switchable(r)} open={open} />
-      // Any other box: the pencil that opens the box itself, when it depends on a parameter (found by walking the
-      // calculations it uses), and a switch when the operator it goes into has an identity.
+      if (open) return evidenceControls(switchable(r), open)
+      // Any other box: the pencil that opens the box itself, with the parameters it depends on (found by walking the
+      // calculations it uses), and a switch: a group of evidence switches its pieces, any other box itself, when the
+      // operator it goes into has an identity.
       const ids = graphInputs(r, full.trees)
+      const pieces = switchable(r)
       const switchId = switchHere.has(r.node.id) ? r.node.id : undefined
-      return ids.length > 0 || switchId ? <BoxControls switchId={switchId} params={ids} title={typeof r.node.title === 'string' ? r.node.title : ''} /> : undefined
+      const box = boxControls(switchId, ids, typeof r.node.title === 'string' ? r.node.title : '', !!r.node.op)
+      return pieces.length > 0 ? { leading: evidenceControls(pieces).leading, edit: box?.edit } : box
     },
     // A piece of evidence or a group of them: counted, or switched off (×1). Switched off, the switch stays in sight.
     // The same switch as every other box that stands for evidence.
-    custom: (r) => {
+    custom: (r, _into, scope) => {
       const [, a, b] = leafOf(r.node.id)
-      if (r.node.view === 'start') return cardsOf(a).start(r)
-      if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a)
-      if (r.node.view === 'formula') {
-        const [, item, hyp] = leafOf(r.inputs[0].node.id)
-        return cardsOf(hyp).formulaCard(item, r)
-      }
+      if (r.node.view === 'start') return cardsOf(a).start(r, scope)
+      if (r.node.view === 'likelihood') return cardsOf(b).likelihood(a, scope)
       return undefined
     },
   }
-  // The tree up to Bayes' rule (every case's probability); its last step, his case picked out, is the result's card.
-  const bayesRule = graph.node.op === 'select' ? graph.inputs[0] : graph
-  const root = graphNode(bayesRule, gctx)
-  const doubt = doubtOf(graph)
+  // The whole tree, down to Bayes' rule: his weight over all cases' weight together.
+  const root = graphNode(graph, gctx)
+  const doubt = doubtOf(graph, cases.map((x) => x.id))
   // Every input his probability moves with, read off the model (see inputsUsed).
   const enabled = useMemo(() => new Set(result.items.map((i) => i.id)), [result])
   const used = useMemo(() => personInputs(model, values, enabled, hypId), [model, values, enabled, hypId])
   // His cases' split: with the same evidence, in the ratio of their starting probabilities (from the graph's start nodes).
-  const mine = bayesRule.node.op === 'normalise' && bayesRule.inputs.length === 2 ? bayesRule.inputs[0] : undefined
+  const mine = graph.node.op === 'ratio' ? graph.inputs[0] : undefined
   const starts = mine?.inputs[0]?.node.op === 'sum' ? mine.inputs[0] : undefined
   const split =
     starts?.ok && starts.value > 0 && graph.ok
@@ -357,24 +286,10 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <NodeTree
           root={{
             key: 'result',
-            // An operation on the value above it (his case picked out): the chip sits on the arrow in.
-            arrowIn: graph.node.op === 'select',
             // Labelled by what it is, the end result; the answer large, how sure and his cases' split under it.
             card: {
               value: true,
               title: ui.chanceItWas(personName),
-              ...(graph.node.op === 'select' && {
-                // An operation, its chip on the arrow in (as a chain's step), not a value.
-                value: false,
-                description: ui.pickNote,
-                corner: (
-                  <Tooltip title={ui.opTitles.select} arrow>
-                    <Box component="span" sx={{ display: 'inline-flex', cursor: 'help' }}>
-                      <GraphOpChip op="select" />
-                    </Box>
-                  </Tooltip>
-                ),
-              }),
               body: (
                 <Stack sx={{ alignItems: 'center' }}>
                   <Typography component="div" sx={{ fontSize: '2.4rem', fontWeight: 700, lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}>

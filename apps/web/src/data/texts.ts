@@ -338,7 +338,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'height_witness_mean_error',
-    label: tx('How far off a witness is about height, on average', 'Hur fel ett vittne har om längd, i snitt'),
+    label: tx('Witness average miss, height', 'Vittnenas snittfel, längd'),
     value: 6,
     unit: 'cm',
     status: 'rough',
@@ -349,7 +349,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'height_witness_disagreement_sd',
-    label: tx('How much the witnesses disagree with each other about height (SD)', 'Hur mycket vittnena skiljer sig från varandra om längd (SD)'),
+    label: tx('Witness disagreement, height (SD)', 'Vittnenas oenighet, längd (SD)'),
     value: Math.round(sampleSd(WITNESS_HEIGHTS.map(heightCentre)) * 100) / 100,
     unit: 'cm',
     status: 'sourced',
@@ -429,7 +429,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'age_witness_mean_error',
-    label: tx('How far off a witness is about age, on average', 'Hur fel ett vittne har om ålder, i snitt'),
+    label: tx('Witness average miss, age', 'Vittnenas snittfel, ålder'),
     value: 4.78,
     unit: 'years',
     status: 'sourced',
@@ -440,7 +440,7 @@ export const EXTRA_PARAMS: {
   },
   {
     id: 'age_witness_disagreement_sd',
-    label: tx('How much the witnesses disagree with each other about age (SD)', 'Hur mycket vittnena skiljer sig från varandra om ålder (SD)'),
+    label: tx('Witness disagreement, age (SD)', 'Vittnenas oenighet, ålder (SD)'),
     value: Math.round(sampleSd(WITNESS_AGES.map(witnessCentre)) * 100) / 100,
     unit: 'years',
     status: 'check',
@@ -527,6 +527,11 @@ export const ITEM_SUMMARY: Record<string, Text> = {
     'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet, resten av 1986.',
   ),
   a_suicide: tx('Andersson killed himself in 2008 during a police welfare check.', 'Andersson tog sitt liv 2008 under ett polisbesök för att kontrollera hur han mådde.'),
+  no_alibi: tx('The killer had no alibi. None of the suspects has a confirmed one.', 'Gärningsmannen hade inget alibi. Ingen av de misstänkta har ett bekräftat.'),
+  a_ammo: tx(
+    'The bullets were a rare type, .357 Metal Piercing. Andersson’s club bought a box around 1983–84; lead tests show that box was from another melt.',
+    'Kulorna var en ovanlig typ, .357 Metal Piercing. Anderssons klubb köpte en ask omkring 1983–84; blyanalyser visar att den asken kom från en annan smälta.',
+  ),
 }
 
 /** One sentence per tree box: what the evidence means for this suspect. */
@@ -534,19 +539,20 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
   no_alibi: {
     andersson: tx('Home with flu, unconfirmed; contradictions found.', 'Hemma med influensa, obekräftat; motsägelser funna.'),
     pettersson: tx('“Around town”, unconfirmed.', '”Runt stan”, obekräftat.'),
+    engstrom: tx('Admits he was at the scene.', 'Medger att han var på platsen.'),
   },
   age: {
     andersson: tx(
-      'Witnesses estimated the gunman’s age. Compared with how old he looked in his 1982 passport photo, plus the years until the murder.',
-      'Vittnen bedömde gärningsmannens ålder. Jämförs med hur gammal han såg ut på passfotot från 1982, plus åren fram till mordet.',
+      'Witnesses’ estimate of the gunman’s age, against how old he looked in 1982 plus the years since.',
+      'Vittnenas bedömning av gärningsmannens ålder, mot hur gammal han såg ut 1982 plus åren sedan dess.',
     ),
-    engstrom: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
-    pettersson: tx('Witnesses estimated the gunman’s age. Compared with his age at the murder.', 'Vittnen bedömde gärningsmannens ålder. Jämförs med hans ålder vid mordet.'),
+    engstrom: tx('Witnesses’ estimate of the gunman’s age, against his age at the murder.', 'Vittnenas bedömning av gärningsmannens ålder, mot hans ålder vid mordet.'),
+    pettersson: tx('Witnesses’ estimate of the gunman’s age, against his age at the murder.', 'Vittnenas bedömning av gärningsmannens ålder, mot hans ålder vid mordet.'),
   },
   height: {
-    andersson: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
-    engstrom: tx('Witnesses estimated the killer’s height. Compared with his own stated height.', 'Vittnena bedömde gärningsmannens längd. Jämförs med hans egen uppgivna längd.'),
-    pettersson: tx('Witnesses estimated the killer’s height. His height is not known, so it counts as a given male’s.', 'Vittnena bedömde gärningsmannens längd. Hans längd är okänd, så den räknas som en given mans.'),
+    andersson: tx('Witnesses’ estimate of the killer’s height, against his own stated height.', 'Vittnenas bedömning av gärningsmannens längd, mot hans egen uppgivna längd.'),
+    engstrom: tx('Witnesses’ estimate of the killer’s height, against his own stated height.', 'Vittnenas bedömning av gärningsmannens längd, mot hans egen uppgivna längd.'),
+    pettersson: tx('His height is not known, so he counts as any other man.', 'Hans längd är okänd, så han räknas som vilken annan man som helst.'),
   },
   clothing: {
     andersson: tx('Most witnesses saw a dark coat. What he wore that night is not known yet.', 'De flesta vittnen såg en mörk rock. Vad han bar den kvällen är inte känt än.'),
@@ -557,8 +563,8 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     andersson: tx('The bullets were fired from a .357 Magnum revolver. He owned one.', 'Kulorna avfyrades med en .357 Magnum-revolver. Han ägde en.'),
     engstrom: tx('The bullets were fired from a .357 Magnum revolver. He had no licence for one.', 'Kulorna avfyrades med en .357 Magnum-revolver. Han hade ingen licens för en sådan.'),
     pettersson: tx(
-      'The bullets were fired from a .357 Magnum revolver. Nothing ties him to one: he had no licence, so he could only have used one he had illegally (below) or borrowed. Most men had no .357 either, so this lowers him only compared with the men who had one, like Andersson.',
-      'Kulorna avfyrades med en .357 Magnum-revolver. Inget knyter honom till en sådan: han hade ingen licens, så han kan bara ha använt en som han hade illegalt (nedan) eller lånade. De flesta män hade inte heller någon .357, så det sänker honom bara jämfört med männen som hade en, som Andersson.',
+      'The bullets came from a .357 Magnum. He had no licence, so only an illegal or borrowed one.',
+      'Kulorna kom från en .357 Magnum. Han hade ingen licens, så bara en illegal eller lånad.',
     ),
   },
   a_untested_gun: {
@@ -585,8 +591,8 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
   },
   a_board_absence: {
     andersson: tx(
-      'He reportedly attended every board meeting of his shooting club for years, then stayed away from the first one after the murder until the end of 1986.',
-      'Han gick enligt uppgift på alla skytteklubbens styrelsemöten i flera år, men höll sig borta från det första efter mordet och resten av 1986.',
+      'He reportedly never missed his shooting club’s board meetings, then skipped them from the murder to the end of 1986.',
+      'Han missade enligt uppgift aldrig skytteklubbens styrelsemöten, men uteblev från mordet till slutet av 1986.',
     ),
     engstrom: tx(
       'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder. That points to Andersson, not to him.',
@@ -595,6 +601,12 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     pettersson: tx(
       'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder. That points to Andersson, not to him.',
       'Andersson slutade enligt uppgift gå på skytteklubbens styrelsemöten direkt efter mordet. Det pekar mot Andersson, inte mot honom.',
+    ),
+  },
+  a_ammo: {
+    andersson: tx(
+      'The bullets were rare .357 Metal Piercing. His club’s box, bought around 1983–84, was from another melt.',
+      'Kulorna var ovanliga .357 Metal Piercing. Hans klubbs ask, köpt omkring 1983–84, kom från en annan smälta.',
     ),
   },
   a_suicide: {

@@ -56,9 +56,9 @@ const showing = (on: string[] | 'all'): GraphFolds => {
 }
 
 describe('CalcTreeView', () => {
-  it('draws one box per named value: a chain of unnamed steps is one box, its parameters in it, its value out of it', () => {
+  it('draws one box per named value: a chain of unnamed steps is one box, its parameters boxes above it, its value out of it', () => {
     const s = html('people')
-    const at = order(s, ['Possible perpetrators', 'Anyone within walking', 'inputs:reach,men,alone', '14000 people'])
+    const at = order(s, ['inputs:reach', 'inputs:men', 'inputs:alone', 'Possible perpetrators', 'Anyone within walking', '14000 people'])
     expect(at.every((x) => x >= 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     // The steps have no box of their own: they are not named.
@@ -66,8 +66,10 @@ describe('CalcTreeView', () => {
     expect(s).not.toContain('Witnesses described a man.')
   })
 
-  it('shows each box’s parameters through the app’s callback', () => {
-    expect(html('people')).toContain('inputs:reach,men,alone')
+  it('shows each parameter through the app’s callback, one at a time: each is a box of its own', () => {
+    const s = html('people')
+    for (const id of ['reach', 'men', 'alone']) expect(s.split(`inputs:${id}<`)).toHaveLength(2)
+    expect(s).not.toContain('inputs:reach,')
   })
 
   it('draws every branch with its own result, then the sum box and the total', () => {
@@ -87,14 +89,22 @@ describe('CalcTreeView', () => {
     expect(one).not.toContain('Show as a formula')
   })
 
-  it('draws an arrowhead between boxes and from every branch into the sum box, but none after the tree’s result', () => {
+  it('draws one arrowhead into every box with inputs, where their lines meet, but none after the tree’s result', () => {
     const heads = (s: string) => (s.match(/M0,0 L14,0 L7,9 z/g) ?? []).length
-    // One box, nothing coming in; two titled branches into the sum; another calculation into the box that uses it.
-    expect(heads(html('people'))).toBe(0)
-    // Nothing comes in, so no chip: the box's parameters are in it, and its formula shows the operation.
-    expect(html('people')).not.toContain('data-op-chip')
-    expect(heads(html('guns'))).toBe(2)
-    expect(heads(html('one'))).toBe(1)
+    // Its three parameters into the one box; two titled branches into the sum; another calculation into the box that
+    // uses it: each one arrow, where the lines from its inputs meet.
+    expect(heads(html('people'))).toBe(1)
+    expect(html('people').match(/data-fork-line/g)).toHaveLength(3)
+    // The arrow comes in on its chip: the operation on what is above it.
+    expect(html('people')).toContain('data-op-chip')
+    // A branch that is one parameter is that value's box, its number in it: nothing comes into it.
+    expect(heads(html('guns'))).toBe(1)
+    expect(html('guns').match(/data-fork-line/g)).toHaveLength(2)
+    expect(html('guns')).toContain('inputs:k<')
+    // Another calculation into the box that uses it; that calculation is reused, so it starts folded: the short arrow
+    // into it, with the button that shows its inputs at the tail.
+    expect(heads(html('one'))).toBe(2)
+    expect(html('one').match(/data-button="inputs"/g)).toHaveLength(2)
   })
 
   it('writes a probability with the app’s formatter, and the calculation it uses with its own value', () => {
@@ -211,7 +221,7 @@ describe('controls come from the box itself', () => {
     format: (x) => String(x),
     inputs: (ids) => <span>{ids.map((id) => `[input ${id}]`).join('')}</span>,
     editValue: (id) => <span>[edit {id}]</span>,
-    evidenceControls: (ids) => <span>[switch {ids.join(',')}]</span>,
+    evidenceControls: (ids) => ({ leading: <span>[switch {ids.join(',')}]</span>, edit: <span>[pencil {ids.join(',')}]</span> }),
   }
   const draw = (values: Record<string, number>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([tree], values).held} ctx={ctx} />)
 
@@ -224,13 +234,16 @@ describe('controls come from the box itself', () => {
     expect(html).toContain('[input guns]')
   })
 
-  it('places the evidence controls itself: in the box’s top left, apart from the fold and formula buttons', () => {
+  it('places the evidence controls itself: the switch in the box’s top left, the pencil top right beside the formula button', () => {
     const html = draw(v)
+    // The shared box puts the switch in its own top-left holder (node-actions), not the top-right one (node-switches).
     const at = html.indexOf('[switch untested]')
-    // The shared box puts them in its own top-left holder (node-actions), not the top-right one (node-switches).
     const holder = html.lastIndexOf('node-actions', at)
     expect(holder).toBeGreaterThan(-1)
     expect(html.slice(holder, at)).not.toContain('node-switches')
+    // The pencil in the top-right one.
+    const pencil = html.indexOf('[pencil untested]')
+    expect(html.slice(html.lastIndexOf('class="node-actions', pencil), pencil)).toContain('node-switches')
   })
 
   it('gives the tree its other title while its evidence is switched off', () => {
@@ -257,13 +270,22 @@ describe('every view places controls through the box, the same way', () => {
     return html.startsWith('class="node-actions node-switches', holder) ? 'top right' : 'top left'
   }
 
-  it('a box puts its own controls top left and its boxes/formula switch top right, never the other way round', () => {
-    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} inside={<span>boxes</span>} formula={<span>formula</span>} displayLabel={(f) => (f ? '[to boxes]' : '[to formula]')} />)
+  it('a box puts its switch top left, and its pencil and boxes/formula switch top right, never the other way round', () => {
+    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} edit={<span>[pencil]</span>} inside={<span>boxes</span>} formula={<span>formula</span>} displayLabel={(f) => (f ? '[to boxes]' : '[to formula]')} />)
     expect(holderOf(html, '[controls]')).toBe('top left')
+    expect(holderOf(html, '[pencil]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
+    // The pencil first, then the formula button: next to each other.
+    expect(html.indexOf('[pencil]')).toBeLessThan(html.indexOf('[to formula]'))
   })
 
-  it('a graph gives each node its controls through the box: folded or a leaf, top left', () => {
+  it('a box with a pencil and no formula still has it top right', () => {
+    const html = renderToStaticMarkup(<TreeNode title="T" leading={<span>[controls]</span>} edit={<span>[pencil]</span>} />)
+    expect(holderOf(html, '[controls]')).toBe('top left')
+    expect(holderOf(html, '[pencil]')).toBe('top right')
+  })
+
+  it('a graph gives each node its controls through the box: folded or a leaf, the switch top left and the pencil top right', () => {
     const graph = evaluateGraph<string>({
       id: 'all',
       op: 'product',
@@ -276,21 +298,24 @@ describe('every view places controls through the box, the same way', () => {
       label: (l) => l,
       format: (r) => String(must(r)),
       chip: () => 'x',
-      controls: (r) => <span>[controls {r.node.id}]</span>,
+      controls: (r) => ({ leading: <span>[controls {r.node.id}]</span>, edit: <span>[pencil {r.node.id}]</span> }),
       displayLabel: (f) => (f ? '[to boxes]' : '[to formula]'),
     }
     const html = renderToStaticMarkup(<>{graphBlock(graph, gctx).node}</>)
     expect(holderOf(html, '[controls a]')).toBe('top left')
     expect(holderOf(html, '[controls b]')).toBe('top left')
+    expect(holderOf(html, '[pencil a]')).toBe('top right')
+    expect(holderOf(html, '[pencil b]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 
-  it('a calculation’s evidence box gets the same: controls top left, the tree’s formula switch top right', () => {
+  it('a calculation’s evidence box gets the same: the switch top left, the pencil and the tree’s formula switch top right', () => {
     const tree: CalcTree<string> = { id: 't', title: 'T', steps: [{ op: 'beta', title: 'Holds out', evidence: 'e', count: 'k' }] }
-    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => <span>[controls {ids.join()}]</span>, displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
+    const ctx: ViewContext<string> = { label: (l) => l, format: (x) => String(x), evidenceControls: (ids) => ({ leading: <span>[controls {ids.join()}]</span>, edit: <span>[pencil {ids.join()}]</span> }), displayLabel: (f) => (f ? '[to boxes]' : '[to formula]') }
     const draw = (t: CalcTree<string>) => renderToStaticMarkup(<CalcTreeView result={evaluateTrees([t], { k: 0, k_total: 4 }).t} ctx={ctx} />)
     const html = draw(tree) + renderToStaticMarkup(<NodeTree root={treeNode(evaluateTrees([tree], { k: 0, k_total: 4 }).t, ctx)} folds={showing('all')} />)
     expect(holderOf(html, '[controls e]')).toBe('top left')
+    expect(holderOf(html, '[pencil e]')).toBe('top right')
     expect(holderOf(html, '[to formula]')).toBe('top right')
   })
 })
@@ -346,7 +371,7 @@ describe('a reused calculation', () => {
     const s = draw(b)
     expect(s).toContain('Nearby guns')
     expect(s).not.toContain('Listed guns')
-    expect(s).toMatch(/aria-pressed="false" aria-label="Show the inputs"/)
+    expect(s).toMatch(/data-inputs-of="[^"]*nearby" aria-pressed="false" aria-label="Show the inputs"/)
     // Written inline, the same calculation starts open.
     expect(draw(a)).toContain('Listed guns')
   })
@@ -359,10 +384,9 @@ describe('a reused calculation', () => {
     expect(draw(a, { folded: ['nearby'] })).not.toContain('Listed guns')
   })
 
-  it('shows an operator’s chip only where arrows come into it: folded, the box has none; open, it has its own', () => {
+  it('shows an operator’s chip where the arrow comes into it: open, from its inputs; folded, from the button that shows them', () => {
     const chips = (s: string) => s.split('data-op-chip').length - 1
-    // Folded: only the outer product, whose two inputs are drawn.
-    expect(chips(draw(b))).toBe(1)
+    expect(chips(draw(b))).toBe(2)
     expect(chips(draw(b, { open: ['nearby'] }))).toBe(2)
   })
 
@@ -389,7 +413,7 @@ describe('two buttons, each on its own', () => {
     // The branch's own box (the formula's where list names it too).
     expect(s.includes('data-node="guns/guns.1"')).toBe(inputs)
     expect(s.includes('katex-display')).toBe(formula)
-    expect(s).toMatch(new RegExp(`data-button="inputs" aria-pressed="${inputs}"`))
+    expect(s).toMatch(new RegExp(`data-button="inputs" data-inputs-of="guns" aria-pressed="${inputs}"`))
     expect(s).toMatch(new RegExp(`data-button="formula" aria-pressed="${formula}"`))
   })
 })

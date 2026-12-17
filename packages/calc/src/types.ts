@@ -26,6 +26,11 @@ export type Operand =
 /** One entry of a vector: its value, and optionally a key (an age), a label (a witness's name) and its own source. */
 export interface VectorEntry<L> {
   value: number
+  /**
+   * The parameter that holds this entry's value, so it can be changed like any other number: the calculation reads
+   * the parameter, and `value` is only what it is when nothing is read (a drawing with no values).
+   */
+  input?: string
   key?: number
   label?: L
   /** A source id or URL for this entry alone. */
@@ -39,6 +44,8 @@ export interface VectorEntry<L> {
 export interface Vector<L> {
   id: string
   title: L
+  /** A line under the title. */
+  description?: L
   /** What a value counts (years, men). */
   unit: Unit
   entries: VectorEntry<L>[]

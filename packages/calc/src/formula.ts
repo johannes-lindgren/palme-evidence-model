@@ -208,6 +208,8 @@ export interface LatexLeaves {
   number?: (x: number) => string
   /** Also write what a mean comes to: E[Beta(x + 1, n − x + 1)] = (x + 1) ÷ (n + 2). Off on a chip, where room is short. */
   closedForm?: boolean
+  /** A division on one line, a · b ÷ c, not as a stacked fraction: on a chip, where room is short. */
+  inline?: boolean
 }
 
 const defaultNumber = plainNumber
@@ -217,7 +219,7 @@ const paren = (s: string) => `\\left(${s}\\right)`
 
 /** The expression in LaTeX, with as few brackets as it needs. */
 export function toLatex(e: Expr, leaves: LatexLeaves): string {
-  const { variable, number = defaultNumber, closedForm } = leaves
+  const { variable, number = defaultNumber, closedForm, inline } = leaves
   const go = (x: Expr): string => {
     switch (x.kind) {
       case 'num':
@@ -230,7 +232,11 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return x.terms.map((t, n) => (n === 0 ? go(t.x) : t.minus ? ` - ${factor(t.x)}` : ` + ${negative(t.x) ? paren(go(t.x)) : go(t.x)}`)).join('')
       case 'frac': {
         const top = x.num.length === 0 ? '1' : product(x.num)
-        return x.den.length === 0 ? top : `\\frac{${top}}{${product(x.den)}}`
+        if (x.den.length === 0) return top
+        // On one line the bar no longer groups: a single factor on top or below is bracketed as any factor is, and
+        // several below are bracketed together.
+        if (inline) return `${x.num.length === 1 ? factor(x.num[0]) : top} \\div ${x.den.length === 1 ? factor(x.den[0]) : paren(product(x.den))}`
+        return `\\frac{${top}}{${product(x.den)}}`
       }
       case 'square':
         return `${power(x.x)}^{2}`
@@ -279,8 +285,8 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
   }
   /** A negative number: needs brackets after a sign or a dot (a + (−2), a · (−2)). */
   const negative = (x: Expr) => x.kind === 'num' && x.value < 0
-  /** A factor in a product, or what follows a minus: a sum, 1 − x or a negative number needs brackets. */
-  const factor = (x: Expr): string => (x.kind === 'sum' || x.kind === 'oneMinus' || negative(x) ? paren(go(x)) : go(x))
+  /** A factor in a product, or what follows a minus: a sum, 1 − x or a negative number needs brackets; so does a division written on one line. */
+  const factor = (x: Expr): string => (x.kind === 'sum' || x.kind === 'oneMinus' || negative(x) || (inline && x.kind === 'frac' && x.den.length > 0) ? paren(go(x)) : go(x))
   /** Factors joined by a dot; a single factor needs no brackets, as the fraction bar groups it. */
   const product = (xs: Expr[]): string => (xs.length === 1 ? go(xs[0]) : xs.map((x) => factor(x)).join(' \\cdot '))
   /** The base of a power: anything but a single variable, number or min/max gets brackets. */
@@ -306,11 +312,38 @@ export function symbolsFor(vars: Var[], symbols: Record<string, string> = {}): M
  * An operation's short name, for its chip: the operator alone, without its inputs. The rule for every operator:
  * the chip gives the short name, the formula view the operator applied to its inputs, and only the operators
  * dialog its identity (what it equals).
+ *
+ * A division is the one operator whose inputs are not alike: which is divided by which has to be said, and the
+ * chip says it with as little as it can. Two inputs, the first (left) over the second (right), is the ratio
+ * operator (OPERATORS.ratio): its sign alone, ÷. One input over a number, or a number over it: the number and the
+ * sign alone, ÷ 36 or 1 ÷ (the input is what comes in on the arrow). Only anything else names its inputs, by their
+ * place in the order they are drawn from left to right (a, b, c, …; x when there is one): a · b ÷ c.
  */
-export function chipLatex(e: Expr): string | undefined {
+export function chipLatex(e: Expr, number?: (x: number) => string): string | undefined {
   if (e.kind === 'betaMean') return '\\mathbb{E}\\left[\\mathrm{Beta}\\right]'
   // The bell curve (normal distribution) at the value coming in.
   if (e.kind === 'normal') return '\\mathcal{N}'
+  // One input times numbers: the sign and the numbers (× √(π/2)).
+  if (e.kind === 'frac' && e.den.length === 0) {
+    const vars = e.num.filter((x) => x.kind === 'var')
+    const rest = e.num.filter((x) => x.kind === 'num' || x.kind === 'const')
+    if (vars.length !== 1 || rest.length === 0 || vars.length + rest.length !== e.num.length) return undefined
+    return `\\times ${rest.map((x) => toLatex(x, { variable: () => 'x', number, inline: true })).join(' \\cdot ')}`
+  }
+  if (e.kind === 'frac' && e.den.length > 0) {
+    const places = variablesOf(e).map(varKey)
+    const [top, below] = [e.num[0], e.den[0]]
+    if (places.length === 2 && e.num.length === 1 && e.den.length === 1 && top.kind === 'var' && below.kind === 'var' && varKey(top) === places[0]) return OPERATORS.ratio.sign
+    // One input and a number: the number and the sign, on the side where the number is.
+    if (places.length === 1 && e.num.length <= 1 && e.den.length === 1) {
+      const num = (x: Expr) => toLatex(x, { variable: () => 'x', number, inline: true })
+      // 1 over the input (a reciprocal has nothing on top).
+      if (below.kind === 'var' && (!top || top.kind !== 'var')) return `${top ? num(top) : '1'} \\div`
+      if (top?.kind === 'var' && below.kind !== 'var') return `\\div ${num(below)}`
+    }
+    const name = (v: Var) => (places.length === 1 ? 'x' : String.fromCharCode(97 + places.indexOf(varKey(v))))
+    return toLatex(e, { variable: name, number, inline: true })
+  }
   return undefined
 }
 

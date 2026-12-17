@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { canSwitch, evaluateChain, evaluateGraph, evaluateTrees, graphNodes, refsFrom, must } from '@repo/calc'
+import { canSwitch, evaluateGraph, graphNodes, refsFrom, refsIn, must, type GraphResult } from '@repo/calc'
+import { priorId, TOTAL_ID, weightId } from './ast'
 import { evaluate, valuesOf } from './bayes'
 import { handoverModel as m } from './handover'
 import { personNumbers } from './numbers.test-helpers'
-import { doubtOf, everyCase, inputsUsed, personGraph, personGraphResult, plainWords } from './personGraph'
+import { doubtOf, inputsUsed, personGraph, personGraphResult, plainWords, switchableBoxes } from './personGraph'
 
 const result = evaluate(m, valuesOf(m))
 const words = plainWords(m)
@@ -53,27 +54,65 @@ describe('person graph', () => {
 
   it('has one case for Andersson: he shot him, alone or in a plot with his gun', () => {
     expect(m.hypotheses.filter((h) => h.suspect === 'andersson').map((h) => h.id)).toEqual(['andersson_alone'])
-    expect(personGraph(m, 'andersson_alone', words).op).toBe('select')
+    expect(personGraph(m, 'andersson_alone', words).op).toBe('ratio')
   })
 
-  it('Bayes as a vector: every tab picks its case out of the same normalised weights, which match the model and add up to 1', () => {
+  it('Bayes’ rule: every tab is its case’s weight over all cases together, the model’s own weight and total', () => {
     const r = evaluate(m, valuesOf(m))
-    const all = evaluateGraph(everyCase(m, words), refsFrom(r.trees))
-    expect(all.node.op).toBe('normalise')
-    const shares = Object.fromEntries(all.entries!.map((x) => [x.key, x.value]))
-    expect(Object.keys(shares).sort()).toEqual(m.hypotheses.map((h) => h.id).sort())
-    expect(must(all)).toBeCloseTo(1, 12)
+    const totals = m.hypotheses.map((h) => personGraph(m, h.id, words).inputs![1])
     for (const h of m.hypotheses) {
-      // The same as the model's own Bayes' rule (the posterior calculations), to the last digits.
-      expect(shares[h.id]).toBeCloseTo(must(r.posterior[h.id]), 14)
       const g = personGraphResult(m, r, h.id, words)
-      expect(g.node.op).toBe('select')
-      expect(g.inputs[0].node.op).toBe('normalise')
-      // The tab's vector, his weight drawn apart: entry for entry the shared one.
-      for (const e of g.inputs[0].entries!) expect(e.value).toBeCloseTo(shares[e.key], 14)
+      expect(g.node.op).toBe('ratio')
+      const [w, all] = g.inputs
+      expect([w.node.id, all.node.id]).toEqual([weightId(h.id), TOTAL_ID])
+      expect([w.node.symbol, all.node.symbol]).toEqual(['w', 'T'])
+      // His weight and all cases together are the model's own calculations, to the last digits.
+      expect(must(w)).toBeCloseTo(must(r.product[h.id]), 14)
+      expect(must(all)).toBeCloseTo(must(r.total), 14)
+      // All cases together holds every case's weight, his own included, each the model's.
+      expect(all.inputs.map((x) => x.node.id)).toEqual(m.hypotheses.map((x) => weightId(x.id)))
+      for (const x of all.inputs) expect(must(x)).toBeCloseTo(must(r.product[x.node.key!]), 14)
       expect(must(g)).toBeCloseTo(must(r.posterior[h.id]), 14)
-      expect(must(doubtOf(g))).toBeCloseTo(1 - must(r.posterior[h.id]), 12)
+      expect(must(doubtOf(g, [h.id]))).toBeCloseTo(1 - must(r.posterior[h.id]), 12)
     }
+    // The same total in every tab: only the top of the fraction is the tab's own.
+    for (const t of totals) expect(t).toEqual(totals[0])
+  })
+
+  it('has no vector and no picking in any tab', () => {
+    const ops = new Set(m.hypotheses.flatMap((h) => graphNodes(personGraphResult(m, result, h.id, words)).map((x) => x.node.op)))
+    for (const op of ['vector', 'normalise', 'select'] as const) expect(ops.has(op)).toBe(false)
+  })
+})
+
+describe('a tab draws the model, never a copy of it', () => {
+  // A copy gives the same numbers as the model, so comparing numbers never finds one (it did not find the tab's own
+  // Bayes' rule, nor its own evidence boxes). This compares what each box is.
+  const trees = new Map(m.trees.map((t) => [t.id, t]))
+  /** What a drawn box reads: each input by the calculation it names, or by its own id. */
+  const reads = (x: GraphResult<string>) => new Set(x.inputs.map((i) => i.node.ref ?? i.node.id))
+  const copies = (off: string[]) => {
+    const r = evaluate(m, valuesOf(m), new Set(m.counted.filter((id) => !off.includes(id))))
+    const found: string[] = []
+    for (const h of m.hypotheses)
+      for (const x of graphNodes(personGraphResult(m, r, h.id, words))) {
+        if (!x.node.op) continue
+        const t = trees.get(x.node.id)
+        const own = r.trees[x.node.id]
+        if (!t || !own) found.push(`${h.id}: ${x.node.id} is not a calculation of the model`)
+        else if ([...reads(x)].sort().join() !== [...refsIn(t)].sort().join()) found.push(`${h.id}: ${x.node.id} reads ${[...reads(x)].join(', ')}, the model's reads ${[...refsIn(t)].join(', ')}`)
+        // A box switched off counts as ×1 where it is used (that is tested above); the model's own value is unchanged.
+        else if (!x.node.off && Math.abs(must(x) - must(own)) > 1e-12 * Math.abs(must(own))) found.push(`${h.id}: ${x.node.id} is ${must(x)}, the model's is ${must(own)}`)
+      }
+    return [...new Set(found)]
+  }
+
+  it('every box with an operator in every tab is one of the model’s own calculations: the same id, the same inputs, the same value', () => {
+    expect(copies([])).toEqual([])
+  })
+
+  it('so it stays with a piece of evidence switched off', () => {
+    expect(copies(['a_suicide'])).toEqual([])
   })
 })
 
@@ -82,14 +121,8 @@ describe('one number, one source', () => {
     for (const r of result.items) for (const h of m.hypotheses) expect(must(r.lr[h.id])).toBeCloseTo(must(r.likelihood[h.id]) / must(r.likelihood[m.reference!]), 12)
   })
 
-  it('every starting probability equals the start chain its card draws', () => {
-    const v = valuesOf(m)
-    const facts = evaluateTrees(m.facts!.flatMap((s) => s.trees), v)
-    for (const h of m.hypotheses) {
-      const chain = m.start?.(h.id)
-      if (!chain) continue
-      expect(must(evaluateChain(chain, v, refsFrom(facts))), h.id).toBeCloseTo(must(result.prior[h.id]), 12)
-    }
+  it('every starting probability is the model’s own calculation of it, which is what its box draws', () => {
+    for (const h of m.hypotheses) expect(must(result.trees[priorId(h.id)]), h.id).toBeCloseTo(must(result.prior[h.id]), 12)
   })
 })
 
@@ -114,7 +147,15 @@ describe('switching a box of the graph off', () => {
     const ids = switchable.map((x) => x.id)
     expect(ids).toContain('start:andersson_alone')
     expect(ids).toContain('evidence:andersson_alone')
-    expect(ids.some((id) => id.startsWith('others:') || id.startsWith('weight-of:'))).toBe(false)
+    expect(ids).toContain(TOTAL_ID)
+  })
+
+  it('gives a box used in several places one switch, only where every place has an identity: no case’s weight has one', () => {
+    const boxes = switchableBoxes(m, words)
+    expect(boxes.has(TOTAL_ID)).toBe(true)
+    expect(boxes.has('start:andersson_alone')).toBe(true)
+    // A case's weight is in all cases together (Σ) and on top of its own case's fraction (no identity there).
+    for (const h of m.hypotheses) expect(boxes.has(weightId(h.id)), h.id).toBe(false)
   })
 
   it.each(['start:andersson_alone', 'evidence:andersson_alone'])('%s off: the graph is what the identity put in by hand gives', (id) => {

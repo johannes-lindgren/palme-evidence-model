@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateTrees, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector, ok } from './index'
+import { chipLatex, evaluateTrees, OPERATORS, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector, ok } from './index'
 
 const label = (l: string) => l.toUpperCase()
 /** A branch that is one parameter, with no title of its own (titled, it would be named). */
@@ -131,10 +131,10 @@ describe('chips', () => {
     expect(r.boxes.top.chip).toEqual({ kind: 'op', op: 'divide' })
   })
 
-  it('a compound box is a function of its inputs, f(a, b, c), or named by its own symbol', () => {
-    expect(run([abc(false)], 'top').boxes.top.chip).toEqual({ kind: 'fn', name: 'f', args: ['x_{1}', 'x_{2}', 'x_{3}'] })
-    const g = run([{ ...abc(false), symbol: 'g', symbols: { a: 'a', b: 'b', c: 'c' } }], 'top').boxes.top
-    expect(g.chip).toEqual({ kind: 'fn', name: 'g', args: ['a', 'b', 'c'] })
+  it('a compound box is a formula of its own, f, whatever its own symbol', () => {
+    expect(run([abc(false)], 'top').boxes.top.chip).toEqual({ kind: 'fn' })
+    const g = run([{ ...abc(false), symbol: 'G', symbols: { a: 'a', b: 'b', c: 'c' } }], 'top').boxes.top
+    expect(g.chip).toEqual({ kind: 'fn' })
   })
 
   it('a value is no operation', () => {
@@ -163,6 +163,52 @@ describe('chips', () => {
       steps: [{ op: 'average', title: 'mean fit', over, unit: '', of: { steps: [{ op: 'start', title: 'x', value: { each: true }, unit: '' }, { op: 'normal', title: 'fit', centre: { input: 'c' }, sd: { input: 'd' } }] } }],
     }
     expect(run([fitted], 'f').boxes.f.chip).toEqual({ kind: 'op', op: 'average' })
+  })
+})
+
+describe('a division’s chip says what is divided by what', () => {
+  const chipOfTree = (t: CalcTree<string>) => {
+    const r = run([t], t.id)
+    return chipLatex(r.boxes[t.id].expr, String)
+  }
+  const tree = (steps: CalcTree<string>['steps']): CalcTree<string> => ({ id: 't', title: 't', steps })
+
+  it('two inputs, the first over the second, is the ratio operator, written as its sign wherever it is drawn', () => {
+    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'divide', title: 'by b', by: { input: 'b' } }]))).toBe(OPERATORS.ratio.sign)
+  })
+
+  it('one input and a number: the number and the sign, no letter for the input', () => {
+    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'divide', title: 'by 36', by: 36 }]))).toBe('\\div 36')
+    expect(chipOfTree(tree([{ op: 'start', title: 'a', value: { input: 'a' }, unit: '' }, { op: 'reciprocal', title: 'one of them', unit: '' }]))).toBe('1 \\div')
+  })
+
+  it('names its inputs by their place, left to right as they are drawn, only where the sign alone cannot say which is which', () => {
+    const three = tree([
+      { op: 'start', title: 'a', value: { input: 'a' }, unit: '' },
+      { op: 'times', title: 'b', by: { input: 'b' } },
+      { op: 'divide', title: 'by c', by: { input: 'c' } },
+    ])
+    expect(chipOfTree(three)).toBe('a \\cdot b \\div c')
+  })
+
+  it('anything else is written out, so ÷ alone always means the first over the second', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
+    expect(chipLatex({ kind: 'frac', num: [v('p')], den: [v('q')] })).toBe(OPERATORS.ratio.sign)
+    expect(chipLatex({ kind: 'frac', num: [v('p')], den: [v('q'), v('p')] })).toBe('a \\div \\left(b \\cdot a\\right)')
+  })
+
+  it('a product of one input and a constant says what it is multiplied by', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
+    const root: Expr = { kind: 'const', value: Math.sqrt(Math.PI / 2), tex: '\\sqrt{\\frac{\\pi}{2}}' }
+    expect(chipLatex({ kind: 'frac', num: [v('e'), root], den: [] })).toBe('\\times \\sqrt{\\frac{\\pi}{2}}')
+    // Two inputs: the product's own sign.
+    expect(chipLatex({ kind: 'frac', num: [v('e'), v('f')], den: [] })).toBeUndefined()
+  })
+
+  it('brackets what the fraction bar grouped', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
+    const sum: Expr = { kind: 'frac', num: [{ kind: 'sum', terms: [{ x: v('a') }, { x: v('b') }] }], den: [v('c'), v('d')] }
+    expect(chipLatex(sum)).toBe('\\left(a + b\\right) \\div \\left(c \\cdot d\\right)')
   })
 })
 

@@ -50,21 +50,19 @@ export interface ResolvedBox {
 /**
  * A box's chip. A plain value has none. One standard operation on its inputs shows that operator (×, Σ, the share,
  * the average, E[Beta]); the average and E[Beta] stay themselves whatever they average, never written out as a sum
- * over n. Anything else is a function of its inputs, f(a, b, c), named by the box's own symbol when it has one.
+ * over n. Anything else is a formula of its own, not a standard operator: its chip is a plain f, and its formula says
+ * what it does.
  */
-export type Chip =
-  | { kind: 'value' }
-  | { kind: 'op'; op: Op }
-  | { kind: 'fn'; name: string; args: string[] }
+export type Chip = { kind: 'value' } | { kind: 'op'; op: Op } | { kind: 'fn' }
 
 export type Op = 'sum' | 'product' | 'divide' | 'share' | 'average' | 'beta' | 'normal' | 'min' | 'max' | 'square' | 'sqrt' | 'oneMinus'
 
 const isLeaf = (x: Expr) => x.kind === 'var' || x.kind === 'num' || x.kind === 'const' || x.kind === 'each'
 
 /** The chip for an expression: see Chip. */
-export function chipOf(e: Expr, name: string, args: string[]): Chip {
+export function chipOf(e: Expr): Chip {
   const op = (o: Op): Chip => ({ kind: 'op', op: o })
-  const fn: Chip = { kind: 'fn', name, args }
+  const fn: Chip = { kind: 'fn' }
   if (isLeaf(e)) return { kind: 'value' }
   switch (e.kind) {
     case 'avg':
@@ -223,7 +221,7 @@ export function resolve<L>(r: ChainResult<L>, label: (l: L) => string, rootId = 
     box.inputs = vars.map(varKey)
     box.symbols = Object.fromEntries(symbols)
     box.expr = written(raw, text)
-    box.chip = chipOf(raw, box.symbol ?? 'f', box.inputs.map((k) => box.symbols[k]))
+    box.chip = chipOf(raw)
   }
 
   visit(rootId, r as ChainResult<unknown>)
@@ -241,6 +239,8 @@ export function paramsOf(res: Resolved<unknown>, id: string, seen = new Set<stri
   for (const k of box.inputs) {
     if (k.startsWith('input:')) into.add(k.slice(6))
     else if (k.startsWith('ref:')) paramsOf(res, k.slice(4), seen, into)
+    // A list of data whose entries are parameters: each can be changed.
+    else if (k.startsWith('vector:')) for (const e of res.vectors[k.slice(7)]?.entries ?? []) if (e.input !== undefined) into.add(e.input)
   }
   return [...into]
 }

@@ -10,7 +10,8 @@ import { NodeTree, OpenedCard, useCardNode, useOpenedCard, type ViewNode } from 
 
 /**
  * A card opened on its own, as its pencil does: the card itself by the one drawing, with its formula, its inputs one
- * click away, and the parameters that are its own (not those of the boxes that go into it).
+ * click away, and the parameters that go straight into it (those of the boxes above it are listed after them: see
+ * param-groups.test.ts).
  */
 
 afterEach(cleanup)
@@ -35,7 +36,7 @@ function Pencil() {
       {open && (
         <div role="dialog" aria-label={node.key}>
           <OpenedCard node={node} onClose={() => setOpen(false)} />
-          <span data-own>{(node.params ?? []).join(',')}</span>
+          <span data-straight-in>{(node.params ?? []).join(',')}</span>
         </div>
       )}
     </>
@@ -46,7 +47,7 @@ const ctx: ViewContext<string> = {
   label: (s) => s,
   format: (x, unit) => `${Math.round(x * 1000) / 1000} ${unit}`,
   inputs: (ids) => <span>inputs:{ids.join(',')}</span>,
-  boxControls: () => <Pencil />,
+  boxControls: () => ({ edit: <Pencil /> }),
   toggleLabel: (open) => (open ? 'Hide the inputs' : 'Show the inputs'),
   displayLabel: (f) => (f ? 'Hide the formula' : 'Show the formula'),
 }
@@ -54,11 +55,15 @@ const ctx: ViewContext<string> = {
 const tree = () => render(<NodeTree root={chainNode(results.share, ctx, 'share')} />)
 const dialog = () => screen.getByRole('dialog')
 
-describe('a box’s own parameters', () => {
-  it('are those written in the box, not those of the boxes that go into it', () => {
+describe('the parameters that go straight into a box', () => {
+  it('are those written in the box, not those of the boxes above it', () => {
     const root = chainNode(results.share, ctx, 'share')
     expect(root.params).toEqual(['guns'])
-    expect(root.inputs.map((x) => x.params)).toEqual([['reach', 'men']])
+    // Its parameter is drawn as a box of its own above it, which holds that parameter alone.
+    expect(root.inputs.map((x) => [x.key, x.params])).toEqual([
+      ['share/input:guns', ['guns']],
+      ['share/people', ['reach', 'men']],
+    ])
   })
 
   it('are none for a box worked out from other boxes alone', () => {
@@ -76,13 +81,13 @@ describe('a box’s own parameters', () => {
 })
 
 describe('a card opened on its own', () => {
-  it('is the card whose pencil was pressed, with its own parameters', async () => {
+  it('is the card whose pencil was pressed, with the parameters that go straight into it', async () => {
     tree()
     await userEvent.click(screen.getByRole('button', { name: 'Open share' }))
     const d = dialog()
     expect(d.querySelector('[data-opened-card="share"] [data-node="share"]')).not.toBeNull()
     expect(within(d).getByText('Guns per person')).toBeTruthy()
-    expect(d.querySelector('[data-own]')!.textContent).toBe('guns')
+    expect(d.querySelector('[data-straight-in]')!.textContent).toBe('guns')
   })
 
   it('shows its formula at first, its inputs folded, and its value under it', async () => {
@@ -105,11 +110,11 @@ describe('a card opened on its own', () => {
     expect(within(d).queryByRole('button', { name: 'Open share' })).toBeNull()
     await userEvent.click(within(d).getByRole('button', { name: 'Show the inputs' }))
     expect(d.querySelector('[data-node="share/people"]')).not.toBeNull()
-    // The input's pencil opens the input, with its own parameters.
+    // The input's pencil opens the input, with the parameters that go straight into it.
     await userEvent.click(within(d).getByRole('button', { name: 'Open share/people' }))
     const inner = screen.getByRole('dialog', { name: 'share/people' })
     expect(inner.querySelector('[data-opened-card="share/people"]')).not.toBeNull()
-    expect(inner.querySelector('[data-own]')!.textContent).toBe('reach,men')
+    expect(inner.querySelector('[data-straight-in]')!.textContent).toBe('reach,men')
   })
 
   it('keeps which boxes are open apart from the page it was opened from', async () => {
@@ -147,11 +152,12 @@ describe('a card opened on its own', () => {
     expect(screen.getByText('closed')).toBeTruthy()
   })
 
-  it('draws a wide card: its controls in its corners, whatever the branch it came from', () => {
+  it('draws its controls in a row above its title, as every box does: the title has the whole width', () => {
     const node: ViewNode = { key: 'n', card: { title: 'Narrow in its fork', stacked: true, leading: <button>ctl</button> }, inputs: [], folds: false, startOpen: true }
     render(<OpenedCard node={node} />)
-    expect(document.querySelector('.node-row')).toBeNull()
-    expect(screen.getByRole('button', { name: 'ctl' }).closest('.node-actions')).not.toBeNull()
+    const row = screen.getByRole('button', { name: 'ctl' }).closest('.node-row')
+    expect(row).not.toBeNull()
+    expect(row!.compareDocumentPosition(screen.getByText('Narrow in its fork')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

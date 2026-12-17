@@ -39,7 +39,7 @@ export function ammoCalc(): ItemCalc {
           'The share s of .357 owners with these rounds is counted as x of n, so it is uncertain: Beta(x + 1, n − x + 1). For anyone else with a .357 the chance is its mean, (x + 1) ÷ (n + 2). If the share is as low or as high as it plausibly is (5% to 95%), the factor is {{mp_factor_low:factor}} to {{mp_factor_high:factor}}.',
           'Andelen s av .357-ägarna med de här patronerna räknas som x av n, så den är osäker: Beta(x + 1, n − x + 1). För vem som helst annan med en .357 är sannolikheten dess medelvärde, (x + 1) ÷ (n + 2). Om andelen är så låg eller så hög som den rimligen kan vara (5 % till 95 %) blir faktorn {{mp_factor_low:factor}} till {{mp_factor_high:factor}}.',
         ),
-        symbol: 'F',
+        // No symbol of its own: F is all of a suspect's evidence (p · F), and this is one piece of it. Written f = ….
         symbols: { mp_share: 'x', [totalOf('mp_share')]: 'n', mp_access_andersson: 'a', mp_lot_match: 'm' },
         steps: steps(),
       },

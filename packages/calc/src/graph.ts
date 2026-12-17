@@ -96,6 +96,21 @@ export function evaluateGraph<L>(node: GraphNode<L>, refs?: RefLookup, identity?
 /** Whether the input at a place of a node can be switched off: the node's operator has an identity there. */
 export const canSwitch = (op: GraphOp | undefined, place: number) => op !== undefined && operatorOf(op).identity(place) !== undefined
 
+/**
+ * The nodes that can be switched off, over graphs that share nodes (by id): a node used in several places is one
+ * node with one switch, so it has one only when every operator it goes into, in every graph, has an identity there.
+ */
+export function switchableIn<L>(roots: GraphNode<L>[]): Set<string> {
+  const can = new Map<string, boolean>()
+  const walk = (n: GraphNode<L>) =>
+    (n.inputs ?? []).forEach((x, place) => {
+      can.set(x.id, (can.get(x.id) ?? true) && canSwitch(n.op, place))
+      walk(x)
+    })
+  roots.forEach(walk)
+  return new Set([...can].filter(([, ok]) => ok).map(([id]) => id))
+}
+
 /** Every node of an evaluated graph, the root first. */
 export function graphNodes<L>(r: GraphResult<L>): GraphResult<L>[] {
   return [r, ...r.inputs.flatMap(graphNodes)]

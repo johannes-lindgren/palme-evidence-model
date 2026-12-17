@@ -33,11 +33,14 @@ function Box() {
 const card = () => document.querySelector('[data-node="top"]')!
 
 describe('the buttons of a box', () => {
-  it('are in the box: the power button on the left, the inputs and formula buttons on the right', () => {
+  it('are in the box: the power button on the left, the formula button on the right; the inputs button on the arrow into it', () => {
     render(<Box />)
-    for (const name of ['Dismiss it', 'Hide the inputs', 'Show the formula']) expect(card().contains(screen.getByRole('button', { name }))).toBe(true)
+    for (const name of ['Dismiss it', 'Show the formula']) expect(card().contains(screen.getByRole('button', { name }))).toBe(true)
     expect(screen.getByRole('button', { name: 'Dismiss it' }).closest('.node-actions')?.classList.contains('node-switches')).toBe(false)
-    expect(screen.getByRole('button', { name: 'Hide the inputs' }).closest('.node-switches')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Show the formula' }).closest('.node-switches')).not.toBeNull()
+    const inputs = screen.getByRole('button', { name: 'Hide the inputs' })
+    expect(card().contains(inputs)).toBe(false)
+    expect(inputs.closest('[data-fork-arrow]')).not.toBeNull()
   })
 
   it('power: switches the evidence off and on again', async () => {
@@ -50,11 +53,17 @@ describe('the buttons of a box', () => {
     expect(screen.getByText('counted')).toBeTruthy()
   })
 
-  it('inputs: hides the boxes above and shows them again', async () => {
+  it('inputs: the chevron pointing down hides the boxes above; pointing up, at the tail of the short arrow left, it shows them again', async () => {
     render(<Box />)
+    const chevron = (name: string) => screen.getByRole('button', { name }).querySelector('[data-chevron]')?.getAttribute('data-chevron')
     expect(screen.queryByText('Input box')).not.toBeNull()
+    expect(chevron('Hide the inputs')).toBe('down')
     await userEvent.click(screen.getByRole('button', { name: 'Hide the inputs' }))
     expect(screen.queryByText('Input box')).toBeNull()
+    expect(chevron('Show the inputs')).toBe('up')
+    // The card is still there, under the short arrow with the button.
+    expect(card()).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Show the inputs' }).closest('[data-inputs-arrow]')).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show the inputs' }))
     expect(screen.queryByText('Input box')).not.toBeNull()
   })

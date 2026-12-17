@@ -86,7 +86,7 @@ function errors(page: Page) {
 }
 
 /** The pencil of the open tab's Parameters card: the last on the page (the demo above the tabs has one of its own). */
-const treeParams = (page: Page) => page.locator('[data-node="parameters"] button[aria-label="Edit this box"]').last()
+const treeParams = (page: Page) => page.locator('[data-node="parameters"]').last().getByRole('button', { name: 'Edit', exact: true })
 
 const ready = async (page: Page, url = '/?lang=en') => {
   await page.goto(url)
@@ -230,6 +230,34 @@ const insets = (page: Page) =>
   )
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
+  test(`every button in the tree can be pressed: nothing lies over it (${name})`, async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    // The first row of boxes open too, as in the test below.
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    // Each button brought into view, then what a tap on its middle would hit: the button itself, or nothing counts.
+    const covered = await page.evaluate(() => {
+      const out: string[] = []
+      const buttons = [...document.querySelectorAll<HTMLElement>('[data-calc-backdrop] button')]
+      for (const b of buttons) {
+        b.scrollIntoView({ block: 'center', inline: 'center' })
+        const r = b.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) continue
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        if (!hit || !(hit === b || b.contains(hit))) {
+          const box = b.closest('[data-node]')?.getAttribute('data-node') ?? b.getAttribute('data-inputs-of')
+          out.push(`${b.getAttribute('aria-label')} on ${box}: under ${hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}` : 'nothing'}`)
+        }
+      }
+      return { n: buttons.length, out }
+    })
+    expect(covered.n).toBeGreaterThan(20)
+    expect(covered.out).toEqual([])
+  })
+}
+
+for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   test(`every card's buttons sit as far from its top as from its side (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
@@ -251,38 +279,46 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
   })
 }
 
-test('a box’s pencil opens the box itself, with its formula and only its own parameters; the Parameters card’s opens them all', async ({ page }) => {
+test('a box’s pencil opens the box itself, with its formula and every parameter it depends on, those that go straight into it first', async ({ page }) => {
   const errs = errors(page)
   await ready(page)
   const pencils = page.locator('[data-calc-node] button[aria-label="Edit this box"]')
   expect(await pencils.count()).toBeGreaterThan(3)
-  /** Opens a box by its pencil: the card drawn in the dialog, and how many parameters are listed under it. */
+  /** Opens a box by its pencil: the card drawn in the dialog, the parameters listed under it and their headings. */
   const opened = async (pencil: ReturnType<typeof page.locator>) => {
     await pencil.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     const card = await dialog.locator('[data-opened-card]').getAttribute('data-opened-card')
     const formula = await dialog.locator('[data-opened-card] .katex').count()
-    const rows = await dialog.locator('[data-params-list] > *').count()
-    const none = await dialog.locator('[data-no-own-params]').count()
+    const rows = await dialog.locator('[data-params-list] [data-param-rows] > *').count()
+    const straight = await dialog.locator('[data-param-group=""] [data-param-rows] > *').count()
+    const headings = await dialog.locator('[data-param-group-title]').allTextContents()
     await dialog.getByRole('button', { name: 'Close' }).click()
     await expect(dialog).toHaveCount(0)
-    return { card, formula, rows, none }
+    return { card, formula, rows, straight, headings }
   }
   const all = await opened(treeParams(page))
   expect(all.card).toBe('parameters')
   expect(all.rows).toBeGreaterThan(20)
-  // Bayes' rule is worked out from the boxes that go into it: its own card with its formula, and no parameters of its own.
-  const bayes = await opened(page.locator('[data-node^="bayes:"] button[aria-label="Edit this box"]').first())
-  expect(bayes.card).toMatch(/^bayes:/)
+  expect(all.headings).toEqual(['Into this box'])
+  // Bayes' rule is his weight over all cases together: nothing goes straight into it, and everything it depends on
+  // is listed by the box it goes into, each number once.
+  const bayes = await opened(page.locator('[data-node^="posterior:"] button[aria-label="Edit this box"]').first())
+  expect(bayes.card).toMatch(/^posterior:/)
   expect(bayes.formula).toBeGreaterThan(0)
-  expect(bayes).toMatchObject({ rows: 0, none: 1 })
-  // A shared calculation with a parameter written in it: that one, not those of the calculation it uses.
+  expect(bayes.straight).toBe(0)
+  expect(bayes.rows).toBeGreaterThan(20)
+  expect(bayes.headings.length).toBeGreaterThan(10)
+  expect(new Set(bayes.headings).size).toBe(bayes.headings.length)
+  // A shared calculation with a parameter that goes straight into it: that one first, then those of the calculation it uses.
   await page.goto('/?lang=en&view=calculations')
   const box = page.locator('[data-node="illegal_357_per_man"]').first()
   await expect(box).toBeVisible()
   const share = await opened(box.locator('button[aria-label="Edit this box"]').first())
-  expect(share).toMatchObject({ card: 'illegal_357_per_man', rows: 1, none: 0 })
+  expect(share).toMatchObject({ card: 'illegal_357_per_man', straight: 1 })
+  expect(share.headings[0]).toBe('Into this box')
+  expect(share.rows).toBeGreaterThan(1)
   expect(share.formula).toBeGreaterThan(0)
   // Inside the opened box, its inputs are one click away, each with a pencil of its own; Escape closes it.
   await box.locator('button[aria-label="Edit this box"]').first().click()
@@ -303,8 +339,10 @@ test('a box that is not evidence can be switched off where its operator has an i
   const before = await treeResult(page)
   const all = page.locator('[data-node="evidence:andersson_alone"] [data-button="evidence"]').first()
   await expect(all).toHaveAttribute('aria-label', 'Switch off')
-  // The switch comes first, then the pencil.
-  expect(await page.locator('[data-node="evidence:andersson_alone"] .node-actions').first().getByRole('button').evaluateAll((bs) => bs.slice(0, 2).map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off', 'Edit this box'])
+  // The switch top left; the pencil top right, right before the formula button.
+  const card = page.locator('[data-node="evidence:andersson_alone"]').first()
+  expect(await card.locator('.node-actions:not(.node-switches):not(.node-row)').first().getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).toEqual(['Switch off'])
+  expect(await card.locator('.node-switches').first().getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')))).toEqual(['Edit this box', 'Show the formula'])
   await all.click()
   await expect(all).toHaveAttribute('aria-pressed', 'false')
   // His weight is then his start alone: far below what the evidence gives.
@@ -312,8 +350,9 @@ test('a box that is not evidence can be switched off where its operator has an i
   expect(off).not.toBe(before)
   await all.click()
   expect(await treeResult(page)).toBe(before)
-  // Boxes that go into a share (Bayes' rule) get no switch.
-  await expect(page.locator('[data-node^="weight-of:"] > * [data-button="evidence"]')).toHaveCount(0)
+  // His weight is also the top of his fraction (Bayes' rule), where nothing leaves it as it is: it gets no switch.
+  await expect(page.locator('[data-node="weight:andersson_alone"]').first()).toBeVisible()
+  await expect(page.locator('[data-node="weight:andersson_alone"] > * [data-button="evidence"]')).toHaveCount(0)
   expect(errs).toEqual([])
 })
 
@@ -425,5 +464,75 @@ test('a saved scenario from before the model changed is marked, cannot be picked
   await picker.click()
   await page.getByRole('button', { name: 'Delete Custom 2' }).click()
   await expect(warning).toHaveCount(0)
+  expect(errs).toEqual([])
+})
+
+test('every box with inputs has one arrow into it, ending in the middle of its chip, with the button that folds its inputs on it', async ({ page }) => {
+  const errs = errors(page)
+  /** Every arrow into a box, as drawn: where its head ends against the box's chip (or top edge), and its button. */
+  const check = () =>
+    page.evaluate(() => {
+      const out: string[] = []
+      let arrows = 0
+      let open = 0
+      for (const arrow of document.querySelectorAll('[data-inputs-arrow]')) {
+        // In a legend it is a picture of the button, into nothing.
+        if (arrow.closest('[data-calc-legend]')) continue
+        // Open: the arrow under the fork's branches, into the box they join. Folded: the arrow right above the box.
+        const forkArrow = arrow.parentElement!.hasAttribute('data-fork-arrow') ? arrow.parentElement! : undefined
+        const card = forkArrow ? [...forkArrow.parentElement!.children].find((c) => c.hasAttribute('data-fork-join'))?.children[0] : arrow.nextElementSibling
+        if (!card?.hasAttribute('data-node')) {
+          out.push(`an arrow into no box (${card?.outerHTML.slice(0, 60)})`)
+          continue
+        }
+        arrows++
+        const name = card.getAttribute('data-node')
+        const head = arrow.lastElementChild!.getBoundingClientRect()
+        const chip = [...card.children].find((c) => c.hasAttribute('data-op-chip'))?.getBoundingClientRect()
+        const end = chip ? chip.top : card.getBoundingClientRect().top
+        if (Math.abs(head.bottom - end) > 1) out.push(`${name}: the arrow stops ${(end - head.bottom).toFixed(1)}px from ${chip ? 'its chip' : 'the box'}`)
+        if (chip && Math.abs(head.left + head.width / 2 - (chip.left + chip.width / 2)) > 1) out.push(`${name}: the arrow is not in the middle of its chip`)
+        const button = arrow.querySelector('[data-button="inputs"]')
+        if (!button) continue
+        if (button.getAttribute('data-inputs-of') !== name) out.push(`${name}: the button on its arrow folds ${button.getAttribute('data-inputs-of')}`)
+        const pressed = button.getAttribute('aria-pressed') === 'true'
+        if (pressed) open++
+        // Folded, the button is the arrow's tail; open, the inputs' lines come into it from above.
+        if (!pressed && arrow.firstElementChild !== button) out.push(`${name}: folded, its button is not at the arrow's tail`)
+        if (pressed !== !!forkArrow) out.push(`${name}: its button says ${pressed ? 'open' : 'folded'}, but its inputs are ${forkArrow ? 'shown' : 'not shown'}`)
+      }
+      return { arrows, open, out }
+    })
+  for (const [width, url] of [
+    [1400, '/?lang=en'],
+    [400, '/?lang=en'],
+    [1400, '/?lang=en&view=calculations'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto(url)
+    await expect(page.locator('[data-node]').first()).toBeVisible()
+    await page.waitForTimeout(500)
+    // As the page starts: some boxes open, some folded.
+    const start = await check()
+    expect(start.out, `${width} ${url}`).toEqual([])
+    expect(start.arrows).toBeGreaterThan(start.open)
+    // Every box open, so every fork is drawn.
+    for (let round = 0; round < 14; round++) {
+      const opened = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('button[aria-label="Show the inputs"]')] as HTMLElement[]
+        buttons.forEach((b) => b.click())
+        return buttons.length
+      })
+      if (!opened) break
+      await page.waitForTimeout(300)
+    }
+    await page.waitForTimeout(500)
+    const all = await check()
+    // One arrow into every box with inputs, each open now.
+    expect(all.arrows, `${width} ${url}`).toBeGreaterThan(20)
+    expect(all.arrows, `${width} ${url}`).toBe(await page.locator('[data-calc-node][data-inputs="above"]').count())
+    expect(all.open, `${width} ${url}`).toBe(all.arrows - (await page.locator('[data-fork-arrow]:not(:has([data-button="inputs"]))').count()))
+    expect(all.out, `${width} ${url}`).toEqual([])
+  }
   expect(errs).toEqual([])
 })

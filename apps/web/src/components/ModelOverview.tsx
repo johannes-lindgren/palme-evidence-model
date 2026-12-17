@@ -6,7 +6,7 @@ import { useI18n } from '../i18n'
 import { TEXT_COLUMN } from '../layout'
 import { DEMO, DEMO_CASES, demoGraph, demoProbabilities, type Demo, type DemoCase } from '../model/demo'
 import type { Input, Values } from '../model/types'
-import { EvidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
+import { EditParams, evidenceControls, EvidenceSwitchContext, ParamsEditContext, PencilSample } from './evidenceSwitch'
 import ParamsCard from './ParamsCard'
 
 type Row = [label: string, value: string]
@@ -82,12 +82,11 @@ export default function ModelOverview() {
     toggleLabel: (open) => (open ? ui.collapseNode : ui.expandNode),
     displayLabel: (formula) => (formula ? ui.showAsBoxes : ui.showAsFormula),
     formulaWhere: ui.formulaWhere,
+    refLabel: ui.goToDefinition,
     format: (r) => {
       if (!r.ok) return ui.errors[r.error.kind]
       const unit = r.node.unit
       if (unit === 'factor') return f.likelier(r.value)
-      // Every case's probability: a list, which adds up to 100%.
-      if (unit === 'probabilities') return ui.casesInAll(r.entries?.length ?? 0)
       // Counts and weights as decimals (0.999), so a weight just under 1 does not read as 1.
       if (unit === 'count' || unit === 'weight') return f.count(r.value)
       return f.chance(r.value)
@@ -96,14 +95,18 @@ export default function ModelOverview() {
     chip: (op) => <GraphOpChip op={op} />,
     opName: (op) => ui.opNames[op],
     opTitle: (op) => ui.opTitles[op],
-    // A piece of evidence: its on/off switch, as on a suspect's tree.
+    // A piece of evidence: its on/off switch, as on a suspect's tree. Every box worked out from inputs: the pencil that
+    // opens it, as everywhere (the demo has no parameters to list under it).
     controls: (r) => {
+      if (!r.node.op) return undefined
       const [kind, k] = r.node.id.split('/')
-      return kind === 'evidence' && r.node.op ? <EvidenceControls ids={[k as DemoCase]} /> : undefined
+      const edit = <EditParams ids={[]} title={typeof r.node.title === 'string' ? r.node.title : ''} />
+      return { leading: kind === 'evidence' ? evidenceControls([k as DemoCase]).leading : undefined, edit }
     },
   }
-  // The model: the demo graph up to Bayes' rule, every case's probability; the output card lists them all.
-  const model = graphNode(graph.inputs[0], gctx)
+  // The model: the demo graph down to Bayes' rule, A's weight over all cases' weight together; the output card
+  // lists every case's probability, each worked out the same way.
+  const model = graphNode(graph, gctx)
 
   return (
     <Box>
@@ -113,9 +116,10 @@ export default function ModelOverview() {
         <ControlsLegend
           title={o.marksTitle}
           rows={[
-            { sample: <PencilSample />, text: o.marks.pencil },
+            // As on a box, from left to right: the switch, the arrow in, then the pencil beside the formula button.
             { sample: <SwitchSample labels={{ on: ui.evidenceOn, off: ui.evidenceOff }} />, text: o.marks.switch },
             { sample: <InputsSample label={ui.expandNode} />, text: o.marks.inputs },
+            { sample: <PencilSample />, text: o.marks.pencil },
             { sample: <FormulaSample label={ui.showAsFormula} />, text: o.marks.formula },
           ]}
         />

@@ -33,22 +33,22 @@ const chain = (...steps: Step<Text>[]): Chain<Text> => ({ steps })
 const CLOTHING_PARTS: CalcTree<Text>[] = [
   {
     id: 'coat_k',
-    title: tx('How many times likelier the accounts are with a coat', 'Hur många gånger troligare vittnesmålen är med rock'),
+    title: tx('Likelihood ratio: coat vs jacket', 'Rimlighetskvot: rock mot jacka'),
     steps: [from(tx('Chance he wore the coat, from the witnesses', 'Sannolikhet att han bar rocken, enligt vittnena'), input('coat_prob')), { op: 'divide', title: tx('Over the chance he did not', 'Delat med sannolikheten att han inte gjorde det'), by: input('coat_prob', true), unit: 'ratio' }],
   },
   {
     id: 'coat_q_total',
-    title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'),
+    title: tx('Probability a man wore a coat or a jacket', 'Sannolikhet att en man bar rock eller jacka'),
     // The two shares need not add up to 1: each is taken as a part of both together.
-    steps: [{ op: 'sum', title: tx('Coats and jackets together', 'Rockar och jackor tillsammans'), unit: 'ratio', branches: [chain(from(tx('Men in coats', 'Män i rock'), input('q_coat'))), chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')))] }],
+    steps: [{ op: 'sum', title: tx('Probability a man wore a coat or a jacket', 'Sannolikhet att en man bar rock eller jacka'), unit: 'ratio', branches: [chain(from(tx('Men in coats', 'Män i rock'), input('q_coat'))), chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')))] }],
   },
   {
     id: 'coat_any_male',
-    title: tx('A given male, weighed the same way', 'En given man, vägd på samma sätt'),
+    title: tx('Likelihood if it was another man', 'Rimlighet om det var en annan man'),
     steps: [
       {
         op: 'sum',
-        title: tx('A given male, weighed the same way', 'En given man, vägd på samma sätt'),
+        title: tx('Likelihood if it was another man', 'Rimlighet om det var en annan man'),
         branches: [
           chain(from(tx('Men in coats', 'Män i rock'), input('q_coat')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }, { op: 'times', title: tx('Weighed by how much likelier', 'Vägt med hur mycket troligare'), by: { ref: 'coat_k' }, unit: 'ratio' }),
           chain(from(tx('Men in jackets', 'Män i jacka'), input('q_jacket')), { op: 'divide', title: tx('Of all', 'Av alla'), by: { ref: 'coat_q_total' } }),
@@ -76,7 +76,7 @@ const NO_GUN_OF_HIS_OWN: Record<string, string> = { engstrom_alone: 'e_gun', pet
 /** Board absence: if the reports are right, guilty he stays away as expected; not guilty, his only break starts at that very meeting. */
 const BOARD_ONE_MEETING: CalcTree<Text> = {
   id: 'board_one_meeting',
-  title: tx('His one break happens to start at that meeting', 'Hans enda uppehåll råkar börja vid just det mötet'),
+  title: tx('Probability his one break starts at that meeting', 'Sannolikhet att hans enda uppehåll börjar vid just det mötet'),
   steps: [
     from(tx('Board meetings a year', 'Styrelsemöten per år'), input('board_meetings_per_year'), ''),
     { op: 'times', title: tx('Times his years on the board', 'Gånger hans år i styrelsen'), by: input('board_years') },
@@ -151,11 +151,11 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
     // Another owner did it: Andersson still held out innocently, and the killer's own gun got past the test.
     const past: CalcTree<Text> = {
       id: 'gun_got_past',
-      title: tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'),
+      title: tx('Probability their gun got past the test', 'Sannolikhet att deras vapen tog sig förbi provet'),
       steps: [
         {
           op: 'sum',
-          title: tx('Their gun got past the test', 'Deras vapen tog sig förbi provet'),
+          title: tx('Probability their gun got past the test', 'Sannolikhet att deras vapen tog sig förbi provet'),
           unit: 'probability',
           branches: [
             chain(from(tx('Among the other owners who held out', 'Bland de andra ägarna som höll sig undan'), input('innocent_holdouts'), ''), { op: 'divide', title: tx('Of all the other owners', 'Av alla de andra ägarna'), by: input('innocent_holdouts_total'), unit: 'probability' }, { op: 'ifUnknown', title: tx('No other owners: none', 'Inga andra ägare: ingen'), inputs: [], value: 0 }),

@@ -12,10 +12,10 @@ const w: DemoWords = {
   start: (x) => `start ${x}`,
   evidence: (x) => `evidence ${x}`,
   weight: (x) => `weight ${x}`,
-  others: 'others',
-  othersNote: 'W',
-  probability: (x) => `P ${x}`,
-  bayes: 'Bayes',
+  all: 'all',
+  allNote: 'T',
+  normalise: 'Normalisation',
+  normaliseNote: 'last step',
 }
 
 describe('demo model', () => {
@@ -34,15 +34,25 @@ describe('demo model', () => {
     const more = must(evaluateGraph(demoGraph('a', w, { ...DEMO, gunShare: 1 / 10 })))
     expect(more).toBeLessThan(demoProbabilities(w).a)
   })
-  it('names p, F and W in Bayes’ rule', () => {
-    // Select picks A out of Bayes' rule, which normalises A's weight and everyone else's.
-    const [weight, others] = demoGraph('a', w).inputs![0].inputs!
+  it('is A’s weight w over all cases together T, and the weight is p · F', () => {
+    const g = demoGraph('a', w)
+    expect(g.op).toBe('ratio')
+    const [weight, all] = g.inputs!
+    expect([weight.symbol, all.symbol]).toEqual(['w', 'T'])
     expect(weight.inputs!.map((x) => x.symbol)).toEqual(['p', 'F'])
-    expect(others.symbol).toBe('W')
+    // All cases together holds every case's weight, A's own included: the same node as on top.
+    expect(all.op).toBe('sum')
+    expect(all.inputs!.map((x) => x.id)).toEqual(['weight/a', 'weight/b', 'weight/others'])
+    expect(all.inputs![0].inputs).toEqual(weight.inputs)
   })
   it('lists under the formula exactly the symbols written in it', () => {
-    const bayes = evaluateGraph(demoGraph('a', w)).inputs[0]
-    expect(graphSymbols(bayes).map((x) => x.symbol)).toEqual(['p', 'F', 'W'])
-    expect(variablesOf(graphExpr(bayes)).map((v) => v.symbol)).toEqual(['p', 'F', 'W'])
+    const bayes = evaluateGraph(demoGraph('a', w))
+    expect(graphSymbols(bayes).map((x) => x.symbol)).toEqual(['w', 'T'])
+    expect(variablesOf(graphExpr(bayes)).map((v) => v.symbol)).toEqual(['w', 'T'])
+  })
+  it('every case’s graph shares the same weights and total: only the top of the fraction differs', () => {
+    const [a, b] = [demoGraph('a', w), demoGraph('b', w)]
+    expect(a.inputs![1]).toEqual(b.inputs![1])
+    expect([a.inputs![0].id, b.inputs![0].id]).toEqual(['weight/a', 'weight/b'])
   })
 })

@@ -1,5 +1,4 @@
 import { constantOf, type CalcTree, type Expr, type Vector } from '@repo/calc'
-import { makeFormat } from '@repo/format'
 import { tx, type Text } from '../i18n'
 
 /**
@@ -7,20 +6,16 @@ import { tx, type Text } from '../i18n'
  * together, and how unsure they are together. One builder, so the two features cannot drift apart.
  */
 
-const en = makeFormat('en')
-const sv = makeFormat('sv')
-
 /** √(π/2): an average miss as a bell curve's SD. */
 const SD_PER_MISS: Expr = { kind: 'sqrt', x: { kind: 'frac', num: [{ kind: 'const', value: Math.PI, tex: '\\pi' }], den: [{ kind: 'num', value: 2 }] } }
 /** 1 − 1/n: the part of the witnesses' own errors that averages out over n of them. */
 const averagesOut = (n: number): Expr => ({ kind: 'oneMinus', x: { kind: 'frac', num: [], den: [{ kind: 'num', value: n }] } })
 
-/** What the witnesses said, together: the average of what each said (a range: its middle). */
-export function witnessSaid(id: string, over: Vector<Text>, n: number, unit: string): CalcTree<Text> {
+/** What the witnesses said, together: the average of what each said (title: e.g. Average witness height). */
+export function witnessSaid(id: string, over: Vector<Text>, n: number, unit: string, title: Text): CalcTree<Text> {
   return {
     id,
-    title: tx('What the witnesses said, together', 'Vad vittnena sa, tillsammans'),
-    description: tx('The average of what they said (a range: its middle).', 'Medelvärdet av vad de sa (ett spann: dess mitt).'),
+    title,
     symbol: '\\mu',
     steps: [{ op: 'average', title: tx(`The average of the ${n} witnesses`, `Medelvärdet av de ${n} vittnena`), over, unit }],
   }
@@ -40,15 +35,17 @@ export function witnessUnsure(o: {
   errorSdId: string
   symbols: Record<string, string>
   backTo: Record<'en' | 'sv', string>
+  /** The unit, written after a title: cm, years. */
+  units: Record<'en' | 'sv', string>
 }): CalcTree<Text> {
   const { n, unit } = o
   const sd = constantOf(SD_PER_MISS)
   return {
     id: o.id,
-    title: tx('How unsure they are, together (SD)', 'Hur osäkra de är, tillsammans (SD)'),
+    title: tx(`Witnesses’ joint standard error (${o.units.en})`, `Vittnenas samlade standardfel (${o.units.sv})`),
     description: tx(
-      `More witnesses average out their own errors, but not what they share: ${o.shared.en}. So ${n} witnesses are not ${n} separate checks.`,
-      `Fler vittnen jämnar ut sina egna fel, men inte det de delar: ${o.shared.sv}. ${n} vittnen är alltså inte ${n} separata kontroller.`,
+      `Their own errors average out, shared ones don’t: ${o.shared.en}.`,
+      `Egna fel jämnas ut, delade inte: ${o.shared.sv}.`,
     ),
     // One witness's error as an SD, squared, minus the part of it that averages out: a formula reads faster than the boxes.
     symbol: '\\sigma',
@@ -61,16 +58,13 @@ export function witnessUnsure(o: {
         unit: '',
         branches: [
           {
-            title: tx('One witness’s error, squared', 'Ett vittnes fel, i kvadrat'),
+            title: tx(`Witness variance (${o.units.en}²)`, `Vittnenas varians (${o.units.sv}²)`),
             steps: [
-              { op: 'start', title: tx('How far off one witness is, on average', 'Hur fel ett vittne har, i snitt'), value: { input: o.meanError }, unit },
+              { op: 'start', title: tx('Witness average miss', 'Vittnenas snittfel'), value: { input: o.meanError }, unit },
               {
                 op: 'times',
-                title: tx('As a bell curve’s SD', 'Som en klockkurvas SD'),
-                line: tx(
-                  `The same uncertainty, other unit: SD = average miss × √(π/2), about ${en.round(sd.constant, 2)}.`,
-                  `Samma osäkerhet, annan enhet: SD = snittfel × √(π/2), ungefär ${sv.round(sd.constant, 2)}.`,
-                ),
+                title: tx(`Witness standard error (${o.units.en})`, `Vittnenas standardfel (${o.units.sv})`),
+                line: tx('The average miss as a bell curve’s width.', 'Snittfelet som en klockkurvas bredd.'),
                 by: sd,
                 unit,
                 id: o.errorSdId,
@@ -79,13 +73,13 @@ export function witnessUnsure(o: {
             ],
           },
           {
-            title: tx('Minus what averages out', 'Minus det som jämnas ut'),
+            title: tx(`Variance that averages out (${o.units.en}²)`, `Varians som jämnas ut (${o.units.sv}²)`),
             negate: true,
             steps: [
               {
                 op: 'start',
                 title: tx('Their own errors', 'Deras egna fel'),
-                line: tx('How much they disagree with each other.', 'Hur mycket de skiljer sig från varandra.'),
+                line: tx('How much they disagree.', 'Hur oeniga de är.'),
                 value: { input: o.disagreement },
                 unit,
               },

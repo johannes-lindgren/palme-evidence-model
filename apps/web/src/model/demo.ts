@@ -34,10 +34,10 @@ export interface DemoWords {
   start: (who: string) => string
   evidence: (who: string) => string
   weight: (who: string) => string
-  others: string
-  othersNote: string
-  probability: (who: string) => string
-  bayes: string
+  all: string
+  allNote: string
+  normalise: string
+  normaliseNote: string
 }
 
 /** A case's starting probability: one person among everyone who could have done it (for everyone else: all the rest). */
@@ -71,23 +71,33 @@ function evidence(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string> {
   }
 }
 
-/**
- * The probability of one case, by Bayes' rule, built as a suspect's tab builds it (bayesRule): its weight (start
- * times evidence) and everyone else's side by side, normalised, the case picked out.
- */
-export function demoGraph(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string> {
-  const rest = DEMO_CASES.filter((x) => x !== k)
-  const weight = (x: DemoCase, path: string, fold?: boolean): GraphNode<string> => ({
-    id: path,
-    key: x,
-    title: w.weight(w.name[x]),
+/** A case's weight: its start (p) times its evidence (F). The same node in every case's graph. */
+function weight(k: DemoCase, w: DemoWords, d = DEMO, open = false): GraphNode<string> {
+  return {
+    id: `weight/${k}`,
+    key: k,
+    title: w.weight(w.name[k]),
     unit: 'weight',
     op: 'product',
-    ...(fold && { fold }),
-    inputs: fold ? [start(x, w, d), evidence(x, w, d)] : [{ ...start(x, w, d), symbol: 'p' }, { ...evidence(x, w, d), symbol: 'F' }],
-  })
-  const others: GraphNode<string> = { id: `others/${k}`, title: w.others, description: w.othersNote, unit: 'weight', op: 'vector', fold: true, symbol: 'W', inputs: rest.map((x) => weight(x, `weight/${k}/${x}`, true)) }
-  return bayesRule(`demo/${k}`, { title: w.probability(w.name[k]), bayes: w.bayes }, [weight(k, `weight/${k}`)], others)
+    fold: !open,
+    inputs: [
+      { ...start(k, w, d), symbol: 'p' },
+      { ...evidence(k, w, d), symbol: 'F' },
+    ],
+  }
+}
+
+/** All cases together: every case's weight added up. */
+function all(w: DemoWords, d = DEMO): GraphNode<string> {
+  return { id: 'all', symbol: 'T', title: w.all, description: w.allNote, unit: 'weight', op: 'sum', fold: true, inputs: DEMO_CASES.map((x) => weight(x, w, d)) }
+}
+
+/**
+ * The probability of one case, by Bayes' rule, built as a suspect's tab builds it (bayesRule): its weight (start
+ * times evidence) over all cases' weight together.
+ */
+export function demoGraph(k: DemoCase, w: DemoWords, d = DEMO): GraphNode<string> {
+  return bayesRule(`share:demo/${k}`, { title: w.normalise, note: w.normaliseNote }, weight(k, w, d, true), all(w, d))
 }
 /** Every case's probability in the demo, each worked out by its own graph. They add up to 1. */
 export function demoProbabilities(w: DemoWords, d = DEMO): Record<DemoCase, number> {
