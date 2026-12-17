@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Paper, SvgIcon, Typography } from '@mui/material'
 import { BADGE_OVERLAP, OperationChip } from './node'
-import { ValueBadge } from './parts'
+import { InlineField, ValueBadge } from './parts'
 import { Tex } from './Formula'
 
 /** One row: a small sample of the style in a fixed column, then what it means. */
@@ -58,7 +58,7 @@ export function Legend({
         <Entry
           sample={
             <Box sx={{ mt: `${BADGE_OVERLAP}px` }}>
-              <ValueBadge label={<Tex latex="y" />} />
+              <ValueBadge label="y" />
             </Box>
           }
           text={<MathText text={labels.value} />}
@@ -66,8 +66,9 @@ export function Legend({
         {labels.input && (
           <Entry
             sample={
-              <Box sx={{ mt: `${BADGE_OVERLAP}px` }}>
-                <ValueBadge editable label={<Tex latex="y" />} />
+              // The same badge and field as in the tree, only not to be used here.
+              <Box inert sx={{ mt: `${BADGE_OVERLAP}px` }}>
+                <ValueBadge editable label={<InlineField value="y" readOnly tabIndex={-1} aria-hidden />} />
               </Box>
             }
             text={<MathText text={labels.input} />}

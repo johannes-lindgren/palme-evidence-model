@@ -1,4 +1,4 @@
-import { createContext, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Box, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
@@ -13,6 +13,46 @@ export function PencilIcon({ size = 14 }: { size?: number | string }) {
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
     </svg>
+  )
+}
+
+/**
+ * A number typed in place, in the font around it: exactly as wide as its text (a hidden copy of the text sizes the cell
+ * the field fills; a width in ch was wider than "100,000"), with a faint dotted underline. On a value badge the badge
+ * is the field's frame instead (see ValueBadge `editable`). The app gives it its behaviour; the legend draws it as is.
+ */
+export function InlineField({ value, invalid, ...input }: { value: string; /** Red: not a value it can have. */ invalid?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'size' | 'color'>) {
+  return (
+    <Box component="span" data-inline-field sx={{ display: 'inline-grid', '& > *': { gridArea: '1 / 1' } }}>
+      <Box component="span" aria-hidden sx={{ visibility: 'hidden', whiteSpace: 'pre', font: 'inherit', fontWeight: 700, px: '1px' }}>
+        {value || ' '}
+      </Box>
+      <Box
+        component="input"
+        value={value}
+        {...(input as object)}
+        sx={{
+          font: 'inherit',
+          fontWeight: 700,
+          letterSpacing: 'inherit',
+          color: invalid ? 'error.main' : 'text.primary',
+          bgcolor: 'transparent',
+          border: 0,
+          borderBottom: '1px dotted',
+          borderColor: invalid ? 'error.main' : 'text.disabled',
+          borderRadius: 0,
+          p: 0,
+          m: 0,
+          // Adds nothing to the cell's width of itself (a field has a width of its own even at size 1), then fills it.
+          width: 0,
+          minWidth: '100%',
+          textAlign: 'left',
+          outline: 'none',
+          '&:hover': { borderColor: 'text.secondary' },
+          '&:focus': { borderBottom: '1px solid', borderColor: invalid ? 'error.main' : 'primary.main', bgcolor: 'action.hover' },
+        }}
+      />
+    </Box>
   )
 }
 

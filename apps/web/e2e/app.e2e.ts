@@ -105,7 +105,11 @@ test('every view shows the same probability for every suspect, and today’s hea
 test('a number you can type in has a pencil on its badge: pressing the pencil puts the cursor in its field', async ({ page }) => {
   await ready(page)
   for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
-  const badge = page.locator('[data-value-badge][data-editable]').filter({ has: page.locator('input') }).first()
+  // In the tree (the legend's sample is the same badge and field, but inert, with no name).
+  const badge = page.locator('[data-value-badge][data-editable]').filter({ has: page.locator('input[aria-label]') }).first()
+  const sample = page.locator('[data-calc-legend] [data-value-badge][data-editable]').first()
+  await expect(sample.locator('[data-inline-field] input')).toHaveCount(1)
+  await expect(badge.locator('[data-inline-field] input')).toHaveCount(1)
   await badge.scrollIntoViewIfNeeded()
   const outline = () => badge.evaluate((e) => [getComputedStyle(e).borderTopColor, getComputedStyle(e).boxShadow].join(' '))
   await page.mouse.move(0, 0)
