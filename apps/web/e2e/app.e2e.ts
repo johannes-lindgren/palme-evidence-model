@@ -258,7 +258,7 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
 }
 
 for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
-  test(`every card's buttons sit together in its middle, right under its chip (${name})`, async ({ page }) => {
+  test(`every card's title sits right under its chip, its buttons together in its middle under the title and description (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })
     await ready(page)
@@ -273,15 +273,29 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
         const [left, right] = [Math.min(...buttons.map((r) => r.left)), Math.max(...buttons.map((r) => r.right))]
         const top = Math.min(...buttons.map((r) => r.top))
         const chip = card.querySelector(':scope > [data-op-chip]')?.getBoundingClientRect()
-        return [{ node: card.getAttribute('data-node'), chip: !!chip, off: Math.round(left - c.left - (c.right - right)), below: chip ? Math.round(top - chip.bottom) : Math.round(top - c.top) }]
+        const title = card.querySelector(':scope > * > [data-title]')?.getBoundingClientRect()
+        const text = [...card.querySelectorAll(':scope > * > [data-title], :scope > * > [data-description]')].map((t) => t.getBoundingClientRect().bottom)
+        return [{
+          node: card.getAttribute('data-node'),
+          chip: !!chip,
+          corner: !!card.querySelector(':scope > [data-side-corner]'),
+          off: Math.round(left - c.left - (c.right - right)),
+          // The title's top: how far under the chip (or the card's top, without one).
+          title: title ? Math.round(title.top - (chip ? chip.bottom : c.top)) : null,
+          // The buttons' top: how far under the title and the description.
+          buttons: text.length ? Math.round(top - Math.max(...text)) : null,
+        }]
       }),
     )
     expect(rows.length).toBeGreaterThan(5)
     expect(rows.some((x) => x.chip)).toBe(true)
     // In the middle: as much room on the left of the buttons as on the right.
     expect(rows.filter((x) => Math.abs(x.off) > 2)).toEqual([])
-    // Right under the chip, never on it; at the top of a card without one.
-    expect(rows.filter((x) => x.below < 0 || x.below > 8)).toEqual([])
+    // The title right under the chip (at the top of a card without one), never pushed down by the buttons; only a value's
+    // badge in the corner keeps it lower.
+    expect(rows.filter((x) => !x.corner && x.title !== null && (x.title < 0 || x.title > 8))).toEqual([])
+    // The buttons under the title and the description, never on them.
+    expect(rows.filter((x) => x.buttons !== null && (x.buttons < 0 || x.buttons > 12))).toEqual([])
     // A value card with its badge in the corner keeps its buttons in the corners, as far from the top as from the side.
     const corners = (await insets(page)).filter((x) => !x.row)
     expect(corners.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])

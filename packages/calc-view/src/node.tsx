@@ -16,7 +16,7 @@ const CLEAR = 2
 /** A card's outline (px): the chip's and the badge's halves are measured from its outer edge. */
 const BORDER = 1
 
-/** A value card with its badge in the corner has its buttons in the corners, this far (px) from its edges. Every other card has them together in its middle, at the top, right under its chip. Its padding is 6px on top (just under the chip, where it has one) and 6px (8px from sm) at the sides. */
+/** A value card with its badge in the corner has its buttons in the corners, this far (px) from its edges. Every other card has them together in its middle, under its title and description. Its padding is 6px on top (just under the chip, where it has one) and 6px (8px from sm) at the sides. */
 const INSET = 6
 /** A card's padding: on the sides, and on top (more with an operation's chip, which reaches into the card). */
 const PX = { xs: 6, sm: 8 }
@@ -246,13 +246,13 @@ function CardNode({
     if (e.key !== 'Escape') e.stopPropagation()
   }
   const lead = leading && !sideCorner
-  // The controls go in a row of their own above the title, one line, together in the middle, and the title has the
-  // card's whole width: beside them it was squeezed into a thin column. Only a value with its badge in the corner keeps
-  // its controls in the corners, beside the title.
+  // The controls go in a row of their own, one line, together in the middle, and the title has the card's whole width:
+  // beside them it was squeezed into a thin column. Only a value with its badge in the corner keeps its controls in the
+  // corners, beside the title.
   const row = (stacked || !sideCorner) && (lead || inner || !!formula || has(edit))
-  // The row starts at the card's top padding: right under an operation's chip, which reaches into the card. Its
-  // buttons sit together in the middle, under the chip (Johannes, 17 Dec 2026): in the corners, beside the chip, they
-  // did not fit in a narrow card, and stood apart from the chip they belong with.
+  // The row goes under the title and the description (Johannes, 17 Dec 2026): above them it pushed the title down,
+  // away from its chip; in the corners, beside the chip, the buttons did not fit in a narrow card. The title starts at
+  // the card's top padding, right under an operation's chip, which reaches into the card.
   const top = onEdge ? EDGE_TOP : PLAIN_TOP
   const leadBox = lead && (
     <Box className="node-actions" onClick={stop} onKeyDown={stopKey} sx={row ? { display: 'flex' } : { position: 'absolute', top: INSET, left: INSET, display: 'flex' }}>
@@ -325,16 +325,10 @@ function CardNode({
           {corner}
         </OperationChip>
       )}
-      {row && (
-        <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-          {leadBox}
-          {formulaBox}
-        </Box>
-      )}
       {/* Only the title keeps clear of the corner value and the toggle; what follows uses the full width. */}
       <Box>
         {title && (
-          <Typography ref={titleRef} sx={{ fontWeight: 700, fontSize: '1.05rem', px: row || stacked ? 0 : side, ...((below || (stacked && !row)) && { pt: '1.7em' }) }}>
+          <Typography ref={titleRef} data-title sx={{ fontWeight: 700, fontSize: '1.05rem', px: row || stacked ? 0 : side, ...((below || (stacked && (sideCorner || !row))) && { pt: '1.7em' }) }}>
             {title}
           </Typography>
         )}
@@ -346,6 +340,12 @@ function CardNode({
         {/* The links wrap inside the node, however narrow it is. */}
         {links && <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5, '& > *': { minWidth: 0, maxWidth: '100%' } }}>{links}</Box>}
       </Box>
+      {row && (
+        <Box className="node-actions node-row" onClick={stop} onKeyDown={stopKey} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+          {leadBox}
+          {formulaBox}
+        </Box>
+      )}
       {/* The inside slides open and shut (none with reduced motion); it is only drawn while open or closing. */}
       {!!inside && (
         <Collapse in={open} mountOnEnter unmountOnExit timeout={reducedMotion ? 0 : 250} sx={{ width: '100%' }}>
