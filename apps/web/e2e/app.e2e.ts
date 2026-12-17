@@ -301,6 +301,38 @@ for (const [name, width] of [['wide', 1400], ['phone', 390]] as const) {
     expect(corners.filter((x) => Math.abs(x.top - x.side) > 1)).toEqual([])
   })
 
+  test(`the tree scrolls across the whole width, and scrolled to either end its boxes keep a little room (${name})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 })
+    await ready(page)
+    for (const b of await page.locator('[data-button="inputs"][aria-pressed="false"]').all()) await b.click({ timeout: 2000 }).catch(() => undefined)
+    const ends = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-calc-backdrop][data-bleed] [data-fork-edge]')].filter((f) => f.getBoundingClientRect().width > 0).map((fork) => {
+        const backdrop = fork.closest('[data-calc-backdrop]')!.getBoundingClientRect()
+        const f = fork.getBoundingClientRect()
+        // How far the boxes nearest the fork's sides are from them, scrolled all the way to one end and then the other.
+        const room = () => {
+          const cards = [...fork.querySelectorAll('[data-calc-node]')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0)
+          return { left: Math.min(...cards.map((r) => r.left)) - f.left, right: f.right - Math.max(...cards.map((r) => r.right)) }
+        }
+        fork.scrollLeft = 0
+        const atLeft = room().left
+        fork.scrollLeft = fork.scrollWidth
+        const atRight = room().right
+        fork.scrollLeft = 0
+        return { scrolls: fork.scrollWidth > fork.clientWidth, toEdges: Math.abs(f.left - backdrop.left) + Math.abs(f.right - backdrop.right), atLeft, atRight, screen: [backdrop.left, window.innerWidth - backdrop.right] }
+      }),
+    )
+    expect(ends.length).toBeGreaterThan(0)
+    // The scrolling reaches the backdrop's edges (on a phone, the screen's: no margin outside the tree).
+    expect(ends.filter((x) => x.toEdges > 1)).toEqual([])
+    if (name === 'phone') {
+      expect(ends.some((x) => x.scrolls)).toBe(true)
+      expect(ends.filter((x) => x.screen.some((d) => Math.abs(d) > 1))).toEqual([])
+    }
+    // Inside it, a little room at either end, however far it is scrolled.
+    expect(ends.filter((x) => x.atLeft < 6 || x.atRight < 6)).toEqual([])
+  })
+
   test(`every chip and every value badge lies half on its card, half outside (${name})`, async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width, height: 1000 })

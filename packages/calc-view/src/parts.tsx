@@ -86,10 +86,12 @@ export const BackdropSide = createContext<SidePad>(BACKDROP_PAD)
 
 /**
  * Where a calculation is drawn: white boxes on a grey backdrop. `bleed`: on a phone it takes the screen's whole width,
- * with no padding at its sides and no rounded corners (what it is drawn in gives it that width).
+ * with no rounded corners (what it is drawn in gives it that width). Its padding stays: the outermost fork scrolls
+ * across the whole width, out to the backdrop's edge, and keeps that padding inside, so scrolled all the way to one
+ * side the boxes still have a little room (Johannes, 17 Dec 2026).
  */
 export function NestRoot({ children, bleed }: { children: ReactNode; bleed?: boolean }) {
-  const side: SidePad = bleed ? { xs: 0, sm: BACKDROP_PAD.sm } : BACKDROP_PAD
+  const side: SidePad = BACKDROP_PAD
   return (
     <Level.Provider value={0}>
       <InFork.Provider value={false}>

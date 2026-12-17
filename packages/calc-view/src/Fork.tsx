@@ -31,6 +31,8 @@ const edgeFade = (side: SidePad) => (t: Theme) => {
 export function Fork({ branches, join, weights, rootRef, toggle }: { branches: Block[]; join: ReactNode; weights?: number[]; rootRef?: Ref<HTMLDivElement>; toggle?: InputsToggle }) {
   const w = (n: number) => weights?.[n] ?? 1
   const last = branches.length - 1
+  // The least width (px) before the fork scrolls sideways.
+  const least = branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH
   // Half the gap between branches, so the joining line runs across it.
   const halfGap = { xs: '-3px', sm: '-5px' }
   const error = branches.some((b) => b.error)
@@ -41,7 +43,14 @@ export function Fork({ branches, join, weights, rootRef, toggle }: { branches: B
     // Marked for checks over a whole view: a box's inputs (the branches) and the box they go into (the join).
     <Box ref={rootRef} data-fork data-fork-edge={outermost || undefined} sx={[{ width: '100%', overflowX: 'auto' }, outermost && edgeFade(side)]}>
       <InFork.Provider value={true}>
-        <Box sx={{ minWidth: branches.reduce((a, _, n) => a + w(n), 0) * FORK_MIN_WIDTH, ...(outermost && { px: side }) }}>
+        <Box
+          sx={{
+            minWidth: least,
+            // The outermost fork keeps the backdrop's padding inside, at both ends: it is as wide as what it holds (never
+            // narrower than the page), so scrolled all the way to the right its boxes keep that room too.
+            ...(outermost && { px: side, width: 'fit-content', minWidth: `max(100%, ${least}px)` }),
+          }}
+        >
           <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
             {branches.map((b, n) => (
               // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the
