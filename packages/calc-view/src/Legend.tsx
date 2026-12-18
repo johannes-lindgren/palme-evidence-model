@@ -4,11 +4,15 @@ import { BADGE_OVERLAP, OperationChip } from './node'
 import { InlineField, ValueBadge } from './parts'
 import { Tex } from './Formula'
 
-/** One row: a small sample of the style in a fixed column, then what it means. */
+/** One row: a small sample of the style in a fixed column, on its left edge, then what it means. */
 function Entry({ sample, text, wide }: { sample: ReactNode; text: ReactNode; wide?: boolean }) {
   return (
     <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 1.25, py: 0.5 }}>
-      <Box sx={{ width: wide ? 64 : 44, flexShrink: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 28 }}>{sample}</Box>
+      {/* Samples line up on the left (Johannes, 18 Dec 2026); a badge's room at its sides, kept in a tree, is not
+          needed here. */}
+      <Box sx={{ width: wide ? 64 : 44, flexShrink: 0, display: 'flex', justifyContent: 'flex-start', alignItems: 'center', minHeight: 28, '& [data-value-badge]': { mx: 0 } }}>
+        {sample}
+      </Box>
       <Typography variant={wide ? 'body2' : 'caption'} color="text.secondary" sx={{ lineHeight: 1.3 }}>
         {text}
       </Typography>
