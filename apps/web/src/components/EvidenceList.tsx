@@ -10,7 +10,7 @@ import { handoverModel } from '../model/handover'
 import { PRIOR } from '../model/evidenceUse'
 import { isCounted, type EvidenceItem, type Model, type Values } from '../model/types'
 import { explain, inputsFor, who } from './explain'
-import { InfoField, ParamRows } from './ParamField'
+import { ParamRows } from './ParamField'
 import AgeChart from './AgeChart'
 
 interface Props {
@@ -111,18 +111,13 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
 
   // What the witnesses said about his age, drawn: part of the age evidence.
   const chart = item.id === 'age' && <AgeChart model={model} values={values} />
-  // Its numbers, to change here, each with what is known about it.
+  // Its numbers, to change here, each with the reasoning behind it where there is any (opened from its row).
   const numbers = params.length > 0 && (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
         {ui.numbersYouCanChange}
       </Typography>
       <ParamRows inputs={params} values={values} onChange={onChange} />
-      <Stack spacing={2} sx={{ mt: 2.5 }}>
-        {params.map((i) => (
-          <InfoField key={i.id} input={i} />
-        ))}
-      </Stack>
     </Box>
   )
 

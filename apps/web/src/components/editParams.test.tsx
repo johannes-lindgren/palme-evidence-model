@@ -258,6 +258,36 @@ describe('the pencils of a suspect’s tree', () => {
     expect(shades).toEqual(shades.map((_, n) => (n % 2 === 1 ? '1' : '0')))
   })
 
+  it('open the reasoning behind a number from the chevron at the end of its row, on every row with reasoning and no other', async () => {
+    tree()
+    const dialog = await open('posterior:andersson_alone')
+    const rows = [...dialog.querySelectorAll<HTMLElement>('[data-param-row]')]
+    const inputOf = (row: HTMLElement) => model.inputs.find((i) => i.id === row.dataset.paramRow)!
+    const button = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-button="reasoning"]')
+    expect(rows.length).toBeGreaterThan(20)
+    for (const row of rows) expect(!!button(row), row.dataset.paramRow).toBe(!!inputOf(row).reasoning)
+    const withReasoning = rows.filter((r) => inputOf(r).reasoning)
+    expect(withReasoning.map((r) => r.dataset.paramRow)).toEqual(expect.arrayContaining(['licensed_357_stockholm', 'illegal_guns_sweden']))
+    // Folded at first: no reasoning shows until its row is opened.
+    expect(dialog.querySelector('[data-reasoning]')).toBeNull()
+    const row = rows.find((r) => r.dataset.paramRow === 'licensed_357_stockholm')!
+    const b = within(row).getByRole('button', { name: `Show the reasoning: ${label(inputOf(row).label)}` })
+    expect(b.getAttribute('aria-expanded')).toBe('false')
+    expect(b.querySelector('[data-chevron]')!.getAttribute('data-chevron')).toBe('down')
+    await userEvent.click(b)
+    expect(b.getAttribute('aria-expanded')).toBe('true')
+    expect(b.getAttribute('aria-label')).toBe(`Hide the reasoning: ${label(inputOf(row).label)}`)
+    expect(b.querySelector('[data-chevron]')!.getAttribute('data-chevron')).toBe('up')
+    const text = row.querySelector<HTMLElement>('[data-reasoning="licensed_357_stockholm"]')!
+    expect(text.id).toBe(b.getAttribute('aria-controls'))
+    expect(text.textContent).toContain('483 is the police')
+    // Only that row opened; the dialog stays open.
+    expect(dialog.querySelectorAll('[data-reasoning]').length).toBe(1)
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    await userEvent.click(b)
+    await waitFor(() => expect(row.querySelector('[data-reasoning]')).toBeNull())
+  })
+
   it('list nothing as going straight into the normalisation: it is worked out from the weights', async () => {
     tree()
     const dialog = await open('posterior:andersson_alone')
