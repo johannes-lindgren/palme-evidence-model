@@ -69,8 +69,15 @@ export function Fork({
             ...(outermost && { px: side, width: 'fit-content', minWidth: `max(100%, ${least}px)` }),
           }}
         >
-          {/* The branches slide open and shut when the reader shows or hides them; none with reduced motion. */}
-          <Collapse in={slide?.in ?? true} appear={slide?.appear ?? false} timeout={slide && !reducedMotion() ? 250 : 0} onExited={slide?.onExited}>
+          {/* The branches slide open and shut when the reader shows or hides them; none with reduced motion. They are held
+              at the bottom, by the box they go into, so they slide down out of it and back up into it. */}
+          <Collapse
+            in={slide?.in ?? true}
+            appear={slide?.appear ?? false}
+            timeout={slide && !reducedMotion() ? 250 : 0}
+            onExited={slide?.onExited}
+            sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}
+          >
             <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
               {branches.map((b, n) => (
                 // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the

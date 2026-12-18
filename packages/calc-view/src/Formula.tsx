@@ -19,16 +19,20 @@ export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key
         <Tex latex={latex} display />
       </Box>
       {rows.length > 0 && (
-        // Centred under the formula as one block (Johannes, 18 Dec 2026), its rows still lined up on the left inside it.
-        <Box data-formula-where sx={{ textAlign: 'left', mt: 1, width: 'fit-content', maxWidth: '100%', mx: 'auto' }}>
+        // Centred under the formula, as the formula is (Johannes, 18 Dec 2026): each symbol with what it stands for on
+        // a centred line of its own, which wraps in a narrow box.
+        <Box data-formula-where sx={{ textAlign: 'center', mt: 1 }}>
           <Typography variant="caption" color="text.secondary" component="div">
             {where ?? 'where'}
           </Typography>
           {rows.map((row) => (
             // Marked for checks over a whole view: each row is a number to type in, a link to its box, or a list of data.
-            <Box key={row.key} data-formula-row={row.data ? 'data' : 'value'} sx={{ display: 'flex', gap: 1, alignItems: 'baseline' }}>
-              <Box sx={{ minWidth: 40, flexShrink: 0, textAlign: 'right' }}>{row.symbol}</Box>
-              <Box sx={{ minWidth: 0 }}>{row.meaning}</Box>
+            <Box key={row.key} data-formula-row={row.data ? 'data' : 'value'} sx={{ mt: 0.25 }}>
+              <Box component="span" sx={{ mr: 1 }}>{row.symbol}</Box>
+              {/* On the symbol's line: what it holds is written inline, however it is drawn. */}
+              <Box component="span" sx={{ '& > *': { display: 'inline' } }}>
+                {row.meaning}
+              </Box>
             </Box>
           ))}
         </Box>

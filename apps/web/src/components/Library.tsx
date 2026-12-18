@@ -121,20 +121,26 @@ export const sourceAnchor = (id: string) => `src-${baseId(id)}`
 
 const meta = (s: Source, ui: ReturnType<typeof useI18n>['ui']) => [ui.sourceKind[s.kind], s.author, s.date].filter(Boolean).join(' · ')
 
+/** A profile source's name: its description up to the first bracket or colon ("Police memo on a phoned-in tip, 29 August 2019"). */
+const profileTitle = (title: string) => title.split(/ \(|: /)[0]
+
+/** Whose profile cites it. */
+const citedFor = (suspects: string[]) => suspects.map((x) => SUSPECT_NAME[x] ?? x).join(', ')
+
 /** A profile source: what it is, how far it can be trusted, and a link to it. */
-function ProfileSourceView({ s }: { s: ProfileSource }) {
+function ProfileSourceView({ s, suspects }: { s: ProfileSource; suspects: string[] }) {
   const { t, ui } = useI18n()
   return (
     <Stack spacing={1}>
-      <Typography variant="body2">{ui.rating(ui.ratings[s.rating])}</Typography>
+      <Typography variant="body2" color="text.secondary">
+        {[ui.profileOf(citedFor(suspects)), ui.rating(ui.ratings[s.rating])].join(' · ')}
+      </Typography>
       {s.url && (
         <Link href={s.url} target="_blank" rel="noreferrer" variant="body2">
           {ui.openSource}
         </Link>
       )}
-      <Typography variant="body2" color="text.secondary">
-        {t(s.title)}
-      </Typography>
+      <Typography variant="body2">{t(s.title)}</Typography>
     </Stack>
   )
 }
@@ -201,8 +207,8 @@ export function SourcesPage({ model }: { model: Model }) {
         </Typography>
         <Stack spacing={1.5}>
           {PROFILE_SOURCES.map((p) => (
-            <PageEntry key={p.id} id={p.id} title={p.suspects.map((x) => SUSPECT_NAME[x] ?? x).join(', ')}>
-              <ProfileSourceView s={p.source} />
+            <PageEntry key={p.id} id={p.id} title={profileTitle(t(p.source.title))}>
+              <ProfileSourceView s={p.source} suspects={p.suspects} />
             </PageEntry>
           ))}
         </Stack>
@@ -251,7 +257,7 @@ export function LibraryDialog({
   const id = stack[stack.length - 1]
   const e = entry(id)
   const profile = PROFILE_SOURCES.find((p) => p.id === id)
-  const title = e ? (isWriteUp(e) ? t(e.title) : e.title) : profile ? profile.suspects.map((x) => SUSPECT_NAME[x] ?? x).join(', ') : id
+  const title = e ? (isWriteUp(e) ? t(e.title) : e.title) : profile ? profileTitle(t(profile.source.title)) : id
   // The list of attacks is a wide table: it gets a wider dialog.
   return (
     <Dialog open onClose={onClose} maxWidth={e?.id === CASES_ID ? 'lg' : 'md'} fullWidth scroll="paper">
@@ -266,7 +272,7 @@ export function LibraryDialog({
       <DialogContent dividers>
         {e && (isWriteUp(e) ? <WriteUpView w={e} /> : <SourceView key={id} s={e} view={id.split('#')[1]} />)}
         {e && <UsedBy id={baseId(e.id)} model={model} />}
-        {profile && <ProfileSourceView s={profile.source} />}
+        {profile && <ProfileSourceView s={profile.source} suspects={profile.suspects} />}
       </DialogContent>
       <DialogActions>
         {/* Every source and write-up is also on the sources page. */}
