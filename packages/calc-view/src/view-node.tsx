@@ -219,7 +219,15 @@ export function NodeTree({ root, folds }: { root: ViewNode; folds?: GraphFolds }
 
 export function NodeView({ n }: { n: ViewNode }) {
   const folds = useContext(FoldsContext)!
-  const inputs = showsInputs(n, folds)
+  const open = folds.isOpen(n.key, n.startOpen)
+  // The inputs as drawn: they slide open when shown, and stay drawn while they slide shut when hidden.
+  const [drawnOpen, setDrawnOpen] = useState(open)
+  const [slidIn, setSlidIn] = useState(false)
+  if (open && !drawnOpen) {
+    setDrawnOpen(true)
+    setSlidIn(true)
+  }
+  const inputs = n.inputs.length > 0 && (!n.folds || open || drawnOpen)
   // An input asked for by a link in the formula: its box is looked up once it is drawn (the inputs may just have opened).
   const fork = useRef<HTMLDivElement>(null)
   const [asked, setAsked] = useState<string>()
@@ -242,7 +250,6 @@ export function NodeView({ n }: { n: ViewNode }) {
   // still shows the operation.
   const chip = n.inputs.length > 0 || n.arrowIn ? n.card.corner : undefined
   // A box whose inputs fold: the chevron on the arrow into it shows them (pointing up) and hides them again (down).
-  const open = folds.isOpen(n.key, n.startOpen)
   const label = n.toggleLabel ?? ((x: boolean) => (x ? 'Hide the inputs' : 'Show the inputs'))
   const toggle: InputsToggle | undefined = n.inputs.length > 0 && n.folds ? { open, set: (x) => folds.toggle(n.key, x), label: label(open), of: n.key } : undefined
   const card = (
@@ -267,6 +274,7 @@ export function NodeView({ n }: { n: ViewNode }) {
       join={card}
       rootRef={fork}
       toggle={toggle}
+      slide={toggle && { in: open, appear: slidIn, onExited: () => setDrawnOpen(false) }}
     />
   ) : toggle ? (
     // Folded: a short arrow into the card, the button that shows its inputs at its tail.

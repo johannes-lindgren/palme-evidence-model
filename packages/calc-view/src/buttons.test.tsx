@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { NodeTree, type ViewNode } from './view-node'
@@ -59,7 +59,8 @@ describe('the buttons of a box', () => {
     expect(screen.queryByText('Input box')).not.toBeNull()
     expect(chevron('Hide the inputs')).toBe('down')
     await userEvent.click(screen.getByRole('button', { name: 'Hide the inputs' }))
-    expect(screen.queryByText('Input box')).toBeNull()
+    // They slide shut first.
+    await waitFor(() => expect(screen.queryByText('Input box')).toBeNull())
     expect(chevron('Show the inputs')).toBe('up')
     // The card is still there, under the short arrow with the button.
     expect(card()).not.toBeNull()

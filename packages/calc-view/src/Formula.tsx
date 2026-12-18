@@ -19,7 +19,8 @@ export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key
         <Tex latex={latex} display />
       </Box>
       {rows.length > 0 && (
-        <Box sx={{ textAlign: 'left', mt: 1 }}>
+        // Centred under the formula as one block (Johannes, 18 Dec 2026), its rows still lined up on the left inside it.
+        <Box data-formula-where sx={{ textAlign: 'left', mt: 1, width: 'fit-content', maxWidth: '100%', mx: 'auto' }}>
           <Typography variant="caption" color="text.secondary" component="div">
             {where ?? 'where'}
           </Typography>

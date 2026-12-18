@@ -1,9 +1,11 @@
 import { useContext, type ReactNode, type Ref } from 'react'
-import { Box, type Theme } from '@mui/material'
+import { Box, Collapse, type Theme } from '@mui/material'
 import type { Block } from './CalcView'
 import { BackdropSide, lineColor, ValueBadge, type SidePad } from './parts'
 import { InputsArrow, type InputsToggle } from './InputsButton'
 import { InFork, Level } from './nest'
+
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
 export const FORK_MIN_WIDTH = 135
@@ -27,8 +29,24 @@ const edgeFade = (side: SidePad) => (t: Theme) => {
  * `toggle`: the box's inputs fold; the button that hides them is on that one arrow (see InputsArrow).
  * `weights`: how wide each branch is relative to the others (default all 1), e.g. a branch that is itself a fork of three.
  * `rootRef`: the fork's own element, holding its branches and its join.
+ * `slide`: the branches slide open and shut (the box's inputs were just shown, or are being hidden): `in` says which
+ * way, `appear` slides them open on first drawing, and `onExited` is called once they are shut.
  */
-export function Fork({ branches, join, weights, rootRef, toggle }: { branches: Block[]; join: ReactNode; weights?: number[]; rootRef?: Ref<HTMLDivElement>; toggle?: InputsToggle }) {
+export function Fork({
+  branches,
+  join,
+  weights,
+  rootRef,
+  toggle,
+  slide,
+}: {
+  branches: Block[]
+  join: ReactNode
+  weights?: number[]
+  rootRef?: Ref<HTMLDivElement>
+  toggle?: InputsToggle
+  slide?: { in: boolean; appear: boolean; onExited: () => void }
+}) {
   const w = (n: number) => weights?.[n] ?? 1
   const last = branches.length - 1
   // The least width (px) before the fork scrolls sideways.
@@ -51,29 +69,32 @@ export function Fork({ branches, join, weights, rootRef, toggle }: { branches: B
             ...(outermost && { px: side, width: 'fit-content', minWidth: `max(100%, ${least}px)` }),
           }}
         >
-          <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
-            {branches.map((b, n) => (
-              // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the
-              // outermost fork scrolls. With minWidth 0 a nested fork lost the gaps' worth and clipped its cards.
-              <Box key={n} sx={{ flex: w(n), minWidth: 'min-content', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                {/* Branches are aligned at the bottom: a shorter branch gets room above it, so every branch's value sits in one
-                    row, just above where they join. */}
-                <Box sx={{ flex: 1 }} />
-                <Box sx={{ width: '100%', display: 'flex', alignItems: 'flex-start' }}>{b.node}</Box>
-                {/* The value on its own box's bottom edge. */}
-                {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
-                {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: lineColor(b.error) }} />}
-                {b.out && <ValueBadge label={b.out} between={b.between} error={b.error} editable={b.editable} />}
-                <Box data-fork-line sx={{ height: 22, width: 2, bgcolor: lineColor(b.error) }} />
-                {/* Where the lines meet: one segment each. An outer branch's ends at its own line's outer edge (the centre
-                    ± 1px, under the whole 2px line), so the corner is square; an inner side runs on across half the gap to
-                    meet the next branch's. */}
-                <Box sx={{ alignSelf: 'stretch', position: 'relative', height: 2 }}>
-                  <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: lineColor(b.error), left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
+          {/* The branches slide open and shut when the reader shows or hides them; none with reduced motion. */}
+          <Collapse in={slide?.in ?? true} appear={slide?.appear ?? false} timeout={slide && !reducedMotion() ? 250 : 0} onExited={slide?.onExited}>
+            <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1.25 }, alignItems: 'stretch' }}>
+              {branches.map((b, n) => (
+                // Never narrower than what is inside: a fork nested in a branch then gets its full width, and only the
+                // outermost fork scrolls. With minWidth 0 a nested fork lost the gaps' worth and clipped its cards.
+                <Box key={n} sx={{ flex: w(n), minWidth: 'min-content', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  {/* Branches are aligned at the bottom: a shorter branch gets room above it, so every branch's value sits in one
+                      row, just above where they join. */}
+                  <Box sx={{ flex: 1 }} />
+                  <Box sx={{ width: '100%', display: 'flex', alignItems: 'flex-start' }}>{b.node}</Box>
+                  {/* The value on its own box's bottom edge. */}
+                  {/* A computed value (the branch ends in an operation) sits on the arrow, clear of the box. */}
+                  {b.out && b.between && <Box sx={{ height: 18, width: 2, bgcolor: lineColor(b.error) }} />}
+                  {b.out && <ValueBadge label={b.out} between={b.between} error={b.error} editable={b.editable} />}
+                  <Box data-fork-line sx={{ height: 22, width: 2, bgcolor: lineColor(b.error) }} />
+                  {/* Where the lines meet: one segment each. An outer branch's ends at its own line's outer edge (the centre
+                      ± 1px, under the whole 2px line), so the corner is square; an inner side runs on across half the gap to
+                      meet the next branch's. */}
+                  <Box sx={{ alignSelf: 'stretch', position: 'relative', height: 2 }}>
+                    <Box sx={{ position: 'absolute', top: 0, height: 2, bgcolor: lineColor(b.error), left: n > 0 ? halfGap : 'calc(50% - 1px)', right: n < last ? halfGap : 'calc(50% - 1px)' }} />
+                  </Box>
                 </Box>
-              </Box>
-            ))}
-          </Box>
+              ))}
+            </Box>
+          </Collapse>
           {/* Marked for checks over a whole view: the one arrow into the box. */}
           <Box data-fork-arrow sx={{ display: 'flex', justifyContent: 'center' }}>
             <InputsArrow toggle={toggle} lead={toggle ? 8 : 14} error={error} />
