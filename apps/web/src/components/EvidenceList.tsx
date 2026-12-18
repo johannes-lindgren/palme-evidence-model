@@ -107,7 +107,24 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
   const overlaps = item.overlaps.map((id) => t((model.items.find((x) => x.id === id) ?? handoverModel.items.find((x) => x.id === id))?.title ?? id))
   // Write-ups and sources for the evidence and for each of its numbers.
   const refs = [...(ITEM_REFS[item.id] ?? []), ...params.flatMap((i) => INPUT_REFS[i.id] ?? [])]
-  const hasMath = !!r || !!t(item.formula) || !!t(item.comment) || overlaps.length > 0 || item.sources.length > 0 || params.length > 0
+  // Evidence not counted has no maths in the model: no math to open, only its sources, shown openly (Johannes, 18 Dec 2026).
+  const counted = isCounted(item)
+  const hasMath = counted && (!!r || !!t(item.formula) || !!t(item.comment) || overlaps.length > 0 || item.sources.length > 0 || params.length > 0)
+  const libraryRefs = refs.filter((id) => entry(id) && entry(id)!.kind !== 'writeup')
+  const sources = (
+    <>
+      {libraryRefs.length > 0 && (
+        <Field label={ui.library}>
+          <RefLinks ids={libraryRefs} />
+        </Field>
+      )}
+      {item.sources.length > 0 && (
+        <Field label={ui.sources}>
+          <Typography variant="body2">{item.sources.join('; ')}</Typography>
+        </Field>
+      )}
+    </>
+  )
 
   // What the witnesses said about his age, drawn: part of the age evidence.
   const chart = item.id === 'age' && <AgeChart model={model} values={values} />
@@ -152,9 +169,10 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
         {/* The full working, for one person: in the suspect's tree only the pieces and their values show. */}
         {counts && hyps.length === 1 && !inList && <ItemCalcView model={model} values={values} item={item} hypId={hyps[0]} />}
         {countedIn.length > 0 && <Typography variant="body2">{ui.countedIn(countedIn.join(', '))}</Typography>}
-        {!isCounted(item) && <Typography variant="body2">{ui.notCountedNote}</Typography>}
+        {!counted && <Typography variant="body2">{ui.notCountedNote}</Typography>}
+        {!counted && sources}
 
-        {!inList && numbers}
+        {counted && !inList && numbers}
 
         {hasMath && (
           <Box>
@@ -193,16 +211,7 @@ export function EvidenceCard({ item, props, inList }: { item: EvidenceItem; prop
                     <Typography variant="body2">{overlaps.join('; ')}</Typography>
                   </Field>
                 )}
-                {refs.some((id) => entry(id) && entry(id)!.kind !== 'writeup') && (
-                  <Field label={ui.library}>
-                    <RefLinks ids={refs.filter((id) => entry(id)?.kind !== 'writeup')} />
-                  </Field>
-                )}
-                {item.sources.length > 0 && (
-                  <Field label={ui.sources}>
-                    <Typography variant="body2">{item.sources.join('; ')}</Typography>
-                  </Field>
-                )}
+                {sources}
                 {params.length > 0 && (
                   <Field label={ui.numberSources}>
                     <Stack spacing={0.25}>

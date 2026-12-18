@@ -47,7 +47,7 @@ export interface GraphViewContext<L> {
 }
 
 /** A switched-off node stays in place, greyed: it counts as ×1. Its switch stays clear, so it can be turned back on. */
-const offSx = (r: GraphResult<unknown>) => (r.node.off ? offStyle : {})
+const offSx = (r: GraphResult<unknown>) => offStyle(r.node.off)
 
 /** A node's value as written on its arrow; an error that came from a box above it only as one. */
 const outOf = <L,>(r: GraphResult<L>, ctx: GraphViewContext<L>, inputs: ViewNode[], into?: GraphResult<L>): string =>

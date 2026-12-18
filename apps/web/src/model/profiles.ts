@@ -187,3 +187,22 @@ export const photos: Record<string, Photo> = {
     position: '50% 20%',
   },
 }
+
+/**
+ * Every profile source once, with an id for the sources page and its footnotes, and the suspects whose profile cites
+ * it. In the order the profiles cite them.
+ */
+export const PROFILE_SOURCES: { id: string; source: Source; suspects: string[] }[] = (() => {
+  const list: { id: string; source: Source; suspects: string[] }[] = []
+  for (const [suspect, p] of Object.entries(profiles))
+    for (const fact of [p.born, p.died, p.age, p.height, p.weight, p.home])
+      for (const s of fact?.sources ?? []) {
+        const known = list.find((x) => x.source === s)
+        if (!known) list.push({ id: `profile-${list.length + 1}`, source: s, suspects: [suspect] })
+        else if (!known.suspects.includes(suspect)) known.suspects.push(suspect)
+      }
+  return list
+})()
+
+/** A profile source's id (see PROFILE_SOURCES). */
+export const profileSourceId = (s: Source): string => PROFILE_SOURCES.find((x) => x.source === s)!.id

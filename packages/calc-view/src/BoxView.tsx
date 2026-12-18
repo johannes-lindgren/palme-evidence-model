@@ -222,7 +222,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       // on a parameter: a pencil that opens the box itself, with every parameter it depends on to change, those that go
       // straight into it (params, below) first.
       ...(box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? '', box.chip.kind !== 'value')),
-      sx: box.off ? offStyle : undefined,
+      sx: offStyle(box.off),
       ...card,
     },
     inputs: children,
