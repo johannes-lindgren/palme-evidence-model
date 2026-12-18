@@ -127,7 +127,8 @@ describe('handover model', () => {
     it('today: the pools and the plot share are counted in the starting probabilities, having no gun in the weapon type', () => {
       const within = Object.fromEntries(m.items.filter((i) => i.countedIn!.length > 0).map((i) => [i.id, i.countedIn]))
       expect(within).toEqual({
-        pool: [PRIOR],
+        // The pool is also in the weapon type: the licensed handguns within reach are per man in it.
+        pool: [PRIOR, 'weapon_type'],
         plot_base_rate: [PRIOR],
         a_lived_nearby: [PRIOR],
         e_presence: [PRIOR],
@@ -171,9 +172,31 @@ describe('handover model', () => {
     for (const i of m.items) for (const id of i.inputs) expect(ids.has(id)).toBe(true)
   })
 
-  it('priors sum to 1, and the pool (not filtered by age) is 50,000 men', () => {
+  it('priors sum to 1, and the pool (not filtered by age) is 50,000 men; Andersson is one of those with a handgun', () => {
     expect(sum(prior())).toBeCloseTo(1, 12)
-    expect(1 / prior({ ...v, leader_attacks_plots: 0 }).andersson_alone).toBeCloseTo(50000, 6)
+    const gun = must(modelResults(m, v).handgun_per_man)
+    expect(gun).toBeCloseTo(0.0197, 4)
+    expect(1 / prior({ ...v, leader_attacks_plots: 0 }).andersson_alone).toBeCloseTo(50000 * gun, 6)
+  })
+
+  it('a lone killer had a gun: he is picked among the men with one, and the lone cases still add up to 1 − P(plot)', () => {
+    const r = modelResults(m, v)
+    const p = prior()
+    const plotShare = v.leader_attacks_plots / v.leader_attacks
+    const lone = ['andersson_alone', 'pettersson_alone', 'engstrom_alone', 'other_local_owner', 'illegal_357_holder', 'someone_else_lone']
+    const anderssonInPlot = plotShare * must(r.plot_andersson_gun)
+    expect(lone.reduce((s, h) => s + p[h], 0) - anderssonInPlot).toBeCloseTo(1 - plotShare, 12)
+    // Every case is charged a handgun at close range, the lone killers as the plots.
+    const closeRange = v.leader_attacks_handgun / v.leader_attacks
+    const t = lik('weapon_type')
+    for (const h of ['andersson_alone', 'other_local_owner', 'illegal_357_holder']) expect(t[h]).toBeCloseTo(closeRange, 12)
+    // A man with no gun known: the share of the men with a handgun who had a .357 his way.
+    const gun = must(r.handgun_per_man)
+    expect(t.pettersson_alone).toBeCloseTo((must(r.unlicensed_357_per_man) / gun) * closeRange, 12)
+    expect(t.someone_else_lone).toBeCloseTo((must(r.borrowed_357_per_man) / gun) * closeRange, 12)
+    // .357s are the same share of the men's handguns as of Stockholm's licensed handguns.
+    const own357 = (v.licensed_357_stockholm * v.local_share_of_county) / 50000 + must(r.unlicensed_357_per_man)
+    expect(own357 / gun).toBeCloseTo(v.licensed_357_stockholm / must(r.stockholm_handguns), 12)
   })
 
   it('the age tree works out the same likelihood as the model, with no number handed to it', () => {
@@ -308,8 +331,10 @@ describe('the model, more', () => {
   })
 
   it('an illegal .357 is only illegal .357s per male, for the unknown holder as for Engström and Pettersson', () => {
-    const perMan = must(refsFrom(modelResults(m, v))('illegal_357s')) / v.men_stockholm
-    expect(prior().illegal_357_holder).toBeCloseTo(perMan * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
+    const r = modelResults(m, v)
+    const perMan = must(refsFrom(r)('illegal_357s')) / v.men_stockholm
+    // He had a gun, so he is picked among the men with one.
+    expect(prior().illegal_357_holder).toBeCloseTo((perMan / must(r.handgun_per_man)) * (1 - v.leader_attacks_plots / v.leader_attacks), 15)
   })
   it('the unknown assassin’s gun: the drawn calculation gives the model’s number (handgun attacks × .357s among handguns)', () => {
     const own = plotGunCalc()

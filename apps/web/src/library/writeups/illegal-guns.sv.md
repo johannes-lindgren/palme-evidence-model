@@ -43,9 +43,13 @@ För den okända illegala innehavaren, Engström och Pettersson lika: att ha en 
 
 Rättelse av en tidigare anteckning: vi skrev att handeldvapen ”troligen stjäls oftare än jaktgevär”. Utredningen stöder inte det. Den säger att jaktgevär stjäls mest, men i absoluta tal, och de är mycket fler; stöldrisken per revolver är okänd [källa behövs].
 
-## Struket: hur mycket troligare det är att ett illegalt vapen används vid dödligt våld
+## Illegala vapen vid dödligt våld: används bara för konspirationer
 
-En tidigare version multiplicerade den illegala vapentermen med ungefär 28: illegala vapen var 29–53 % av vapnen vid dödligt våld i Stockholm 1970–1987 (s. 330), mot 1–2 % av alla vapen. Struket den 12 december 2026. Faktorn beskriver vem som typiskt har ett illegalt vapen, mest kriminella. Engström och Pettersson är kända personer, och det som är känt om dem är egen bevisning (Petterssons tidigare dom för dråp). För en okänd innehavare efterfrågades den aldrig och tillför inget modellen behöver.
+Illegala vapen var 29–53 % av vapnen vid dödligt våld i Stockholm 1970–1987 (s. 330), mot 1–2 % av alla vapen.
+
+**Ensamma gärningsmän: används inte.** En tidigare version multiplicerade de ensamma fallens illegala vapenterm med ungefär 28. Struket den 12 december 2026. En ensam gärningsman som handlar på impuls använder vapnet han redan har, så det som räknas är hur många män som hade en illegal .357, inte hur ofta illegala vapen används. Faktorn beskriver också vem som typiskt har ett illegalt vapen, mest kriminella; Engström och Pettersson är kända personer, och det som är känt om dem är egen bevisning.
+
+**Konspirationer: används sedan 18 december 2026.** En planerad mördare väljer sitt vapen. En konspirations vapen är alltså licensierat lika ofta som vapnen vid dödligt våld i Stockholm var: 1 − 0,29 = 71 % (den lägre siffran i spannet). Tidigare antogs en konspiration alltid använda ett licensierat handeldvapen från Stockholm, en gissning satt till det högsta möjliga. Det här ändrar bara sannolikheten att en konspiration använde Anderssons vapen; en konspirations sannolikhet för en .357 är densamma, eftersom en .357 antas vara lika vanlig bland illegala handeldvapen som bland licensierade. Andelen används som den är, inte som ×28 per vapen: den faktorn är mätt över alla vapen, och tillämpad på enbart handeldvapen skulle den göra ungefär 70 % av en konspirations vapen illegala, mer än källans egna 29–53 %.
 
 ## Resultat i appen
 

@@ -70,6 +70,8 @@ Three biases pull in opposite directions. A lone attacker may have had hidden ba
 
 P(plot) = plots ÷ attacks like Palme's, from the row in bold. A reasonable range to test is about 15% to 40%; with a flat start the count gives a mean of 25%.
 
+These are all gun attacks, so a lone killer had a gun as surely as a plot did. Since 18 December 2026 the model picks a lone killer among the men within reach who had a handgun (about 2% of them), so the lone cases still add up to 1 − P(plot). A man known to have one, such as Andersson, counts 1 ÷ 2%; a man with none known counts as an average man. Before, every lone man was also charged his chance of having a .357 at all (about 1 in 1,500), while a plot was only charged that its handgun was a .357 (about 1 in 30). That counted the gun against lone killers twice, about ×43. Now both are charged the same way: a handgun at close range (from this table, 22 of 26), then a .357 among handguns.
+
 ## Kept out of the starting probability
 
 In the Palme-like row, 18 of the 20 lone attackers were caught at or near the scene; only the killers of Martin Luther King and Charlie Kirk got away, and both were caught later. In 3 of the 6 plots the killers got away. That the killer escaped is evidence about this murder, so it belongs in the evidence, not here: roughly five times likelier under a plot, on very few cases.

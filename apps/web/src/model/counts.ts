@@ -186,6 +186,7 @@ export const borrowed357: CalcTree<Text> = {
 /** A man with no licence for a .357 could still have one: his own illegal one, or a borrowed one. */
 export const unlicensed357: CalcTree<Text> = {
   id: 'unlicensed_357_per_man',
+  symbol: 'p_{\\text{unlic}}',
   title: tx('Probability a given male had a .357 without a licence, by any route', 'Sannolikhet att en given man hade en .357 utan licens, på något sätt'),
   description: tx(
     'His own illegal one, or a borrowed one. Used for a suspect with no licence. Someone else with an illegal .357 is a case of his own, so “someone else, alone” gets only the borrowed part.',
@@ -247,11 +248,12 @@ export const plot: CalcTree<Text> = {
 
 /**
  * How often attacks like Palme's were with a handgun at close range, rather than a rifle from a distance or a shotgun.
- * Counted within the same 26 gun attacks as P(plot), which already holds "a gun", so a plot is not charged for the gun twice.
+ * Counted within the same 26 gun attacks as P(plot), which already holds "a gun", so no case is charged for the gun twice.
+ * Every case is charged it, the plots and the lone killers alike.
  */
 export const plotHandgun: CalcTree<Text> = {
   id: 'plot_handgun',
-  title: tx('Probability a plot uses a handgun at close range', 'Sannolikhet att en konspiration använder ett handeldvapen på nära håll'),
+  title: tx('Probability an attack like Palme’s is with a handgun at close range', 'Sannolikhet att en attack som den mot Palme görs med ett handeldvapen på nära håll'),
   description: tx(
     'Share of gun attacks like Palme’s made with a handgun at close range, not a rifle or shotgun.',
     'Andel vapenattacker som den mot Palme gjorda med ett handeldvapen på nära håll, inte ett gevär eller hagelgevär.',
@@ -291,9 +293,70 @@ export const stockholmHandguns: CalcTree<Text> = {
 }
 
 /**
+ * The probability a man within reach had a handgun: licensed, illegal or borrowed. Counted the same way as the .357s
+ * (the licensed ones by the local share, the others per man in Stockholm), so .357s are the same share of it as of
+ * Stockholm's licensed handguns. The base rates are over gun attacks, so a lone killer had a gun: he is picked among
+ * the men with one, and a man known to have one counts 1 ÷ this, a man with none known 1.
+ */
+export const handgunPerMan: CalcTree<Text> = {
+  id: 'handgun_per_man',
+  title: tx('Probability a man within reach had a handgun', 'Sannolikhet att en man inom räckhåll hade ett handeldvapen'),
+  description: tx(
+    'Licensed, illegal or borrowed. A lone killer had a gun, so he is picked among the men who had one.',
+    'Licensierat, illegalt eller lånat. En ensam gärningsman hade ett vapen, så han väljs bland männen som hade ett.',
+  ),
+  symbol: 'p_{\\text{gun}}',
+  symbols: { local_share_of_county: 'l', licensed_357_stockholm: 'K' },
+  steps: [
+    {
+      op: 'sum',
+      title: tx('Licensed, illegal or borrowed', 'Licensierat, illegalt eller lånat'),
+      unit: 'probability',
+      branches: [
+        {
+          steps: [
+            { op: 'start', title: stockholmHandguns.title, value: { ref: stockholmHandguns.id }, unit: 'handguns' },
+            {
+              op: 'times',
+              title: tx('Number of licensed handguns within reach', 'Antal licensierade handeldvapen inom räckhåll'),
+              line: tx('The local share, as for the licensed .357s.', 'Den lokala andelen, som för de licensierade .357:orna.'),
+              by: { input: 'local_share_of_county' },
+              unit: 'handguns',
+            },
+            { op: 'divide', title: tx('Per man within reach', 'Per man inom räckhåll'), by: { ref: people.id }, unit: 'probability' },
+          ],
+        },
+        {
+          steps: [
+            { op: 'start', title: unlicensed357.title, value: { ref: unlicensed357.id }, unit: 'probability' },
+            {
+              op: 'divide',
+              title: tx('Per licensed .357 in Stockholm', 'Per licensierad .357 i Stockholm'),
+              by: { input: 'licensed_357_stockholm' },
+            },
+            {
+              op: 'times',
+              title: tx('Probability a man had a handgun without a licence', 'Sannolikhet att en man hade ett handeldvapen utan licens'),
+              line: tx(
+                'Times the licensed handguns in Stockholm: .357s are as common among these as among licensed ones.',
+                'Gånger de licensierade handeldvapnen i Stockholm: .357:or är lika vanliga bland dessa som bland licensierade.',
+              ),
+              by: { ref: stockholmHandguns.id },
+              unit: 'probability',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+/**
  * The probability a plot used Andersson's gun (he shot, or someone he gave it to): a handgun at close range,
- * a registered one from Stockholm, and his among them. The other registered guns were test-fired; that is
- * counted in the evidence, not here.
+ * a licensed one rather than an illegal one, and his among Stockholm's licensed handguns. A plot picks its gun, so
+ * it is licensed as often as the guns used in killings in Stockholm were; a lone killer acting on impulse uses the gun
+ * he already has, so this share is not used for him. The other licensed guns were test-fired; that is counted in the
+ * evidence, not here.
  */
 export const plotAnderssonGun: CalcTree<Text> = {
   id: 'plot_andersson_gun',
@@ -301,14 +364,17 @@ export const plotAnderssonGun: CalcTree<Text> = {
   description: tx('He shot, or someone he gave it to.', 'Han sköt, eller någon han gav det till.'),
   // Built from two other trees: as a formula, each is a symbol that links to where it is calculated.
   symbol: 'P_{\\text{A}}',
-  symbols: { plot_uses_registered_gun: 'r' },
+  symbols: { illegal_share_killings: 's' },
   steps: [
     { op: 'start', title: plotHandgun.title, value: { ref: plotHandgun.id }, unit: 'probability' },
     {
       op: 'times',
-      title: tx('A registered handgun from Stockholm', 'Ett registrerat handeldvapen från Stockholm'),
-      line: tx('Rather than an illegal one, or one from elsewhere.', 'Snarare än ett illegalt, eller ett från någon annanstans.'),
-      by: { input: 'plot_uses_registered_gun' },
+      title: tx('A licensed gun, not an illegal one', 'Ett licensierat vapen, inte ett illegalt'),
+      line: tx(
+        'A planned killing picks its gun. As often licensed as the guns used in killings in Stockholm.',
+        'En planerad mördare väljer sitt vapen. Lika ofta licensierat som vapnen vid dödligt våld i Stockholm.',
+      ),
+      by: { input: 'illegal_share_killings', oneMinus: true },
     },
     { op: 'divide', title: tx('Andersson’s, among them', 'Anderssons, bland dem'), by: { ref: stockholmHandguns.id } },
   ],
@@ -417,7 +483,7 @@ export const gunWithHoldout: CalcTree<Text> = {
 
 export const FACTS: FactSection[] = [
   { title: tx('People who could have been the killer', 'Personer som kan ha varit gärningsmannen'), trees: [people, street] },
-  { title: tx('Guns', 'Vapen'), trees: [illegal357, borrowed357, unlicensed357, stockholmHandguns] },
+  { title: tx('Guns', 'Vapen'), trees: [illegal357, borrowed357, unlicensed357, stockholmHandguns, handgunPerMan] },
   { title: tx('Was the murder weapon Andersson’s gun?', 'Var mordvapnet Anderssons vapen?'), trees: [competingGuns, gunWithHoldout], columns: 'minmax(0, 1fr)' },
   { title: tx('Plot', 'Konspiration'), trees: [plot, plotHandgun, plotAnderssonGun], columns: 'repeat(3, minmax(0, 1fr))' },
 ]
@@ -429,6 +495,19 @@ const actedAlone: Step<Text> = {
   line: tx('The killer acted alone, not as part of a plot.', 'Gärningsmannen agerade ensam, inte som del av en konspiration.'),
   by: { ref: plot.id, oneMinus: true },
 }
+
+/** A lone killer had a gun: a case whose man is known to have one is picked among the men who had one. */
+const amongGunMen = (id?: string): Step<Text> => ({
+  op: 'divide',
+  ...(id && { id }),
+  title: tx('Among men with a handgun', 'Bland män med ett handeldvapen'),
+  line: tx(
+    'The killer had a gun, so he is picked among the men who had one. This man had one.',
+    'Gärningsmannen hade ett vapen, så han väljs bland männen som hade ett. Den här mannen hade ett.',
+  ),
+  by: { ref: handgunPerMan.id },
+  unit: 'probability',
+})
 
 /** The step in a lone case's starting chain that is its share of the people who could have done it. */
 export const oneOfId = (hypId: string) => `one_of_${hypId}`
@@ -447,6 +526,7 @@ export const OTHER_LOCAL_OWNERS: Chain<Text> = {
     { op: 'minus', title: tx('Less Andersson’s own', 'Minus Anderssons eget'), by: 1 },
     { op: 'max', title: tx('None below zero', 'Inte under noll'), by: 0 },
     { op: 'divide', title: people.title, by: { ref: people.id }, unit: 'probability' },
+    amongGunMen(),
   ],
 }
 
@@ -471,7 +551,7 @@ export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
       ],
     }
   if (hypId === 'other_local_owner') return { steps: [...OTHER_LOCAL_OWNERS.steps.map((s, n, all) => (n === all.length - 1 ? { ...s, id: oneOfId(hypId) } : s)), actedAlone] }
-  if (hypId === 'illegal_357_holder') return { steps: [{ op: 'start', id: oneOfId(hypId), title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' }, actedAlone] }
+  if (hypId === 'illegal_357_holder') return { steps: [{ op: 'start', title: illegal357.title, value: { ref: illegal357.id }, unit: 'probability' }, amongGunMen(oneOfId(hypId)), actedAlone] }
   if (hypId === 'someone_else_lone')
     return {
       steps: [
@@ -488,8 +568,9 @@ export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
         actedAlone,
       ],
     }
-  const who: Record<string, { suspect: string; count: 'people' | 'street'; items: string[] }> = {
-    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby'] },
+  // Andersson is known to have had a handgun, so he is one of the men with one; the others are given males.
+  const who: Record<string, { suspect: string; count: 'people' | 'street'; items: string[]; hadGun?: boolean }> = {
+    andersson_alone: { suspect: 'andersson', count: 'people', items: ['a_lived_nearby'], hadGun: true },
     pettersson_alone: { suspect: 'pettersson', count: 'people', items: ['p_presence'] },
     engstrom_alone: { suspect: 'engstrom', count: 'street', items: ['e_presence'] },
   }
@@ -502,6 +583,17 @@ export function startChain(hypId: string, items: EvidenceItem[]): Chain<Text> {
   const from = FACTS.flatMap((s) => s.trees).find((t) => t.id === w.count)!
   const alone: Step<Text>[] = [
     { op: 'start', title: from.title, value: { ref: w.count }, unit: 'people' },
+    ...(w.hadGun
+      ? [
+          {
+            op: 'times' as const,
+            title: tx('Number of them with a handgun', 'Antal av dem med ett handeldvapen'),
+            line: tx('The killer had a gun, so he is one of the men who had one. Andersson had one.', 'Gärningsmannen hade ett vapen, så han är en av männen som hade ett. Andersson hade ett.'),
+            by: { ref: handgunPerMan.id },
+            unit: 'people',
+          },
+        ]
+      : []),
     { op: 'reciprocal', id: oneOfId(hypId), title: tx('Probability he is the one among them', 'Sannolikhet att han är den ende bland dem'), lines, unit: 'probability' },
     actedAlone,
   ]

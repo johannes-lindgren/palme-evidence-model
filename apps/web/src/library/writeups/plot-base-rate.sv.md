@@ -70,6 +70,8 @@ Tre snedvridningar drar åt olika håll. En ensam angripare kan ha haft dolda up
 
 P(konspiration) = konspirationer ÷ attacker som den mot Palme, från den fetstilta raden. Ett rimligt spann att pröva är ungefär 15 % till 40 %; med en jämn start ger räkningen ett medelvärde på 25 %.
 
+Alla är vapenattacker, så en ensam gärningsman hade ett vapen lika säkert som en konspiration. Sedan 18 december 2026 väljer modellen en ensam gärningsman bland männen inom räckhåll som hade ett handeldvapen (ungefär 2 % av dem), så de ensamma fallen summerar fortfarande till 1 − P(konspiration). En man som man vet hade ett, som Andersson, räknas som 1 ÷ 2 %; en man utan känt vapen räknas som en genomsnittlig man. Tidigare belastades varje ensam man dessutom med sin chans att alls ha en .357 (ungefär 1 på 1 500), medan en konspiration bara belastades med att dess handeldvapen var en .357 (ungefär 1 på 30). Det räknade vapnet två gånger mot ensamma gärningsmän, ungefär ×43. Nu belastas båda på samma sätt: ett handeldvapen på nära håll (från den här tabellen, 22 av 26), sedan en .357 bland handeldvapnen.
+
 ## Hålls utanför startsannolikheten
 
 Bland attackerna som liknar den mot Palme greps 18 av de 20 ensamma angriparna på eller nära platsen; bara Martin Luther Kings och Charlie Kirks mördare kom undan, och båda greps senare. I 3 av de 6 konspirationerna kom mördarna undan. Att gärningsmannen kom undan är bevisning om just detta mord och hör därför hemma i bevisningen, inte här: ungefär fem gånger troligare vid en konspiration, men på mycket få fall.
