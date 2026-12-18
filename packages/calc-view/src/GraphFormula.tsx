@@ -18,11 +18,8 @@ export function GraphFormula<L>({ r, ctx, keyOf = (x) => x.node.id }: { r: Graph
       where={ctx.formulaWhere}
       rows={graphSymbols(r).map(({ symbol, input: x, into }) => ({
         key: keyOf(x),
-        symbol: (
-          <RefLink id={keyOf(x)} ctx={{ refLabel: ctx.refLabel }}>
-            <Tex latex={symbol} />
-          </RefLink>
-        ),
+        symbol: <Tex latex={symbol} />,
+        go: <RefLink id={keyOf(x)} ctx={{ refLabel: ctx.refLabel }} />,
         meaning: (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
             {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{!x.ok && ctx.passedOn ? ctx.passedOn(x.error) : ctx.format(x, into)}</b>

@@ -143,11 +143,11 @@ describe('a card opened on its own', () => {
     let went: string | undefined
     function Opened() {
       const [open, setOpen] = useState(true)
-      const node: ViewNode = { key: 'k', card: { title: 'A box', body: <RefLink id="people" ctx={{ ...ctx, onRef: (id) => (went = id) }}>to people</RefLink> }, inputs: [], folds: false, startOpen: true }
+      const node: ViewNode = { key: 'k', card: { title: 'A box', body: <RefLink id="people" ctx={{ ...ctx, onRef: (id) => (went = id), refLabel: 'to people' }} /> }, inputs: [], folds: false, startOpen: true }
       return open ? <OpenedCard node={node} onClose={() => setOpen(false)} /> : <span>closed</span>
     }
     render(<Opened />)
-    await userEvent.click(screen.getByText('to people'))
+    await userEvent.click(screen.getByRole('button', { name: 'to people' }))
     expect(went).toBe('people')
     expect(screen.getByText('closed')).toBeTruthy()
   })

@@ -85,14 +85,10 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
           const b = res.boxes[id]
           return {
             key,
-            symbol: (
-              <RefLink id={id} ctx={ctx}>
-                {s}
-              </RefLink>
-            ),
+            symbol: s,
+            go: <RefLink id={id} ctx={ctx} />,
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-                {/* The symbol is the link; the words say what it is. */}
                 {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '', true)}</b>
               </Typography>
             ),

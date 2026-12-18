@@ -276,14 +276,11 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <Connector />
         <NodeTree root={root} folds={folds} />
         {/* The result on the arrow after the last operation, into the output. */}
-        <Connector
-          label={
-            <Box component="span" sx={{ fontSize: '1.3rem' }}>
-              <Rolling>{root.out}</Rolling>
-            </Box>
-          }
-          error={root.error}
-        />
+        {/* Larger than other values: the answer. Its badge rolls the value in and flashes as every badge does (a
+            Rolling of its own inside the badge only marked the text, and the badge's own could not see a change). */}
+        <Box sx={{ display: 'contents', '& [data-value-badge]': { fontSize: '1.3rem' } }}>
+          <Connector label={root.out} error={root.error} />
+        </Box>
         <NodeTree
           root={{
             key: 'result',

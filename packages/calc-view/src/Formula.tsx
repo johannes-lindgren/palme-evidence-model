@@ -12,7 +12,7 @@ export function Tex({ latex, display }: { latex: string; /** Full-size fractions
  * One formula, drawn the same for a chain and a graph node: the formula in symbols, under it what each symbol
  * stands for. What it comes to is on the value badge right under it. It sits straight on its card.
  */
-export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode; /** The symbol is a list of data (a vector), not a number or a box. */ data?: boolean }[]; where?: string }) {
+export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key: string; symbol: ReactNode; meaning: ReactNode; /** A button that goes to the symbol's box, after the meaning. */ go?: ReactNode; /** The symbol is a list of data (a vector), not a number or a box. */ data?: boolean }[]; where?: string }) {
   return (
     <Box sx={{ textAlign: 'center', py: 0.5 }}>
       <Box sx={{ overflowX: 'auto', overflowY: 'hidden', '& .katex-display': { my: 0.5 } }}>
@@ -33,6 +33,7 @@ export function FormulaBody({ latex, rows, where }: { latex: string; rows: { key
               <Box component="span" sx={{ '& > *': { display: 'inline' } }}>
                 {row.meaning}
               </Box>
+              {row.go}
             </Box>
           ))}
         </Box>

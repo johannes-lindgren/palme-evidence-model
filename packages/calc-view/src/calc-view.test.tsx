@@ -187,10 +187,8 @@ describe('formula display', () => {
     const s = draw('mixed', ['mixed/mixed.1'])
     // The used tree is named in the formula by its symbol, and listed under it with a link to where it is worked out.
     expect(s).toContain('H \\cdot 0.5')
-    // Only the symbol links to where it is worked out; its words are plain text.
-    const links = [...s.matchAll(/role="button"[^>]*>(.*?)<\/span><\/span><\/span>/g)].map((m) => m[1])
-    expect(links.length).toBeGreaterThan(0)
-    for (const l of links) expect(l).not.toContain('Handguns')
+    // The symbol and its words are plain; a button after them goes to where it is worked out.
+    expect(s).toMatch(/Handguns: <b>[^]*?data-ref="/)
     expect(s).toMatch(/Handguns: <b>/)
     expect(s).toContain('Handguns')
     expect(draw('h', ['h'])).toContain('data-calc-def="h"')
