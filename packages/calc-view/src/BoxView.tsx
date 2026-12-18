@@ -88,7 +88,8 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
             symbol: s,
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-                {b?.title ?? id}: <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                {b?.title ?? id}{' '}
+                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
                   <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '', true)}</b>
                   {/* Goes to its box; kept on the line with the value. */}
                   <RefLink id={id} ctx={ctx} />
