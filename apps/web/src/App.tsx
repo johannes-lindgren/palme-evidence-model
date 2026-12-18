@@ -26,7 +26,7 @@ import { SetValueContext } from './components/setValue'
 import { EvidenceSwitchContext, ParamsEditContext, withOff } from './components/evidenceSwitch'
 import { RefJumpContext, switchableOf } from './components/calcContext'
 import OpenQuestions from './components/OpenQuestions'
-import { LibraryDialog } from './components/Library'
+import { LibraryDialog, sourceAnchor, SourcesPage } from './components/Library'
 import { OpenRefContext, useLibraryStack } from './components/libraryContext'
 import PersonTree from './components/PersonTree'
 import PresetBar from './components/PresetBar'
@@ -87,8 +87,8 @@ const ALL_A = new Set(model.counted)
 /** All that can be switched off: evidence, and calculations where their operator has an identity. */
 const SWITCHES: ReadonlySet<string> = new Set([...model.items.map((i) => i.id), ...switchableOf(model)])
 
-type View = 'model' | 'calculations' | 'how' | 'evidence'
-const VIEWS: View[] = ['calculations', 'how', 'evidence']
+type View = 'model' | 'calculations' | 'how' | 'evidence' | 'sources'
+const VIEWS: View[] = ['calculations', 'how', 'evidence', 'sources']
 
 export default function App() {
   const { t, ui } = useI18n()
@@ -198,8 +198,19 @@ export default function App() {
   const links: NavLink[] = [
     { label: ui.overview.title, current: view === 'how', onClick: () => setView('how') },
     { label: ui.factsTitle, current: view === 'calculations', onClick: () => setView('calculations') },
-    { label: ui.library, onClick: () => library.open('all') },
+    { label: ui.library, current: view === 'sources', onClick: () => setView('sources') },
   ]
+  // From a source's dialog to the same source on the sources page.
+  const showSource = (id: string) => {
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', 'sources')
+    url.hash = sourceAnchor(id)
+    window.history.pushState(null, '', url)
+    library.close()
+    setViewState('sources')
+    // A new page goes to the entry when it is drawn; on the page already, go there now.
+    requestAnimationFrame(() => document.getElementById(sourceAnchor(id))?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
 
   return (
     <OpenRefContext value={library.open}>
@@ -242,6 +253,18 @@ export default function App() {
             {/* The counts the suspect trees build on: who and what could have been involved. */}
             <Section title={ui.factsTitle}>
               <FactsSection model={model} values={withOff(values, off)} onOpen={setOpen} />
+            </Section>
+          </Container>
+        )}
+
+        {view === 'sources' && (
+          <Container maxWidth="md" sx={{ py: 3 }}>
+            <Button size="small" onClick={() => setView('model')} sx={{ mb: 2 }}>
+              ← {ui.backToModel}
+            </Button>
+            {/* Every source, write-up and profile source on a page of its own; a footnote or chip opens one in a dialog that links here. */}
+            <Section title={ui.libraryTitle}>
+              <SourcesPage model={model} />
             </Section>
           </Container>
         )}
@@ -355,7 +378,7 @@ export default function App() {
               </Dialog>
             )
           })()}
-        {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} />}
+        {library.stack.length > 0 && <LibraryDialog stack={library.stack} onBack={library.back} onClose={library.close} model={model} onShowOnPage={showSource} />}
       </RefJumpContext>
       </SetValueContext>
       </ParamsEditContext>

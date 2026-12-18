@@ -1,4 +1,4 @@
-import { createContext, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useRef, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { Box, Paper, Typography, type Theme } from '@mui/material'
 import { cornerSx, InFork, Level, useNest } from './nest'
 import { Rolling } from './Rolling'
@@ -75,8 +75,11 @@ export function ValueBadge({
    * hover and focus of the app's text fields (Johannes, 17 Dec 2026). Pressed anywhere, the cursor goes into the field. */
   editable?: boolean
 }) {
+  const ref = useRef<HTMLSpanElement>(null)
   return (
     <Typography
+      // Typography's types take no ref beside a component chosen at run time.
+      ref={ref as never}
       component={editable ? 'label' : 'div'}
       data-editable={editable || undefined}
       // Marked for checks over a whole view: a value, on the bottom edge of the card it comes from (or on an arrow).
@@ -123,7 +126,7 @@ export function ValueBadge({
         }),
       }}
     >
-      <Rolling>{label}</Rolling>
+      <Rolling fill={ref}>{label}</Rolling>
       {editable && (
         // As tall as the digits, and centred on them (not on the badge: the plain centre sat it a pixel low). In em, so it
         // follows the badge's font size on a phone too.

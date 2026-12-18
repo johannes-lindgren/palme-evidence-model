@@ -101,8 +101,17 @@ export function GraphOpChip({ op }: { op: GraphOp }) {
   )
 }
 
-/** A switched-off piece of evidence: greyed out, its switch still in sight. */
-export const offStyle = { '& > :not(.node-actions)': { opacity: 0.45, filter: 'grayscale(1)' } }
+/**
+ * A box that can be switched off: off, it is greyed out, its switch still in sight. It greys out and comes back
+ * gradually both ways, so the transition is on whether it is on or off (none with reduced motion).
+ */
+export const offStyle = (off: boolean | undefined) => ({
+  '& > :not(.node-actions)': {
+    transition: 'opacity 250ms ease, filter 250ms ease',
+    '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+    ...(off && { opacity: 0.45, filter: 'grayscale(1)' }),
+  },
+})
 
 
 /** A box (or group) and the value that comes out of it, written on the arrow below it. */

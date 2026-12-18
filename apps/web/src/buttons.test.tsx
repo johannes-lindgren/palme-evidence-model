@@ -35,6 +35,19 @@ describe('every button in a suspect’s tree', () => {
 
   it('does what it says when pressed, and pressed again undoes it', async () => {
     Element.prototype.scrollIntoView = vi.fn()
+    // Inputs slide shut before they go, and then the chevron is drawn anew; on a slow machine that could land in the
+    // middle of a click and the click was lost. With reduced motion they go at once, and each click is let settle.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion: reduce'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia
+    const settle = () => new Promise((r) => setTimeout(r, 0))
     window.history.replaceState(null, '', '/?lang=en')
     render(<Root />)
     const user = userEvent.setup()
@@ -53,8 +66,10 @@ describe('every button in a suspect’s tree', () => {
         const before = b.getAttribute('aria-pressed')
         const id = where(b)
         await user.click(b)
+        await settle()
         if (now()?.getAttribute('aria-pressed') === before) broken.push(`${id}: pressing it changed nothing`)
         await user.click(now()!)
+        await settle()
         if (now()?.getAttribute('aria-pressed') !== before) broken.push(`${id}: pressing it again did not undo it`)
         kinds[kind]++
       }

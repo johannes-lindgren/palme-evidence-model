@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Avatar, Box, Link, Stack, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material'
 import { SUSPECT_NAME } from '../data/texts'
 import { useI18n } from '../i18n'
-import { photos, profiles, type Fact, type Source } from '../model/profiles'
+import { photos, profiles, profileSourceId, type Fact, type Source } from '../model/profiles'
+import { useOpenRef } from './libraryContext'
 
 const initials = (name: string) =>
   name
@@ -39,6 +40,7 @@ function PhotoBox({ suspect }: { suspect: string }) {
 /** Suspect profile: born, died, age, height, weight, where he lived. */
 export default function ProfileCard({ suspect }: { suspect: string }) {
   const { t, ui } = useI18n()
+  const openRef = useOpenRef()
   const p = profiles[suspect]
   const rows: [string, Fact][] = p
     ? [
@@ -54,7 +56,6 @@ export default function ProfileCard({ suspect }: { suspect: string }) {
   const notes: Source[] = []
   for (const [, fact] of rows) for (const s of fact?.sources ?? []) if (!notes.includes(s)) notes.push(s)
   const noteNo = (s: Source) => notes.indexOf(s) + 1
-  const noteId = (n: number) => `${suspect}-note-${n}`
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3}>
       <PhotoBox suspect={suspect} />
@@ -74,7 +75,8 @@ export default function ProfileCard({ suspect }: { suspect: string }) {
                       {fact.sources.map((s, i) => (
                         <span key={noteNo(s)}>
                           {i > 0 && ','}
-                          <Link href={`#${noteId(noteNo(s))}`} underline="none">
+                          {/* Opens the source in a dialog, which links on to the sources page. */}
+                          <Link component="button" underline="none" aria-label={`${ui.source} ${noteNo(s)}`} onClick={() => openRef(profileSourceId(s))} sx={{ verticalAlign: 'baseline', fontSize: 'inherit' }}>
                             {noteNo(s)}
                           </Link>
                         </span>
@@ -86,22 +88,6 @@ export default function ProfileCard({ suspect }: { suspect: string }) {
             ))}
           </TableBody>
         </Table>
-        {notes.length > 0 && (
-          <Box component="ol" sx={{ mt: 1.5, mb: 0, pl: 2.5, typography: 'caption', color: 'text.secondary' }}>
-            {notes.map((n, i) => (
-              <li key={i} id={noteId(i + 1)}>
-                {n.url ? (
-                  <Link href={n.url} target="_blank" rel="noreferrer" color="inherit">
-                    {t(n.title)}
-                  </Link>
-                ) : (
-                  t(n.title)
-                )}{' '}
-                {ui.rating(ui.ratings[n.rating])}
-              </li>
-            ))}
-          </Box>
-        )}
       </Box>
     </Stack>
   )

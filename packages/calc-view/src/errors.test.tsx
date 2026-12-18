@@ -121,8 +121,8 @@ describe('a graph with an error', () => {
   })
   it('a formula names an input in error, without the reason', () => {
     render(<GraphFormula r={evaluateGraph({ ...graph(0), inputs: [{ ...graph(0).inputs![0], fold: true }, graph(0).inputs![1]] })} ctx={ctx} />)
-    expect(document.body.textContent).toContain('Bad: passed on')
-    expect(document.body.textContent).toContain('Good: 5')
+    expect(document.body.textContent).toContain('Bad passed on')
+    expect(document.body.textContent).toContain('Good 5')
     expect(document.body.textContent).not.toContain('why')
   })
 })

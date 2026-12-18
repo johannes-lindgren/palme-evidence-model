@@ -85,15 +85,15 @@ export function BoxFormula<L>({ res, box, ctx, symbol }: { res: Resolved<L>; box
           const b = res.boxes[id]
           return {
             key,
-            symbol: (
-              <RefLink id={id} ctx={ctx}>
-                {s}
-              </RefLink>
-            ),
+            symbol: s,
             meaning: (
               <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-                {/* The symbol is the link; the words say what it is. */}
-                {b?.title ?? id}: <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '', true)}</b>
+                {b?.title ?? id}{' '}
+                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                  <b>{written(ctx, b?.value ?? v?.value, b?.unit ?? '', true)}</b>
+                  {/* Goes to its box; kept on the line with the value. */}
+                  <RefLink id={id} ctx={ctx} />
+                </Box>
               </Typography>
             ),
           }
@@ -222,7 +222,7 @@ export function boxNode<L>(res: Resolved<L>, id: string, ctx: ViewContext<L>, ke
       // on a parameter: a pencil that opens the box itself, with every parameter it depends on to change, those that go
       // straight into it (params, below) first.
       ...(box.evidence ? ctx.evidenceControls?.([box.evidence]) : ctx.boxControls?.(id, dependsOn, box.title ?? '', box.chip.kind !== 'value')),
-      sx: box.off ? offStyle : undefined,
+      sx: offStyle(box.off),
       ...card,
     },
     inputs: children,

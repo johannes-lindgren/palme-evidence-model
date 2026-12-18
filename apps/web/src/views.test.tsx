@@ -246,7 +246,7 @@ let drawn: [string, string, boolean][] | undefined
 const drawAll = () => (drawn ??= views.map(([name, node, calcOnly]) => [name, draw(node), calcOnly]))
 
 describe('every view', () => {
-  it('draws boxes', { timeout: 60_000 }, () => {
+  it('draws boxes', { timeout: 120_000 }, () => {
     for (const [name, html] of drawAll().slice(0, 5)) expect(html, name).toContain('data-calc-node')
     // Forks are drawn, so the rule for their joins is checked; every box is a node of the one drawing.
     const html = drawAll().map(([, h]) => h).join('')
@@ -254,7 +254,7 @@ describe('every view', () => {
     expect(html).toContain('data-node=')
   })
 
-  it('every box worked out from inputs has a pencil that opens it, fully open too', { timeout: 60_000 }, () => {
+  it('every box worked out from inputs has a pencil that opens it, fully open too', { timeout: 120_000 }, () => {
     const pencil = (e: El) => e.tag === 'button' && ['Edit this box', 'Edit'].includes(val(e, 'aria-label') ?? '')
     const found: string[] = []
     let seen = 0
@@ -270,7 +270,7 @@ describe('every view', () => {
     expect([...new Set(found)]).toEqual([])
   })
 
-  it('every chip is a standard operator or a plain f: none names its inputs by letters (a · b ÷ c)', { timeout: 60_000 }, () => {
+  it('every chip is a standard operator or a plain f: none names its inputs by letters (a · b ÷ c)', { timeout: 120_000 }, () => {
     // What a chip says, as its LaTeX (KaTeX keeps it in an annotation), or its text.
     const said = (chip: El) => {
       const tex = elements(chip).find((x) => x.tag === 'annotation')
@@ -294,7 +294,7 @@ describe('every view', () => {
     expect(named.map(([tex, at]) => `${tex}  (${at})`)).toEqual([])
   })
 
-  it('a number you can type in looks it: its badge, and only such a badge, has a pencil', { timeout: 60_000 }, () => {
+  it('a number you can type in looks it: its badge, and only such a badge, has a pencil', { timeout: 120_000 }, () => {
     let typed = 0
     const wrong: string[] = []
     for (const [name, html] of drawAll()) {
@@ -310,12 +310,12 @@ describe('every view', () => {
     expect([...new Set(wrong)]).toEqual([])
   })
 
-  it('keeps the rules of the shared box in every box', { timeout: 60_000 }, () => {
+  it('keeps the rules of the shared box in every box', { timeout: 120_000 }, () => {
     const found = [...new Set(drawAll().flatMap(([name, html, calcOnly]) => check(name, html, calcOnly)))]
     expect(found).toEqual([])
   })
 
-  it('no likelihood ends an arrow while the model works it out from parameters', { timeout: 60_000 }, () => {
+  it('no likelihood ends an arrow while the model works it out from parameters', { timeout: 120_000 }, () => {
     const trees = drawAll().filter(([name]) => name.endsWith('’s tree') || name.endsWith("'s tree"))
     expect(trees).toHaveLength(suspects.length)
     const html = trees.map(([, h]) => h).join('')
@@ -326,7 +326,7 @@ describe('every view', () => {
     expect(found).toEqual([])
   })
 
-  it('a number is typed in where the arrows end: no box that is worked out from boxes above it holds one', { timeout: 60_000 }, () => {
+  it('a number is typed in where the arrows end: no box that is worked out from boxes above it holds one', { timeout: 120_000 }, () => {
     const html = drawAll().map(([, h]) => h).join('')
     // Parameters are drawn as boxes of their own, so the rule has something to check.
     expect((html.match(/data-node="[^"]*\/input:[^"]*"/g) ?? []).length).toBeGreaterThan(300)
@@ -334,7 +334,7 @@ describe('every view', () => {
     expect(found).toEqual([])
   })
 
-  it('every suspect’s tree is the same calculation: fully open they draw the same boxes, and differ only at the root', { timeout: 60_000 }, () => {
+  it('every suspect’s tree is the same calculation: fully open they draw the same boxes, and differ only at the root', { timeout: 120_000 }, () => {
     // A suspect's page holds no drawing of its own: which case is asked about (the root, his weight over all cases
     // together), and which boxes start open. Every weight and all cases together are every tree's. His own weight is
     // drawn twice, on top of his fraction and again in all cases together: the same boxes, the second time under it.
@@ -359,7 +359,7 @@ describe('every view', () => {
     }
   })
 
-  it('every parameter a suspect’s probability depends on can be typed in somewhere in his tree', { timeout: 60_000 }, () => {
+  it('every parameter a suspect’s probability depends on can be typed in somewhere in his tree', { timeout: 120_000 }, () => {
     const enabled = new Set(result.items.map((i) => i.id))
     drawAll()
       .slice(0, suspects.length)

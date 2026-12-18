@@ -1,4 +1,7 @@
-import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Link, Stack, Typography } from '@mui/material'
+import { useEffect } from 'react'
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Link, Paper, Stack, Typography } from '@mui/material'
+import { SUSPECT_NAME } from '../data/texts'
+import { PROFILE_SOURCES, type Source as ProfileSource } from '../model/profiles'
 import { useI18n } from '../i18n'
 import { baseId, citedBy, entry, SOURCES, WRITEUPS, type Entry, type Source, type WriteUp } from '../library'
 import { CASES_ID } from '../library/cases'
@@ -113,46 +116,120 @@ function WriteUpView({ w }: { w: WriteUp }) {
   )
 }
 
-/** Every write-up and source, newest write-ups first. */
-function Index() {
+/** Where a source is on the sources page (the part of the address after #). */
+export const sourceAnchor = (id: string) => `src-${baseId(id)}`
+
+const meta = (s: Source, ui: ReturnType<typeof useI18n>['ui']) => [ui.sourceKind[s.kind], s.author, s.date].filter(Boolean).join(' · ')
+
+/** A profile source's name: its description up to the first bracket or colon ("Police memo on a phoned-in tip, 29 August 2019"). */
+const profileTitle = (title: string) => title.split(/ \(|: /)[0]
+
+/** Whose profile cites it. */
+const citedFor = (suspects: string[]) => suspects.map((x) => SUSPECT_NAME[x] ?? x).join(', ')
+
+/** A profile source: what it is, how far it can be trusted, and a link to it. */
+function ProfileSourceView({ s, suspects }: { s: ProfileSource; suspects: string[] }) {
+  const { t, ui } = useI18n()
+  return (
+    <Stack spacing={1}>
+      <Typography variant="body2" color="text.secondary">
+        {[ui.profileOf(citedFor(suspects)), ui.rating(ui.ratings[s.rating])].join(' · ')}
+      </Typography>
+      {s.url && (
+        <Link href={s.url} target="_blank" rel="noreferrer" variant="body2">
+          {ui.openSource}
+        </Link>
+      )}
+      <Typography variant="body2">{t(s.title)}</Typography>
+    </Stack>
+  )
+}
+
+/** One entry on the sources page, with an anchor so a footnote or the dialog can link straight to it. */
+function PageEntry({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <Paper id={sourceAnchor(id)} variant="outlined" sx={{ p: 2, scrollMarginTop: 16 }}>
+      <Typography variant="h6" sx={{ mb: 0.5 }}>
+        {title}
+      </Typography>
+      {children}
+    </Paper>
+  )
+}
+
+/**
+ * The sources page: every source in full (what it is, a link to it, what in the model uses it), the profile sources,
+ * and the write-ups, which open to be read. Opened at an entry (…#src-id), it goes to that entry and marks it.
+ */
+export function SourcesPage({ model }: { model: Model }) {
   const { t, ui } = useI18n()
   const open = useOpenRef()
+  useEffect(() => {
+    const el = window.location.hash.startsWith('#src-') ? document.getElementById(window.location.hash.slice(1)) : null
+    if (!el) return
+    el.scrollIntoView({ block: 'start' })
+    el.animate?.([{ backgroundColor: 'rgba(255, 213, 79, 0.5)' }, { backgroundColor: 'rgba(255, 213, 79, 0.5)', offset: 0.45 }, { backgroundColor: 'rgba(255, 213, 79, 0)' }], { duration: 2200, easing: 'ease-out' })
+  }, [])
   return (
-    <Stack spacing={3}>
+    <Stack spacing={4}>
       <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+        <Typography variant="h4" sx={{ mb: 1.5 }}>
+          {ui.sources}
+        </Typography>
+        <Stack spacing={1.5}>
+          {SOURCES.map((s) => (
+            <PageEntry key={s.id} id={s.id} title={s.title}>
+              <Typography variant="body2" color="text.secondary">
+                {meta(s, ui)}
+              </Typography>
+              {s.note && <Typography variant="body2" sx={{ mt: 1 }}>{t(s.note)}</Typography>}
+              {s.url && (
+                <Link href={s.url} target="_blank" rel="noreferrer" variant="body2" sx={{ display: 'inline-block', mt: 1 }}>
+                  {ui.openSource}
+                </Link>
+              )}
+              {s.id === CASES_ID && (
+                <Link component="button" variant="body2" onClick={() => open(s.id)} sx={{ display: 'block', mt: 1 }}>
+                  {ui.readMore}
+                </Link>
+              )}
+              <UsedBy id={s.id} model={model} />
+            </PageEntry>
+          ))}
+        </Stack>
+      </Box>
+      <Box>
+        <Typography variant="h4" sx={{ mb: 0.5 }}>
+          {ui.profileSources}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          {ui.profileSourcesNote}
+        </Typography>
+        <Stack spacing={1.5}>
+          {PROFILE_SOURCES.map((p) => (
+            <PageEntry key={p.id} id={p.id} title={profileTitle(t(p.source.title))}>
+              <ProfileSourceView s={p.source} suspects={p.suspects} />
+            </PageEntry>
+          ))}
+        </Stack>
+      </Box>
+      <Box>
+        <Typography variant="h4" sx={{ mb: 1.5 }}>
           {ui.writeUps}
         </Typography>
         <Stack spacing={1.5}>
           {[...WRITEUPS]
             .sort((a, b) => b.date.localeCompare(a.date))
             .map((w) => (
-              <Box key={w.id}>
-                <Link component="button" variant="body1" onClick={() => open(w.id)} sx={{ textAlign: 'left' }}>
-                  {t(w.title)}
-                </Link>
+              <PageEntry key={w.id} id={w.id} title={t(w.title)}>
                 <Typography variant="body2" color="text.secondary">
                   {t(w.summary)}
                 </Typography>
-              </Box>
+                <Link component="button" variant="body2" onClick={() => open(w.id)} sx={{ display: 'block', mt: 1 }}>
+                  {ui.readWriteUp}
+                </Link>
+              </PageEntry>
             ))}
-        </Stack>
-      </Box>
-      <Box>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-          {ui.sources}
-        </Typography>
-        <Stack spacing={1}>
-          {SOURCES.map((s) => (
-            <Box key={s.id}>
-              <Link component="button" variant="body2" onClick={() => open(s.id)} sx={{ textAlign: 'left' }}>
-                {s.title}
-              </Link>
-              <Typography variant="caption" color="text.secondary" component="div">
-                {[ui.sourceKind[s.kind], s.author, s.date].filter(Boolean).join(' · ')}
-              </Typography>
-            </Box>
-          ))}
         </Stack>
       </Box>
     </Stack>
@@ -162,28 +239,48 @@ function Index() {
 /**
  * The library dialog. `stack` is the path of opened entries ("all" is the index); Back goes one up.
  */
-export function LibraryDialog({ stack, onBack, onClose, model }: { stack: string[]; onBack: () => void; onClose: () => void; model: Model }) {
+export function LibraryDialog({
+  stack,
+  onBack,
+  onClose,
+  model,
+  onShowOnPage,
+}: {
+  stack: string[]
+  onBack: () => void
+  onClose: () => void
+  model: Model
+  /** Goes to the entry on the sources page. */
+  onShowOnPage: (id: string) => void
+}) {
   const { t, ui } = useI18n()
   const id = stack[stack.length - 1]
-  const e = id === 'all' ? undefined : entry(id)
-  const title = id === 'all' ? ui.libraryTitle : e ? (isWriteUp(e) ? t(e.title) : e.title) : id
+  const e = entry(id)
+  const profile = PROFILE_SOURCES.find((p) => p.id === id)
+  const title = e ? (isWriteUp(e) ? t(e.title) : e.title) : profile ? profileTitle(t(profile.source.title)) : id
   // The list of attacks is a wide table: it gets a wider dialog.
   return (
     <Dialog open onClose={onClose} maxWidth={e?.id === CASES_ID ? 'lg' : 'md'} fullWidth scroll="paper">
       <DialogTitle sx={{ pb: 1 }}>
-        {e && (
+        {(e || profile) && (
           <Typography variant="overline" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-            {isWriteUp(e) ? ui.writeUp : ui.source}
+            {e && isWriteUp(e) ? ui.writeUp : ui.source}
           </Typography>
         )}
         {title}
       </DialogTitle>
       <DialogContent dividers>
-        {id === 'all' && <Index />}
         {e && (isWriteUp(e) ? <WriteUpView w={e} /> : <SourceView key={id} s={e} view={id.split('#')[1]} />)}
         {e && <UsedBy id={baseId(e.id)} model={model} />}
+        {profile && <ProfileSourceView s={profile.source} suspects={profile.suspects} />}
       </DialogContent>
       <DialogActions>
+        {/* Every source and write-up is also on the sources page. */}
+        {(e || profile) && (
+          <Link component="button" variant="body2" onClick={() => onShowOnPage(id)} sx={{ mr: 'auto', ml: 1 }}>
+            {ui.showOnSourcesPage}
+          </Link>
+        )}
         {stack.length > 1 && <Button onClick={onBack}>{ui.back}</Button>}
         <Button onClick={onClose}>{ui.close}</Button>
       </DialogActions>

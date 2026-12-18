@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { evaluateTrees, type CalcTree } from '@repo/calc'
@@ -133,7 +133,7 @@ describe('a card opened on its own', () => {
     const onPage = (name: string) => screen.getAllByRole('button', { name }).find((b) => !dialog().contains(b))!
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Hide the formula' }))
     await userEvent.click(within(dialog()).getAllByRole('button', { name: 'Hide the inputs' })[0])
-    expect(dialog().querySelector('[data-node="share/people"]')).toBeNull()
+    await waitFor(() => expect(dialog().querySelector('[data-node="share/people"]')).toBeNull())
     expect(shown()).toBe(1)
     expect(onPage('Hide the inputs').getAttribute('aria-pressed')).toBe('true')
     expect(onPage('Show the formula').getAttribute('aria-pressed')).toBe('false')
@@ -143,11 +143,11 @@ describe('a card opened on its own', () => {
     let went: string | undefined
     function Opened() {
       const [open, setOpen] = useState(true)
-      const node: ViewNode = { key: 'k', card: { title: 'A box', body: <RefLink id="people" ctx={{ ...ctx, onRef: (id) => (went = id) }}>to people</RefLink> }, inputs: [], folds: false, startOpen: true }
+      const node: ViewNode = { key: 'k', card: { title: 'A box', body: <RefLink id="people" ctx={{ ...ctx, onRef: (id) => (went = id), refLabel: 'to people' }} /> }, inputs: [], folds: false, startOpen: true }
       return open ? <OpenedCard node={node} onClose={() => setOpen(false)} /> : <span>closed</span>
     }
     render(<Opened />)
-    await userEvent.click(screen.getByText('to people'))
+    await userEvent.click(screen.getByRole('button', { name: 'to people' }))
     expect(went).toBe('people')
     expect(screen.getByText('closed')).toBeTruthy()
   })

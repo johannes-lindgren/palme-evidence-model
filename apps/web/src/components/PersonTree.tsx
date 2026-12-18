@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Box, Stack, Typography } from '@mui/material'
 import { failed, inputsUsed, map, type GraphResult, type Result as Value, type StepResult } from '@repo/calc'
-import { chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, useGraphFolds } from '@repo/calc-view'
+import { chainNode, Connector, graphNode, Legend, named, NestRoot, NodeTree, type GraphViewContext, type ViewNode, Rolling, GraphOpChip, offStyle, useGraphFolds } from '@repo/calc-view'
 import { useI18n, type Text } from '../i18n'
 import type { Result } from '../model/bayes'
 import { likelihoodId, priorId } from '../model/ast'
@@ -143,7 +143,7 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
       const joins = node.inputs.length > 0
       return named(
         node,
-        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1 }, ...(r && gctx.controls?.(r)) },
+        { title: group ? t(group.title) : ui.startOf(name), description: text && t(text), stacked: true, sx: { flex: 1, ...offStyle(r?.node.off) }, ...(r && gctx.controls?.(r)) },
         { key: `${scope}${group?.id ?? `${h.id}.start`}`, folds: joins, startOpen: false, formula: joins ? node.formula : undefined, ...labels },
       )
     }
@@ -276,14 +276,11 @@ export default function PersonTree({ model, result, full, off, hypId, values, on
         <Connector />
         <NodeTree root={root} folds={folds} />
         {/* The result on the arrow after the last operation, into the output. */}
-        <Connector
-          label={
-            <Box component="span" sx={{ fontSize: '1.3rem' }}>
-              <Rolling>{root.out}</Rolling>
-            </Box>
-          }
-          error={root.error}
-        />
+        {/* Larger than other values: the answer. Its badge rolls the value in and flashes as every badge does (a
+            Rolling of its own inside the badge only marked the text, and the badge's own could not see a change). */}
+        <Box sx={{ display: 'contents', '& [data-value-badge]': { fontSize: '1.3rem' } }}>
+          <Connector label={root.out} error={root.error} />
+        </Box>
         <NodeTree
           root={{
             key: 'result',
