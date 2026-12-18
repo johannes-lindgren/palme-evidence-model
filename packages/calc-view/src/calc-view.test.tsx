@@ -188,8 +188,8 @@ describe('formula display', () => {
     // The used tree is named in the formula by its symbol, and listed under it with a link to where it is worked out.
     expect(s).toContain('H \\cdot 0.5')
     // The symbol and its words are plain; a button after them goes to where it is worked out.
-    expect(s).toMatch(/Handguns: <b>[^]*?data-ref="/)
-    expect(s).toMatch(/Handguns: <b>/)
+    expect(s).toMatch(/Handguns: [^]*?data-ref="/)
+    expect(s).toMatch(/Handguns: [^]*?<b>/)
     expect(s).toContain('Handguns')
     expect(draw('h', ['h'])).toContain('data-calc-def="h"')
     expect(s).toContain('As boxes')

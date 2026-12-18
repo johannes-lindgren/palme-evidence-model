@@ -1,4 +1,4 @@
-import { Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { graphExpr, graphSymbols, toLatex, type GraphResult } from '@repo/calc'
 import type { GraphViewContext } from './GraphView'
 import { FormulaBody, Tex } from './Formula'
@@ -19,10 +19,13 @@ export function GraphFormula<L>({ r, ctx, keyOf = (x) => x.node.id }: { r: Graph
       rows={graphSymbols(r).map(({ symbol, input: x, into }) => ({
         key: keyOf(x),
         symbol: <Tex latex={symbol} />,
-        go: <RefLink id={keyOf(x)} ctx={{ refLabel: ctx.refLabel }} />,
         meaning: (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.5 }}>
-            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <b>{!x.ok && ctx.passedOn ? ctx.passedOn(x.error) : ctx.format(x, into)}</b>
+            {x.node.title !== undefined ? ctx.label(x.node.title) : x.node.id}: <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+              <b>{!x.ok && ctx.passedOn ? ctx.passedOn(x.error) : ctx.format(x, into)}</b>
+              {/* Goes to its box; kept on the line with the value. */}
+              <RefLink id={keyOf(x)} ctx={{ refLabel: ctx.refLabel }} />
+            </Box>
           </Typography>
         ),
       }))}

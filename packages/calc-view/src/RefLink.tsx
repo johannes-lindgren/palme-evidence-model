@@ -21,8 +21,8 @@ export function RefLink<L>({ id, ctx }: { id: string; ctx: Pick<ViewContext<L>, 
     if (ctx.onRef) ctx.onRef(id)
     else jumpToDefinition(id)
   }
-  // A small button after what the symbol stands for (the symbol itself is plain maths, Johannes 18 Dec 2026): an arrow
-  // up, since the box is drawn above.
+  // A small link button after what the symbol stands for (the symbol itself is plain maths, Johannes 18 Dec 2026): the
+  // usual chain-link icon.
   return (
     <ButtonBase
       title={ctx.refLabel ?? 'Go to its box'}
@@ -33,7 +33,7 @@ export function RefLink<L>({ id, ctx }: { id: string; ctx: Pick<ViewContext<L>, 
       sx={{ ml: 0.5, width: 20, height: 20, borderRadius: 1, verticalAlign: 'middle', color: 'text.secondary', '&:hover': { bgcolor: 'action.hover', color: 'text.primary' } }}
     >
       <svg width={14} height={14} viewBox="0 0 24 24" aria-hidden="true">
-        <path fill="currentColor" d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" />
+        <path fill="currentColor" d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1M8 13h8v-2H8zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5" />
       </svg>
     </ButtonBase>
   )

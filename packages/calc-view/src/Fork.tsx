@@ -8,7 +8,7 @@ import { InFork, Level } from './nest'
 const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** The narrowest a branch of a fork may be, in pixels; below this the fork scrolls sideways. */
-export const FORK_MIN_WIDTH = 135
+export const FORK_MIN_WIDTH = 170
 
 /**
  * The outermost fork on a backdrop scrolls sideways when the tree is wider than the page. It reaches out over the
