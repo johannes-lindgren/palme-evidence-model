@@ -62,6 +62,14 @@ describe('the expression tree', () => {
 })
 
 describe('writing the tree in LaTeX', () => {
+  it('raises to a power: a yearly chance over n years, with 1 − p bracketed', () => {
+    const steps: Step<string>[] = [start('p', true), { op: 'power', title: '', by: { input: 'b' } }]
+    expect(f(...steps)).toEqual({ kind: 'pow', x: { kind: 'oneMinus', x: v('p') }, exp: v('b') })
+    expect(tex(...steps)).toBe('\\left(1 - p\\right)^{b}')
+    expect(evaluateChain<string>({ steps }, values)).toMatchObject(ok(0.75 ** 3))
+    expect(variablesOf(f(...steps)).map(varKey)).toEqual(['input:p', 'input:b'])
+  })
+
   it('needs no brackets under a root, but brackets a sum that is squared', () => {
     expect(tex(start('a'), by('plus', 'b'), { op: 'sqrt', title: '' })).toBe('\\sqrt{a + b}')
     expect(tex(start('a'), by('plus', 'b'), { op: 'square', title: '' })).toBe('\\left(a + b\\right)^{2}')

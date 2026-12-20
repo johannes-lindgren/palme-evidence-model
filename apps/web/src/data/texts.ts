@@ -337,6 +337,69 @@ export const EXTRA_PARAMS: {
     source: tx('Flashback post, 11 Jan 2023: on the board 1982–1992. No document cited (issue #8).', 'Inlägg på Flashback, 11 jan 2023: i styrelsen 1982–1992. Ingen handling anges (ärende #8).'),
   },
   {
+    id: 'unfound_if_guilty',
+    label: tx('Probability a guilty Andersson’s gun is never found', 'Sannolikhet att en skyldig Anderssons vapen aldrig hittas'),
+    value: 0.95,
+    status: 'guess',
+    source: tx(
+      'Claude’s guess, no source. A killer who kept the murder weapon from the police would hide it or get rid of it (in water, say), not sell it on where it could be seized and traced to him.',
+      'Claudes gissning, ingen källa. En gärningsman som höll mordvapnet borta från polisen skulle gömma det eller göra sig av med det (i vatten, till exempel), inte sälja det vidare där det kunde tas i beslag och spåras till honom.',
+    ),
+  },
+  {
+    id: 'gun_leaves_circulation',
+    label: tx('Share of guns sold on that leave circulation (abroad, dumped, kept in a drawer)', 'Andel sålda vapen som lämnar omlopp (utomlands, dumpade, kvar i en låda)'),
+    value: 0.5,
+    status: 'guess',
+    source: tx(
+      'Claude’s guess, no source. A gun sold to a stranger may be taken abroad (Andersson thought the buyer might be from southern Europe), thrown away or kept unused at home, and then it is never seized. Nothing found measures this share; it decides most of the result.',
+      'Claudes gissning, ingen källa. Ett vapen som säljs till en okänd kan tas utomlands (Andersson trodde att köparen kunde vara från Sydeuropa), slängas eller ligga oanvänt hemma, och då tas det aldrig i beslag. Inget som hittats mäter den här andelen; den avgör det mesta av resultatet.',
+    ),
+  },
+  {
+    id: 'gun_years_unfound',
+    label: tx('Years since he says he sold the gun', 'År sedan han säger att han sålde vapnet'),
+    value: 34,
+    unit: 'years',
+    status: 'sourced',
+    source: tx(
+      'He said he sold it in summer or autumn 1992 (SOU 1999:88, pp. 253–258); it had not been found by 2026.',
+      'Han sa att han sålde det sommaren eller hösten 1992 (SOU 1999:88, s. 253–258); det hade inte hittats 2026.',
+    ),
+  },
+  {
+    id: 'guns_seized_per_year',
+    label: tx('Guns seized by the Swedish police a year', 'Vapen som svensk polis tar i beslag per år'),
+    value: 2000,
+    unit: 'guns',
+    status: 'sourced',
+    source: tx(
+      'Riksrevisionen, RiR 2026:16, section 1.1: “Polismyndigheten har beslagtagit cirka 2 000 skjutvapen per år under åren 2022–2025.” Not all of them in criminal circles. Customs seize far fewer, mostly gun parts. Recent years only: no count for the 1990s was found (SOU 1998:44 may have one).',
+      'Riksrevisionen, RiR 2026:16, avsnitt 1.1: ”Polismyndigheten har beslagtagit cirka 2 000 skjutvapen per år under åren 2022–2025.” Inte alla i kriminella miljöer. Tullverket tar betydligt färre, mest vapendelar. Bara senare år: inget antal för 1990-talet hittades (SOU 1998:44 kan ha ett).',
+    ),
+  },
+  {
+    id: 'seized_share_shooting',
+    label: tx('Share of seized guns linked to a shooting', 'Andel av de beslagtagna vapnen som kopplas till en skjutning'),
+    value: 0.25,
+    status: 'sourced',
+    source: tx(
+      'Riksrevisionen, RiR 2026:16, section 1.1: about a quarter of the guns seized in 2021 could be linked to a shooting. Used as the share that were criminals’ guns; that is narrower than all criminals’ guns, so the seizure rate comes out low, in Andersson’s favour.',
+      'Riksrevisionen, RiR 2026:16, avsnitt 1.1: ungefär en fjärdedel av vapnen som togs i beslag 2021 kunde kopplas till en skjutning. Används som andelen som var kriminellas vapen; det är snävare än alla kriminellas vapen, så beslagstakten blir låg, till Anderssons fördel.',
+    ),
+  },
+  {
+    id: 'criminal_guns_sweden_now',
+    label: tx('Illegal guns in Sweden now', 'Illegala vapen i Sverige nu'),
+    value: 5000,
+    unit: 'guns',
+    status: 'rough',
+    source: tx(
+      'Riksrevisionen, RiR 2026:16, section 1.1: the police and Customs estimate at least about 3,000–5,000 illegal guns in Sweden; the true number is unknown. The high end is used, which makes the seizure rate lower, in Andersson’s favour. A modern estimate, paired with the modern seizures; not the 1986 count of illegal guns used elsewhere, which also holds guns forgotten in estates.',
+      'Riksrevisionen, RiR 2026:16, avsnitt 1.1: polisen och Tullverket uppskattar att åtminstone cirka 3 000–5 000 illegala skjutvapen finns i Sverige; det verkliga antalet är okänt. Den högre siffran används, vilket gör beslagstakten lägre, till Anderssons fördel. En nutida uppskattning, ihop med de nutida beslagen; inte 1986 års antal illegala vapen som används på andra ställen, som också räknar vapen som glömts kvar i dödsbon.',
+    ),
+  },
+  {
     id: 'height_witness_mean_error',
     label: tx('Witness average miss, height', 'Vittnenas snittfel, längd'),
     value: 6,
@@ -520,7 +583,8 @@ export const ITEM_SUMMARY: Record<string, Text> = {
   height: tx('Witnesses estimated the killer’s height.', 'Vittnena bedömde gärningsmannens längd.'),
   clothing: tx('Most witnesses saw a dark coat; Lisbeth Palme saw a padded jacket.', 'De flesta vittnen såg en mörk rock; Lisbeth Palme såg en täckjacka.'),
   weapon_type: tx('The bullets were fired from a .357 Magnum revolver.', 'Kulorna avfyrades med en .357 Magnum-revolver.'),
-  a_untested_gun: tx('Andersson’s .357 was never test-fired and has never been found.', 'Anderssons .357 provsköts aldrig och har aldrig hittats.'),
+  a_untested_gun: tx('Andersson’s .357 was never test-fired.', 'Anderssons .357 provsköts aldrig.'),
+  a_gun_unfound: tx('Andersson says he sold his .357 in 1992. It has never been found.', 'Andersson säger att han sålde sin .357 1992. Den har aldrig hittats.'),
   a_range_quit: tx('Andersson stopped going to the shooting range around the time of the murder.', 'Andersson slutade gå till skjutbanan runt tiden för mordet.'),
   a_board_absence: tx(
     'Andersson reportedly stopped attending his shooting club’s board meetings right after the murder, for the rest of 1986.',
@@ -568,14 +632,22 @@ export const ITEM_ARGUMENT: Record<string, Record<string, Text>> = {
     ),
   },
   a_untested_gun: {
-    andersson: tx('His .357 was never test-fired and has never been found.', 'Hans .357 provsköts aldrig och har aldrig hittats.'),
+    andersson: tx('His .357 was never test-fired.', 'Hans .357 provsköts aldrig.'),
+    engstrom: tx('Andersson’s .357 was never test-fired. That points to Andersson, not to him.', 'Anderssons .357 provsköts aldrig. Det pekar mot Andersson, inte mot honom.'),
+    pettersson: tx('Andersson’s .357 was never test-fired. That points to Andersson, not to him.', 'Anderssons .357 provsköts aldrig. Det pekar mot Andersson, inte mot honom.'),
+  },
+  a_gun_unfound: {
+    andersson: tx(
+      'He says he sold his .357 to a stranger in 1992. Had it reached criminals in Sweden, it would most likely have been seized and traced to him by now.',
+      'Han säger att han sålde sin .357 till en okänd 1992. Hade den hamnat hos kriminella i Sverige hade den troligen tagits i beslag och spårats till honom vid det här laget.',
+    ),
     engstrom: tx(
-      'Andersson’s .357 was never test-fired and has never been found. That points to Andersson, not to him.',
-      'Anderssons .357 provsköts aldrig och har aldrig hittats. Det pekar mot Andersson, inte mot honom.',
+      'Andersson’s .357, which he says he sold in 1992, has never been found. That points to Andersson, not to him.',
+      'Anderssons .357, som han säger att han sålde 1992, har aldrig hittats. Det pekar mot Andersson, inte mot honom.',
     ),
     pettersson: tx(
-      'Andersson’s .357 was never test-fired and has never been found. That points to Andersson, not to him.',
-      'Anderssons .357 provsköts aldrig och har aldrig hittats. Det pekar mot Andersson, inte mot honom.',
+      'Andersson’s .357, which he says he sold in 1992, has never been found. That points to Andersson, not to him.',
+      'Anderssons .357, som han säger att han sålde 1992, har aldrig hittats. Det pekar mot Andersson, inte mot honom.',
     ),
   },
   a_range_quit: {
@@ -627,6 +699,7 @@ export const ITEM_SHORT: Record<string, Text> = {
   motive: tx('Motive', 'Motiv'),
   weapon_type: tx('Weapon type', 'Vapentyp'),
   a_untested_gun: tx('Untested gun', 'Oprovskjutet vapen'),
+  a_gun_unfound: tx('Gun never found', 'Vapnet aldrig hittat'),
   a_range_quit: tx('Quit the range', 'Slutade skjuta'),
   a_board_absence: tx('Board meetings', 'Styrelsemöten'),
   a_glasses: tx('Glasses', 'Glasögon'),
@@ -733,7 +806,16 @@ export const ITEM_SV: Record<string, ItemSv> = {
     formula:
       'Jämför hur ofta en ägare håller sin licensierade .357 borta från provskjutningen till slutet: om skyldig nästan alltid (1); om oskyldig sällan (q). De andra ägarna på samma lista mäter q: av de 482 andra licensierade .357:orna som kan ha avfyrat kulorna höll x = 0 sig undan, så q är Beta(x + 1, n − x + 1) med medelvärde (x + 1)/(n + 2) ≈ 1/484, och faktorn är 1/q. Med bara ett vapen på listan vore det fortfarande ett bevis att inte lämna in det, men q skulle behöva en annan källa. Om en annan lokal ägare gjorde det höll Andersson ändå sig undan oskyldigt (q), och gärningsmannens eget vapen tog sig förbi provet: bland de andra som höll sig undan (x/n) eller inlämnat och felaktigt avskrivet.',
     comment:
-      'Driver nästan hela resultatet. Samlar oprovskjutet vapen + försvunnet vapen + aldrig sett igen; ammunitionen räknas för sig. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
+      'Driver nästan hela resultatet. Räknar att vapnet aldrig provsköts; att det aldrig hittats räknas för sig (Vapnet aldrig hittat), och ammunitionen likaså. Han bodde nära, så han kunde hämta det efter att ha sett Palme (om han såg Palme tillräckligt tidigt är en öppen faktor).',
+  },
+  a_gun_unfound: {
+    title: 'Hans sålda .357 har aldrig hittats',
+    description:
+      'Han sa att han sålde sin Smith & Wesson .357 till en okänd man 1992 (SOU 1999:88 s. 253–258). Den har aldrig hittats. Ett vapen som tas i beslag spåras till sin registrerade ägare genom tillverkningsnumret, och polisen letade efter just det här vapnet.',
+    formula:
+      'Om skyldig: han gömde vapnet eller gjorde sig av med det, så det hittas nästan aldrig. Om oskyldig: vapnet gick till en köpare. Antingen lämnade det omlopp (utomlands, dumpat, kvar i en låda), eller så blev det kvar bland kriminellas vapen, där en del tas i beslag varje år; då har det klarat sig varje år sedan försäljningen. Beslagstakten är vapen som tas i beslag och kopplas till en skjutning, delat med de illegala vapnen i Sverige nu.',
+    comment:
+      'Räknas för sig från det oprovskjutna vapnet: det faktorn räknar att han höll vapnet borta från provet, inte vad som hände med det sedan. Andelen som lämnar omlopp saknar källa och avgör det mesta; beslagen och antalet illegala vapen är nutida siffror.',
   },
   a_range_quit: {
     title: 'Slutade gå till skjutbanan',

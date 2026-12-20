@@ -5,7 +5,7 @@ const tree = (t: Omit<CalcTree<string>, 'title'> & { title?: string }): CalcTree
 
 describe('the identity of each operator', () => {
   it('is 1 for ×, ÷ and Π, 0 for +, − and Σ, ±∞ for min and max; a share has none, a ratio only below', () => {
-    expect(STEP_IDENTITY).toEqual({ times: 1, divide: 1, plus: 0, minus: 0, min: Infinity, max: -Infinity })
+    expect(STEP_IDENTITY).toEqual({ times: 1, divide: 1, plus: 0, minus: 0, min: Infinity, max: -Infinity, power: 1 })
     expect([OPERATORS.sum.identity(0), OPERATORS.product.identity(2), OPERATORS.ratio.identity(1)]).toEqual([0, 1, 1])
     expect([OPERATORS.ratio.identity(0), OPERATORS.share.identity(0), OPERATORS.share.identity(1)]).toEqual([undefined, undefined, undefined])
   })
@@ -15,7 +15,7 @@ describe('the identity of each operator', () => {
       for (const op of ['sum', 'product'] as const) expect(OPERATORS[op].apply([x, OPERATORS[op].identity(1)!])).toEqual(ok(x))
       expect(OPERATORS.ratio.apply([x, OPERATORS.ratio.identity(1)!])).toEqual(ok(x))
       expect([x * STEP_IDENTITY.times, x / STEP_IDENTITY.divide, x + STEP_IDENTITY.plus, x - STEP_IDENTITY.minus]).toEqual([x, x, x, x])
-      expect([Math.min(x, STEP_IDENTITY.min), Math.max(x, STEP_IDENTITY.max)]).toEqual([x, x])
+      expect([Math.min(x, STEP_IDENTITY.min), Math.max(x, STEP_IDENTITY.max), x ** STEP_IDENTITY.power]).toEqual([x, x, x])
     }
   })
 })

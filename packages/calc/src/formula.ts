@@ -35,6 +35,8 @@ export type Expr =
   /** The mean of the Beta distribution of a share counted as x of n: Beta(x + 1, n − x + 1), whose mean is (x + 1) ÷ (n + 2). */
   | { kind: 'betaMean'; x: Expr; n: Expr; /** Its quantile at this probability, instead of its mean. */ quantile?: number }
   | { kind: 'sqrt'; x: Expr }
+  /** x to the power of exp. */
+  | { kind: 'pow'; x: Expr; exp: Expr }
   /** Values side by side: a vector, (a, b). */
   | { kind: 'tuple'; items: Expr[] }
   /** One entry picked out of a vector, xᵢ. */
@@ -143,6 +145,7 @@ export function formulaOf<L>(r: ChainResult<L>, each?: Expr, cut?: Cut): Expr {
     else if (step.op === 'reciprocal') e = divide(num(1), e)
     else if (step.op === 'square') e = { kind: 'square', x: e }
     else if (step.op === 'sqrt') e = { kind: 'sqrt', x: e }
+    else if (step.op === 'power') e = { kind: 'pow', x: e, exp: leaf_(step.by, used) }
     // ifUnknown: the formula is the one it falls back from.
     // A named step's value, used by what follows: its name, not its working.
     if (cut?.step && at < steps.length - 1) {
@@ -169,6 +172,7 @@ function tidy(e: Expr): Expr {
   if (e.kind === 'avg') return { ...e, body: e.body && tidy(e.body) }
   if (e.kind === 'normal') return { ...e, x: tidy(e.x), centre: tidy(e.centre), sd: tidy(e.sd) }
   if (e.kind === 'minmax') return { ...e, a: tidy(e.a), b: tidy(e.b) }
+  if (e.kind === 'pow') return { ...e, x: tidy(e.x), exp: tidy(e.exp) }
   if (e.kind === 'tuple') return { ...e, items: e.items.map(tidy) }
   if (e.kind === 'pick' || e.kind === 'norm') return { ...e, of: tidy(e.of) }
   return e
@@ -193,6 +197,7 @@ export function variablesOf(e: Expr): Var[] {
       if (x.body) walk(x.body)
     } else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
+    else if (x.kind === 'pow') [x.x, x.exp].forEach(walk)
     else if (x.kind === 'betaMean') [x.x, x.n].forEach(walk)
     else if (x.kind === 'tuple') x.items.forEach(walk)
     else if (x.kind === 'pick' || x.kind === 'norm') walk(x.of)
@@ -242,6 +247,8 @@ export function toLatex(e: Expr, leaves: LatexLeaves): string {
         return `${power(x.x)}^{2}`
       case 'sqrt':
         return `\\sqrt{${go(x.x)}}`
+      case 'pow':
+        return `${power(x.x)}^{${go(x.exp)}}`
       case 'betaMean': {
         const one: Expr = num(1)
         const a = go({ kind: 'sum', terms: [{ x: x.x }, { x: one }] })
@@ -371,6 +378,8 @@ function constValue(e: Expr): number {
       return constValue(e.x) ** 2
     case 'sqrt':
       return Math.sqrt(constValue(e.x))
+    case 'pow':
+      return constValue(e.x) ** constValue(e.exp)
     default:
       throw new Error(`not a constant: ${e.kind}`)
   }

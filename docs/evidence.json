@@ -337,9 +337,21 @@
       ],
       "formula": "Compares how often an owner keeps his licensed .357 from the test-firing to the end: if guilty, about always (1); if innocent, rarely (q). The other owners on the same list measure q: of the 482 other licensed .357s that could have fired the bullets, x = 0 held out, so q is Beta(x + 1, n − x + 1) with mean (x + 1)/(n + 2) ≈ 1/484, and the factor is 1/q. With only one gun on the list, not handing it in would still be evidence, but q would need another source. If another local owner did it, Andersson still held out innocently (q), and the killer’s own gun got past the test: among the other holdouts (x/n) or handed in and wrongly cleared.",
       "lr": {},
-      "comment": "Drives almost the whole result. Bundles gun untested + gun missing + never seen again; the ammunition is counted on its own. He lived nearby, so could fetch it after spotting Palme (whether he spotted Palme early enough is an open factor).",
+      "comment": "Drives almost the whole result. Counts the gun never being test-fired; that it was never found is counted on its own (Gun never found), and so is the ammunition. He lived nearby, so could fetch it after spotting Palme (whether he spotted Palme early enough is an open factor).",
       "overlaps": ["a_range_quit"],
       "sources": ["wpu.nu", "Gunnar Wall posts (add)", "SvD Mar 2025, Mannen med revolvern (https://www.svd.se/story/mannen-med-revolvern)"]
+    },
+    {
+      "id": "a_gun_unfound",
+      "title": "His sold .357 has never been found",
+      "applies_to": ["Andersson"],
+      "description": "He said he sold his Smith & Wesson .357 to a stranger in 1992 (SOU 1999:88 pp. 253–258). It has never been found. A seized gun is traced to its registered owner by its serial number, and the police were looking for this one.",
+      "inputs": [],
+      "formula": "If guilty: he hid the gun or got rid of it, so it is almost never found. If innocent: the gun went to a buyer. Either it left circulation (abroad, dumped, kept in a drawer), or it stayed among criminals' guns, where some are seized every year; then it got through every year since the sale. The seizure rate is guns seized and linked to a shooting, over the illegal guns in Sweden now.",
+      "lr": {},
+      "comment": "Counted apart from the untested gun: that factor counts his keeping the gun from the test, not what became of it afterwards. The share that leaves circulation has no source and decides most of it; the seizures and the number of illegal guns are modern figures.",
+      "overlaps": ["a_untested_gun"],
+      "sources": ["Riksrevisionen, RiR 2026:16, section 1.1 (https://data.riksdagen.se/dokument/HEB516.html)", "SOU 1999:88 pp. 253–258"]
     },
     {
       "id": "a_range_quit",

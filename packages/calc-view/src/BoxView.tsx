@@ -27,6 +27,7 @@ const OP_LATEX: Partial<Record<string, string>> = {
   max: '\\max',
   square: signOf({ kind: 'square', x }),
   sqrt: signOf({ kind: 'sqrt', x }),
+  power: signOf({ kind: 'pow', x, exp: { kind: 'var', source: 'input', id: 'n', symbol: 'n' } }),
   oneMinus: signOf({ kind: 'oneMinus', x }),
 }
 

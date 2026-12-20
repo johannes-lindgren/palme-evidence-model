@@ -1,7 +1,7 @@
 import type { StepResult } from '@repo/calc'
 import { written, type ViewContext } from './CalcView'
 
-const SYMBOL = { times: '×', divide: '÷', plus: '+', minus: '−', min: 'min', max: 'max' } as const
+const SYMBOL = { times: '×', divide: '÷', plus: '+', minus: '−', min: 'min', max: 'max', power: '^' } as const
 
 /** What the step does to the running value, e.g. "× 483" or "÷ 1.4%"; nothing for a starting value or a sum. */
 export function operation<L>(r: StepResult<L>, ctx: ViewContext<L>): string | undefined {
