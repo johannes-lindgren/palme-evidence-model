@@ -1,9 +1,9 @@
 /**
  * The start page's text up to the suspects, in Johannes's own words (English), section by section. A paragraph may
  * hold [label](key) links, the keys looked up by the page (repo, evidence). A slot is where the page draws something that is not
- * text: the three simple boxes, the interactive demo, the reasonable-doubt chart and table.
+ * text: the three simple boxes, the interactive demo, the reasonable-doubt chart and table, and the button that skips down to the results.
  */
-export type Block = { h: string } | { p: string } | { ul: string[] } | { ol: string[] } | { slot: 'simple' | 'demo' | 'doubt' }
+export type Block = { h: string } | { p: string } | { ul: string[] } | { ol: string[] } | { slot: 'simple' | 'demo' | 'doubt' | 'skip' }
 export type StartSectionId = 'about' | 'background' | 'goals' | 'model' | 'evidence' | 'results'
 export interface StartSection {
   id: StartSectionId
@@ -19,6 +19,7 @@ export const START_EN: StartSection[] = [
       { p: 'This research uses statistics to determine the most likely murderer of Olof Palme, and to vindicate all people who have been wrongly accused of the murder.' },
       { p: 'Where there has previously been a mountain of unstructured evidence with wild speculation, we bring order and hard numbers.' },
       { p: 'Because many independent pieces of evidence point the same way, the results single out one suspect, with a certainty high enough to convict in a court of law.' },
+      { slot: 'skip' },
     ],
   },
   {
@@ -108,6 +109,7 @@ export const START_SV: StartSection[] = [
       { p: 'Den här forskningen använder statistik för att fastställa vem som troligast mördade Olof Palme, och för att ge upprättelse åt alla som felaktigt har anklagats för mordet.' },
       { p: 'Där det tidigare har funnits ett berg av ostrukturerade bevis och vilda spekulationer skapar vi ordning och hårda siffror.' },
       { p: 'Eftersom många oberoende bevis pekar åt samma håll pekar resultaten ut en misstänkt, med så hög säkerhet att det räcker för en fällande dom i en domstol.' },
+      { slot: 'skip' },
     ],
   },
   {

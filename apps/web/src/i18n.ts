@@ -253,6 +253,7 @@ const en = {
     numbersByStatus: { needed: 'Numbers with no source yet', check: 'Numbers that need checking', guess: 'Numbers that are guesses' } as Record<string, string>,
   },
   suspectsTitle: 'The suspects',
+  skipToResults: 'Skip to the results',
   /** The start page's text up to the suspects, section by section. */
   start: START_EN,
   aboutIssues: 'issues on GitHub',
@@ -605,6 +606,7 @@ const sv: Ui = {
   evidence: 'Bevis',
   allEvidence: 'Alla bevis',
   suspectsTitle: 'De misstänkta',
+  skipToResults: 'Hoppa till resultaten',
   start: START_SV,
   aboutIssues: 'ärendena (issues) på GitHub',
   value: 'Värde',

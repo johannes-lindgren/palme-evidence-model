@@ -45,7 +45,7 @@ function Linked({ text, pages }: { text: string; pages: Pages }) {
 }
 
 /** One section's text, block by block: headings, paragraphs and lists in the text column; slots drawn by the page. */
-export default function ArticleBlocks({ blocks, pages, slots }: { blocks: Block[]; pages: Pages; slots: Partial<Record<'simple' | 'demo' | 'doubt', ReactNode>> }) {
+export default function ArticleBlocks({ blocks, pages, slots }: { blocks: Block[]; pages: Pages; slots: Partial<Record<'simple' | 'demo' | 'doubt' | 'skip', ReactNode>> }) {
   return (
     <Box>
       {blocks.map((b, i) => {

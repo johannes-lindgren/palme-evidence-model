@@ -45,6 +45,7 @@ import { TEXT_COLUMN } from './layout'
 import ArticleBlocks from './components/ArticleBlocks'
 import type { StartSectionId } from './startText'
 import EvidenceSection from './components/EvidenceSection'
+import SkipToResults from './components/SkipToResults'
 
 /**
  * A section of the page: its title, and under it, smaller and muted, an optional subtitle. An article (the text
@@ -177,7 +178,7 @@ export default function App() {
     ui.start
       .filter((sec) => !ids || ids.includes(sec.id))
       .map((sec) => (
-        <Box key={sec.id} sx={{ mb: 3 }}>
+        <Box key={sec.id} id={`start-${sec.id}`} sx={{ mb: 3, scrollMarginTop: 16 }}>
           <Section title={sec.title} article>
             <ArticleBlocks
               blocks={sec.blocks}
@@ -185,6 +186,7 @@ export default function App() {
               slots={{
                 simple: <SimpleModel />,
                 demo: <ModelOverview />,
+                skip: <SkipToResults label={ui.skipToResults} target="start-results" />,
                 doubt: <ReasonableDoubt model={model} result={full} off={off} onPick={(t) => (SUSPECTS.includes(t) ? openTab(t) : undefined)} />,
               }}
             />
