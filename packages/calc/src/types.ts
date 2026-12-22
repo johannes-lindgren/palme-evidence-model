@@ -99,7 +99,8 @@ export type Step<L> =
    * the entry: the key when the vector has keys, else the value). With keys, entries count by their values (weights).
    */
   | (StepBase<L> & { op: 'average'; over: Vector<L>; of?: Chain<L>; unit: Unit })
-  | (StepBase<L> & { op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max'; by: Operand; unit?: Unit })
+  /** power: the running value to the power of the operand, e.g. a yearly chance over n years, (1 − h)ⁿ. */
+  | (StepBase<L> & { op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max' | 'power'; by: Operand; unit?: Unit })
   /**
    * The bell curve (normal distribution) at the running value. 'fit' is 1 at the centre, lower further out
    * (exp(−½z²)); 'density' is the probability density.

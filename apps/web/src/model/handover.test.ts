@@ -21,8 +21,8 @@ const prior = (vals: Record<string, number> = v) => numbersOf(m, vals).prior
 const sum = (p: Record<string, number>) => Object.values(p).reduce((a, b) => a + b, 0)
 
 describe('handover model', () => {
-  it('reads all 41 items, 7 hypotheses and every parameter from evidence.json', () => {
-    expect(m.items).toHaveLength(41)
+  it('reads all 42 items, 7 hypotheses and every parameter from evidence.json', () => {
+    expect(m.items).toHaveLength(42)
     expect(m.hypotheses).toHaveLength(7)
     expect(m.inputs.map((i) => i.id)).toContain('height_witness_mean_error')
   })
@@ -78,7 +78,7 @@ describe('handover model', () => {
       if (typeof last === 'string') throw new Error('expected a node')
       expect(last.id).toBe('other_suspects')
       expect(last.members.map((x) => (typeof x === 'string' ? x : x.id))).toEqual(['about_andersson'])
-      expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_ammo', 'a_board_absence', 'a_suicide'])
+      expect(flattenTree(last.members)).toEqual(['a_untested_gun', 'a_gun_unfound', 'a_ammo', 'a_board_absence', 'a_suicide'])
     }
     // Engström and Pettersson have no counted evidence of their own yet, so Andersson's tab has no such node.
     expect(m.treeFor!('andersson_alone').slice(1)).toEqual(m.tree!.slice(1))

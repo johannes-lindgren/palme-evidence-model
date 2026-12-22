@@ -35,7 +35,8 @@ function operand(o: Operand, { values, ranges, refs, each }: Env<never>): Operan
   return { ...(o.oneMinus ? map(x, (v) => 1 - v) : x), inputs: [o.input] }
 }
 
-function apply(op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max', a: number, b: number): Result {
+function apply(op: 'times' | 'divide' | 'plus' | 'minus' | 'min' | 'max' | 'power', a: number, b: number): Result {
+  if (op === 'power') return ok(a ** b)
   if (op === 'divide') return divide(a, b)
   if (op === 'min') return ok(Math.min(a, b))
   if (op === 'max') return ok(Math.max(a, b))

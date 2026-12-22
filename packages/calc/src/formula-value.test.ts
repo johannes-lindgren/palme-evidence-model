@@ -25,6 +25,8 @@ function valueOf(e: Expr, each?: number): number {
       return go(e.x) ** 2
     case 'sqrt':
       return Math.sqrt(go(e.x))
+    case 'pow':
+      return go(e.x) ** go(e.exp)
     case 'betaMean':
       return (go(e.x) + 1) / (go(e.n) + 2)
     case 'minmax':

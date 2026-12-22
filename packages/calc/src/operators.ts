@@ -141,5 +141,5 @@ export const VECTOR_OPS = Object.keys(VECTOR_OPERATORS) as VectorOp[]
  * A chain's steps that work the running value with one more number (the step's operand): the operand that leaves
  * the running value as it is (the identity element). An operand switched off becomes this, so the step changes nothing.
  */
-export const STEP_IDENTITY = { times: 1, divide: 1, plus: 0, minus: 0, min: Infinity, max: -Infinity } as const
+export const STEP_IDENTITY = { times: 1, divide: 1, plus: 0, minus: 0, min: Infinity, max: -Infinity, power: 1 } as const
 export type OperandOp = keyof typeof STEP_IDENTITY

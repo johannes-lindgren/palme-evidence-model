@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { chipLatex, evaluateTrees, OPERATORS, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector, ok } from './index'
+import { chipLatex, constantOf, evaluateTrees, OPERATORS, paramsOf, resolve, toLatex, type CalcTree, type Chain, type Expr, type Vector, ok } from './index'
+import { chipOf } from './resolve'
 
 const label = (l: string) => l.toUpperCase()
 /** A branch that is one parameter, with no title of its own (titled, it would be named). */
@@ -163,6 +164,18 @@ describe('chips', () => {
       steps: [{ op: 'average', title: 'mean fit', over, unit: '', of: { steps: [{ op: 'start', title: 'x', value: { each: true }, unit: '' }, { op: 'normal', title: 'fit', centre: { input: 'c' }, sd: { input: 'd' } }] } }],
     }
     expect(run([fitted], 'f').boxes.f.chip).toEqual({ kind: 'op', op: 'average' })
+  })
+})
+
+describe('a power’s chip', () => {
+  it('is the power operator when both are plain values, else a plain f', () => {
+    const v = (id: string): Expr => ({ kind: 'var', source: 'input', id })
+    expect(chipOf({ kind: 'pow', x: v('p'), exp: v('n') })).toEqual({ kind: 'op', op: 'power' })
+    expect(chipOf({ kind: 'pow', x: { kind: 'oneMinus', x: v('p') }, exp: v('n') })).toEqual({ kind: 'fn' })
+  })
+
+  it('a constant raised to a power has its value worked out', () => {
+    expect(constantOf({ kind: 'pow', x: { kind: 'num', value: 2 }, exp: { kind: 'num', value: 3 } })).toEqual({ constant: 8, tex: '2^{3}' })
   })
 })
 

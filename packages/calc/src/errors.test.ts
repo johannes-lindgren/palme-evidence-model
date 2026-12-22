@@ -80,7 +80,7 @@ const broken = tree('broken', start(1), { op: 'divide', title: '', by: 0 })
 const run = (...steps: Step<string>[]): Result => resultOf(evaluateTrees([broken, tree('t', ...steps)], {}).t)
 
 describe('an error through every step of a chain', () => {
-  it.each(['times', 'divide', 'plus', 'minus', 'min', 'max'] as const)('%s: from the running value and from its operand', (op) => {
+  it.each(['times', 'divide', 'plus', 'minus', 'min', 'max', 'power'] as const)('%s: from the running value and from its operand', (op) => {
     expect(run(start({ ref: 'broken' }), { op, title: '', by: 2 })).toEqual(zero)
     expect(run(start(2), { op, title: '', by: { ref: 'broken' } })).toEqual(zero)
     expect(run(start(2), { op, title: '', by: { ref: 'broken', oneMinus: true } })).toEqual(zero)

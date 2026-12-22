@@ -55,7 +55,7 @@ export interface ResolvedBox {
  */
 export type Chip = { kind: 'value' } | { kind: 'op'; op: Op } | { kind: 'fn' }
 
-export type Op = 'sum' | 'product' | 'divide' | 'share' | 'average' | 'beta' | 'normal' | 'min' | 'max' | 'square' | 'sqrt' | 'oneMinus'
+export type Op = 'sum' | 'product' | 'divide' | 'share' | 'average' | 'beta' | 'normal' | 'min' | 'max' | 'square' | 'sqrt' | 'oneMinus' | 'power'
 
 const isLeaf = (x: Expr) => x.kind === 'var' || x.kind === 'num' || x.kind === 'const' || x.kind === 'each'
 
@@ -73,6 +73,8 @@ export function chipOf(e: Expr): Chip {
       return [e.x, e.centre, e.sd].every(isLeaf) ? op('normal') : fn
     case 'minmax':
       return isLeaf(e.a) && isLeaf(e.b) ? op(e.fn) : fn
+    case 'pow':
+      return isLeaf(e.x) && isLeaf(e.exp) ? op('power') : fn
     case 'square':
     case 'sqrt':
     case 'oneMinus':
@@ -107,6 +109,8 @@ function written(e: Expr, label: (l: unknown) => string): Expr {
         return { ...x, x: go(x.x), centre: go(x.centre), sd: go(x.sd) }
       case 'minmax':
         return { ...x, a: go(x.a), b: go(x.b) }
+      case 'pow':
+        return { ...x, x: go(x.x), exp: go(x.exp) }
       case 'oneMinus':
       case 'square':
       case 'sqrt':
@@ -136,6 +140,7 @@ function vectorsIn(e: Expr, into: Map<string, Vector<unknown>>) {
     else if (x.kind === 'avg') [x.of, ...(x.body ? [x.body] : [])].forEach(walk)
     else if (x.kind === 'normal') [x.x, x.centre, x.sd].forEach(walk)
     else if (x.kind === 'minmax') [x.a, x.b].forEach(walk)
+    else if (x.kind === 'pow') [x.x, x.exp].forEach(walk)
     else if (x.kind === 'oneMinus' || x.kind === 'square' || x.kind === 'sqrt') walk(x.x)
     else if (x.kind === 'frac') [...x.num, ...x.den].forEach(walk)
     else if (x.kind === 'sum') x.terms.forEach((t) => walk(t.x))

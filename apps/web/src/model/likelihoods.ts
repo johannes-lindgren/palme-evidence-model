@@ -98,6 +98,41 @@ const board = (ifTrue: Operand, title: Text): ItemCalc => ({
   }),
 })
 
+/**
+ * The sold gun never found. Andersson says he sold his .357 in 1992. If he is innocent, it went to a buyer: either
+ * out of circulation (abroad, dumped, kept in a drawer), or among criminals' guns, where some are seized each year.
+ * A seized gun is traced to its registered owner by its serial number, so a gun still among them would most likely
+ * have been found by now: it is missed every year with 1 − the yearly seizure rate.
+ */
+const GUN_SEIZURE_RATE: CalcTree<Text> = {
+  id: 'gun_seizure_rate',
+  title: tx('Probability a criminal’s gun is seized in a year', 'Sannolikhet att en kriminells vapen tas i beslag under ett år'),
+  steps: [
+    from(tx('Guns seized by the police a year', 'Vapen som polisen tar i beslag per år'), input('guns_seized_per_year'), 'guns'),
+    { op: 'times', title: tx('Share linked to a shooting', 'Andel kopplade till en skjutning'), by: input('seized_share_shooting'), unit: 'guns' },
+    { op: 'divide', title: tx('Of the illegal guns in Sweden now', 'Av de illegala vapnen i Sverige nu'), by: input('criminal_guns_sweden_now'), unit: 'probability' },
+  ],
+}
+const SOLD_GUN_UNFOUND: CalcTree<Text> = {
+  id: 'sold_gun_unfound',
+  title: tx('Probability a gun sold by an innocent owner is never found', 'Sannolikhet att ett vapen som en oskyldig ägare sålt aldrig hittas'),
+  steps: [
+    {
+      op: 'sum',
+      title: tx('Probability a gun sold by an innocent owner is never found', 'Sannolikhet att ett vapen som en oskyldig ägare sålt aldrig hittas'),
+      unit: 'probability',
+      branches: [
+        chain(from(tx('It left circulation: abroad, dumped or kept in a drawer', 'Det lämnade omlopp: utomlands, dumpat eller kvar i en låda'), input('gun_leaves_circulation'))),
+        chain(
+          from(tx('Probability it is not seized in a year', 'Sannolikhet att det inte tas i beslag under ett år'), { ref: GUN_SEIZURE_RATE.id, oneMinus: true }),
+          { op: 'power', title: tx('Every year since he sold it', 'Varje år sedan han sålde det'), by: input('gun_years_unfound'), unit: 'probability' },
+          { op: 'times', title: tx('It stayed among criminals’ guns', 'Det blev kvar bland kriminellas vapen'), by: input('gun_leaves_circulation', true), unit: 'probability' },
+        ),
+      ],
+    },
+  ],
+}
+
 const SUICIDE_INPUTS = ['suicide_if_guilty', 'suicide_if_innocent', 'suicide_at_door_if_guilty', 'suicide_at_door_if_innocent']
 const suicide = (year: string, door: string, title: Text): ItemCalc => ({
   parts: [],
@@ -164,7 +199,7 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
 
   // How often an innocent owner holds out (q), measured on the other owners of the same list.
   a_untested_gun: (h) => {
-    if (isAndersson(h)) return fixed(tx('If guilty, his gun avoids the test and vanishes', 'Om skyldig undgår hans vapen provet och försvinner'), 1, 'probability')
+    if (isAndersson(h)) return fixed(tx('If guilty, his gun avoids the test', 'Om skyldig undgår hans vapen provet'), 1, 'probability')
     if (h !== 'other_local_owner') return { parts: [], chain: chain(holdoutStep()) }
     // Another owner did it: Andersson still held out innocently, and the killer's own gun got past the test.
     const past: CalcTree<Text> = {
@@ -184,6 +219,12 @@ export const LIKELIHOODS: Record<string, (h: string) => ItemCalc> = {
     }
     return { parts: [past], chain: chain(holdoutStep(), { op: 'times', title: past.title, by: { ref: past.id } }) }
   },
+
+  // His sold gun was never found: if guilty, he kept it hidden or got rid of it; if not, it went to a buyer (above).
+  a_gun_unfound: (h) =>
+    isAndersson(h)
+      ? { parts: [], chain: chain(from(tx('If guilty: his gun stays hidden', 'Om skyldig: hans vapen förblir gömt'), input('unfound_if_guilty'))) }
+      : { parts: [GUN_SEIZURE_RATE, SOLD_GUN_UNFOUND], chain: chain(from(SOLD_GUN_UNFOUND.title, { ref: SOLD_GUN_UNFOUND.id })) },
 
   a_board_absence: (h) =>
     isAndersson(h)
