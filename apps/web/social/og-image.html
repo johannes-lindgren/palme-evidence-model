@@ -1,9 +1,9 @@
 <!doctype html>
 <!--
   Source of public/og-image.png, the preview image shown when the site is shared
-  on social media (1200 × 630). To re-render after a change, from apps/web
+  on social media (1200 × 630). The icon is ../public/favicon.svg. To re-render after a change, from apps/web
   (Chrome takes the same flags as Edge):
-    msedge --headless --hide-scrollbars --window-size=1200,630 --screenshot=<full path>\public\og-image.png <full path>\social\og-image.html
+    msedge --headless --hide-scrollbars --allow-file-access-from-files --window-size=1200,630 --screenshot=<full path>\public\og-image.png <full path>\social\og-image.html
 -->
 <html lang="sv">
   <head>
@@ -22,14 +22,16 @@
         background: #ffffff;
         border-radius: 8px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-        padding: 60px 72px 52px;
+        padding: 52px 340px 44px 72px;
         display: flex;
         flex-direction: column;
         border-left: 10px solid #1f1f1f;
+        position: relative;
       }
       .kicker { font-size: 26px; letter-spacing: 0.06em; text-transform: uppercase; color: #5f6368; }
-      h1 { font-size: 92px; line-height: 1.05; margin: 24px 0 0; font-weight: 700; letter-spacing: -0.01em; }
-      p { font-size: 34px; line-height: 1.35; margin: 26px 0 0; color: #3c4043; max-width: 900px; }
+      h1 { font-size: 84px; line-height: 1.05; margin: 20px 0 0; font-weight: 700; letter-spacing: -0.01em; }
+      p { font-size: 30px; line-height: 1.35; margin: 22px 0 0; color: #3c4043; }
+      .icon { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); width: 230px; height: 230px; }
       .url { margin-top: auto; font-size: 24px; color: #2c4a78; }
     </style>
   </head>
@@ -38,6 +40,7 @@
       <div class="kicker">Mordet på Olof Palme, 28 februari 1986</div>
       <h1>Vem sköt Olof Palme?</h1>
       <p>En bayesiansk modell över de misstänkta. Varje bevis väger in med en faktor som du kan ändra själv.</p>
+      <img class="icon" src="../public/favicon.svg" alt="" />
       <div class="url">johannes-lindgren.github.io/palme-evidence-model</div>
     </div>
   </body>
